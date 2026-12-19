@@ -1,0 +1,11 @@
+{
+	"id": 2,
+	"title": "Graue Funken",
+	"intro": "Die Rauscher von Baron Entropie landen auf der anderen Seite des Planeten. Baue Wachposten und Kraterwälle und halte drei Wellen auf.",
+	"planet": {"frequency": 7, "seed": 11},
+	"stock": {"plank": 12, "stone": 12},
+	"start": ["woodcutter", "quarry", "sawmill"],
+	"allowed": ["woodcutter", "quarry", "sawmill", "outpost", "wall"],
+	"goal": {"type": "survive"},
+	"waves": [{"at": 80, "count": 2}, {"at": 160, "count": 3}, {"at": 240, "count": 5}]
+}

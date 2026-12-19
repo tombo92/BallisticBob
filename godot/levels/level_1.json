@@ -1,0 +1,11 @@
+{
+	"id": 1,
+	"title": "Bruchlandung",
+	"intro": "Bobs Landekapsel steht auf einem kleinen Planeten. Baue einen Pilzfäller, einen Steinbruch, eine Plattensäge und einen Wachposten.",
+	"planet": {"frequency": 7, "seed": 4},
+	"stock": {"plank": 14, "stone": 6},
+	"start": [],
+	"allowed": ["woodcutter", "quarry", "sawmill", "outpost"],
+	"goal": {"type": "build", "buildings": {"woodcutter": 1, "quarry": 1, "sawmill": 1, "outpost": 1}},
+	"waves": []
+}

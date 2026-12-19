@@ -11,14 +11,20 @@ glowing aliens, the Glimmer, who are busy and completely without a plan.
 
 ## Status
 
-**Milestone M0** (this repository's first version): the simulation runs and
-can be watched.
+**Milestone M1, build and defend** (v0.2): the first two levels are playable.
 
-- A planet of 492 tiles you turn with a finger or the mouse.
-- Flags, roads and one carrier per road, builders walking to construction
-  sites, and the first chain: mushroom cutter → sawmill → mushroom planks,
-  plus a stone quarry and a watch post being built.
-- Deterministic, headless-tested simulation (`godot/sim/`).
+- A start menu over the turning planet; levels unlock one after the other
+  and the best time is kept in a local save (`user://progress.json`).
+- **Level 1, Bruchlandung:** tap a meadow to open the build menu, Bob places
+  the flag and the road himself; tap a flag to draw your own road. Build a
+  mushroom cutter, a quarry, a sawmill and a watch post.
+- **Level 2, Graue Funken:** three waves of Rauscher land in pods on the far
+  side of the planet and walk to the nearest building. Watch posts shoot
+  them, crater walls block their way, buildings can fall, and the level is
+  lost if the landing capsule falls.
+- Earlier (M0): a planet of 492 tiles you turn with a finger or the mouse;
+  flags, roads, one carrier per road, builders, the first production chain;
+  a deterministic, headless-tested simulation (`godot/sim/`).
 
 Design and plan: the concept document (Claude Docs, shared in the project).
 Architecture: [docs/architecture.md](docs/architecture.md). Platform
@@ -33,8 +39,9 @@ godot --headless --path godot -s tests/run_tests.gd   # tests, also run in CI
 cd godot && gdlint $(git ls-files '*.gd')             # lint (pip install gdtoolkit)
 ```
 
-Screenshot of the prototype:
-`xvfb-run godot --path godot --resolution 1280x720 -s tools/screenshot.gd -- out.png 40`
+Screenshot of a level after a scripted opening (`menu` instead of the
+last argument shows the start menu, `landing` looks at the landing site):
+`xvfb-run godot --path godot --resolution 1280x720 -s tools/shot_level.gd -- out.png 2 245`
 
 ## Web build
 

@@ -1,18 +1,29 @@
+class_name PlanetView
 extends Node3D
-## Prototype view for milestone M0: the demo settlement on a planet you can
-## turn with a finger or the mouse. Everything is built in code from
-## primitive meshes, so the export stays small and needs no texture files.
+## The planet with Bob's settlement, which you turn with a finger or the
+## mouse. Everything is built in code from primitive meshes, so the export
+## stays small and needs no texture files.
 ##
-## The simulation (sim/economy.gd) runs on its own fixed tick; this node only
-## reads its state each frame and moves the meshes.
+## The simulation (sim/economy.gd, sim/combat.gd) runs on its own fixed tick;
+## this node only reads its state each frame and moves the meshes. A tap
+## (press and release without dragging) on the planet emits `tile_tapped`.
+
+signal tile_tapped(tile: int)
 
 const RADIUS := 1.0
 const ZOOM_MIN := 1.7
 const ZOOM_MAX := 4.5
 const SPEEDS := [1.0, 3.0, 8.0]
+const TAP_SLOP := 14.0  ## pixels a press may move and still count as a tap
+const PUFF_LIFE := 1.6
 
 var eco: Economy
+var level: Level  ## set with show_level(); without it the view runs the M0 demo
 var speed_index := 0
+var paused := false
+var auto_spin := true
+var show_hud := true  ## the M0 prototype HUD, off in the menu
+var frame_offset := 0.0  ## moves the planet sideways on screen (menu)
 var _sim_time := 0.0
 var _pivot := Node3D.new()
 var _camera := Camera3D.new()
@@ -23,6 +34,17 @@ var _pinch_start := 0.0
 var _zoom_start := 0.0
 var _idle := 0.0
 var _clock := 0.0
+var _press_pos := Vector2.ZERO
+var _press_moved := 0.0
+
+var _roads_drawn := 0
+var _enemy_nodes := {}  ## enemy id -> Node3D
+var _shot_nodes: Array[MeshInstance3D] = []
+var _puffs: Array[Dictionary] = []  ## {node, age, rise}
+var _puff_timers := {}  ## building id -> seconds to next puff
+var _marker: MeshInstance3D
+var _marker_tile := -1
+var _road_start: MeshInstance3D
 
 var _building_nodes := {}  ## id -> {root, body, scaffold}
 var _carriers: Array[Node3D] = []
@@ -34,38 +56,63 @@ var _speed_button: Button
 var _materials := {}
 
 
+## Call before adding the view to the tree.
+func show_level(lv: Level) -> void:
+	level = lv
+	eco = lv.eco
+
+
 func _ready() -> void:
-	eco = DemoLevel.build()
+	if eco == null:
+		eco = DemoLevel.build()
 	add_child(_pivot)
 	_setup_world()
 	_pivot.add_child(_planet_mesh())
 	_add_decorations()
 	_pivot.add_child(_flags_root)
-	for r in eco.roads:
-		_add_road(r)
-	_add_hud()
-	# Turn the capsule towards the camera.
-	var home := eco.planet.centers[eco.capsule()["tile"]]
-	_pivot.basis = Basis(Quaternion(home, Vector3(0, 0.1, 1).normalized()))
+	_add_markers()
+	if level == null and show_hud:
+		_add_hud()
+	look_at_tile(eco.capsule()["tile"])
+
+
+## Turns the planet so `tile` faces the camera.
+func look_at_tile(tile: int) -> void:
+	var dir := eco.planet.centers[tile]
+	_pivot.basis = Basis(Quaternion(dir, Vector3(0, 0.1, 1).normalized()))
 
 
 func _process(delta: float) -> void:
 	_clock += delta
-	_sim_time += minf(delta, 0.25) * SPEEDS[speed_index]
-	while _sim_time >= Economy.TICK:
-		_sim_time -= Economy.TICK
-		eco.tick()
+	if not paused:
+		_sim_time += minf(delta, 0.25) * SPEEDS[speed_index]
+		while _sim_time >= Economy.TICK:
+			_sim_time -= Economy.TICK
+			if level != null:
+				level.tick()
+			else:
+				eco.tick()
 	_idle += delta
-	if _idle > 4.0 and not _dragging:
+	if auto_spin and _idle > 4.0 and not _dragging:
 		_pivot.rotate_y(delta * 0.05)
 	_camera.position = Vector3(0, 0, _zoom)
+	_camera.h_offset = frame_offset
+	while _roads_drawn < eco.roads.size():
+		_add_road(eco.roads[_roads_drawn])
+		_roads_drawn += 1
 	_sync_buildings()
 	_sync_flags()
 	_sync_carriers()
 	_sync_builders()
+	if level != null:
+		_sync_enemies()
+		_sync_shots()
+	_update_puffs(delta)
+	_update_markers()
 	for w in _wheels:
 		w.rotate_object_local(Vector3.FORWARD, delta * 2.0)
-	_update_hud()
+	if _hud != null:
+		_update_hud()
 
 
 # --- Input: drag turns the planet, wheel and pinch zoom ---------------------------
@@ -76,12 +123,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			_dragging = mb.pressed
+			if mb.pressed:
+				_press_pos = mb.position
+				_press_moved = 0.0
+			elif _press_moved < TAP_SLOP and _touches.size() < 2:
+				var tile := tile_at(mb.position)
+				if tile != -1:
+					tile_tapped.emit(tile)
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_zoom = clampf(_zoom * 0.92, ZOOM_MIN, ZOOM_MAX)
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_zoom = clampf(_zoom * 1.08, ZOOM_MIN, ZOOM_MAX)
 	elif event is InputEventMouseMotion and _dragging and _touches.size() < 2:
-		_turn((event as InputEventMouseMotion).relative)
+		var mm := event as InputEventMouseMotion
+		_press_moved = maxf(_press_moved, mm.position.distance_to(_press_pos))
+		if _press_moved >= TAP_SLOP:
+			_turn(mm.relative)
 	elif event is InputEventScreenTouch:
 		var st := event as InputEventScreenTouch
 		if st.pressed:
@@ -89,6 +146,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			_touches.erase(st.index)
 		if _touches.size() == 2:
+			_press_moved = TAP_SLOP  # a pinch is never a tap
 			_pinch_start = _touch_spread()
 			_zoom_start = _zoom
 	elif event is InputEventScreenDrag:
@@ -103,6 +161,37 @@ func _turn(relative: Vector2) -> void:
 	var k := 0.005 * _zoom / 2.9
 	_pivot.global_rotate(Vector3.UP, relative.x * k)
 	_pivot.global_rotate(Vector3.RIGHT, relative.y * k)
+
+
+## The tile under a screen position, or -1 if the ray misses the planet.
+func tile_at(screen_pos: Vector2) -> int:
+	var origin := _camera.project_ray_origin(screen_pos)
+	var dir := _camera.project_ray_normal(screen_pos)
+	# Ray against the sphere of radius RADIUS around the origin.
+	var b := origin.dot(dir)
+	var c := origin.length_squared() - RADIUS * RADIUS
+	var disc := b * b - c
+	if disc < 0.0:
+		return -1
+	var hit := origin + dir * (-b - sqrt(disc))
+	return nearest_tile(_pivot.global_transform.affine_inverse() * hit)
+
+
+## Screen position of a tile, for tests and UI hints.
+func tile_screen_pos(tile: int) -> Vector2:
+	return _camera.unproject_position(_pivot.global_transform * (eco.planet.centers[tile] * RADIUS))
+
+
+func nearest_tile(local: Vector3) -> int:
+	var d := local.normalized()
+	var best := -1
+	var best_dot := -2.0
+	for t in eco.planet.tile_count():
+		var dot := eco.planet.centers[t].dot(d)
+		if dot > best_dot:
+			best_dot = dot
+			best = t
+	return best
 
 
 func _touch_spread() -> float:
@@ -264,21 +353,61 @@ func _add_road(road: Dictionary) -> void:
 
 
 func _sync_buildings() -> void:
+	var dt := get_process_delta_time()
 	for b in eco.buildings:
 		var node: Dictionary = _building_nodes.get(b["id"], {})
 		if node.is_empty():
 			node = _make_building(b)
 			_building_nodes[b["id"]] = node
-		var done: bool = b["state"] == Economy.State.ACTIVE
 		var body: Node3D = node["body"]
 		var scaffold: Node3D = node["scaffold"]
+		var rubble: Node3D = node["rubble"]
+		if b["state"] == Economy.State.DESTROYED:
+			if body.visible:
+				body.visible = false
+				scaffold.visible = false
+				rubble.visible = true
+				node["bar"].visible = false
+				for i in 5:
+					_puff(eco.planet.centers[b["tile"]], 0.02 + i * 0.012, Palette.DUST)
+			continue
+		var done: bool = b["state"] == Economy.State.ACTIVE
 		scaffold.visible = not done
 		var grow: float = 1.0 if done else maxf(0.05, b["progress"])
 		body.scale = Vector3(1.0, grow, 1.0)
 		if done and node["pop"] < 1.0:
-			node["pop"] = minf(1.0, node["pop"] + get_process_delta_time() * 3.0)
+			node["pop"] = minf(1.0, node["pop"] + dt * 3.0)
 			var s: float = 1.0 + sin(node["pop"] * PI) * 0.15
 			body.scale = Vector3(s, s, s)
+		_sync_damage(b, node)
+		if done and _is_working(b):
+			_puff_timers[b["id"]] = _puff_timers.get(b["id"], 0.0) - dt
+			if _puff_timers[b["id"]] <= 0.0:
+				_puff_timers[b["id"]] = 0.7
+				_puff(eco.planet.centers[b["tile"]], 0.09, Palette.SMOKE)
+
+
+## A thin bar over a hurt building, and a shake while it is being hit.
+func _sync_damage(b: Dictionary, node: Dictionary) -> void:
+	var share := Combat.health(b)
+	var bar: Node3D = node["bar"]
+	bar.visible = share < 0.999
+	if not bar.visible:
+		return
+	var fill: MeshInstance3D = bar.get_child(1)
+	fill.scale = Vector3(maxf(share, 0.02), 1, 1)
+	fill.position.x = -0.04 * (1.0 - share)
+	(fill.material_override as StandardMaterial3D).albedo_color = Palette.HURT.lerp(Palette.HEALTHY, share)
+	if node["last_hp"] > b["hp"]:
+		node["shake"] = 0.25
+	node["last_hp"] = b["hp"]
+	node["shake"] = maxf(0.0, node["shake"] - get_process_delta_time())
+	(node["body"] as Node3D).rotation.z = sin(_clock * 60.0) * 0.06 * node["shake"] / 0.25
+
+
+func _is_working(b: Dictionary) -> bool:
+	var spec: Dictionary = Economy.TYPES[b["type"]]
+	return spec["output"] != -1 and b["timer"] > 0.0
 
 
 func _make_building(b: Dictionary) -> Dictionary:
@@ -304,19 +433,46 @@ func _make_building(b: Dictionary) -> Dictionary:
 		"outpost":
 			_part(body, _cylinder(0.03, 0.12), Palette.STONE, Vector3(0, 0.06, 0))
 			_part(body, _cone(0.042, 0.05), Palette.ROOF, Vector3(0, 0.145, 0))
+			_part(body, _sphere(0.014), Palette.CRYSTAL, Vector3(0, 0.185, 0), true)
+		"wall":
+			_part(body, _cylinder(0.05, 0.045), Palette.WALL, Vector3(0, 0.0225, 0))
+			for i in 6:
+				var a := TAU * i / 6.0
+				_part(body, _box(Vector3(0.018, 0.018, 0.018)), Palette.WALL,
+					Vector3(cos(a) * 0.04, 0.052, sin(a) * 0.04))
 	var scaffold := Node3D.new()
 	for corner in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(-1, 0, 1), Vector3(1, 0, 1)]:
 		_part(scaffold, _box(Vector3(0.005, 0.1, 0.005)), Palette.SCAFFOLD, corner * 0.04 + Vector3(0, 0.05, 0))
 	_part(scaffold, _box(Vector3(0.09, 0.005, 0.09)), Palette.SCAFFOLD, Vector3(0, 0.07, 0))
 	root.add_child(scaffold)
+	var rubble := Node3D.new()
+	for i in 4:
+		var a := TAU * i / 4.0 + 0.4
+		_part(rubble, _sphere(0.014 + 0.004 * (i % 2)), Palette.RUBBLE, Vector3(cos(a) * 0.025, 0.006, sin(a) * 0.025))
+	rubble.visible = false
+	root.add_child(rubble)
+	var bar := Node3D.new()
+	bar.position = Vector3(0, 0.23, 0)
+	_part(bar, _box(Vector3(0.08, 0.008, 0.008)), Palette.BAR_BACK, Vector3.ZERO)
+	var fill := _part(bar, _box(Vector3(0.08, 0.01, 0.01)), Palette.HEALTHY, Vector3.ZERO)
+	fill.material_override = fill.material_override.duplicate()
+	bar.visible = false
+	root.add_child(bar)
 	_pivot.add_child(root)
-	return {"root": root, "body": body, "scaffold": scaffold, "pop": 0.0}
+	return {
+		"root": root, "body": body, "scaffold": scaffold, "rubble": rubble, "bar": bar, "pop": 0.0,
+		"last_hp": b["hp"], "shake": 0.0,
+	}
 
 
 func _hut(parent: Node3D, wall: Color) -> void:
 	_part(parent, _box(Vector3(0.07, 0.05, 0.06)), wall, Vector3(0, 0.025, 0))
 	var roof := _part(parent, _prism(Vector3(0.08, 0.035, 0.07)), Palette.ROOF, Vector3(0, 0.0675, 0))
 	roof.rotation = Vector3(0, PI / 2, 0)
+	_part(parent, _box(Vector3(0.016, 0.026, 0.004)), Palette.DOOR, Vector3(0, 0.013, 0.031))
+	_part(parent, _box(Vector3(0.012, 0.012, 0.004)), Palette.WINDOW, Vector3(0.022, 0.03, 0.031), true)
+	_part(parent, _box(Vector3(0.012, 0.012, 0.004)), Palette.WINDOW, Vector3(-0.022, 0.03, 0.031), true)
+	_part(parent, _cylinder(0.007, 0.03), Palette.STONE, Vector3(0.022, 0.085, -0.012))
 
 
 func _sync_flags() -> void:
@@ -370,6 +526,174 @@ func _glimmer(accent: Color, hat: bool) -> Node3D:
 		_part(n, _cone(0.012, 0.014), accent, Vector3(0, 0.029, 0))
 	_pivot.add_child(n)
 	return n
+
+
+# --- Rauscher, shots, smoke, markers ---------------------------------------------------
+
+
+func _sync_enemies() -> void:
+	var seen := {}
+	for e in level.combat.enemies:
+		seen[e["id"]] = true
+		var node: Node3D = _enemy_nodes.get(e["id"])
+		if node == null:
+			node = _rauscher()
+			_enemy_nodes[e["id"]] = node
+		var dir := level.combat.enemy_dir(e)
+		var pod: Node3D = node.get_child(0)
+		var body: Node3D = node.get_child(1)
+		if e["phase"] == Combat.Phase.LANDING:
+			var h := clampf(e["timer"] / Combat.LANDING_TIME, 0.0, 1.0)
+			node.transform = _on_surface(dir, 1.0, 0.0)
+			node.position += dir * (0.02 + h * h * 0.9)
+			pod.visible = true
+			body.visible = false
+			pod.get_child(1).scale = Vector3.ONE * (0.7 + 0.3 * sin(_clock * 40.0))
+		else:
+			if pod.visible:
+				pod.visible = false
+				body.visible = true
+				_puff(dir, 0.01, Palette.DUST)
+			var hop := absf(sin(_clock * 9.0 + e["id"])) * 0.012
+			if e["phase"] == Combat.Phase.ATTACKING:
+				hop = absf(sin(_clock * 16.0)) * 0.02
+			node.transform = _on_surface(dir, 1.0, _clock * 1.5 + e["id"])
+			node.position += dir * (0.016 + hop)
+			body.get_child(1).visible = fmod(_clock + e["id"] * 0.3, 1.2) > 0.12  # blink
+	for id in _enemy_nodes.keys():
+		if not seen.has(id):
+			var gone: Node3D = _enemy_nodes[id]
+			_puff(gone.position.normalized(), 0.02, Palette.SPARK)
+			_puff(gone.position.normalized(), 0.04, Palette.SPARK)
+			gone.queue_free()
+			_enemy_nodes.erase(id)
+
+
+## A Rauscher: a grey spiky ball with one red eye, and its landing pod.
+func _rauscher() -> Node3D:
+	var n := Node3D.new()
+	var pod := Node3D.new()
+	_part(pod, _capsule_mesh(0.03, 0.1), Palette.POD, Vector3(0, 0.05, 0))
+	_part(pod, _sphere(0.012), Palette.EYE, Vector3(0, 0.075, 0.026), true)
+	_part(pod, _cone(0.026, 0.08), Palette.FLAME, Vector3(0, -0.035, 0), true).rotation = Vector3(PI, 0, 0)
+	n.add_child(pod)
+	var body := Node3D.new()
+	_part(body, _sphere(0.024), Palette.RAUSCHER, Vector3(0, 0.024, 0))
+	_part(body, _sphere(0.009), Palette.EYE, Vector3(0, 0.03, 0.02), true)
+	for i in 6:
+		var a := TAU * i / 6.0
+		var spike := _part(body, _cone(0.007, 0.022), Palette.RAUSCHER_DARK, Vector3(cos(a) * 0.02, 0.034, sin(a) * 0.02))
+		spike.rotation = Vector3(sin(a) * 0.8, 0, -cos(a) * 0.8)
+	var halo := MeshInstance3D.new()
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.026
+	ring.outer_radius = 0.032
+	ring.rings = 16
+	ring.ring_segments = 4
+	halo.mesh = ring
+	halo.material_override = _mat(Palette.EYE, true)
+	halo.position = Vector3(0, 0.002, 0)
+	body.add_child(halo)
+	body.visible = false
+	n.add_child(body)
+	_pivot.add_child(n)
+	return n
+
+
+func _sync_shots() -> void:
+	var shots: Array[Dictionary] = level.combat.shots
+	while _shot_nodes.size() < shots.size():
+		var beam := MeshInstance3D.new()
+		beam.mesh = _cylinder(0.004, 1.0)
+		beam.material_override = _mat(Palette.CRYSTAL, true).duplicate()
+		(beam.material_override as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_pivot.add_child(beam)
+		_shot_nodes.append(beam)
+	for i in _shot_nodes.size():
+		var beam := _shot_nodes[i]
+		beam.visible = i < shots.size()
+		if not beam.visible:
+			continue
+		var s: Dictionary = shots[i]
+		var a: Vector3 = s["from"] * (RADIUS + 0.185)
+		var b: Vector3 = s["to"] * (RADIUS + 0.02)
+		var up := (b - a).normalized()
+		var side := up.cross(a.normalized()).normalized()
+		if side.length_squared() < 0.5:
+			side = up.cross(Vector3.RIGHT).normalized()
+		var fwd := side.cross(up)
+		beam.transform = Transform3D(Basis(side, up, fwd).scaled(Vector3(1, a.distance_to(b), 1)), (a + b) / 2.0)
+		var mat := beam.material_override as StandardMaterial3D
+		mat.albedo_color.a = 1.0 - s["age"] / Combat.SHOT_LIFE
+		if s["age"] < 0.05:
+			_puff(s["to"], 0.02, Palette.SPARK)
+
+
+## A small ball that rises from `dir` and fades: smoke, dust or sparks.
+func _puff(dir: Vector3, lift: float, color: Color) -> void:
+	if _puffs.size() > 120:
+		return
+	var node := _part(_pivot, _sphere(0.012), color, Vector3.ZERO)
+	node.material_override = node.material_override.duplicate()
+	(node.material_override as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var up := dir.normalized()
+	node.position = up * (RADIUS + lift)
+	_puffs.append({"node": node, "age": 0.0, "up": up, "drift": up.cross(Vector3.UP + up * 0.1).normalized()})
+
+
+func _update_puffs(delta: float) -> void:
+	for p in _puffs.duplicate():
+		p["age"] += delta
+		var node: MeshInstance3D = p["node"]
+		if p["age"] >= PUFF_LIFE:
+			node.queue_free()
+			_puffs.erase(p)
+			continue
+		var k: float = p["age"] / PUFF_LIFE
+		node.position += (p["up"] * 0.045 + p["drift"] * 0.01) * delta
+		node.scale = Vector3.ONE * (0.6 + k * 1.6)
+		(node.material_override as StandardMaterial3D).albedo_color.a = 0.75 * (1.0 - k)
+
+
+func _add_markers() -> void:
+	_marker = MeshInstance3D.new()
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.05
+	ring.outer_radius = 0.062
+	ring.rings = 24
+	ring.ring_segments = 6
+	_marker.mesh = ring
+	_marker.material_override = _mat(Palette.SELECT, true)
+	_marker.visible = false
+	_pivot.add_child(_marker)
+	_road_start = MeshInstance3D.new()
+	_road_start.mesh = ring
+	_road_start.material_override = _mat(Palette.ROAD_MARK, true)
+	_road_start.visible = false
+	_pivot.add_child(_road_start)
+
+
+## Shows the selection ring on `tile` (-1 hides it).
+func mark_tile(tile: int) -> void:
+	_marker_tile = tile
+
+
+## Shows the ring that marks where a new road starts (-1 hides it).
+func mark_road_start(tile: int) -> void:
+	_road_start.visible = tile != -1
+	if tile != -1:
+		_road_start.transform = _on_surface(eco.planet.centers[tile], 1.0, 0.0)
+		_road_start.position += eco.planet.centers[tile] * 0.006
+
+
+func _update_markers() -> void:
+	_marker.visible = _marker_tile != -1
+	if _marker.visible:
+		var s := 1.0 + sin(_clock * 5.0) * 0.08
+		_marker.transform = _on_surface(eco.planet.centers[_marker_tile], s, _clock)
+		_marker.position += eco.planet.centers[_marker_tile] * 0.008
+	if _road_start.visible:
+		_road_start.rotate_object_local(Vector3.UP, get_process_delta_time() * 2.0)
 
 
 ## Transform for something standing at `pos` (a float index) along a tile path.

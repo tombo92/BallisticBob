@@ -1,7 +1,8 @@
 class_name Economy
 extends RefCounted
 ## Settlement simulation on one planet: flags, roads, carriers, builders,
-## construction sites and a first production chain (milestone M0).
+## construction sites, a first production chain (milestone M0) and buildings
+## that can be damaged and fall (milestone M1, see sim/combat.gd).
 ##
 ## Works like Die Siedler: every road between two flags has one carrier,
 ## who takes one ware at a time from one end to the other. A ware knows
@@ -13,7 +14,7 @@ extends RefCounted
 ## Plain data, no nodes, so tests run it headless.
 
 enum Ware { LOG, PLANK, STONE }
-enum State { CONSTRUCTION, ACTIVE }
+enum State { CONSTRUCTION, ACTIVE, DESTROYED }
 
 const WARE_NAMES := ["log", "plank", "stone"]
 const TICK := 0.1
@@ -23,22 +24,27 @@ const FLAG_CAPACITY := 8
 const INPUT_BUFFER := 2
 
 ## Building types. `cost` is ware -> count, `needs_terrain` a Planet.Terrain
-## within `reach` tiles, `input`/`output` a Ware or -1, `cycle` seconds.
+## within `reach` tiles, `input`/`output` a Ware or -1, `cycle` seconds,
+## `hp` hit points against attackers.
 const TYPES := {
-	"capsule": {"cost": {}, "build_time": 0.0, "input": -1, "output": -1, "cycle": 0.0},
+	"capsule": {"cost": {}, "build_time": 0.0, "input": -1, "output": -1, "cycle": 0.0, "hp": 30.0},
 	"woodcutter": {
 		"cost": {Ware.PLANK: 2}, "build_time": 6.0, "input": -1, "output": Ware.LOG, "cycle": 6.0,
-		"needs_terrain": Planet.Terrain.FOREST, "reach": 2,
+		"needs_terrain": Planet.Terrain.FOREST, "reach": 2, "hp": 8.0,
 	},
 	"sawmill": {
 		"cost": {Ware.PLANK: 2, Ware.STONE: 2}, "build_time": 8.0,
-		"input": Ware.LOG, "output": Ware.PLANK, "cycle": 5.0,
+		"input": Ware.LOG, "output": Ware.PLANK, "cycle": 5.0, "hp": 10.0,
 	},
 	"quarry": {
 		"cost": {Ware.PLANK: 2}, "build_time": 6.0, "input": -1, "output": Ware.STONE, "cycle": 7.0,
-		"needs_terrain": Planet.Terrain.ROCK, "reach": 2,
+		"needs_terrain": Planet.Terrain.ROCK, "reach": 2, "hp": 8.0,
 	},
-	"outpost": {"cost": {Ware.PLANK: 3, Ware.STONE: 3}, "build_time": 10.0, "input": -1, "output": -1, "cycle": 0.0},
+	"outpost": {
+		"cost": {Ware.PLANK: 3, Ware.STONE: 3}, "build_time": 10.0, "input": -1, "output": -1, "cycle": 0.0,
+		"hp": 14.0,
+	},
+	"wall": {"cost": {Ware.STONE: 2}, "build_time": 4.0, "input": -1, "output": -1, "cycle": 0.0, "hp": 24.0},
 }
 
 var planet: Planet
@@ -49,6 +55,7 @@ var buildings: Array[Dictionary] = []
 var wares := {}  ## id -> {id, type, flag, dest, carried}
 var builders: Array[Dictionary] = []  ## {building, route, pos}
 var capsule_id := -1
+var lost := false  ## the capsule fell
 
 var _next_ware := 0
 var _occupied := {}  ## tile -> "building" | "road" for tiles that are not flags
@@ -120,7 +127,7 @@ func place_building(type: String, tile: int, flag_tile: int, finished := false) 
 		"state": State.ACTIVE if finished else State.CONSTRUCTION,
 		"progress": 1.0 if finished else 0.0,
 		"wanted": {}, "delivered": {}, "stock": {}, "timer": 0.0, "builder_here": finished,
-		"produced": 0,
+		"produced": 0, "hp": spec["hp"],
 	}
 	for w in Ware.values():
 		b["stock"][w] = 0
@@ -178,6 +185,119 @@ func capsule() -> Dictionary:
 	return buildings[capsule_id] if capsule_id >= 0 else {}
 
 
+## The building standing on `tile` (construction sites included), or {}.
+func building_at(tile: int) -> Dictionary:
+	for b in buildings:
+		if b["tile"] == tile and b["state"] != State.DESTROYED:
+			return b
+	return {}
+
+
+## What lies on a tile: "building", "road", "flag" or "".
+func tile_use(tile: int) -> String:
+	if flags.has(tile):
+		return "flag"
+	return _occupied.get(tile, "")
+
+
+## For the player: places `type` on `tile`, picks its flag and links a new
+## flag to the nearest flag of the network by road. Returns "" or the problem.
+func build_with_road(type: String, tile: int) -> String:
+	var flag := flag_for(type, tile)
+	if flag == -1:
+		return site_problem(type, tile)
+	var had_flag := flags.has(flag)
+	if place_building(type, tile, flag) == -1:
+		return "tile taken"
+	if not had_flag and not link_to_network(flag):
+		return "no road"  # stands, but the player has to draw a road
+	return ""
+
+
+## Why `type` cannot go on `tile` whatever flag it gets, or "" if some flag works.
+func site_problem(type: String, tile: int) -> String:
+	if not TYPES.has(type):
+		return "unknown building"
+	if flags.has(tile) or _occupied.has(tile):
+		return "tile taken"
+	if not planet.is_buildable(tile):
+		return "not buildable"
+	var terrain := _terrain_problem(TYPES[type], tile)
+	if terrain != "":
+		return terrain
+	return "" if flag_for(type, tile) != -1 else "no room for its flag"
+
+
+## The neighbour of `tile` that works as the flag of `type`: an existing flag
+## on the network first, otherwise the first free spot. -1 if none.
+func flag_for(type: String, tile: int) -> int:
+	var options := Array(planet.neighbours[tile])
+	options.sort()
+	for f in options:
+		if flags.has(f) and placement_problem(type, tile, f) == "":
+			return f
+	for f in options:
+		if placement_problem(type, tile, f) == "":
+			return f
+	return -1
+
+
+## Builds a road from `flag` to the closest other flag that a free path reaches.
+func link_to_network(flag: int) -> bool:
+	var others := []
+	for f in flags:
+		if f != flag:
+			others.append([planet.centers[f].distance_to(planet.centers[flag]), f])
+	others.sort()
+	for pair in others:
+		if connect_flags(flag, pair[1]) != -1:
+			return true
+	return false
+
+
+## For the player: a road from `flag` to `tile`. A free tile gets a new flag.
+## Returns "" or the problem.
+func road_to(flag: int, tile: int) -> String:
+	if not flags.has(flag):
+		return "no flag"
+	if flag == tile:
+		return "same flag"
+	var new_flag := not flags.has(tile)
+	if new_flag and not place_flag(tile):
+		return "no room for a flag"
+	if connect_flags(flag, tile) == -1:
+		if new_flag:
+			flags.erase(tile)
+			_routes_dirty = true
+		return "no free way"
+	return ""
+
+
+## Hits a building. At 0 hit points it falls: its tile is free again, wares on
+## their way go to the capsule instead. Returns true if it fell.
+func damage(building_id: int, amount: float) -> bool:
+	var b: Dictionary = buildings[building_id]
+	if b["state"] == State.DESTROYED:
+		return false
+	b["hp"] = maxf(0.0, b["hp"] - amount)
+	if b["hp"] > 0.0:
+		return false
+	b["state"] = State.DESTROYED
+	_occupied.erase(b["tile"])
+	for w in Ware.values():
+		b["wanted"][w] = 0
+	for w in builders.duplicate():
+		if w["building"] == building_id:
+			builders.erase(w)
+	if building_id == capsule_id:
+		lost = true
+		return true
+	for id in wares:
+		if wares[id]["dest"] == building_id:
+			wares[id]["dest"] = capsule_id
+	return true
+
+
 # --- Simulation ------------------------------------------------------------------
 
 
@@ -187,6 +307,8 @@ func advance(seconds: float) -> void:
 
 
 func tick() -> void:
+	if lost:
+		return
 	time += TICK
 	if _routes_dirty:
 		_rebuild_routes()
@@ -199,6 +321,8 @@ func tick() -> void:
 
 func _update_buildings() -> void:
 	for b in buildings:
+		if b["state"] == State.DESTROYED:
+			continue
 		var spec: Dictionary = TYPES[b["type"]]
 		if b["state"] == State.CONSTRUCTION:
 			if b["builder_here"] and _materials_complete(b):
@@ -259,7 +383,7 @@ func _consumer_for(type: int, from_flag: int) -> int:
 	var best := -1
 	var best_key := INF
 	for b in buildings:
-		if b["id"] == capsule_id or b["wanted"][type] <= 0:
+		if b["id"] == capsule_id or b["wanted"][type] <= 0 or b["state"] == State.DESTROYED:
 			continue
 		var d := _distance(from_flag, b["flag"])
 		if d == INF:
@@ -272,7 +396,7 @@ func _consumer_for(type: int, from_flag: int) -> int:
 
 
 func _dispatch_from_capsule() -> void:
-	if capsule_id < 0:
+	if capsule_id < 0 or lost:
 		return
 	var cap := capsule()
 	var out: Array = flags[cap["flag"]]
@@ -510,7 +634,9 @@ func stored(type: int) -> int:
 func state_hash() -> int:
 	var parts := [snappedf(time, 0.001)]
 	for b in buildings:
-		parts.append([b["state"], snappedf(b["progress"], 0.001), b["stock"].values(), b["produced"]])
+		parts.append([
+			b["state"], snappedf(b["progress"], 0.001), b["stock"].values(), b["produced"], snappedf(b["hp"], 0.01),
+		])
 	for r in roads:
 		parts.append([snappedf(r["carrier"]["pos"], 0.001), r["carrier"]["ware"]])
 	var flag_keys := flags.keys()

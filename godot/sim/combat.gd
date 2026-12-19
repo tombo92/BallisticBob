@@ -1,0 +1,247 @@
+class_name Combat
+extends RefCounted
+## Attack waves of the Rauscher and Bob's defence (milestone M1).
+##
+## Waves land in pods on a far side of the planet, then every Rauscher walks
+## over free tiles to the nearest standing building and hits it until it
+## falls. Buildings block the way, roads and flags do not, so a Kraterwall
+## makes them go round or stop to break it. Watch posts (and, weakly, the
+## landing capsule) shoot the nearest Rauscher within reach.
+##
+## Same rules as Economy: fixed tick, no randomness, ordered iteration.
+
+enum Phase { LANDING, WALKING, ATTACKING }
+
+const LANDING_TIME := 3.0
+const ENEMY_SPEED := 0.7  ## tiles per second
+const ENEMY_HP := 3.0
+const ENEMY_DPS := 1.0  ## damage per second to a building
+const SHOT_LIFE := 0.35
+
+## Building type -> {reach (tiles), cooldown (s), damage}.
+const SHOOTERS := {
+	"outpost": {"reach": 3, "cooldown": 1.2, "damage": 1.0},
+	"capsule": {"reach": 2, "cooldown": 2.0, "damage": 1.0},
+}
+
+var eco: Economy
+var waves: Array = []  ## {at, count}, sorted by time
+var next_wave := 0
+var landing_tile := -1
+var enemies: Array[Dictionary] = []  ## {id, tile, next, step, hp, phase, timer, target}
+var shots: Array[Dictionary] = []  ## {from, to (Vector3 unit dirs), age}, for the view
+var killed := 0
+
+var _next_enemy := 0
+var _cooldowns := {}  ## building id -> seconds until it may shoot again
+var _reach_cache := {}  ## "tile:reach" -> {tile: true}
+
+
+func _init(economy: Economy, wave_list: Array = []) -> void:
+	eco = economy
+	for w in wave_list:
+		waves.append({"at": float(w["at"]), "count": int(w["count"])})
+	waves.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["at"] < b["at"])
+	landing_tile = far_tile()
+
+
+## The walkable tile with the longest walk from the capsule.
+func far_tile() -> int:
+	if eco.capsule_id < 0:
+		return 0
+	var start: int = eco.capsule()["tile"]
+	var dist := {start: 0}
+	var queue := [start]
+	var head := 0
+	var best := start
+	while head < queue.size():
+		var t: int = queue[head]
+		head += 1
+		if dist[t] > dist[best] or (dist[t] == dist[best] and t < best):
+			best = t
+		for n in eco.planet.neighbours[t]:
+			if not dist.has(n) and eco.planet.is_walkable(n):
+				dist[n] = dist[t] + 1
+				queue.append(n)
+	return best
+
+
+func waves_done() -> bool:
+	return next_wave >= waves.size() and enemies.is_empty()
+
+
+## Seconds until the next wave lands, or -1 if none is left.
+func time_to_next_wave() -> float:
+	if next_wave >= waves.size():
+		return -1.0
+	return maxf(0.0, waves[next_wave]["at"] - eco.time)
+
+
+## Call right after Economy.tick().
+func tick() -> void:
+	if eco.lost:
+		return
+	while next_wave < waves.size() and eco.time >= waves[next_wave]["at"] - 1e-6:
+		_land(waves[next_wave]["count"])
+		next_wave += 1
+	_update_enemies()
+	_update_shooters()
+	for s in shots.duplicate():
+		s["age"] += Economy.TICK
+		if s["age"] >= SHOT_LIFE:
+			shots.erase(s)
+
+
+func advance(seconds: float) -> void:
+	for _i in roundi(seconds / Economy.TICK):
+		eco.tick()
+		tick()
+
+
+func _land(count: int) -> void:
+	var spots := eco.planet.tiles_within(landing_tile, 2)
+	var placed := 0
+	for t in spots:
+		if placed >= count:
+			break
+		if not eco.planet.is_walkable(t):
+			continue
+		enemies.append({
+			"id": _next_enemy, "tile": t, "next": -1, "step": 0.0, "hp": ENEMY_HP,
+			"phase": Phase.LANDING, "timer": LANDING_TIME + placed * 0.4, "target": -1,
+		})
+		_next_enemy += 1
+		placed += 1
+
+
+func _update_enemies() -> void:
+	for e in enemies:
+		match e["phase"]:
+			Phase.LANDING:
+				e["timer"] -= Economy.TICK
+				if e["timer"] <= 0.0:
+					e["phase"] = Phase.WALKING
+			Phase.ATTACKING:
+				var target: Dictionary = eco.buildings[e["target"]]
+				if target["state"] == Economy.State.DESTROYED:
+					e["phase"] = Phase.WALKING
+					e["target"] = -1
+				else:
+					eco.damage(target["id"], ENEMY_DPS * Economy.TICK)
+			Phase.WALKING:
+				_walk(e)
+
+
+func _walk(e: Dictionary) -> void:
+	if e["next"] == -1:
+		var adjacent := _adjacent_building(e["tile"])
+		if adjacent != -1:
+			e["phase"] = Phase.ATTACKING
+			e["target"] = adjacent
+			return
+		e["next"] = _first_step(e["tile"])
+		if e["next"] == -1:
+			return  # nowhere to go: nothing left standing
+	if eco.building_at(e["next"]).size() > 0:
+		e["next"] = -1  # something was built in the way: think again
+		e["step"] = 0.0
+		return
+	e["step"] += ENEMY_SPEED * Economy.TICK
+	if e["step"] >= 1.0:
+		e["tile"] = e["next"]
+		e["next"] = -1
+		e["step"] = 0.0
+
+
+## The lowest-id standing building next to `tile`, or -1.
+func _adjacent_building(tile: int) -> int:
+	var best := -1
+	for n in eco.planet.neighbours[tile]:
+		var b := eco.building_at(n)
+		if not b.is_empty() and (best == -1 or b["id"] < best):
+			best = b["id"]
+	return best
+
+
+## First tile on the shortest free walk to any tile next to a standing building.
+func _first_step(from: int) -> int:
+	var prev := {from: -1}
+	var queue := [from]
+	var head := 0
+	while head < queue.size():
+		var t: int = queue[head]
+		head += 1
+		if t != from and _adjacent_building(t) != -1:
+			var cur := t
+			while prev[cur] != from:
+				cur = prev[cur]
+			return cur
+		var ns := Array(eco.planet.neighbours[t])
+		ns.sort()
+		for n in ns:
+			if prev.has(n) or not eco.planet.is_walkable(n) or not eco.building_at(n).is_empty():
+				continue
+			prev[n] = t
+			queue.append(n)
+	return -1
+
+
+func _update_shooters() -> void:
+	for b in eco.buildings:
+		if b["state"] != Economy.State.ACTIVE or not SHOOTERS.has(b["type"]):
+			continue
+		var spec: Dictionary = SHOOTERS[b["type"]]
+		var cd: float = _cooldowns.get(b["id"], 0.0) - Economy.TICK
+		_cooldowns[b["id"]] = cd
+		if cd > 0.0:
+			continue
+		var target := _nearest_enemy(b["tile"], spec["reach"])
+		if target.is_empty():
+			continue
+		_cooldowns[b["id"]] = spec["cooldown"]
+		shots.append({"from": eco.planet.centers[b["tile"]], "to": enemy_dir(target), "age": 0.0})
+		target["hp"] -= spec["damage"]
+		if target["hp"] <= 0.0:
+			enemies.erase(target)
+			killed += 1
+
+
+func _nearest_enemy(tile: int, reach: int) -> Dictionary:
+	var key := "%d:%d" % [tile, reach]
+	if not _reach_cache.has(key):
+		var area := {}
+		for t in eco.planet.tiles_within(tile, reach):
+			area[t] = true
+		_reach_cache[key] = area
+	var area: Dictionary = _reach_cache[key]
+	var best := {}
+	var best_d := INF
+	var here := eco.planet.centers[tile]
+	for e in enemies:
+		if e["phase"] == Phase.LANDING or not area.has(e["tile"]):
+			continue
+		var d := here.distance_to(enemy_dir(e))
+		if d < best_d - 1e-6:
+			best_d = d
+			best = e
+	return best
+
+
+## Where a Rauscher stands, as a unit vector (between two tiles while walking).
+func enemy_dir(e: Dictionary) -> Vector3:
+	var a := eco.planet.centers[e["tile"]]
+	if e["next"] == -1:
+		return a
+	return a.slerp(eco.planet.centers[e["next"]], e["step"]).normalized()
+
+
+## Share of hit points a building has left, 0..1.
+static func health(b: Dictionary) -> float:
+	return b["hp"] / Economy.TYPES[b["type"]]["hp"]
+
+
+func state_hash() -> int:
+	var parts := [eco.state_hash(), next_wave, killed]
+	for e in enemies:
+		parts.append([e["id"], e["tile"], e["next"], snappedf(e["step"], 0.001), e["hp"], e["phase"]])
+	return str(parts).hash()

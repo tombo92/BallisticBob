@@ -68,7 +68,7 @@ static func place_near(eco: Economy, type: String, near: int) -> int:
 			var id := eco.place_building(type, t, flag)
 			if id == -1:
 				continue
-			if had_flag or _link_to_network(eco, flag):
+			if had_flag or eco.link_to_network(flag):
 				return id
 			push_error("DemoLevel: no road to %s" % type)
 			return id
@@ -82,15 +82,3 @@ static func _flag_tile(eco: Economy, type: String, tile: int) -> int:
 		if eco.placement_problem(type, tile, f) == "":
 			return f
 	return -1
-
-
-static func _link_to_network(eco: Economy, flag: int) -> bool:
-	var others := []
-	for f in eco.flags:
-		if f != flag:
-			others.append([eco.planet.centers[f].distance_to(eco.planet.centers[flag]), f])
-	others.sort()
-	for pair in others:
-		if eco.connect_flags(flag, pair[1]) != -1:
-			return true
-	return false
