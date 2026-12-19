@@ -5,7 +5,7 @@ config_version=5
 
 [application]
 
-config/name="Bob The Conquerer"
+config/name="Bob The Conqueror"
 config/description="Settle tiny planets, defend them and conquer the next one."
 config/version="0.1.0"
 run/main_scene="res://scenes/main.tscn"

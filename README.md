@@ -1,4 +1,4 @@
-# Bob The Conquerer
+# Bob The Conqueror
 
 Settle tiny planets, build roads and production chains with carriers and
 builders you can watch at work, defend your settlement and conquer the next
