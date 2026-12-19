@@ -246,9 +246,9 @@ jobs:
             echo "::warning::$TAG already exists; not releasing it again."
             exit 0
           fi
-          git tag -a "$TAG" -m "Bob The Conquerer $TAG"
+          git tag -a "$TAG" -m "Bob The Conqueror $TAG"
           git push origin "$TAG"
-          gh release create "$TAG" --verify-tag --title "Bob The Conquerer $TAG" --generate-notes
+          gh release create "$TAG" --verify-tag --title "Bob The Conqueror $TAG" --generate-notes
       - name: Start the Homeserver bump workflow
         # Lets the Homeserver pin this build at once instead of polling every
         # few hours (its Actions minutes are billed). Optional: without the
