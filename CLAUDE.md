@@ -1,4 +1,4 @@
-# BallisticBob (Bob The Conquerer) – Hinweise für Claude Code
+# BallisticBob (Bob The Conqueror) – Hinweise für Claude Code
 
 Godot 4.8 Spiel (Aufbau und Eroberung auf kleinen Planeten), als Web-Build über den Homeserver ausgeliefert (Submodul `modules/conquest` dort, Route `/game/conquest`). Später ggf. iOS-App: `docs/decisions/001-godot-for-web-and-ios.md` beachten (kein web-only Code, Touch zuerst, nur Assets mit passender Lizenz, `docs/credits.md` pflegen).
 

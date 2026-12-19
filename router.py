@@ -1,5 +1,5 @@
 """
-Bob The Conquerer — a settle-and-conquer game on tiny planets.
+Bob The Conqueror — a settle-and-conquer game on tiny planets.
 
 Self-contained git submodule: router + Godot web export.
 Repository: https://github.com/tombo92/BallisticBob
@@ -56,10 +56,10 @@ _REQUIRED = ("conquest.html", "conquest.js", "conquest.wasm.br", "conquest.wasm.
 
 _MISSING_PAGE = """<!doctype html><html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bob The Conquerer</title></head>
+<title>Bob The Conqueror</title></head>
 <body style="font-family:system-ui,sans-serif;background:#17224a;color:#eef;
 display:grid;place-items:center;min-height:100vh;margin:0;text-align:center">
-<main><h1>Bob The Conquerer</h1><p>Der Web-Build fehlt noch.</p>
+<main><h1>Bob The Conqueror</h1><p>Der Web-Build fehlt noch.</p>
 <p><a style="color:#ffd873" href="/game">Zur&uuml;ck zur Arcade</a></p></main></body></html>"""
 
 

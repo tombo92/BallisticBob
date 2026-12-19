@@ -10,7 +10,7 @@ Accepted
 
 ## Context
 
-Bob The Conquerer starts in the homeserver arcade as a web game (`/game/conquest`).
+Bob The Conqueror starts in the homeserver arcade as a web game (`/game/conquest`).
 Tom wants to keep the option to publish it later as an iOS app. The planet is a
 sphere the player turns with a finger, with many small animated parts in the
 style of Die Siedler, so the game needs real-time 3D on a phone in both places.

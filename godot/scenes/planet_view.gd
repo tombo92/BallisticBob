@@ -500,5 +500,5 @@ func _update_hud() -> void:
 	for b in eco.buildings:
 		if b["state"] == Economy.State.CONSTRUCTION:
 			sites += 1
-	_hud.text = "Bob The Conquerer · Prototyp M0\nPilzplatten %d   Gestein %d   Baustellen %d" % [
+	_hud.text = "Bob The Conqueror · Prototyp M0\nPilzplatten %d   Gestein %d   Baustellen %d" % [
 		eco.stored(Economy.Ware.PLANK), eco.stored(Economy.Ware.STONE), sites]
