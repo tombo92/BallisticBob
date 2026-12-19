@@ -11,7 +11,13 @@ var current_level: Level
 func _ready() -> void:
 	if progress == null:
 		progress = Progress.open()
+	get_tree().root.size_changed.connect(_fit_ui)
+	_fit_ui()
 	show_menu()
+
+
+func _fit_ui() -> void:
+	UiKit.fit(get_tree().root)
 
 
 func _clear() -> void:
@@ -27,7 +33,7 @@ func show_menu() -> void:
 	_clear()
 	view = PlanetView.new()
 	view.show_hud = false
-	view.frame_offset = -0.75
+	view.frame_offset = -0.95
 	add_child(view)
 	ui = CanvasLayer.new()
 	add_child(ui)

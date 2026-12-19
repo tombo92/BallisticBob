@@ -1,0 +1,75 @@
+class_name Tutorial
+extends RefCounted
+## Step-by-step guide for a level whose JSON says "tutorial": true. Walks the
+## build goal in its order: which building comes next, where it fits best
+## (the free tile nearest to the capsule) and a sentence on why.
+
+const WHY := {
+	"woodcutter": "Er fällt Riesenpilze im Pilzwald.",
+	"quarry": "Er bricht Gestein aus den Felsen.",
+	"sawmill": "Sie macht aus Stämmen Baumaterial.",
+	"outpost": "Er schützt vor den Rauschern.",
+	"wall": "Er hält Rauscher auf.",
+}
+
+var level: Level
+var _cache_key := ""
+var _cache_tile := -1
+
+
+func _init(lv: Level) -> void:
+	level = lv
+
+
+## {"index", "count", "type", "tile", "text"}; "type" is "" once everything
+## is placed, and "done" is true when the goal is reached.
+func step() -> Dictionary:
+	var need: Dictionary = level.goal.get("buildings", {})
+	var types := need.keys()
+	for i in types.size():
+		var type: String = types[i]
+		if _placed(type) < int(need[type]):
+			var text := "Schritt %d/%d: Tippe auf den Lichtstrahl und baue: %s.\n%s" % [
+				i + 1, types.size(), Names.BUILDINGS[type], WHY.get(type, "")]
+			return {"index": i, "count": types.size(), "type": type, "tile": suggest(type), "text": text, "done": false}
+	if level.result == "won":
+		return {"index": types.size(), "count": types.size(), "type": "", "tile": -1, "text": "", "done": true}
+	return {
+		"index": types.size(), "count": types.size(), "type": "", "tile": -1, "done": false,
+		"text": "Alles geplant! Träger bringen das Material,\nBauarbeiter bauen. Mit 3x geht es schneller.",
+	}
+
+
+func _placed(type: String) -> int:
+	var n := 0
+	for b in level.eco.buildings:
+		if b["type"] == type and b["state"] != Economy.State.DESTROYED:
+			n += 1
+	return n
+
+
+## The free tile closest to the capsule (in steps) where `type` fits, or -1.
+func suggest(type: String) -> int:
+	var eco := level.eco
+	var key := "%s:%d:%d:%d" % [type, eco.buildings.size(), eco.flags.size(), eco.roads.size()]
+	if key == _cache_key:
+		return _cache_tile
+	_cache_key = key
+	_cache_tile = -1
+	var start: int = eco.capsule()["tile"]
+	var seen := {start: true}
+	var queue := [start]
+	var head := 0
+	while head < queue.size():
+		var t: int = queue[head]
+		head += 1
+		if eco.site_problem(type, t) == "":
+			_cache_tile = t
+			break
+		var ns := Array(eco.planet.neighbours[t])
+		ns.sort()
+		for n in ns:
+			if not seen.has(n):
+				seen[n] = true
+				queue.append(n)
+	return _cache_tile

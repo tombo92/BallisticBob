@@ -15,6 +15,8 @@ const ZOOM_MIN := 1.7
 const ZOOM_MAX := 4.5
 const SPEEDS := [1.0, 3.0, 8.0]
 const TAP_SLOP := 14.0  ## pixels a press may move and still count as a tap
+const MAX_TURN := 0.12  ## radians one pointer event may turn the planet
+const FOCUS_TIME := 0.7  ## seconds for a camera move to a tile
 const PUFF_LIFE := 1.6
 
 var eco: Economy
@@ -36,6 +38,14 @@ var _idle := 0.0
 var _clock := 0.0
 var _press_pos := Vector2.ZERO
 var _press_moved := 0.0
+var _pinched := false
+var _focus_from := Quaternion.IDENTITY
+var _focus_to := Quaternion.IDENTITY
+var _focus_time := -1.0
+var _hint: Node3D
+var _hint_tile := -1
+var _warn: MeshInstance3D
+var _warn_tile := -1
 
 var _roads_drawn := 0
 var _enemy_nodes := {}  ## enemy id -> Node3D
@@ -78,8 +88,8 @@ func _ready() -> void:
 
 ## Turns the planet so `tile` faces the camera.
 func look_at_tile(tile: int) -> void:
-	var dir := eco.planet.centers[tile]
-	_pivot.basis = Basis(Quaternion(dir, Vector3(0, 0.1, 1).normalized()))
+	_pivot.basis = Basis(_facing(tile))
+	_focus_time = -1.0
 
 
 func _process(delta: float) -> void:
@@ -93,7 +103,13 @@ func _process(delta: float) -> void:
 			else:
 				eco.tick()
 	_idle += delta
-	if auto_spin and _idle > 4.0 and not _dragging:
+	if _focus_time >= 0.0:
+		_focus_time = minf(_focus_time + delta, FOCUS_TIME)
+		var k := smoothstep(0.0, 1.0, _focus_time / FOCUS_TIME)
+		_pivot.basis = Basis(_focus_from.slerp(_focus_to, k))
+		if _focus_time >= FOCUS_TIME:
+			_focus_time = -1.0
+	elif auto_spin and _idle > 4.0 and not _dragging:
 		_pivot.rotate_y(delta * 0.05)
 	_camera.position = Vector3(0, 0, _zoom)
 	_camera.h_offset = frame_offset
@@ -126,29 +142,37 @@ func _unhandled_input(event: InputEvent) -> void:
 			if mb.pressed:
 				_press_pos = mb.position
 				_press_moved = 0.0
-			elif _press_moved < TAP_SLOP and _touches.size() < 2:
-				var tile := tile_at(mb.position)
-				if tile != -1:
-					tile_tapped.emit(tile)
+				_focus_time = -1.0  # a finger takes over from any camera move
+			else:
+				if _press_moved < TAP_SLOP and not _pinched:
+					var tile := tile_at(mb.position)
+					if tile != -1:
+						tile_tapped.emit(tile)
+				if _touches.is_empty():
+					_pinched = false
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_zoom = clampf(_zoom * 0.92, ZOOM_MIN, ZOOM_MAX)
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_zoom = clampf(_zoom * 1.08, ZOOM_MIN, ZOOM_MAX)
-	elif event is InputEventMouseMotion and _dragging and _touches.size() < 2:
+	elif event is InputEventMouseMotion and _dragging and not _pinched:
 		var mm := event as InputEventMouseMotion
 		_press_moved = maxf(_press_moved, mm.position.distance_to(_press_pos))
 		if _press_moved >= TAP_SLOP:
-			_turn(mm.relative)
+			_turn(mm.position - mm.relative, mm.position)
 	elif event is InputEventScreenTouch:
 		var st := event as InputEventScreenTouch
 		if st.pressed:
 			_touches[st.index] = st.position
 		else:
 			_touches.erase(st.index)
-		if _touches.size() == 2:
-			_press_moved = TAP_SLOP  # a pinch is never a tap
+		if _touches.size() >= 2:
+			# A pinch is never a tap, and turning stays off until every finger
+			# is lifted: the emulated mouse jumps when one finger goes first.
+			_pinched = true
 			_pinch_start = _touch_spread()
 			_zoom_start = _zoom
+		elif _touches.is_empty() and not _dragging:
+			_pinched = false
 	elif event is InputEventScreenDrag:
 		var sd := event as InputEventScreenDrag
 		_touches[sd.index] = sd.position
@@ -156,11 +180,51 @@ func _unhandled_input(event: InputEvent) -> void:
 			_zoom = clampf(_zoom_start * _pinch_start / maxf(_touch_spread(), 1.0), ZOOM_MIN, ZOOM_MAX)
 
 
-func _turn(relative: Vector2) -> void:
+## Turns the planet so the point under the finger follows the finger, like
+## grabbing a globe. Positions are in the same space the camera uses, so the
+## speed does not depend on the screen's pixel density. Off the planet the
+## angle between the two view rays is used, and one event never turns more
+## than MAX_TURN, so a jumpy pointer cannot spin the planet away.
+func _turn(from: Vector2, to: Vector2) -> void:
 	_idle = 0.0
-	var k := 0.005 * _zoom / 2.9
-	_pivot.global_rotate(Vector3.UP, relative.x * k)
-	_pivot.global_rotate(Vector3.RIGHT, relative.y * k)
+	var a := _sphere_hit(from)
+	var b := _sphere_hit(to)
+	var axis: Vector3
+	var angle: float
+	if a != Vector3.ZERO and b != Vector3.ZERO:
+		axis = a.cross(b)
+		angle = a.angle_to(b)
+	else:
+		var ra := _camera.project_ray_normal(from)
+		var rb := _camera.project_ray_normal(to)
+		axis = Vector3(-(rb - ra).y, (rb - ra).x, 0.0)
+		angle = ra.angle_to(rb) * _zoom
+	if axis.length_squared() < 1e-12 or angle < 1e-5:
+		return
+	_pivot.global_rotate(axis.normalized(), minf(angle, MAX_TURN))
+
+
+## Unit vector to where a screen position hits the planet (world space), or ZERO.
+func _sphere_hit(screen_pos: Vector2) -> Vector3:
+	var origin := _camera.project_ray_origin(screen_pos)
+	var dir := _camera.project_ray_normal(screen_pos)
+	var b := origin.dot(dir)
+	var disc := b * b - (origin.length_squared() - RADIUS * RADIUS)
+	if disc < 0.0:
+		return Vector3.ZERO
+	return (origin + dir * (-b - sqrt(disc))).normalized()
+
+
+## Turns the planet smoothly until `tile` faces the camera.
+func focus_tile(tile: int) -> void:
+	_focus_from = _pivot.basis.get_rotation_quaternion()
+	_focus_to = _facing(tile)
+	_focus_time = 0.0
+	_idle = 0.0
+
+
+func _facing(tile: int) -> Quaternion:
+	return Quaternion(eco.planet.centers[tile], Vector3(0, 0.1, 1).normalized())
 
 
 ## The tile under a screen position, or -1 if the ray misses the planet.
@@ -671,11 +735,43 @@ func _add_markers() -> void:
 	_road_start.material_override = _mat(Palette.ROAD_MARK, true)
 	_road_start.visible = false
 	_pivot.add_child(_road_start)
+	# Tutorial beacon: a soft light column with a ring, where to build next.
+	_hint = Node3D.new()
+	var beam := _part(_hint, _cylinder(0.018, 0.34), Palette.HINT, Vector3(0, 0.17, 0), true)
+	beam.material_override = beam.material_override.duplicate()
+	(beam.material_override as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	(beam.material_override as StandardMaterial3D).albedo_color.a = 0.45
+	var hint_ring := MeshInstance3D.new()
+	hint_ring.mesh = ring
+	hint_ring.material_override = _mat(Palette.HINT, true)
+	_hint.add_child(hint_ring)
+	_hint.visible = false
+	_pivot.add_child(_hint)
+	_warn = MeshInstance3D.new()
+	var big := TorusMesh.new()
+	big.inner_radius = 0.17
+	big.outer_radius = 0.19
+	big.rings = 32
+	big.ring_segments = 4
+	_warn.mesh = big
+	_warn.material_override = _mat(Palette.EYE, true)
+	_warn.visible = false
+	_pivot.add_child(_warn)
 
 
 ## Shows the selection ring on `tile` (-1 hides it).
 func mark_tile(tile: int) -> void:
 	_marker_tile = tile
+
+
+## Shows the tutorial beacon on `tile` (-1 hides it).
+func mark_hint(tile: int) -> void:
+	_hint_tile = tile
+
+
+## Shows the red warning ring around a landing site (-1 hides it).
+func mark_warning(tile: int) -> void:
+	_warn_tile = tile
 
 
 ## Shows the ring that marks where a new road starts (-1 hides it).
@@ -694,6 +790,13 @@ func _update_markers() -> void:
 		_marker.position += eco.planet.centers[_marker_tile] * 0.008
 	if _road_start.visible:
 		_road_start.rotate_object_local(Vector3.UP, get_process_delta_time() * 2.0)
+	_hint.visible = _hint_tile != -1
+	if _hint.visible:
+		_hint.transform = _on_surface(eco.planet.centers[_hint_tile], 1.0 + sin(_clock * 4.0) * 0.1, _clock)
+	_warn.visible = _warn_tile != -1 and fmod(_clock, 0.8) < 0.55
+	if _warn_tile != -1:
+		_warn.transform = _on_surface(eco.planet.centers[_warn_tile], 1.0, 0.0)
+		_warn.position += eco.planet.centers[_warn_tile] * 0.01
 
 
 ## Transform for something standing at `pos` (a float index) along a tile path.

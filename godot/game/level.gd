@@ -12,6 +12,7 @@ var title := ""
 var intro := ""
 var allowed: Array = []
 var goal: Dictionary = {}
+var tutorial := false  ## show the step-by-step guide (game/tutorial.gd)
 var eco: Economy
 var combat: Combat
 var result := ""  ## "", "won" or "lost"
@@ -36,6 +37,7 @@ static func from_data(data: Dictionary) -> Level:
 	lv.intro = data.get("intro", "")
 	lv.allowed = data["allowed"]
 	lv.goal = data["goal"]
+	lv.tutorial = bool(data.get("tutorial", false))
 	var pl: Dictionary = data["planet"]
 	lv.eco = Economy.new(Planet.new(int(pl["frequency"]), int(pl["seed"])))
 	var home := DemoLevel.capsule_site(lv.eco.planet)
@@ -105,10 +107,12 @@ func count_active(type: String) -> int:
 ## One line for the HUD on what is left to do.
 func goal_text() -> String:
 	if goal["type"] == "build":
-		var parts := []
 		var need: Dictionary = goal["buildings"]
+		var total := 0
+		var done := 0
 		for type in need:
-			parts.append("%s %d/%d" % [Names.BUILDINGS[type], mini(count_active(type), int(need[type])), int(need[type])])
-		return "Ziel: " + ", ".join(parts)
+			total += int(need[type])
+			done += mini(count_active(type), int(need[type]))
+		return "Ziel: %d Gebäude bauen (%d/%d fertig)" % [total, done, total]
 	var total := combat.waves.size()
 	return "Ziel: %d Wellen überstehen (%d/%d)" % [total, mini(combat.next_wave, total), total]
