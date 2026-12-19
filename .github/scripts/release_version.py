@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Decide Bob The Conquerer's next release version (run by publish-web after a merge to master).
+"""Decide Bob The Conqueror's next release version (run by publish-web after a merge to master).
 
 VERSION is the single source of truth (router.py serves it, the Homeserver
 hub shows it). Rules:
