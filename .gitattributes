@@ -1,0 +1,2 @@
+# web/ is the Godot web export (godot/tools/export_web.sh). Fold it in PR diffs.
+web/** binary linguist-generated=true
