@@ -1,0 +1,44 @@
+class_name Progress
+extends RefCounted
+## Local save (decision 001): a small versioned JSON file in user://, no
+## account and no server. Holds the highest unlocked level and best times.
+
+const VERSION := 1
+const DEFAULT_PATH := "user://progress.json"
+
+var path := DEFAULT_PATH
+var unlocked := 1
+var best := {}  ## "level number" -> seconds
+
+
+static func open(file_path := DEFAULT_PATH) -> Progress:
+	var p := Progress.new()
+	p.path = file_path
+	if not FileAccess.file_exists(file_path):
+		return p
+	var f := FileAccess.open(file_path, FileAccess.READ)
+	if f == null:
+		return p
+	var data = JSON.parse_string(f.get_as_text())
+	if data is Dictionary and int(data.get("version", 0)) == VERSION:
+		p.unlocked = clampi(int(data.get("unlocked", 1)), 1, Level.COUNT)
+		var b = data.get("best", {})
+		if b is Dictionary:
+			p.best = b
+	return p
+
+
+func record_win(level: int, seconds: float) -> void:
+	unlocked = clampi(maxi(unlocked, level + 1), 1, Level.COUNT)
+	var key := str(level)
+	if not best.has(key) or seconds < float(best[key]):
+		best[key] = snappedf(seconds, 0.1)
+	save()
+
+
+func save() -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		push_warning("Progress: cannot write %s" % path)
+		return
+	f.store_string(JSON.stringify({"version": VERSION, "unlocked": unlocked, "best": best}))

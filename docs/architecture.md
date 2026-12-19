@@ -9,12 +9,18 @@ godot/
             planet.gd   tiles on a subdivided icosahedron (10·f²+2 tiles,
                         12 pentagons, the rest hexagons), terrain from a seed
             economy.gd  flags, roads, carriers, builders, construction sites,
-                        production, ware routing
-  game/     levels (M0: demo_level.gd)
-  scenes/   what you can see: planet_view.gd builds the 3D planet and the
-            settlement from primitive meshes and follows the simulation
+                        production, ware routing, damage
+            combat.gd   Rauscher waves, their walk, watch posts shooting
+  levels/   level_<n>.json: planet, start stock and buildings, allowed
+            buildings, goal, wave timetable
+  game/     level.gd (loads a level, runs Economy + Combat, win/loss),
+            demo_level.gd (the M0 demo, also the menu background),
+            names.gd (German names), progress.gd (local save)
+  scenes/   what you can see: main.gd (menu and level switch),
+            planet_view.gd (3D planet and settlement from primitive meshes),
+            game_ui.gd (HUD, build menu, intro and result), ui_kit.gd
   tests/    headless test runner
-  tools/    export_web.sh, screenshot.gd
+  tools/    export_web.sh, shot_level.gd (screenshots)
 ```
 
 ## Simulation
@@ -38,9 +44,39 @@ input, so a run is repeatable (`test_runs_are_deterministic`).
   site. Once he is there and every material has arrived, the building grows
   over its build time and then starts working.
 
+## Combat (M1)
+
+`Combat` runs right after `Economy` in the same tick and is just as
+deterministic (`test_combat_is_deterministic`).
+
+- **Waves.** A level lists waves as `{at, count}`. They land in pods on the
+  walkable tile farthest (in steps) from the capsule; a pod needs 3 s.
+- **Rauscher** walk over free tiles (roads and flags are free, buildings
+  are not) to the nearest tile next to a standing building, then hit it
+  (1 damage per second). A building in the way makes them think again, so
+  a crater wall either sends them round or is attacked itself.
+- **Shooting.** A finished watch post hits the nearest Rauscher within
+  3 tiles every 1.2 s; the capsule does the same, weaker (2 tiles, 2 s). A
+  Rauscher takes 3 hits.
+- **Falling.** At 0 hit points a building is destroyed: its tile is free
+  again and wares on their way go to the capsule. If the capsule falls the
+  level is lost.
+
+## Player commands
+
+`Economy.build_with_road(type, tile)` picks the building's flag (an
+existing flag next to it first) and links a new flag to the nearest flag
+by road; `site_problem()` says why a tile does not work, in words the
+build menu shows. `road_to(flag, tile)` draws a road from a flag to another
+flag or to a free tile, which then gets a new flag.
+
 ## View
 
 `planet_view.gd` draws one flat polygon per tile (the dual of the triangle
 grid) in one mesh, scatters mushrooms and boulders with `MultiMesh`, and
 keeps one small node per building, flag, carrier and builder. Drag turns
-the planet, wheel and pinch zoom, the button changes the game speed.
+the planet, wheel and pinch zoom. A press that moves less than 14 px is a
+tap: a ray from the camera hits the sphere and the nearest tile centre is
+the tile (`tile_at`). Rauscher come down in pods with a flame, shots are
+short glowing beams, working buildings puff smoke, fallen ones leave
+rubble and hurt ones show a hit-point bar.
