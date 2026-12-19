@@ -1,0 +1,520 @@
+class_name Economy
+extends RefCounted
+## Settlement simulation on one planet: flags, roads, carriers, builders,
+## construction sites and a first production chain (milestone M0).
+##
+## Works like Die Siedler: every road between two flags has one carrier,
+## who takes one ware at a time from one end to the other. A ware knows
+## the building it is meant for and hops from flag to flag along the
+## shortest road route. A new building is a construction site until a
+## builder has walked there and the carriers have brought its materials.
+##
+## Deterministic: fixed tick, no clock, no randomness, ordered iteration.
+## Plain data, no nodes, so tests run it headless.
+
+enum Ware { LOG, PLANK, STONE }
+enum State { CONSTRUCTION, ACTIVE }
+
+const WARE_NAMES := ["log", "plank", "stone"]
+const TICK := 0.1
+const CARRIER_SPEED := 2.5  ## tiles per second
+const BUILDER_SPEED := 2.0  ## tiles per second
+const FLAG_CAPACITY := 8
+const INPUT_BUFFER := 2
+
+## Building types. `cost` is ware -> count, `needs_terrain` a Planet.Terrain
+## within `reach` tiles, `input`/`output` a Ware or -1, `cycle` seconds.
+const TYPES := {
+	"capsule": {"cost": {}, "build_time": 0.0, "input": -1, "output": -1, "cycle": 0.0},
+	"woodcutter": {
+		"cost": {Ware.PLANK: 2}, "build_time": 6.0, "input": -1, "output": Ware.LOG, "cycle": 6.0,
+		"needs_terrain": Planet.Terrain.FOREST, "reach": 2,
+	},
+	"sawmill": {
+		"cost": {Ware.PLANK: 2, Ware.STONE: 2}, "build_time": 8.0,
+		"input": Ware.LOG, "output": Ware.PLANK, "cycle": 5.0,
+	},
+	"quarry": {
+		"cost": {Ware.PLANK: 2}, "build_time": 6.0, "input": -1, "output": Ware.STONE, "cycle": 7.0,
+		"needs_terrain": Planet.Terrain.ROCK, "reach": 2,
+	},
+	"outpost": {"cost": {Ware.PLANK: 3, Ware.STONE: 3}, "build_time": 10.0, "input": -1, "output": -1, "cycle": 0.0},
+}
+
+var planet: Planet
+var time := 0.0
+var flags := {}  ## tile -> Array of ware ids waiting there
+var roads: Array[Dictionary] = []  ## {id, path, a, b, carrier}
+var buildings: Array[Dictionary] = []
+var wares := {}  ## id -> {id, type, flag, dest, carried}
+var builders: Array[Dictionary] = []  ## {building, route, pos}
+var capsule_id := -1
+
+var _next_ware := 0
+var _occupied := {}  ## tile -> "building" | "road" for tiles that are not flags
+var _routes_dirty := true
+var _dist := {}  ## flag -> {flag -> distance}
+var _hop := {}  ## flag -> {flag -> road id of the first hop}
+
+
+func _init(p: Planet) -> void:
+	planet = p
+
+
+# --- Building the settlement -------------------------------------------------
+
+
+func can_place_flag(tile: int) -> bool:
+	if flags.has(tile) or _occupied.has(tile) or not planet.is_walkable(tile):
+		return false
+	for n in planet.neighbours[tile]:
+		if flags.has(n):
+			return false  # flags keep one tile apart, like in Die Siedler
+	return true
+
+
+func place_flag(tile: int) -> bool:
+	if not can_place_flag(tile):
+		return false
+	flags[tile] = []
+	_routes_dirty = true
+	return true
+
+
+## Why `type` cannot go on `tile` with its flag on `flag_tile`, or "" if it can.
+func placement_problem(type: String, tile: int, flag_tile: int) -> String:
+	var problem := ""
+	if not TYPES.has(type):
+		problem = "unknown building"
+	elif flags.has(tile) or _occupied.has(tile):
+		problem = "tile taken"
+	elif not planet.is_buildable(tile):
+		problem = "not buildable"
+	elif not planet.are_neighbours(tile, flag_tile):
+		problem = "flag must be next to the building"
+	elif not flags.has(flag_tile) and not can_place_flag(flag_tile):
+		problem = "no room for its flag"
+	else:
+		problem = _terrain_problem(TYPES[type], tile)
+	return problem
+
+
+func _terrain_problem(spec: Dictionary, tile: int) -> String:
+	if not spec.has("needs_terrain"):
+		return ""
+	for t in planet.tiles_within(tile, spec["reach"]):
+		if planet.terrain[t] == spec["needs_terrain"]:
+			return ""
+	return "needs %s nearby" % Planet.TERRAIN_NAMES[spec["needs_terrain"]]
+
+
+## Places a building (a construction site unless `finished`). Returns its id or -1.
+func place_building(type: String, tile: int, flag_tile: int, finished := false) -> int:
+	if placement_problem(type, tile, flag_tile) != "":
+		return -1
+	if not flags.has(flag_tile):
+		place_flag(flag_tile)
+	var spec: Dictionary = TYPES[type]
+	var b := {
+		"id": buildings.size(), "type": type, "tile": tile, "flag": flag_tile,
+		"state": State.ACTIVE if finished else State.CONSTRUCTION,
+		"progress": 1.0 if finished else 0.0,
+		"wanted": {}, "delivered": {}, "stock": {}, "timer": 0.0, "builder_here": finished,
+		"produced": 0,
+	}
+	for w in Ware.values():
+		b["stock"][w] = 0
+		b["delivered"][w] = 0
+		b["wanted"][w] = 0
+	if not finished:
+		for w in spec["cost"]:
+			b["wanted"][w] = spec["cost"][w]
+	buildings.append(b)
+	_occupied[tile] = "building"
+	if type == "capsule" and capsule_id == -1:
+		capsule_id = b["id"]
+	elif not finished:
+		_send_builder(b)
+	return b["id"]
+
+
+## Builds a road along `path` (adjacent tiles, flags at both ends, free in between).
+## Returns the road id or -1.
+func build_road(path: PackedInt32Array) -> int:
+	if path.size() < 2 or not flags.has(path[0]) or not flags.has(path[-1]) or path[0] == path[-1]:
+		return -1
+	for i in path.size():
+		var t := path[i]
+		if i > 0 and not planet.are_neighbours(path[i - 1], t):
+			return -1
+		if i > 0 and i < path.size() - 1:
+			if flags.has(t) or _occupied.has(t) or not planet.is_walkable(t) or t in path.slice(0, i):
+				return -1
+	for r in roads:
+		if (r["a"] == path[0] and r["b"] == path[-1]) or (r["a"] == path[-1] and r["b"] == path[0]):
+			return -1
+	var road := {
+		"id": roads.size(), "path": path, "a": path[0], "b": path[-1],
+		"carrier": {"pos": (path.size() - 1) / 2.0, "ware": -1, "target": -1.0, "from": -1},
+	}
+	roads.append(road)
+	for i in range(1, path.size() - 1):
+		_occupied[path[i]] = "road"
+	_routes_dirty = true
+	# Builders waiting for a way to their site may be able to set off now.
+	for b in buildings:
+		if b["state"] == State.CONSTRUCTION and not b["builder_here"] and not _has_builder(b["id"]):
+			_send_builder(b)
+	return road["id"]
+
+
+## Convenience for levels and tests: a road along the shortest free tile path.
+func connect_flags(a: int, b: int) -> int:
+	var path := _free_path(a, b)
+	return build_road(path) if path.size() >= 2 else -1
+
+
+func capsule() -> Dictionary:
+	return buildings[capsule_id] if capsule_id >= 0 else {}
+
+
+# --- Simulation ------------------------------------------------------------------
+
+
+func advance(seconds: float) -> void:
+	for _i in roundi(seconds / TICK):
+		tick()
+
+
+func tick() -> void:
+	time += TICK
+	if _routes_dirty:
+		_rebuild_routes()
+	_update_builders()
+	_update_buildings()
+	_dispatch_from_capsule()
+	_update_flags()
+	_update_carriers()
+
+
+func _update_buildings() -> void:
+	for b in buildings:
+		var spec: Dictionary = TYPES[b["type"]]
+		if b["state"] == State.CONSTRUCTION:
+			if b["builder_here"] and _materials_complete(b):
+				b["progress"] = minf(1.0, b["progress"] + TICK / spec["build_time"])
+				if b["progress"] >= 1.0:
+					b["state"] = State.ACTIVE
+					_finish(b)
+			continue
+		if spec["output"] == -1:
+			continue
+		if spec["input"] != -1 and b["stock"][spec["input"]] == 0 and b["timer"] == 0.0:
+			continue  # nothing to work on
+		if (flags[b["flag"]] as Array).size() >= FLAG_CAPACITY:
+			continue  # flag full: production waits
+		if b["timer"] == 0.0 and spec["input"] != -1:
+			b["stock"][spec["input"]] -= 1
+			b["wanted"][spec["input"]] += 1
+		b["timer"] += TICK
+		if b["timer"] >= spec["cycle"] - 1e-6:
+			b["timer"] = 0.0
+			b["produced"] += 1
+			_emit_ware(spec["output"], b)
+
+
+func _finish(b: Dictionary) -> void:
+	var spec: Dictionary = TYPES[b["type"]]
+	if spec["input"] != -1:
+		b["wanted"][spec["input"]] = INPUT_BUFFER
+
+
+func _materials_complete(b: Dictionary) -> bool:
+	var cost: Dictionary = TYPES[b["type"]]["cost"]
+	for w in cost:
+		if b["delivered"][w] < cost[w]:
+			return false
+	return true
+
+
+## A new ware appears on the producer's flag, addressed to whoever needs it most.
+func _emit_ware(type: int, from: Dictionary) -> void:
+	var dest := _consumer_for(type, from["flag"])
+	if dest == -1:
+		dest = capsule_id
+	else:
+		buildings[dest]["wanted"][type] -= 1
+	_spawn_ware(type, from["flag"], dest)
+
+
+func _spawn_ware(type: int, flag: int, dest: int) -> void:
+	var id := _next_ware
+	_next_ware += 1
+	wares[id] = {"id": id, "type": type, "flag": flag, "dest": dest, "carried": false}
+	(flags[flag] as Array).append(id)
+
+
+## Nearest building (by road) still asking for `type`, construction sites first.
+func _consumer_for(type: int, from_flag: int) -> int:
+	var best := -1
+	var best_key := INF
+	for b in buildings:
+		if b["id"] == capsule_id or b["wanted"][type] <= 0:
+			continue
+		var d := _distance(from_flag, b["flag"])
+		if d == INF:
+			continue
+		var key: float = d + (0.0 if b["state"] == State.CONSTRUCTION else 1000.0)
+		if key < best_key:
+			best_key = key
+			best = b["id"]
+	return best
+
+
+func _dispatch_from_capsule() -> void:
+	if capsule_id < 0:
+		return
+	var cap := capsule()
+	var out: Array = flags[cap["flag"]]
+	for w in Ware.values():
+		while cap["stock"][w] > 0 and out.size() < FLAG_CAPACITY:
+			var dest := _consumer_for(w, cap["flag"])
+			if dest == -1:
+				break
+			cap["stock"][w] -= 1
+			buildings[dest]["wanted"][w] -= 1
+			_spawn_ware(w, cap["flag"], dest)
+
+
+## Wares that reached the flag of their building go inside.
+func _update_flags() -> void:
+	for tile in flags:
+		var list: Array = flags[tile]
+		for id in list.duplicate():
+			var ware: Dictionary = wares[id]
+			var dest: Dictionary = buildings[ware["dest"]]
+			if dest["flag"] == tile:
+				list.erase(id)
+				wares.erase(id)
+				_deliver(dest, ware["type"])
+
+
+func _deliver(b: Dictionary, type: int) -> void:
+	if b["state"] == State.CONSTRUCTION:
+		b["delivered"][type] += 1
+	else:
+		b["stock"][type] += 1
+
+
+func _update_carriers() -> void:
+	for road in roads:
+		var c: Dictionary = road["carrier"]
+		var last: float = road["path"].size() - 1
+		if c["target"] < 0.0:
+			_pick_job(road)
+		if c["target"] < 0.0:
+			# Idle carriers drift back to the middle of their road.
+			c["pos"] = move_toward(c["pos"], last / 2.0, CARRIER_SPEED * TICK)
+			continue
+		c["pos"] = move_toward(c["pos"], c["target"], CARRIER_SPEED * TICK)
+		if not is_equal_approx(c["pos"], c["target"]):
+			continue
+		var at_flag: int = road["a"] if is_zero_approx(c["target"]) else road["b"]
+		if c["ware"] == -1:
+			# Arrived to pick up: take the first ware that wants this road.
+			var list: Array = flags[at_flag]
+			for id in list:
+				if _next_road(wares[id], at_flag) == road["id"]:
+					list.erase(id)
+					wares[id]["carried"] = true
+					wares[id]["flag"] = -1
+					c["ware"] = id
+					c["target"] = last if at_flag == road["a"] else 0.0
+					break
+			if c["ware"] == -1:
+				c["target"] = -1.0
+		else:
+			var drop: Array = flags[at_flag]
+			if drop.size() >= FLAG_CAPACITY:
+				continue  # wait until there is room
+			var ware: Dictionary = wares[c["ware"]]
+			ware["carried"] = false
+			ware["flag"] = at_flag
+			drop.append(c["ware"])
+			c["ware"] = -1
+			c["target"] = -1.0
+
+
+func _pick_job(road: Dictionary) -> void:
+	var c: Dictionary = road["carrier"]
+	var last: float = road["path"].size() - 1
+	# Serve the end with the most waiting wares for this road; ties go to end a.
+	var count_a := _waiting_for(road, road["a"])
+	var count_b := _waiting_for(road, road["b"])
+	if count_a == 0 and count_b == 0:
+		return
+	c["target"] = 0.0 if count_a >= count_b else last
+
+
+func _waiting_for(road: Dictionary, flag: int) -> int:
+	var n := 0
+	for id in flags[flag]:
+		if _next_road(wares[id], flag) == road["id"]:
+			n += 1
+	return n
+
+
+func _next_road(ware: Dictionary, at_flag: int) -> int:
+	var target: int = buildings[ware["dest"]]["flag"]
+	if not _hop.has(at_flag) or not _hop[at_flag].has(target):
+		return -1
+	return _hop[at_flag][target]
+
+
+# --- Builders ---------------------------------------------------------------------
+
+
+func _has_builder(building_id: int) -> bool:
+	for w in builders:
+		if w["building"] == building_id:
+			return true
+	return false
+
+
+func _send_builder(b: Dictionary) -> void:
+	if capsule_id < 0:
+		return
+	if _routes_dirty:
+		_rebuild_routes()
+	var route := _walk_route(capsule()["flag"], b["flag"])
+	if route.is_empty():
+		return  # no road yet: build_road() tries again
+	route.append(b["tile"])
+	builders.append({"building": b["id"], "route": route, "pos": 0.0})
+
+
+func _update_builders() -> void:
+	for w in builders.duplicate():
+		var last: float = (w["route"] as PackedInt32Array).size() - 1
+		w["pos"] = minf(last, w["pos"] + BUILDER_SPEED * TICK)
+		if w["pos"] >= last:
+			buildings[w["building"]]["builder_here"] = true
+			builders.erase(w)
+
+
+## Tile path along roads from flag a to flag b.
+func _walk_route(a: int, b: int) -> PackedInt32Array:
+	var route := PackedInt32Array([a])
+	var at := a
+	var guard := 0
+	while at != b:
+		if not _hop.has(at) or not _hop[at].has(b) or guard > roads.size():
+			return PackedInt32Array()
+		var road: Dictionary = roads[_hop[at][b]]
+		var path: PackedInt32Array = road["path"]
+		if road["a"] != at:
+			path = path.duplicate()
+			path.reverse()
+		route.append_array(path.slice(1))
+		at = path[-1]
+		guard += 1
+	return route
+
+
+# --- Routing -----------------------------------------------------------------------
+
+
+func _rebuild_routes() -> void:
+	_routes_dirty = false
+	_dist.clear()
+	_hop.clear()
+	var adj := {}
+	for f in flags:
+		adj[f] = []
+	for r in roads:
+		var length: float = r["path"].size() - 1
+		adj[r["a"]].append([r["b"], r["id"], length])
+		adj[r["b"]].append([r["a"], r["id"], length])
+	var keys := flags.keys()
+	keys.sort()
+	for src in keys:
+		# Dijkstra; the flag graph is small, so a linear scan for the minimum is fine.
+		var dist := {src: 0.0}
+		var first := {}
+		var done := {}
+		while true:
+			var cur := -1
+			var cur_d := INF
+			for f in dist:
+				if not done.has(f) and (dist[f] < cur_d or (dist[f] == cur_d and f < cur)):
+					cur = f
+					cur_d = dist[f]
+			if cur == -1:
+				break
+			done[cur] = true
+			for edge in adj[cur]:
+				var nd: float = cur_d + edge[2]
+				if not dist.has(edge[0]) or nd < dist[edge[0]]:
+					dist[edge[0]] = nd
+					first[edge[0]] = edge[1] if cur == src else first[cur]
+		_dist[src] = dist
+		_hop[src] = first
+
+
+func _distance(a: int, b: int) -> float:
+	if _routes_dirty:
+		_rebuild_routes()
+	if not _dist.has(a) or not _dist[a].has(b):
+		return INF
+	return _dist[a][b]
+
+
+## Shortest tile path between two flags over tiles that are still free.
+func _free_path(a: int, b: int) -> PackedInt32Array:
+	var prev := {a: -1}
+	var queue := [a]
+	var head := 0
+	while head < queue.size():
+		var t: int = queue[head]
+		head += 1
+		if t == b:
+			break
+		for n in planet.neighbours[t]:
+			if prev.has(n):
+				continue
+			var free := planet.is_walkable(n) and not _occupied.has(n) and not flags.has(n)
+			if n != b and not free:
+				continue
+			prev[n] = t
+			queue.append(n)
+	if not prev.has(b):
+		return PackedInt32Array()
+	var path := PackedInt32Array()
+	var cur := b
+	while cur != -1:
+		path.append(cur)
+		cur = prev[cur]
+	path.reverse()
+	return path
+
+
+# --- Read-outs ----------------------------------------------------------------------
+
+
+## Total of a ware in the capsule's store.
+func stored(type: int) -> int:
+	return capsule()["stock"][type] if capsule_id >= 0 else 0
+
+
+## A short fingerprint of the whole state, for determinism checks.
+func state_hash() -> int:
+	var parts := [snappedf(time, 0.001)]
+	for b in buildings:
+		parts.append([b["state"], snappedf(b["progress"], 0.001), b["stock"].values(), b["produced"]])
+	for r in roads:
+		parts.append([snappedf(r["carrier"]["pos"], 0.001), r["carrier"]["ware"]])
+	var flag_keys := flags.keys()
+	flag_keys.sort()
+	for f in flag_keys:
+		parts.append([f, flags[f]])
+	return str(parts).hash()

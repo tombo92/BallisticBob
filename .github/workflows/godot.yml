@@ -1,0 +1,58 @@
+name: Godot tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+concurrency:
+  group: godot-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.8"
+
+jobs:
+  lint:
+    # GDScript style (config: godot/.gdlintrc) and the router's syntax.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install gdtoolkit
+        run: pip install -q "gdtoolkit==4.*"
+      - name: gdlint
+        run: cd godot && gdlint $(git ls-files '*.gd')
+      - name: Python compiles
+        run: python3 -m py_compile router.py tests/web/*.py
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Download Godot
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -sSfL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
+
+      - name: Import project (builds the class cache)
+        run: ~/godot/godot --headless --path godot --import
+
+      - name: Run tests
+        run: ~/godot/godot --headless --path godot -s tests/run_tests.gd
