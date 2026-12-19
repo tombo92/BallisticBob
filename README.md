@@ -38,19 +38,48 @@ Screenshot of the prototype:
 
 ## Web build
 
-`web/` holds the Godot web export that the homeserver serves. Rebuild it with
-`godot/tools/export_web.sh` (needs `pip install brotli`) whenever the game
-changes and commit it with the change. Check it in a real browser under the
-homeserver's CSP (`tests/web/homeserver_csp.txt`):
+`web/` holds the Godot web export that the homeserver serves. It is
+generated: pull requests never change it (CI refuses that; restore with
+`git checkout origin/master -- web`). After a merge, CI exports the game,
+checks it in a real browser, commits `web/` to `master` and starts the
+homeserver's bump workflow, which opens the pull request that pins it.
+
+To try a change locally, export with `godot/tools/export_web.sh` (needs
+`pip install brotli`) and check it under the homeserver's CSP
+(`tests/web/homeserver_csp.txt`):
 
 ```sh
-pip install fastapi uvicorn playwright
+pip install -r tests/web/requirements.txt
+python3 tests/web/check_csp.py        # static: no eval() or foreign hosts
 python3 tests/web/smoke.py            # local copy, phone landscape + desktop
 python3 tests/web/serve.py            # just serve it: http://127.0.0.1:8077/game/conquest
 ```
 
 The page needs `'wasm-unsafe-eval'` (and `'unsafe-inline'` for Godot's
 start script) in its CSP; the homeserver grants that to `/game/conquest`.
+
+## CI, versions and releases
+
+`.github/workflows/godot.yml`, on GitHub-hosted runners (the repository is
+public, so minutes are free; the homeserver's CI Pi is not used):
+
+| Job | Pull request | After a merge to `master` |
+|-----|--------------|---------------------------|
+| lint (gdlint, CSP check, release rules) | yes | yes |
+| test (headless Godot suites) | yes | yes |
+| web-guard (`web/` unchanged) | yes | – |
+| web-build + browser-smoke | yes | yes |
+| publish-web (commit `web/`, tag, release, start the homeserver bump) | – | yes |
+
+`VERSION` is the single source of truth (the router serves it, the arcade
+shows it). Every merge that changes the game becomes a patch release
+(`v0.1.0` → `v0.1.1`), written back by the bot. For a new milestone the pull
+request raises `VERSION` itself (e.g. `0.2.0`); `1.0.0` once the game is
+released to visitors. Merges that touch only docs, tests or CI make no
+release. Rules: `.github/scripts/release_version.py`.
+
+Pull requests labelled `automerge` that change only documentation are
+merged by `automerge.yml` once every check is green (Homeserver ADR-039).
 
 ## In the homeserver
 
