@@ -14,6 +14,24 @@ const TEXT := Color(1, 1, 1)
 const SOFT := Color(0.82, 0.86, 1.0)
 
 
+## Scale of the 2D interface for a window, so text stays readable on phones.
+## The project stretches a 1280×720 canvas to the window; on a phone in
+## landscape (about 390 points high) that alone would shrink 20 px text to
+## about 11 points. `points_high` is the window height in points (CSS pixels
+## on the web): the result keeps the interface at least 0.9 points per pixel
+## of design, never smaller than the plain stretch and at most 1.9×.
+static func scale_for(points_high: float) -> float:
+	if points_high <= 0.0:
+		return 1.0
+	return clampf(0.9 * 720.0 / points_high, 1.0, 1.9)
+
+
+## Applies scale_for() to the root window.
+static func fit(window: Window) -> void:
+	var dpr := maxf(DisplayServer.screen_get_scale(), 1.0)
+	window.content_scale_factor = scale_for(window.size.y / dpr)
+
+
 static func panel(edge := false) -> PanelContainer:
 	var p := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
@@ -35,6 +53,17 @@ static func label(text: String, size := 20, color := TEXT) -> Label:
 	l.add_theme_color_override("font_outline_color", Color(0.05, 0.06, 0.15))
 	l.add_theme_constant_override("outline_size", 5)
 	return l
+
+
+## A button that glows: the one the tutorial wants pressed.
+static func highlight(b: Button) -> void:
+	for state in ["normal", "hover", "focus"]:
+		var sb: StyleBoxFlat = (b.get_theme_stylebox(state) as StyleBoxFlat).duplicate()
+		sb.set_border_width_all(4)
+		sb.border_color = Color(1, 1, 1)
+		sb.shadow_color = Color(1.0, 0.9, 0.4, 0.8)
+		sb.shadow_size = 10
+		b.add_theme_stylebox_override(state, sb)
 
 
 static func button(text: String, size := 20, min_width := 0.0) -> Button:

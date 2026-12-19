@@ -15,7 +15,8 @@ godot/
             buildings, goal, wave timetable
   game/     level.gd (loads a level, runs Economy + Combat, win/loss),
             demo_level.gd (the M0 demo, also the menu background),
-            names.gd (German names), progress.gd (local save)
+            names.gd (German names), progress.gd (local save),
+            tutorial.gd (level 1's step-by-step guide)
   scenes/   what you can see: main.gd (menu and level switch),
             planet_view.gd (3D planet and settlement from primitive meshes),
             game_ui.gd (HUD, build menu, intro and result), ui_kit.gd
@@ -75,8 +76,16 @@ flag or to a free tile, which then gets a new flag.
 `planet_view.gd` draws one flat polygon per tile (the dual of the triangle
 grid) in one mesh, scatters mushrooms and boulders with `MultiMesh`, and
 keeps one small node per building, flag, carrier and builder. Drag turns
-the planet, wheel and pinch zoom. A press that moves less than 14 px is a
+the planet like a grabbed globe: the point under the finger follows it,
+measured with camera rays so pixel density does not change the speed, at
+most 0.12 rad per event, and not at all after a pinch until every finger
+is lifted. Wheel and pinch zoom. A press that moves less than 14 px is a
 tap: a ray from the camera hits the sphere and the nearest tile centre is
 the tile (`tile_at`). Rauscher come down in pods with a flame, shots are
 short glowing beams, working buildings puff smoke, fallen ones leave
 rubble and hurt ones show a hit-point bar.
+
+The 2D interface is laid out for 1280×720. `UiKit.fit()` raises the root
+window's `content_scale_factor` when the window is short in points (a phone
+in landscape is about 390), so text stays at least 0.9 points per design
+pixel.

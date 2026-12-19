@@ -17,11 +17,15 @@ glowing aliens, the Glimmer, who are busy and completely without a plan.
   and the best time is kept in a local save (`user://progress.json`).
 - **Level 1, Bruchlandung:** tap a meadow to open the build menu, Bob places
   the flag and the road himself; tap a flag to draw your own road. Build a
-  mushroom cutter, a quarry, a sawmill and a watch post.
+  mushroom cutter, a quarry, a sawmill and a watch post. A step-by-step
+  guide with a light beam on a good spot leads through the level.
 - **Level 2, Graue Funken:** three waves of Rauscher land in pods on the far
   side of the planet and walk to the nearest building. Watch posts shoot
   them, crater walls block their way, buildings can fall, and the level is
-  lost if the landing capsule falls.
+  lost if the landing capsule falls. A red ring warns of the landing site;
+  "Zeigen" and "Kapsel" turn the planet there.
+- Text scales up on phones (`UiKit.scale_for`), and turning the planet
+  works like grabbing a globe, so it never spins away.
 - Earlier (M0): a planet of 492 tiles you turn with a finger or the mouse;
   flags, roads, one carrier per road, builders, the first production chain;
   a deterministic, headless-tested simulation (`godot/sim/`).
