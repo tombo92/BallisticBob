@@ -1,12 +1,33 @@
 name: Godot tests
 
+# Same pipeline as the Bob game (PhysicsGame, Homeserver ADR-020): pull
+# requests never touch web/; after a merge CI exports the game, checks it in
+# a real browser, commits web/ and VERSION to master, tags a release and asks
+# the Homeserver to pin that commit (bump-conquest.yml there).
+#
+# Runners: GitHub-hosted. The repository is public, so Actions minutes are
+# free; the CI Pi stays reserved for the Homeserver (ADR-034). If the
+# repository ever turns private, restrict web-build and browser-smoke to
+# master as PhysicsGame does, to save billed minutes.
+
 on:
   push:
     branches: [master]
   pull_request:
+    paths:
+      - "godot/**"
+      - "web/**"
+      - "engine/**"
+      - "tests/**"
+      - "router.py"
+      - "VERSION"
+      - ".github/scripts/**"
+      - ".github/workflows/godot.yml"
 
+# A newer commit on the same pull request cancels the older run. Every run
+# on master keeps its own group: publish-web must not be dropped.
 concurrency:
-  group: godot-${{ github.ref }}
+  group: godot-${{ github.ref == 'refs/heads/master' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -14,7 +35,9 @@ env:
 
 jobs:
   lint:
-    # GDScript style (config: godot/.gdlintrc) and the router's syntax.
+    # Static checks that need no engine: GDScript style (config in
+    # godot/.gdlintrc), code the live page's CSP would block, the router's
+    # syntax and the release version rules.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -23,11 +46,15 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install gdtoolkit
-        run: pip install -q "gdtoolkit==4.*"
+        run: pip install -q "$(grep gdtoolkit tests/web/requirements.txt)"
       - name: gdlint
         run: cd godot && gdlint $(git ls-files '*.gd')
+      - name: CSP check
+        run: python3 tests/web/check_csp.py
       - name: Python compiles
-        run: python3 -m py_compile router.py tests/web/*.py
+        run: python3 -m py_compile router.py tests/web/*.py .github/scripts/*.py
+      - name: Release version rules
+        run: python3 -m unittest discover -s tests/release
 
   test:
     runs-on: ubuntu-latest
@@ -56,3 +83,180 @@ jobs:
 
       - name: Run tests
         run: ~/godot/godot --headless --path godot -s tests/run_tests.gd
+
+  web-guard:
+    # web/ is generated: CI builds it after the merge and commits it to
+    # master (publish-web below). A pull request that edits it conflicts with
+    # every other pull request, so it is refused.
+    # Fix: git checkout origin/master -- web
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: web/ must not change in a pull request
+        run: |
+          changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" -- web | head -5)
+          if [ -n "$changed" ]; then
+            echo "::error::This pull request changes generated files in web/ ($changed ...). Do not commit web/: CI exports and commits it after the merge. Restore with: git checkout origin/master -- web"
+            exit 1
+          fi
+
+  web-build:
+    # The homeserver serves the committed web/ build; it never runs Godot.
+    # Every run exports the game from source and keeps the result as an
+    # artifact: the browser check plays exactly this build, and on master
+    # publish-web commits it. Pull requests run it too (free on a public
+    # repository), so a broken export shows before the merge.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Download Godot
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -sSfL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
+
+      # The export uses the slim engine in engine/ (custom template in
+      # export_presets.cfg), so Godot's stock templates are not needed.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install brotli
+        run: pip install -q brotli
+
+      - name: Export the web build
+        run: godot/tools/export_web.sh ~/godot/godot
+
+      - name: Keep the build
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-build
+          path: web/
+          retention-days: 7
+
+  browser-smoke:
+    # The fresh web/ export in a real browser, served by router.py with the
+    # homeserver's CSP (tests/web/homeserver_csp.txt), on a landscape phone
+    # and a desktop window: engine starts, planet is drawn, no CSP violation
+    # or console error.
+    needs: web-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-build
+          path: web/
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Playwright and Chromium
+        run: |
+          pip install -q -r tests/web/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Smoke test
+        run: python3 tests/web/smoke.py --shots smoke-shots
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-smoke-screenshots
+          path: smoke-shots/
+
+  publish-web:
+    # After a merge: commit the fresh export to master and publish a release.
+    # The homeserver pins this commit (its bot opens the bump pull request),
+    # so nobody exports or resolves conflicts in web/ by hand. Runs only when
+    # lint, tests and the browser check passed. The push uses GITHUB_TOKEN,
+    # so it does not start another run.
+    #
+    # Releases (.github/scripts/release_version.py): every merge that changes
+    # the game is a patch release (v0.1.0 -> v0.1.1), written back to VERSION
+    # in the same bot commit. For a minor or major release the pull request
+    # raises VERSION itself (e.g. to 0.2.0 for a new milestone); that number
+    # is then released as it is. Merges touching only docs, tests or CI make
+    # no release. 0.x while the game is a prototype.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: [lint, test, browser-smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-web
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # tags and history: the last release and its notes
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-build
+          path: /tmp/web-build
+      - name: Commit web/ and the version to master
+        id: publish
+        run: |
+          git fetch -q --tags origin master
+          if [ "$(git rev-parse origin/master)" != "$GITHUB_SHA" ]; then
+            echo "master moved on; the run for the newer commit publishes web/."
+            echo "release=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          rm -rf web && mkdir web && cp -r /tmp/web-build/. web/
+          python3 .github/scripts/release_version.py > /tmp/release.env
+          cat /tmp/release.env
+          . /tmp/release.env
+          echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
+          git add -A web VERSION godot/project.godot godot/export_presets.cfg
+          if git diff --cached --quiet; then
+            echo "web/ and VERSION are already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The Homeserver's bump workflow recognises a finished build by
+          # this subject prefix; keep it.
+          git commit -q -m "chore(web): export of ${GITHUB_SHA::7}${RELEASE:+, v$RELEASE}"
+          git push origin HEAD:master
+      - name: Tag and publish the release
+        if: steps.publish.outputs.release != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.publish.outputs.release }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+            echo "::warning::$TAG already exists; not releasing it again."
+            exit 0
+          fi
+          git tag -a "$TAG" -m "Bob The Conquerer $TAG"
+          git push origin "$TAG"
+          gh release create "$TAG" --verify-tag --title "Bob The Conquerer $TAG" --generate-notes
+      - name: Start the Homeserver bump workflow
+        # Lets the Homeserver pin this build at once instead of polling every
+        # few hours (its Actions minutes are billed). Optional: without the
+        # secret HOMESERVER_DISPATCH_TOKEN (fine-grained token, Actions write
+        # on tombo92/Homeserver only; the same token PhysicsGame uses) the
+        # Homeserver's own poll still picks the build up. Never fails this job.
+        env:
+          GH_TOKEN: ${{ secrets.HOMESERVER_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "No dispatch token set; the Homeserver polls itself."; exit 0; fi
+          gh workflow run bump-conquest.yml --repo tombo92/Homeserver --ref main || echo "::warning::Could not start the Homeserver bump workflow."
