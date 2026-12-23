@@ -33,7 +33,7 @@ def wait_for(url: str, seconds: float = 20.0) -> None:
     end = time.time() + seconds
     while time.time() < end:
         try:
-            urllib.request.urlopen(url, timeout=2)
+            urllib.request.urlopen(url, timeout=2)  # noqa: S310 - feste lokale Adresse
             return
         except Exception:
             time.sleep(0.3)
@@ -43,7 +43,7 @@ def wait_for(url: str, seconds: float = 20.0) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", default="")
-    ap.add_argument("--shots", default="/tmp/conquest-shots")
+    ap.add_argument("--shots", default="/tmp/conquest-shots")  # noqa: S108 - feste Ausgabe für Screenshots
     args = ap.parse_args()
     server = None
     base = args.url.rstrip("/")

@@ -1,8 +1,8 @@
 # Auto-merge for trivial pull requests (Homeserver ADR-039; the script is an
-# identical copy of Homeserver's .github/scripts/automerge.py).
+# the script is the action tombo92/dev-kit/actions/automerge).
 #
 # Only pull requests with the label `automerge` that meet the narrow rules in
-# .github/scripts/automerge.py (documentation only, no ADR records, no CI,
+# its automerge.py (documentation only, no ADR records, no CI,
 # deploy, config, module or agent files, small, author tombo92, branch on the
 # newest main, every check green) are merged without Tom. Everything else
 # waits for Tom as before. When in doubt nothing is merged.
@@ -21,10 +21,10 @@
 name: Automerge
 
 on:
-  pull_request_target:
+  pull_request_target:  # zizmor: ignore[dangerous-triggers] runs only the pinned action, no pull request code
     types: [labeled]
-  workflow_run:
-    workflows: ["Godot tests", "Automerge check"]
+  workflow_run:  # zizmor: ignore[dangerous-triggers] as above
+    workflows: ["Godot tests", "Security", "Automerge check"]
     types: [completed]
 
 permissions:
@@ -52,13 +52,9 @@ jobs:
       checks: read
       statuses: read
     steps:
-      # The default branch, never the pull request: this job has a write token.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.repository.default_branch }}
-          persist-credentials: false
-          sparse-checkout: .github/scripts
+      # No checkout: the job has a write token and needs no code from here.
       - name: Merge pull requests that meet every rule
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 .github/scripts/automerge.py merge
+        uses: tombo92/dev-kit/actions/automerge@f6acc16e109d84244b9e7d0bba0d6f19a264336a # main
+        with:
+          mode: merge
+          token: ${{ secrets.GITHUB_TOKEN }}
