@@ -80,6 +80,9 @@ def check() -> list[str]:
     script_src = csp.get("script-src", [])
     if "'wasm-unsafe-eval'" not in script_src:
         problems.append(f"{CSP_FILE.name}: script-src lacks 'wasm-unsafe-eval', the engine cannot start")
+    if "'unsafe-inline'" in script_src:
+        problems.append(f"{CSP_FILE.name}: script-src has 'unsafe-inline'; the page must not need it "
+                        "(godot/tools/split_inline_script.py moves Godot's start-up script out)")
     if "'unsafe-eval'" in script_src:
         problems.append(f"{CSP_FILE.name}: the live policy has no 'unsafe-eval'; this copy is stale")
 

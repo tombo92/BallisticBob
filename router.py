@@ -46,13 +46,14 @@ _PLAY_FILES = {
     "conquest.png": "image/png",
     "conquest.icon.png": "image/png",
     "conquest.apple-touch-icon.png": "image/png",
+    "conquest.boot.js": "application/javascript",
     "conquest.audio.worklet.js": "application/javascript",
     "conquest.audio.position.worklet.js": "application/javascript",
 }
 # Pre-compressed copies written by godot/tools/export_web.sh, best first.
 # conquest.wasm exists only compressed.
 _ENCODINGS = (("br", ".br"), ("gzip", ".gz"))
-_REQUIRED = ("conquest.html", "conquest.js", "conquest.wasm.br", "conquest.wasm.gz", "conquest.pck")
+_REQUIRED = ("conquest.html", "conquest.boot.js", "conquest.js", "conquest.wasm.br", "conquest.wasm.gz", "conquest.pck")
 
 _MISSING_PAGE = """<!doctype html><html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
