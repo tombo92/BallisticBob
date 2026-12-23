@@ -1,6 +1,7 @@
 """Browser check of the real web build under the homeserver's CSP.
 
     python3 tests/web/smoke.py [--url https://tombra.ddns.net] [--shots DIR]
+                                [--browser webkit]   (the engine of Safari on iPhone)
 
 Without --url it serves the module locally (tests/web/serve.py). Opens the
 game on a landscape phone and a desktop window, waits until the engine has
@@ -44,6 +45,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", default="")
     ap.add_argument("--shots", default="/tmp/conquest-shots")  # noqa: S108 - feste Ausgabe für Screenshots
+    ap.add_argument("--browser", choices=("chromium", "webkit"), default="chromium")
     args = ap.parse_args()
     server = None
     base = args.url.rstrip("/")
@@ -56,9 +58,12 @@ def main() -> int:
     problems: list[str] = []
     try:
         with sync_playwright() as p:
-            exe = os.environ.get("CHROMIUM_PATH") or None
-            browser = p.chromium.launch(executable_path=exe, args=[
-                "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+            if args.browser == "webkit":
+                browser = p.webkit.launch()
+            else:
+                exe = os.environ.get("CHROMIUM_PATH") or None
+                browser = p.chromium.launch(executable_path=exe, args=[
+                    "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
             for name, (w, h) in VIEWPORTS.items():
                 page = browser.new_page(viewport={"width": w, "height": h})
                 errors: list[str] = []
