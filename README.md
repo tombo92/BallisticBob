@@ -63,6 +63,8 @@ To try a change locally, export with `godot/tools/export_web.sh` (needs
 pip install -r tests/web/requirements.txt
 python3 tests/web/check_csp.py        # static: no eval() or foreign hosts
 python3 tests/web/smoke.py            # local copy, phone landscape + desktop
+python3 tests/web/smoke.py --browser webkit   # the engine of Safari on iPhone
+godot --headless --path godot -s tools/perf_report.gd   # time per simulation tick
 python3 tests/web/serve.py            # just serve it: http://127.0.0.1:8077/game/conquest
 ```
 
@@ -87,7 +89,8 @@ shows it). Every merge that changes the game becomes a patch release
 (`v0.1.0` → `v0.1.1`), written back by the bot. For a new milestone the pull
 request raises `VERSION` itself (e.g. `0.2.0`); `1.0.0` once the game is
 released to visitors. Merges that touch only docs, tests or CI make no
-release. Rules: `.github/scripts/release_version.py`.
+release. Rules and their tests: action
+`release-version` in [dev-kit](https://github.com/tombo92/dev-kit).
 
 Pull requests labelled `automerge` that change only documentation are
 merged by `automerge.yml` once every check is green (Homeserver ADR-039).
