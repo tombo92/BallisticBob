@@ -13,7 +13,7 @@ Godot 4.8 Spiel (Aufbau und Eroberung auf kleinen Planeten), als Web-Build über
 - Godot: `godot --headless --path godot -s tests/run_tests.gd` (eine Suite: `-- test_economy`)
 - Lint: `cd godot && gdlint $(git ls-files '*.gd')`
 - CSP: `python3 tests/web/check_csp.py`
-- Release-Regeln: `python3 -m unittest discover -s tests/release`
+- Regeln der Export-Skripte: `python3 -m unittest discover -s tests/release`
 - Browser (echter Build, echte CSP): `python3 tests/web/smoke.py` (läuft in der CI auch für PRs)
 
 ## AI-Toolchain

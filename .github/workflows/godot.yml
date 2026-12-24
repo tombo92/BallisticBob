@@ -21,7 +21,6 @@ on:
       - "tests/**"
       - "router.py"
       - "VERSION"
-      - ".github/scripts/**"
       - ".github/workflows/godot.yml"
 
 # A newer commit on the same pull request cancels the older run. Every run
@@ -32,12 +31,14 @@ concurrency:
 
 env:
   GODOT_VERSION: "4.8"
+  # From SHA512-SUMS.txt of the Godot release; change it together with the version.
+  GODOT_SHA512: "3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b"
 
 jobs:
   lint:
     # Static checks that need no engine: GDScript style (config in
     # godot/.gdlintrc), code the live page's CSP would block, the router's
-    # syntax and the release version rules.
+    # syntax and the script rules.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -52,8 +53,8 @@ jobs:
       - name: CSP check
         run: python3 tests/web/check_csp.py
       - name: Python compiles
-        run: python3 -m py_compile router.py tests/web/*.py .github/scripts/*.py
-      - name: Release version rules
+        run: python3 -m py_compile router.py tests/web/*.py
+      - name: Script rules
         run: python3 -m unittest discover -s tests/release
 
   test:
@@ -62,27 +63,33 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - name: Cache Godot
-        id: cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      - name: Set up Godot
+        id: godot
+        uses: tombo92/dev-kit/actions/setup-godot@855dcd9ffad6fed87a2c51f628cbc20bff8e15f7 # main
         with:
-          path: ~/godot
-          key: godot-${{ env.GODOT_VERSION }}-linux
-
-      - name: Download Godot
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p ~/godot
-          curl -sSfL -o /tmp/godot.zip \
-            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q /tmp/godot.zip -d ~/godot
-          mv ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
+          version: ${{ env.GODOT_VERSION }}
+          sha512: ${{ env.GODOT_SHA512 }}
 
       - name: Import project (builds the class cache)
-        run: ~/godot/godot --headless --path godot --import
+        env:
+          GODOT: ${{ steps.godot.outputs.godot }}
+        run: '"$GODOT" --headless --path godot --import'
+
+      - name: Every scene, resource and script loads
+        uses: tombo92/dev-kit/actions/godot-resources@855dcd9ffad6fed87a2c51f628cbc20bff8e15f7 # main
+        with:
+          godot: ${{ steps.godot.outputs.godot }}
 
       - name: Run tests
-        run: ~/godot/godot --headless --path godot -s tests/run_tests.gd
+        env:
+          GODOT: ${{ steps.godot.outputs.godot }}
+        run: '"$GODOT" --headless --path godot -s tests/run_tests.gd'
+
+      - name: Simulation timing (report only)
+        shell: bash
+        env:
+          GODOT: ${{ steps.godot.outputs.godot }}
+        run: '"$GODOT" --headless --path godot -s tools/perf_report.gd | tee -a "$GITHUB_STEP_SUMMARY"'
 
   web-guard:
     # web/ is generated: CI builds it after the merge and commits it to
@@ -117,21 +124,12 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - name: Cache Godot
-        id: cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      - name: Set up Godot
+        id: godot
+        uses: tombo92/dev-kit/actions/setup-godot@855dcd9ffad6fed87a2c51f628cbc20bff8e15f7 # main
         with:
-          path: ~/godot
-          key: godot-${{ env.GODOT_VERSION }}-linux
-
-      - name: Download Godot
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p ~/godot
-          curl -sSfL -o /tmp/godot.zip \
-            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q /tmp/godot.zip -d ~/godot
-          mv ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
+          version: ${{ env.GODOT_VERSION }}
+          sha512: ${{ env.GODOT_SHA512 }}
 
       # The export uses the slim engine in engine/ (custom template in
       # export_presets.cfg), so Godot's stock templates are not needed.
@@ -142,7 +140,9 @@ jobs:
         run: pip install -q brotli
 
       - name: Export the web build
-        run: godot/tools/export_web.sh ~/godot/godot
+        env:
+          GODOT: ${{ steps.godot.outputs.godot }}
+        run: godot/tools/export_web.sh "$GODOT"
 
       - name: Keep the build
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -168,12 +168,14 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
-      - name: Install Playwright and Chromium
+      - name: Install Playwright with Chromium and WebKit
         run: |
           pip install -q -r tests/web/requirements.txt
-          python -m playwright install --with-deps chromium
+          python -m playwright install --with-deps chromium webkit
       - name: Smoke test
         run: python3 tests/web/smoke.py --shots smoke-shots
+      - name: Smoke test in WebKit (the engine of Safari on iPhone and iPad)
+        run: python3 tests/web/smoke.py --browser webkit --shots smoke-shots/webkit
       - name: Keep the screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -188,7 +190,7 @@ jobs:
     # lint, tests and the browser check passed. The push uses GITHUB_TOKEN,
     # so it does not start another run.
     #
-    # Releases (.github/scripts/release_version.py): every merge that changes
+    # Releases (action release-version in tombo92/dev-kit): every merge that changes
     # the game is a patch release (v0.1.0 -> v0.1.1), written back to VERSION
     # in the same bot commit. For a minor or major release the pull request
     # raises VERSION itself (e.g. to 0.2.0 for a new milestone); that number
@@ -211,20 +213,25 @@ jobs:
         with:
           name: web-build
           path: /tmp/web-build
-      - name: Commit web/ and the version to master
-        id: publish
+      - name: Take over the fresh web/
+        id: fresh
         run: |
           git fetch -q --tags origin master
           if [ "$(git rev-parse origin/master)" != "$GITHUB_SHA" ]; then
             echo "master moved on; the run for the newer commit publishes web/."
-            echo "release=" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           rm -rf web && mkdir web && cp -r /tmp/web-build/. web/
-          python3 .github/scripts/release_version.py > /tmp/release.env
-          cat /tmp/release.env
-          . /tmp/release.env
-          echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
+          echo "current=true" >> "$GITHUB_OUTPUT"
+      - name: Next version
+        id: version
+        if: steps.fresh.outputs.current == 'true'
+        uses: tombo92/dev-kit/actions/release-version@855dcd9ffad6fed87a2c51f628cbc20bff8e15f7 # main
+      - name: Commit web/ and the version to master
+        if: steps.fresh.outputs.current == 'true'
+        env:
+          RELEASE: ${{ steps.version.outputs.release }}
+        run: |
           git add -A web VERSION godot/project.godot godot/export_presets.cfg
           if git diff --cached --quiet; then
             echo "web/ and VERSION are already current."
@@ -237,10 +244,10 @@ jobs:
           git commit -q -m "chore(web): export of ${GITHUB_SHA::7}${RELEASE:+, v$RELEASE}"
           git push origin HEAD:master
       - name: Tag and publish the release
-        if: steps.publish.outputs.release != ''
+        if: steps.version.outputs.release != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: v${{ steps.publish.outputs.release }}
+          TAG: v${{ steps.version.outputs.release }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
