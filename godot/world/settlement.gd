@@ -1,0 +1,628 @@
+class_name Settlement
+extends Node3D
+## Bob's people, their houses and the Rauscher, moved every frame. It only
+## reads the simulation. The simulation steps ten times a second; remember()
+## keeps the state before a step, and everybody is drawn between the two, so
+## they walk smoothly at any frame rate.
+
+const U := 0.1  ## models are built in tenths of the planet's radius
+const FOLK := 0.9 * U  ## size of a glimmer
+const BOB := 0.85 * U
+const RUBBLE_TIME := 25.0
+const BOLT_TIME := 0.2  ## seconds a shot flies
+const STROLLERS := 10  ## most villagers who are just out for a walk
+const HATS := [Color(0.27, 0.46, 0.82), Color(0.8, 0.3, 0.24), Color(0.36, 0.58, 0.3), Color(0.85, 0.62, 0.25)]
+const WARES := ["log", "plank", "stone"]
+const SMOKE := Color(1.0, 0.98, 1.0, 0.85)
+const DUST := Color(0.86, 0.78, 0.62, 0.7)
+const GLOOM := Color(0.42, 0.3, 0.6, 0.8)
+const SOOT := Color(0.25, 0.22, 0.3, 0.75)
+const BAR_BACK := Color(0.1, 0.1, 0.18)
+
+var effects := Effects.new()
+var dusk := 0.5  ## how strongly lamps and crystals shine
+var looks := {}  ## building id -> what the view remembers about it, see _look_of()
+var crowd := Crowd.new()
+
+var _view: PlanetView
+var _eco: Economy
+var _was := {}  ## carrier, builder and enemy positions before the last step
+var _faces := {}  ## walker -> the direction it looks, turned softly
+var _part := 0.0  ## how far between two steps
+var _clock := 0.0
+var _delta := 0.0
+var _eye := Vector3.ZERO  ## the camera, seen from the planet
+var _screen := Basis.IDENTITY  ## its axes, for bars that face the player
+var _rauscher := {}  ## enemy id -> {phase, at, hurt, hp}
+var _bolts: Array[Dictionary] = []  ## {shot, landed}: which shots have been seen
+var _wrecks: Array[Dictionary] = []  ## landed pods, {at: Transform3D, age}
+var _cheer := 0.0
+var _next_firework := 0.0
+var _scare := 0.0
+
+
+func _init(view: PlanetView) -> void:
+	_view = view
+	_eco = view.eco
+	add_child(crowd)
+	add_child(effects)
+	for name in ["glimmer", "glimmer_eyes", "helmet", "hammer", "bob", "bob_eyes", "rauscher", "rauscher_eye",
+			"pod", "log", "plank", "stone", "flag", "cloth", "hat"]:
+		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true)
+	for name in ["flame", "bolt"]:
+		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true, false)
+	for type in Economy.TYPES:
+		crowd.add_kind(type, Houses.body(type), Materials.shaded("solid"), true)
+		for part in Houses.parts(type):
+			crowd.add_kind(part["name"], Houses.part_mesh(part["name"]), Materials.shaded("solid"), true)
+	for name in ["scaffold", "rubble"]:
+		crowd.add_kind(name, Houses.part_mesh(name), Materials.shaded("solid"), true)
+	var patch := PlaneMesh.new()
+	patch.size = Vector2.ONE * 2.7
+	crowd.add_kind("yard", patch, Materials.shaded("yard"), false, false)
+	crowd.add_kind("halo", QuadMesh.new(), Materials.shaded("halo"), true, false)
+	var bar := QuadMesh.new()
+	var plain := StandardMaterial3D.new()
+	plain.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	plain.vertex_color_use_as_albedo = true
+	crowd.add_kind("bar", bar, plain, true, false)
+
+
+## Call right before every step of the simulation.
+func remember() -> void:
+	_was.clear()
+	for i in _eco.roads.size():
+		_was["c%d" % i] = _eco.roads[i]["carrier"]["pos"]
+	for w in _eco.builders:
+		_was["w%d" % w["building"]] = w["pos"]
+	if _view.level != null:
+		for e in _view.level.combat.enemies:
+			_was["e%d" % e["id"]] = _view.level.combat.enemy_dir(e)
+
+
+## Draws the settlement; `part` (0..1) is how far the next step is away.
+func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
+	_delta = delta
+	_clock += delta
+	_part = part
+	_eye = eye
+	_screen = screen
+	_cheer = maxf(0.0, _cheer - delta)
+	crowd.begin()
+	for b in _eco.buildings:
+		_building(b)
+	for tile in _eco.flags:
+		_flag(tile)
+	for i in _eco.roads.size():
+		_carrier(i)
+	for i in mini(STROLLERS, _eco.roads.size()):
+		_stroller(i)
+	for w in _eco.builders:
+		_builder_on_the_way(w)
+	if _view.level != null:
+		_enemies()
+		var shots: Array[Dictionary] = _view.level.combat.shots
+		_bolts = _bolts.filter(func(known: Dictionary) -> bool:
+			return shots.any(func(shot: Dictionary) -> bool: return is_same(shot, known["shot"])))
+		for shot in shots:
+			_shot(shot)
+	_bob()
+	_celebrate()
+	crowd.finish()
+	effects.update(delta)
+
+
+# --- Buildings --------------------------------------------------------------------
+
+
+## Where a building stands: its door looks at its flag.
+func home(tile: int, flag: int) -> Transform3D:
+	var up := _eco.planet.centers[tile]
+	return Flora.stand(up, _view.ground.height_at(up, tile), _eco.planet.centers[flag] - up, U)
+
+
+func _look_of(b: Dictionary) -> Dictionary:
+	if not looks.has(b["id"]):
+		var done: bool = b["state"] == Economy.State.ACTIVE
+		looks[b["id"]] = {
+			"home": home(b["tile"], b["flag"]), "pop": 1.0 if done else 0.0, "site": null, "shake": 0.0,
+			"hit_at": b["hit_at"], "smoke": randf(), "strike": 0, "gone": 0.0, "lift": 0.0 if done else 0.35,
+			"path": _view.roads.add(PackedInt32Array([b["tile"], b["flag"]]), not done, 0.42),
+		}
+	return looks[b["id"]]
+
+
+func _building(b: Dictionary) -> void:
+	var look := _look_of(b)
+	var at: Transform3D = look["home"]
+	if b["state"] == Economy.State.DESTROYED:
+		_ruin(b, look, at)
+		return
+	crowd.put("yard", at * Transform3D(Basis.IDENTITY, Vector3(0, 0.04, 0.05)))
+	if b["state"] == Economy.State.CONSTRUCTION:
+		_site(b, look, at)
+		return
+	if look["site"] != null:
+		look["site"].queue_free()
+		look["site"] = null
+		_cheer = 2.2
+		var top := at * Vector3(0, 1.1, 0)
+		effects.confetti(top)
+		effects.dust(at.origin, DUST, 9, 0.03, 0.12)
+		effects.flash(top, Color(1.0, 0.9, 0.6), 0.3, 0.4)
+	look["pop"] = minf(1.0, look["pop"] + _delta * 1.7)
+	var body := at
+	# Springs up with a little too much swing, then settles.
+	var spring: float = exp(-4.0 * look["pop"]) * sin(look["pop"] * 15.0) * (1.0 - look["pop"])
+	var breath := sin(_clock * 1.7 + b["id"]) * 0.006
+	var wide := 1.0 - spring * 0.3
+	body.basis = body.basis * Basis.from_scale(Vector3(wide, 1.0 + spring * 0.5 + breath, wide))
+	if b["hit_at"] > look["hit_at"]:
+		look["hit_at"] = b["hit_at"]
+		look["shake"] = 0.3
+	look["shake"] = maxf(0.0, look["shake"] - _delta)
+	body = body * Transform3D(Basis(Vector3.BACK, sin(_clock * 55.0) * 0.12 * look["shake"] / 0.3), Vector3.ZERO)
+	var glare: float = 1.0 + look["shake"] * 1.6
+	crowd.put(b["type"], body, Color(glare, glare, glare))
+	_parts(b, look, body)
+	_lights(b, body)
+	_damage(b, look, at)
+
+
+## Moving parts, and whoever works there.
+func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
+	var busy := is_working(b)
+	var spin: float = _clock * (7.0 if busy else 0.6)
+	match b["type"]:
+		"capsule":
+			crowd.put("dish", at * Transform3D(Basis(Vector3.UP, sin(_clock * 0.5) * 1.4), Vector3(0, 1.62, 0)))
+		"woodcutter":
+			var blow := _blow(look, 1.15, busy)
+			var stump := Vector3(0.62, 0.3, 0.3)
+			var grip := Transform3D(Basis(Vector3.RIGHT, blow * 1.5), stump + Vector3(0, 0, 0.32))
+			crowd.put("axe", at * grip * Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.32)))
+			_folk(at * _spot(Vector3(0.62, 0.0, 0.78), PI), "", b["id"], 0.0, blow * 0.25)
+			if _struck(look, blow, busy):
+				effects.burst("chip", at * stump, Color(0.93, 0.78, 0.55), 5, 0.007, 0.2)
+		"sawmill":
+			var saw := Vector3(0.6, 0.3, 0.05)
+			var fed: float = b["timer"] / Economy.TYPES["sawmill"]["cycle"]
+			crowd.put("blade", at * Transform3D(Basis(Vector3.RIGHT, spin * 2.0), saw))
+			if busy:
+				crowd.put("trunk", at * Transform3D(Basis.IDENTITY, saw + Vector3(0, 0, 0.36 - 0.6 * fed)))
+				if randf() < _delta * 14.0:
+					effects.burst("chip", at * (saw + Vector3(0, 0.05, 0.08)), Color(0.97, 0.85, 0.6), 1, 0.005, 0.14, 0.5)
+			_folk(at * _spot(Vector3(0.62, 0.0, 0.92 - 0.25 * (fed if busy else 0.0)), PI), "", b["id"],
+				absf(sin(_clock * 6.0)) * 0.03 if busy else 0.0, 0.2 if busy else 0.0)
+		"quarry":
+			var swing := sin(_clock * 0.9) * 0.7 if busy else 0.0
+			crowd.put("crane", at * Transform3D(Basis(Vector3.UP, swing), Vector3(0.42, 0.0, -0.2)))
+			var blow := _blow(look, 0.95, busy)
+			var smith := at * _spot(Vector3(0.24, 0.0, 0.72), PI)
+			_folk(smith, "hammer", b["id"], 0.0, 0.1, blow)
+			if _struck(look, blow, busy):
+				effects.burst("chip", at * Vector3(0.24, 0.2, 0.5), Color(0.85, 0.82, 0.86), 4, 0.007, 0.18)
+				effects.flash(at * Vector3(0.24, 0.24, 0.5), Color(1.0, 0.85, 0.5), 0.05, 0.12)
+		"outpost":
+			var hover := Vector3(0, 2.02 + sin(_clock * 2.0) * 0.05, 0)
+			crowd.put("crystal", at * Transform3D(Basis(Vector3.UP, _clock * 1.3), hover))
+			crowd.put("pennant", at * Transform3D(Basis(Vector3.UP, sin(_clock * 2.3) * 0.5), Vector3(0.33, 1.22, 0.0)))
+			var round_tour: float = _clock * 0.35 + b["id"]
+			var post := Vector3(sin(round_tour), 0, cos(round_tour)) * 0.36 + Vector3(0, 1.12, 0)
+			_folk(at * _spot(post, round_tour), "helmet", b["id"], absf(sin(_clock * 5.0)) * 0.015, 0.0, 0.0, 0.62)
+	if busy:
+		look["smoke"] -= _delta
+		if look["smoke"] <= 0.0:
+			look["smoke"] = randf_range(0.35, 0.6)
+			effects.smoke(at * Houses.chimney(b["type"]), SMOKE, 0.016)
+
+
+## A blow every `beat` seconds: the tool goes up slowly and down fast (1..0).
+func _blow(look: Dictionary, beat: float, busy: bool) -> float:
+	if not busy:
+		return 0.12
+	var k := fposmod(_clock + look["home"].origin.x * 9.0, beat) / beat
+	return smoothstep(0.0, 0.62, k) * (1.0 - smoothstep(0.7, 0.8, k))
+
+
+## True in the one frame when the tool lands.
+func _struck(look: Dictionary, blow: float, busy: bool) -> bool:
+	if blow > 0.9:
+		look["strike"] = 1
+	elif blow < 0.1 and look["strike"] == 1:
+		look["strike"] = 0
+		return busy
+	return false
+
+
+func _lights(b: Dictionary, at: Transform3D) -> void:
+	for i in Houses.lights(b["type"]).size():
+		var lamp: Dictionary = Houses.lights(b["type"])[i]
+		var flicker := 0.85 + 0.15 * sin(_clock * 3.1 + b["id"] * 1.7 + i * 2.0)
+		_halo(at * (lamp["at"] as Vector3), lamp["color"], lamp["size"] * U, dusk * flicker)
+
+
+func _halo(at: Vector3, color: Color, size: float, strength: float) -> void:
+	# A little towards the camera, or the wall would cut the glow in half.
+	var out := (_eye - at).normalized() * size * 0.4
+	crowd.put("halo", Transform3D(Basis.from_scale(Vector3.ONE * size * 1.6), at + out), Color(color, strength))
+
+
+## Smoke, flames and a bar over a hurt building.
+func _damage(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
+	var share := Combat.health(b)
+	if share > 0.999:
+		return
+	_bar(at * Vector3(0, 2.35 if b["type"] in ["capsule", "outpost"] else 1.65, 0), share, 0.085)
+	if share < 0.7 and randf() < _delta * (6.0 - share * 6.0):
+		var where := at * Vector3(randf_range(-0.4, 0.4), 0.7, randf_range(-0.2, 0.4))
+		effects.smoke(where, SOOT, 0.02)
+		if share < 0.5:
+			effects.add("spark", where, where.normalized() * 0.07, Color(1.0, 0.55, 0.2), 0.07, 0.02, 0.5)
+	if look["shake"] > 0.27:
+		effects.burst("chip", at * Vector3(randf_range(-0.4, 0.4), 0.4, 0.4), Paint.STONE, 3, 0.008, 0.2)
+
+
+func _bar(at: Vector3, share: float, wide: float) -> void:
+	var lift := _screen.z * 0.02
+	var back := Basis(_screen.x * wide * 1.08, _screen.y * 0.0125, _screen.z)
+	crowd.put("bar", Transform3D(back, at + lift), BAR_BACK)
+	var fill := Basis(_screen.x * wide * maxf(share, 0.02), _screen.y * 0.0075, _screen.z)
+	var color := Palette.HURT.lerp(Palette.HEALTHY, share)
+	crowd.put("bar", Transform3D(fill, at + lift * 1.1 - _screen.x * wide * (1.0 - share) / 2.0), color)
+
+
+## Scaffold, delivered wares, the house growing inside, the builder hammering.
+func _site(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
+	var tall := Houses.body(b["type"]).get_aabb().end.y
+	if look["site"] == null:
+		var node := MeshInstance3D.new()
+		node.mesh = Houses.body(b["type"])
+		node.transform = at
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://world/rising.gdshader")
+		node.material_override = m
+		add_child(node)
+		look["site"] = node
+		effects.dust(at.origin, DUST, 7, 0.025, 0.09)
+	(look["site"].material_override as ShaderMaterial).set_shader_parameter("reveal", tall * b["progress"])
+	look["lift"] = minf(1.0, look["lift"] + _delta * 2.5)
+	var frame := Basis.from_scale(Vector3(1.0, look["lift"] * (1.35 if tall > 1.5 else 1.0), 1.0))
+	crowd.put("scaffold", at * Transform3D(frame, Vector3.ZERO))
+	var pile := 0
+	for ware in b["delivered"]:
+		var left := roundi(b["delivered"][ware] * (1.0 - b["progress"]))
+		for i in left:
+			var spot := Vector3(-0.72 + 0.1 * (pile % 2), 0.05 + 0.1 * (pile / 2), 0.5 - 0.12 * (pile % 2))
+			crowd.put(WARES[ware], at * Transform3D(Basis(Vector3.UP, 0.4 + pile), spot))
+			pile += 1
+	if not b["builder_here"]:
+		return
+	var busy: bool = b["progress"] > 0.0
+	var blow := _blow(look, 0.62, busy)
+	# He works his way round the house, a quarter of the time on each side.
+	var side := floorf(b["progress"] * 3.99) * PI / 2.0
+	var stand := Transform3D(Basis(Vector3.UP, side), Vector3.ZERO) * _spot(Vector3(0.1, 0.03, 0.86), PI)
+	_folk(at * stand, "both", b["id"], 0.0, 0.1, blow)
+	if _struck(look, blow, busy):
+		var nail := at * (Transform3D(Basis(Vector3.UP, side), Vector3.ZERO) * Vector3(0.05, 0.3, 0.6))
+		effects.flash(nail, Color(1.0, 0.9, 0.6), 0.06, 0.14)
+		effects.burst("spark", nail, Color(1.0, 0.8, 0.4), 3, 0.014, 0.16, 0.35)
+
+
+func _ruin(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
+	if look["gone"] == 0.0:
+		if look["site"] != null:
+			look["site"].queue_free()
+		look["path"].queue_free()
+		for i in 3:
+			effects.dust(at * Vector3(0, 0.2 + i * 0.4, 0), DUST, 8, 0.035, 0.12)
+		effects.burst("chip", at * Vector3(0, 0.5, 0), Paint.STONE, 12, 0.012, 0.3, 1.0)
+		effects.burst("chip", at * Vector3(0, 0.6, 0), Paint.WOOD, 10, 0.011, 0.3, 1.0)
+	look["gone"] += _delta
+	var left := clampf((RUBBLE_TIME - look["gone"]) / 3.0, 0.0, 1.0)
+	if left > 0.0 and _eco.tile_use(b["tile"]) == "":
+		crowd.put("rubble", at * Transform3D(Basis.from_scale(Vector3(1.0, left, 1.0)), Vector3.ZERO))
+
+
+static func is_working(b: Dictionary) -> bool:
+	var spec: Dictionary = Economy.TYPES[b["type"]]
+	return b["state"] == Economy.State.ACTIVE and spec["output"] != -1 and b["timer"] > 0.0
+
+
+# --- Bob's people -------------------------------------------------------------------
+
+
+## A place inside a building's frame, turned by `turn`.
+static func _spot(at: Vector3, turn: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, turn), at)
+
+
+## Draws a glimmer in `at` (a frame in model units). `gear` is "helmet",
+## "hammer" or "both"; `blow` lifts the hammer.
+func _folk(at: Transform3D, gear: String, own: float, hop := 0.0, lean := 0.0, blow := 0.0, size := 0.9) -> void:
+	var breath := 1.0 + sin(_clock * 2.6 + own * 1.3) * 0.025
+	var pose := Transform3D(Basis(Vector3.RIGHT, lean) * Basis.from_scale(Vector3(size / breath, size * breath, size)),
+		Vector3(0, hop, 0))
+	_draw_folk(at * pose, gear, own, blow)
+
+
+func _draw_folk(at: Transform3D, gear: String, own: float, blow := 0.0) -> void:
+	crowd.put("glimmer", at)
+	crowd.put("glimmer_eyes", at * _lids(own, 0.17))
+	if gear in ["helmet", "both"]:
+		crowd.put("helmet", at)
+	if gear in ["hammer", "both"]:
+		crowd.put("hammer", at * Transform3D(Basis(Vector3.RIGHT, 0.35 - blow * 1.7), Vector3(0.13, 0.13, 0.04)))
+
+
+## Squeezes the eyes shut for a moment every few seconds.
+func _lids(own: float, high: float) -> Transform3D:
+	var shut := 1.0 - 0.9 * float(fposmod(_clock + own * 1.37, 3.7) < 0.13)
+	return Transform3D(Basis.from_scale(Vector3(1.0, shut, 1.0)), Vector3(0, high * (1.0 - shut), 0))
+
+
+## Turns `who` softly towards `ahead`, so nobody snaps round.
+func _face(who: String, up: Vector3, ahead: Vector3) -> Vector3:
+	var want := (ahead - up * ahead.dot(up)).normalized()
+	var now: Vector3 = _faces.get(who, want)
+	now = now.lerp(want, 1.0 - exp(-_delta * 11.0))
+	now -= up * now.dot(up)
+	if now.length_squared() < 1e-4:
+		now = up.cross(want)  # exactly behind: turn over one side
+	_faces[who] = now.normalized()
+	return _faces[who]
+
+
+## Waddles along a path: rocks from foot to foot, hops and leans forward.
+func _walk(who: String, path: PackedInt32Array, before: float, now: float, own: float, gear: String,
+		aside := 0.0) -> Transform3D:
+	var pos := lerpf(before, now, _part)
+	var at := _view.roads.on_ground(path, pos)
+	if aside != 0.0:
+		var way := _view.roads.at(path, pos + 0.1) - _view.roads.at(path, pos - 0.1)
+		at += way.cross(at).normalized() * aside
+	var up := at.normalized()
+	var walking := absf(now - before) > 0.001 and not _view.paused
+	var ahead := _eye - at
+	if walking:
+		ahead = (_view.roads.at(path, pos + 0.1) - _view.roads.at(path, pos - 0.1)) * signf(now - before)
+	var frame := Flora.stand(up, at.length() + 0.002, _face(who, up, ahead), FOLK)
+	var step := _clock * 13.0 + own * 2.0
+	var hop := absf(sin(step)) * 0.09
+	var pose := Transform3D(Basis(Vector3.BACK, sin(step) * 0.16) * Basis(Vector3.RIGHT, 0.14), Vector3(0, hop, 0))
+	if walking:
+		if randf() < _delta * 1.6:
+			effects.add("puff", at, up * 0.015, DUST, 0.008, 0.022, 0.5)
+	else:
+		# Waiting: breathes, and jumps for fun now and then.
+		var jump := maxf(0.0, sin(_clock * 9.0)) * 0.16 * float(fposmod(_clock + own * 2.3, 7.0) < 1.05)
+		var squash := 1.0 + sin(_clock * 2.6 + own) * 0.03
+		pose = Transform3D(Basis.from_scale(Vector3(1.0 / squash, squash, 1.0)), Vector3(0, jump, 0))
+	_draw_folk(frame * pose, gear, own)
+	return frame * pose
+
+
+func _carrier(i: int) -> void:
+	var road: Dictionary = _eco.roads[i]
+	var c: Dictionary = road["carrier"]
+	var at := _walk("c%d" % i, road["path"], _was.get("c%d" % i, c["pos"]), c["pos"], i, "")
+	if c["ware"] != -1 and _eco.wares.has(c["ware"]):
+		var sway := Basis(Vector3.BACK, sin(_clock * 13.0 + i * 2.0 + 0.6) * 0.08)
+		crowd.put(WARES[_eco.wares[c["ware"]]["type"]], at * Transform3D(sway, Vector3(0, 0.33, 0)))
+
+
+## Villagers walk up and down the paths, on the side of them, so they never
+## block a carrier. They are only here to be seen.
+func _stroller(i: int) -> void:
+	var path: PackedInt32Array = _eco.roads[(i * 3) % _eco.roads.size()]["path"]
+	var long := path.size() - 1.0
+	var way := _clock * (0.42 + 0.05 * (i % 4)) + i * 2.7
+	var pos := pingpong(way, long)
+	var before := pingpong(way - 0.02, long)
+	var at := _walk("s%d" % i, path, lerpf(pos, before, 0.5), pos, i + 0.5, "", 0.011 if i % 2 == 0 else -0.011)
+	crowd.put("hat", at, HATS[i % HATS.size()])
+
+
+func _builder_on_the_way(w: Dictionary) -> void:
+	var who := "w%d" % w["building"]
+	_walk(who, w["route"], _was.get(who, w["pos"]), w["pos"], w["building"], "both")
+
+
+## The pole stands beside the crossing, the wares lie around it.
+func _flag(tile: int) -> void:
+	var up := _eco.planet.centers[tile]
+	var at := Flora.stand(up, _view.ground.height_at(up, tile), Flora.tangent(up), U)
+	var pole := at * Transform3D(Basis.IDENTITY, Vector3(0.26, 0, 0.0))
+	crowd.put("flag", pole)
+	crowd.put("yard", at * Transform3D(Basis.from_scale(Vector3.ONE * 0.5), Vector3(0, 0.035, 0)))
+	var wind := _clock * 3.2 + tile
+	var cloth := Basis(Vector3.UP, sin(wind) * 0.4) * Basis(Vector3.BACK, sin(wind * 1.4 + 1.0) * 0.12)
+	crowd.put("cloth", pole * Transform3D(cloth, Vector3(0, 0.52, 0)))
+	var waiting: Array = _eco.flags[tile]
+	for i in waiting.size():
+		if not _eco.wares.has(waiting[i]):
+			continue
+		var spot := Vector3(0.3 if i % 4 < 2 else -0.28, 0.02 + 0.1 * (i / 4), 0.2 if i % 2 == 0 else -0.2)
+		crowd.put(WARES[_eco.wares[waiting[i]]["type"]], at * Transform3D(Basis(Vector3.UP, i * 1.1), spot))
+
+
+## Bob stands beside his capsule: he looks at the player, cheers when a house
+## is finished and trembles while Rauscher are about.
+func _bob() -> void:
+	if _eco.capsule_id < 0 or _eco.lost:
+		return
+	var b := _eco.capsule()
+	var at: Transform3D = _look_of(b)["home"]
+	var foot := at * Vector3(-0.34, 0.02, 0.98)
+	var up := foot.normalized()
+	var danger := 0.0
+	if _view.level != null and not _view.level.combat.enemies.is_empty():
+		danger = 1.0
+	_scare = lerpf(_scare, danger, 1.0 - exp(-_delta * 3.0))
+	var won: bool = _view.level != null and _view.level.result == "won"
+	var glee := 1.0 if won else clampf(_cheer, 0.0, 1.0)
+	var jump := absf(sin(_clock * 7.0)) * 0.32 * glee
+	var land := 1.0 - 0.14 * glee * (1.0 - absf(sin(_clock * 7.0)))
+	var breath := (1.0 + sin(_clock * 2.0) * 0.02) * land
+	var look_round := (_eye - foot).rotated(up, sin(_clock * 0.6) * 0.35 * (1.0 - glee))
+	var frame := Flora.stand(up, foot.length(), _face("bob", up, look_round), BOB)
+	var shiver := sin(_clock * 48.0) * 0.025 * _scare
+	var turn := Basis(Vector3.UP, TAU * smoothstep(0.0, 1.0, fposmod(_clock * 0.55, 1.0))) if won else Basis.IDENTITY
+	var pose := Transform3D(turn * Basis(Vector3.BACK, sin(_clock * 1.3) * 0.04 + sin(_clock * 7.0) * 0.12 * glee)
+		* Basis.from_scale(Vector3(2.0 - breath, breath, 2.0 - breath)), Vector3(shiver, jump, 0))
+	crowd.put("bob", frame * pose)
+	crowd.put("bob_eyes", frame * pose * _lids(0.0, 0.36))
+
+
+func _celebrate() -> void:
+	if _view.level == null or _view.level.result != "won":
+		return
+	_next_firework -= _delta
+	if _next_firework <= 0.0:
+		_next_firework = randf_range(0.25, 0.6)
+		var up := _eco.planet.centers[_eco.capsule()["tile"]]
+		var side := Flora.tangent(up).rotated(up, randf() * TAU) * randf_range(0.1, 0.5)
+		effects.firework((up + side).normalized() * randf_range(1.25, 1.5))
+
+
+# --- Rauscher ---------------------------------------------------------------------------
+
+
+func _enemies() -> void:
+	var combat := _view.level.combat
+	var here := {}
+	for e in combat.enemies:
+		here[e["id"]] = true
+		var now := combat.enemy_dir(e)
+		var before: Vector3 = _was.get("e%d" % e["id"], now)
+		var up := before.lerp(now, _part).normalized()
+		var at := up * _view.ground.height_at(up, _view.nearest_tile(up))
+		if not _rauscher.has(e["id"]):
+			_rauscher[e["id"]] = {"phase": e["phase"], "at": at, "hp": e["hp"], "hurt": 0.0, "out": 0.0, "dying": 0.0}
+		var mind: Dictionary = _rauscher[e["id"]]
+		mind["at"] = at
+		if e["hp"] < mind["hp"]:
+			mind["hp"] = e["hp"]
+			mind["hurt"] = 0.35 + BOLT_TIME
+		mind["hurt"] = maxf(0.0, mind["hurt"] - _delta)
+		if e["phase"] == Combat.Phase.LANDING:
+			_falling(e, at, up)
+			continue
+		if mind["phase"] == Combat.Phase.LANDING:
+			_touchdown(at, up)
+		mind["phase"] = e["phase"]
+		mind["out"] = minf(1.0, mind["out"] + _delta * 1.8)
+		_stomp(e, mind, at, up, now - before)
+	for id in _rauscher.keys():
+		if here.has(id):
+			continue
+		# The simulation takes it away when the shot is fired; it stays until
+		# the bolt arrives.
+		var mind: Dictionary = _rauscher[id]
+		mind["dying"] += _delta
+		if mind["dying"] < BOLT_TIME and mind.has("pose"):
+			crowd.put("rauscher", mind["pose"])
+			crowd.put("rauscher_eye", mind["pose"])
+		else:
+			_burst(mind["at"])
+			_rauscher.erase(id)
+	for wreck in _wrecks.duplicate():
+		wreck["age"] += _delta
+		var sink := clampf(wreck["age"] - 4.0, 0.0, 1.0)
+		crowd.put("pod", wreck["at"] * Transform3D(Basis(Vector3.RIGHT, 0.3), Vector3(0, -0.15 - sink * 1.4, 0)))
+		if sink >= 1.0:
+			_wrecks.erase(wreck)
+
+
+func _falling(e: Dictionary, at: Vector3, up: Vector3) -> void:
+	var left := clampf((e["timer"] - _part * Economy.TICK) / Combat.LANDING_TIME, 0.0, 1.0)
+	var frame := Flora.stand(up, at.length() + left * left * 1.1, Flora.tangent(up).rotated(up, _clock * 1.5), U)
+	crowd.put("pod", frame * Transform3D(Basis(Vector3.BACK, sin(_clock * 3.0) * 0.08), Vector3.ZERO))
+	var burn := 0.8 + 0.25 * sin(_clock * 45.0) + 0.6 * left
+	crowd.put("flame", frame * Transform3D(Basis.from_scale(Vector3(1.0, burn, 1.0)), Vector3(0, 0.02, 0)))
+	_halo(frame * Vector3(0, -0.2, 0), Color(1.0, 0.55, 0.25), 0.2, 0.9)
+	if randf() < _delta * 22.0:
+		effects.add("puff", frame.origin + up * 0.06, up * 0.03, GLOOM, 0.02, 0.055, 1.1)
+
+
+func _touchdown(at: Vector3, up: Vector3) -> void:
+	effects.dust(at, DUST, 14, 0.045, 0.2)
+	effects.flash(at + up * 0.03, Color(1.0, 0.7, 0.4), 0.45, 0.35)
+	effects.burst("chip", at, Color(0.55, 0.45, 0.4), 9, 0.011, 0.34, 1.0)
+	_view.shake(0.012)
+	_wrecks.append({"at": Flora.stand(up, at.length(), Flora.tangent(up).rotated(up, at.x * 20.0), U), "age": 0.0})
+
+
+func _stomp(e: Dictionary, mind: Dictionary, at: Vector3, up: Vector3, moved: Vector3) -> void:
+	var own: float = e["id"]
+	var ahead := moved
+	if e["phase"] == Combat.Phase.ATTACKING and e["target"] >= 0:
+		ahead = _eco.planet.centers[_eco.buildings[e["target"]]["tile"]] - up
+	if ahead.length_squared() < 1e-9:
+		ahead = _faces.get("e%d" % e["id"], _eye - at)
+	var face := _face("e%d" % e["id"], up, ahead)
+	var frame := Flora.stand(up, at.length() + 0.002, face, U * (0.4 + 0.6 * smoothstep(0.0, 1.0, mind["out"])))
+	var beat := _clock * 7.5 + own * 1.9
+	var hop := absf(sin(beat))
+	var flat := 1.0 - 0.22 * pow(1.0 - hop, 3.0)
+	var push := 0.0
+	var lean := 0.12
+	if e["phase"] == Combat.Phase.ATTACKING:
+		# Draws back, then throws itself against the wall.
+		var k := fposmod(_clock * 1.4 + own * 0.3, 1.0)
+		push = -0.16 * smoothstep(0.0, 0.55, k) + 0.5 * smoothstep(0.55, 0.68, k) - 0.34 * smoothstep(0.72, 1.0, k)
+		lean = push * 0.7
+		hop = 0.2 * smoothstep(0.5, 0.62, k) * (1.0 - smoothstep(0.62, 0.75, k))
+		flat = 1.0
+		if k > 0.66 and k - _delta * 1.4 <= 0.66:
+			effects.burst("spark", frame * Vector3(0, 0.3, 0.7), Color(1.0, 0.6, 0.35), 5, 0.02, 0.2, 0.35)
+	elif hop < 0.12 and randf() < 0.25:
+		effects.dust(at, DUST, 2, 0.013, 0.05)
+	var pose := Transform3D(Basis(Vector3.BACK, sin(beat) * 0.1) * Basis(Vector3.RIGHT, lean)
+		* Basis.from_scale(Vector3(2.0 - flat, flat, 2.0 - flat)), Vector3(0, hop * 0.14, push))
+	var glare := 1.0
+	if mind["hurt"] < 0.35:
+		glare += mind["hurt"] * 6.0
+	mind["pose"] = frame * pose
+	crowd.put("rauscher", frame * pose, Color(glare, glare, glare))
+	crowd.put("rauscher_eye", frame * pose * _lids(own * 1.9, 0.25))
+	_halo(frame * pose * Vector3(0, 0.25, 0.2), Paint.EYE, 0.055, 0.55 + 0.2 * sin(_clock * 5.0 + own))
+	if e["hp"] < Combat.ENEMY_HP:
+		_bar(frame * Vector3(0, 0.85, 0), e["hp"] / Combat.ENEMY_HP, 0.05)
+
+
+func _burst(at: Vector3) -> void:
+	var up := at.normalized()
+	var heart := at + up * 0.03
+	effects.flash(heart, Color(0.75, 0.55, 1.0), 0.26, 0.3)
+	effects.dust(heart, GLOOM, 8, 0.03, 0.1)
+	effects.burst("chip", heart, Paint.RAUSCHER, 9, 0.01, 0.3, 0.9)
+	effects.burst("spark", heart, Paint.EYE, 6, 0.03, 0.24, 0.5)
+
+
+## A bolt of light from the crystal to its target, with a tail.
+func _shot(shot: Dictionary) -> void:
+	var k := clampf((shot["age"] + _part * Economy.TICK) / Combat.SHOT_LIFE, 0.0, 1.0)
+	var from: Vector3 = shot["from"] * 1.2
+	var to: Vector3 = shot["to"] * 1.03
+	var fly := clampf(k / 0.6, 0.0, 1.0)
+	var at := from.lerp(to, fly)
+	var seen := {}
+	for known in _bolts:
+		if is_same(known["shot"], shot):
+			seen = known
+	if seen.is_empty():
+		seen = {"shot": shot, "landed": false}
+		_bolts.append(seen)
+		effects.flash(from, Paint.CRYSTAL, 0.2, 0.25)
+	if fly < 1.0:
+		var ahead := (to - from).normalized()
+		var side := ahead.cross(at).normalized()
+		crowd.put("bolt", Transform3D(Basis(side * U, ahead.cross(side) * -U, ahead * U * 1.6), at))
+		_halo(at, Paint.CRYSTAL, 0.07, 1.0)
+		effects.add("spark", at, Vector3.ZERO, Paint.CRYSTAL, 0.04, 0.01, 0.3)
+	elif not seen["landed"]:
+		seen["landed"] = true
+		effects.flash(to, Paint.CRYSTAL, 0.17, 0.25)
+		effects.burst("spark", to, Paint.CRYSTAL, 6, 0.025, 0.22, 0.4)

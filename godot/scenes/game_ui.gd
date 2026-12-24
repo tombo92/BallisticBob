@@ -12,6 +12,7 @@ signal sound_toggled
 const WARN_BEFORE := 20.0  ## seconds before a landing that the red ring shows
 const NARROW := 1100.0  ## below this width (phones) the side cards give way to the planet
 const STUCK_AFTER := 1.2
+const PARTY_TIME := 2.8  ## seconds of fireworks before the result card
 
 var level: Level
 var view: PlanetView
@@ -38,6 +39,7 @@ var _seen_waves := 0
 var _told := {}  ## ids of buildings that were finished and announced
 var _seen_fallen := 0
 var _stuck_for := 0.0
+var _party := 0.0
 var _path_key := ""
 
 
@@ -96,9 +98,20 @@ func _process(delta: float) -> void:
 		panel.close()
 		cards.show_stuck()
 	if level.result != "" and not cards.is_open():
-		panel.close()
-		_end_road()
+		_finish(delta)
+
+
+## The end of a level. After a win the fireworks over Bob's capsule come
+## first, then the card.
+func _finish(delta: float) -> void:
+	panel.close()
+	_end_road()
+	if _party == 0.0:
 		Sfx.play("win" if level.result == "won" else "fail")
+		view.mark_warning(-1)
+		view.focus_tile(level.eco.capsule()["tile"])
+	_party += delta
+	if level.result == "lost" or _party > PARTY_TIME:
 		cards.show_result()
 
 

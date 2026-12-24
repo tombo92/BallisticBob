@@ -144,6 +144,7 @@ func start_level(number: int) -> void:
 	view = PlanetView.new()
 	view.auto_spin = false
 	view.show_level(current_level)
+	view.fly_in()
 	add_child(view)
 	var game_ui := GameUI.new(current_level, view)
 	game_ui.leave_requested.connect(func() -> void: _through_iris(show_menu))
