@@ -57,8 +57,8 @@ static func mesh(name: String) -> ArrayMesh:
 				s.use(Paint.CRYSTAL, 0.8).ball(tip, Vector3(0.022, 0.035, 0.022), Vector3.ZERO, 4)
 		"butterfly":
 			for side in [-1.0, 1.0]:
-				s.use(Color.WHITE).box(Vector3(side * 0.45, 0, 0.18), Vector3(0.7, 0.02, 0.6), Vector3(0, side * 0.5, 0), 0.01)
-				s.box(Vector3(side * 0.35, 0, -0.35), Vector3(0.5, 0.02, 0.45), Vector3(0, -side * 0.4, 0), 0.01)
+				s.use(Color.WHITE).box(Vector3(side * 0.45, 0, 0.18), Vector3(0.7, 0.02, 0.6), Vector3(0, side * 0.5, 0), 0.0)
+				s.box(Vector3(side * 0.35, 0, -0.35), Vector3(0.5, 0.02, 0.45), Vector3(0, -side * 0.4, 0), 0.0)
 		"cloud":
 			for ball in [[Vector3.ZERO, 1.0], [Vector3(0.95, -0.12, 0.1), 0.72], [Vector3(-0.95, -0.1, 0.0), 0.75],
 					[Vector3(0.4, 0.35, -0.1), 0.72], [Vector3(-1.6, -0.2, 0.1), 0.45], [Vector3(1.65, -0.22, 0.0), 0.42]]:
@@ -102,7 +102,7 @@ static func _flower(s: Sculpt, petal: Color) -> void:
 			var a := TAU * i / 5.0
 			var out := Vector3(cos(a) * 0.055, 0.012, sin(a) * 0.055)
 			s.use(petal).leaf(stem + out, stem, 0.062, true)
-		s.use(Paint.GOLD).ball(stem + Vector3(0, 0.01, 0), Vector3(0.02, 0.014, 0.02), Vector3.ZERO, 4)
+		s.use(Paint.GOLD).dot(stem + Vector3(0, 0.018, 0), Vector3.UP, 0.022)
 
 
 static func _shards(s: Sculpt, color: Color, glow: float) -> void:

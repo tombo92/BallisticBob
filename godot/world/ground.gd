@@ -20,29 +20,29 @@ const EARTH := Color(0.62, 0.52, 0.34)
 const SHORE := Color(0.72, 0.62, 0.42)
 const POOL := Color(0.3, 0.86, 0.95)
 
-static var _cache := {}  ## "frequency:seed" -> mesh, for going back to a level
+static var _cache := {}  ## "frequency:seed:paint" -> mesh, for going back to a level
 
 var planet: Planet
+var _paint: Array
+var _pool: Color
 var _around: Array[PackedInt32Array] = []  ## tile -> first index of each triangle at it
 
 
-func _init(p: Planet) -> void:
+## `paint` holds a dark and a light colour per terrain, `pool` what glows in
+## the craters; the Rauscher's planet has its own.
+func _init(p: Planet, paint: Array = PAINT, pool := POOL) -> void:
 	planet = p
+	_paint = paint
+	_pool = pool
 	for t in p.tile_count():
 		_around.append(PackedInt32Array())
 	for i in p.triangles.size():
 		_around[p.triangles[i]].append(i - i % 3)
-	var key := "%d:%d" % [p.frequency, p.seed_value]
+	var key := "%d:%d:%s" % [p.frequency, p.seed_value, pool.to_html()]
 	if not _cache.has(key):
 		_cache[key] = _build()
 	mesh = _cache[key]
 	material_override = Materials.shaded("ground")
-	show_grid(0.0)
-
-
-## 0..1: how clearly the borders between tiles show.
-func show_grid(strength: float) -> void:
-	(material_override as ShaderMaterial).set_shader_parameter("grid", strength)
 
 
 ## Distance of the surface from the planet's middle in direction `dir`;
@@ -63,11 +63,15 @@ func height_at(dir: Vector3, tile: int) -> float:
 func _weights(dir: Vector3, share: Vector3, first: int) -> Vector3:
 	var kinds := planet.terrain
 	var kind := kinds[planet.triangles[first]]
-	var same := kind == kinds[planet.triangles[first + 1]] and kind == kinds[planet.triangles[first + 2]]
+	var same := kind == kinds[planet.triangles[first + 1]] \
+			and kind == kinds[planet.triangles[first + 2]]
 	var w := Vector3.ZERO
 	for k in 3:
 		# Between tiles of one kind nobody sees the edge, which saves time.
-		var ragged := 1.0 if same else 1.0 + 0.55 * noise(dir * 9.0 + Vector3.ONE * float(planet.triangles[first + k] % 17) * 3.1)
+		var ragged := 1.0
+		if not same:
+			var own_seed := float(planet.triangles[first + k] % 17) * 3.1
+			ragged += 0.55 * noise(dir * 9.0 + Vector3.ONE * own_seed)
 		w[k] = pow(share[k] * ragged, 3.0)
 	return w / (w.x + w.y + w.z)
 
@@ -90,15 +94,18 @@ func _color(dir: Vector3, w: Vector3, first: int, h: float) -> Color:
 	var patch := smoothstep(0.25, 0.75, noise(dir * 5.0 + Vector3.ONE * 7.0) * 0.7 + noise(dir * 19.0) * 0.3)
 	for k in 3:
 		var kind := planet.terrain[planet.triangles[first + k]]
-		col += (PAINT[kind][0] as Color).lerp(PAINT[kind][1], patch) * w[k]
+		col += (_paint[kind][0] as Color).lerp(_paint[kind][1], patch) * w[k]
 		if kind == Planet.Terrain.CRATER:
 			crater += w[k]
 	# Bare patches in the green, as if herds had passed.
-	var bare := smoothstep(0.6, 0.74, noise(dir * 8.0 + Vector3.ONE * 31.0) * 0.65 + noise(dir * 24.0) * 0.35)
+	var own := _pool == POOL
+	var bare := noise(dir * 8.0 + Vector3.ONE * 31.0) * 0.65 + noise(dir * 24.0) * 0.35
+	bare = smoothstep(0.6, 0.74, bare) if own else 0.0
 	col = col.lerp(EARTH, 0.6 * bare * (1.0 - clampf(absf(h) * 40.0, 0.0, 1.0)))
-	col = col.lerp(SHORE, 0.8 * smoothstep(0.12, 0.45, crater) * (1.0 - smoothstep(0.45, 0.8, crater)))
+	var shore := smoothstep(0.12, 0.45, crater) * (1.0 - smoothstep(0.45, 0.8, crater))
+	col = col.lerp(SHORE if own else _paint[4][0], 0.8 * shore)
 	var wet := smoothstep(-0.026, -0.0315, h)
-	col = col.lerp(POOL, wet)
+	col = col.lerp(_pool, wet)
 	col.a = 1.0 - wet * 0.8
 	return col
 
@@ -107,7 +114,6 @@ func _build() -> ArrayMesh:
 	var index := {}
 	var points := PackedVector3Array()
 	var colors := PackedColorArray()
-	var uvs := PackedVector2Array()
 	var ids := PackedInt32Array()
 	for first in range(0, planet.triangles.size(), 3):
 		var corner: Array[Vector3] = []
@@ -126,9 +132,6 @@ func _build() -> ArrayMesh:
 					var h := _height(dir, w, first)
 					points.append(dir * (1.0 + h))
 					colors.append(_color(dir, w, first, h))
-					var order := [share.x, share.y, share.z]
-					order.sort()
-					uvs.append(Vector2(order[2] - order[1], 0.0))
 				row.append(index[key])
 			rows.append(row)
 		for i in FINE:
@@ -141,7 +144,6 @@ func _build() -> ArrayMesh:
 	arrays[Mesh.ARRAY_VERTEX] = points
 	arrays[Mesh.ARRAY_NORMAL] = _normals(points, ids)
 	arrays[Mesh.ARRAY_COLOR] = colors
-	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_INDEX] = ids
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

@@ -31,6 +31,7 @@ var marks: PlanetMarks  ## reach, attack path, ghost building, tap ripples
 var ground: PlanetGround
 var roads: Roads
 var settlement: Settlement
+var flora: Flora
 var side_shift := 0.0  ## interface pixels the planet moves left, to make room for a panel
 var _sim_time := 0.0
 var _pivot := Node3D.new()
@@ -55,8 +56,6 @@ var _focus_to := Quaternion.IDENTITY
 var _focus_time := -1.0
 var _shift_now := 0.0
 var _stage: Stage
-var _grid := 0.0
-var _choosing := false
 var _roads_drawn := 0
 
 
@@ -75,7 +74,7 @@ func _ready() -> void:
 	ground = PlanetGround.new(eco.planet)
 	roads = Roads.new(ground)
 	settlement = Settlement.new(self)
-	var flora := Flora.new(eco, ground)
+	flora = Flora.new(eco, ground)
 	marks = PlanetMarks.new(self)
 	for layer in [ground, roads, flora, settlement, marks]:
 		_pivot.add_child(layer)
@@ -135,8 +134,6 @@ func _process(delta: float) -> void:
 	while _roads_drawn < eco.roads.size():
 		roads.add(eco.roads[_roads_drawn]["path"], true)
 		_roads_drawn += 1
-	_grid = move_toward(_grid, 1.0 if _choosing else 0.0, delta * 3.0)
-	ground.show_grid(_grid)
 	var turn := _pivot.basis.inverse()
 	settlement.show_state(delta, clampf(_sim_time / Economy.TICK, 0.0, 1.0), turn * _camera.position,
 		turn * _camera.basis)
@@ -161,6 +158,12 @@ static func _lean(zoom: float) -> float:
 ## Something heavy hit the ground.
 func shake(strength: float) -> void:
 	_shake = maxf(_shake, strength)
+
+
+## A Rauscher ship sets out from their planet.
+func launch() -> void:
+	if _stage.foe != null:
+		_stage.foe.launch()
 
 
 ## Starts far out and comes down to the settlement.
@@ -347,7 +350,6 @@ func _touch_spread() -> float:
 ## Shows the selection ring on `tile` (-1 hides it).
 func mark_tile(tile: int) -> void:
 	marks.choose(tile)
-	_choosing = tile != -1
 
 
 ## Shows the tutorial beacon on `tile` (-1 hides it).
@@ -363,7 +365,6 @@ func mark_warning(tile: int) -> void:
 ## Shows the ring that marks where a new road starts (-1 hides it).
 func mark_road_start(tile: int) -> void:
 	marks.start_road(tile)
-	_choosing = tile != -1
 
 
 ## A frame standing on the ground in the middle of `tile`, up pointing outwards.

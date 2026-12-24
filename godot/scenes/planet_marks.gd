@@ -54,7 +54,7 @@ func _process(delta: float) -> void:
 	_lay(_start, 1.0, 0.0)
 	_lay(_warning, 1.0 + sin(_clock * 6.0) * 0.06, 0.0)
 	_lay(_hint, 1.0, _clock * 0.8)
-	_arrow.position.y = 0.3 + absf(sin(_clock * 3.2)) * 0.05
+	_arrow.position.y = 0.2 + absf(sin(_clock * 3.2)) * 0.04
 	_update_path()
 	_update_ripples(delta)
 	if _ghost != null:
@@ -76,6 +76,11 @@ func warn(tile: int) -> void:
 
 func start_road(tile: int) -> void:
 	_tiles[_start] = tile
+
+
+## True while the player is asked to look at `tile`.
+func is_marked(tile: int) -> bool:
+	return tile in [_tiles[_chosen], _tiles[_hint], _tiles[_start]]
 
 
 func _lay(mark: Node3D, size: float, spin: float) -> void:
@@ -101,8 +106,8 @@ func _make_hint() -> void:
 	beam.material_override.shader = preload("res://world/beam.gdshader")
 	_hint.add_child(beam)
 	var s := Sculpt.new().use(Palette.HINT, 0.75)
-	s.rod(Vector3(0, 0.0, 0), Vector3(0, 0.055, 0), 0.0005, 0.036, 6)
-	s.rod(Vector3(0, 0.05, 0), Vector3(0, 0.1, 0), 0.015, 0.015, 6)
+	s.rod(Vector3(0, 0.0, 0), Vector3(0, 0.045, 0), 0.0005, 0.028, 6)
+	s.rod(Vector3(0, 0.04, 0), Vector3(0, 0.08, 0), 0.012, 0.012, 6)
 	_arrow = Materials.solid(s.done())
 	_hint.add_child(_arrow)
 	add_child(_hint)

@@ -12,13 +12,19 @@ static func mesh(name: String) -> ArrayMesh:
 		return _meshes[name]
 	var s := Sculpt.new()
 	match name:
-		"glimmer":
-			_glimmer(s, Paint.GLIMMER)
-		"glimmer_eyes":
-			_eyes(s, 0.052, 0.17, 0.108, Vector3(0.022, 0.036, 0.016))
-		"helmet":
-			s.use(Color(1.0, 0.5, 0.2)).lathe(Vector3(0, 0.245, -0.005), [
-				Vector2(0.15, 0.0), Vector2(0.12, 0.02), Vector2(0.105, 0.07), Vector2(0.06, 0.11), Vector2(0.0, 0.12)], 12)
+		"suit":
+			_suit(s)
+		"suit_trim":
+			_suit_trim(s)
+		"face":
+			_eyes(s, 0.042, 0.33, 0.103, Vector3(0.019, 0.03, 0.013))
+		"arm":
+			s.use(Paint.METAL).rod(Vector3.ZERO, Vector3(0, -0.12, 0), 0.037, 0.034, 8)
+			s.ball(Vector3.ZERO, Vector3.ONE * 0.04, Vector3.ZERO, 8)
+		"glove":
+			s.use(Color.WHITE).ball(Vector3(0, -0.145, 0), Vector3.ONE * 0.04, Vector3.ZERO, 8)
+		"boot":
+			s.use(Paint.METAL_DARK).ball(Vector3(0, 0.03, 0.02), Vector3(0.05, 0.035, 0.066), Vector3.ZERO, 8)
 		"hammer":
 			s.use(Paint.WOOD_PALE).rod(Vector3(0, 0, 0), Vector3(0, 0.0, 0.2), 0.016)
 			s.use(Paint.METAL_DARK).box(Vector3(0, 0, 0.2), Vector3(0.06, 0.13, 0.06), Vector3.ZERO, 0.015)
@@ -51,14 +57,23 @@ static func mesh(name: String) -> ArrayMesh:
 			s.use(Paint.WOOD_DARK).rod(Vector3.ZERO, Vector3(0, 0.62, 0), 0.025, 0.018)
 			s.use(Paint.GOLD).ball(Vector3(0, 0.64, 0), Vector3.ONE * 0.035, Vector3.ZERO, 8)
 			s.use(Paint.STONE).stone(Vector3(0, 0.02, 0), Vector3(0.1, 0.06, 0.1), 2)
-		"hat":
-			s.use(Color.WHITE).lathe(Vector3(0, 0.235, -0.01), [
-				Vector2(0.125, 0.0), Vector2(0.115, 0.03), Vector2(0.06, 0.13), Vector2(0.0, 0.24)], 9)
 		"cloth":
 			s.use(Paint.RED).box(Vector3(0.12, 0, 0), Vector3(0.22, 0.17, 0.016), Vector3.ZERO, 0.007)
 			s.use(Paint.GOLD).ball(Vector3(0.11, 0, 0.0), Vector3(0.035, 0.035, 0.014), Vector3.ZERO, 8)
 		"bolt":
 			s.use(Color(0.8, 0.98, 1.0), 1.0).ball(Vector3.ZERO, Vector3(0.035, 0.035, 0.16), Vector3.ZERO, 8)
+		"foe_tower":
+			_foe_tower(s)
+		"foe_thorn":
+			s.use(Paint.RAUSCHER_DARK).rod(Vector3.ZERO, Vector3(0.12, 0.8, 0), 0.11, 0.004, 5)
+			s.rod(Vector3(0.1, 0, 0.1), Vector3(0.4, 0.45, 0.15), 0.08, 0.004, 5)
+			s.rod(Vector3(-0.1, 0, 0.0), Vector3(-0.35, 0.5, -0.1), 0.07, 0.004, 5)
+		"foe_ship":
+			s.use(Paint.RAUSCHER).ball(Vector3.ZERO, Vector3(0.25, 0.2, 0.5), Vector3.ZERO, 12)
+			s.use(Paint.EYE, 1.0).ball(Vector3(0, 0.08, 0.4), Vector3(0.1, 0.08, 0.1), Vector3.ZERO, 10)
+			for side in [-1.0, 1.0]:
+				s.use(Paint.RAUSCHER_DARK).rod(Vector3(side * 0.2, 0, 0), Vector3(side * 0.7, 0.1, -0.4), 0.08, 0.01, 5)
+			s.use(Color(1.0, 0.4, 0.3), 1.0).rod(Vector3(0, 0, -0.4), Vector3(0, 0, -1.8), 0.14, 0.004, 9)
 	_meshes[name] = s.done()
 	return _meshes[name]
 
@@ -71,21 +86,41 @@ static func _eyes(s: Sculpt, apart: float, high: float, front: float, size: Vect
 			size * 0.36, Vector3.ZERO, 6)
 
 
-## Bob's people: small drops of light with a sprout on the head.
-static func _glimmer(s: Sculpt, skin: Color) -> void:
+## A glimmer in its suit; the helmet round the face belongs to the trim.
+static func _suit(s: Sculpt) -> void:
+	s.use(Paint.METAL).lathe(Vector3.ZERO, [
+		Vector2(0.0, 0.035), Vector2(0.09, 0.035), Vector2(0.135, 0.09), Vector2(0.122, 0.19), Vector2(0.08, 0.24)], 12)
+	s.lathe(Vector3.ZERO, [Vector2(0.1, 0.21), Vector2(0.125, 0.24), Vector2(0.12, 0.262)], 12)
+	s.use(Paint.CRYSTAL, 1.0).ball(Vector3(0.0, 0.17, 0.12), Vector3(0.022, 0.022, 0.012), Vector3.ZERO, 6)
+	s.use(Paint.GLIMMER, 0.22).ball(Vector3(0, 0.32, 0), Vector3(0.115, 0.11, 0.112), Vector3.ZERO, 14)
 	for side in [-1.0, 1.0]:
-		s.use(skin.darkened(0.28)).ball(Vector3(side * 0.05, 0.015, 0.02), Vector3(0.035, 0.02, 0.05), Vector3.ZERO, 7)
-		s.use(skin, 0.15).ball(Vector3(side * 0.125, 0.12, 0.02), Vector3(0.026, 0.05, 0.026), Vector3(0, 0, side * 0.5), 7)
-	s.use(skin, 0.22).lathe(Vector3.ZERO, [
-		Vector2(0.0, 0.015), Vector2(0.075, 0.02), Vector2(0.122, 0.07), Vector2(0.128, 0.13), Vector2(0.115, 0.19),
-		Vector2(0.08, 0.245), Vector2(0.03, 0.275), Vector2(0.0, 0.28)], 14)
-	s.use(Paint.GLIMMER_PALE, 0.3).ball(Vector3(0, 0.09, 0.075), Vector3(0.075, 0.065, 0.05), Vector3.ZERO, 10)
-	for side in [-1.0, 1.0]:
-		s.use(Color(1.0, 0.55, 0.42), 0.1).ball(Vector3(side * 0.085, 0.135, 0.088), Vector3(0.02, 0.013, 0.012),
-			Vector3(0, side * 0.6, 0), 6)
-	s.use(Paint.LEAF).rod(Vector3(0, 0.27, 0), Vector3(0, 0.33, -0.01), 0.01)
-	s.use(Paint.LEAF_PALE).ball(Vector3(0.035, 0.345, -0.01), Vector3(0.042, 0.012, 0.022), Vector3(0, 0, 0.5), 7)
-	s.ball(Vector3(-0.035, 0.345, -0.01), Vector3(0.042, 0.012, 0.022), Vector3(0, 0, -0.5), 7)
+		s.use(Color(1.0, 0.55, 0.42), 0.1).ball(Vector3(side * 0.076, 0.29, 0.085), Vector3(0.018, 0.011, 0.01),
+			Vector3(0, side * 0.7, 0), 6)
+
+
+## The parts in the colour of the job.
+static func _suit_trim(s: Sculpt) -> void:
+	s.use(Color.WHITE).lathe(Vector3.ZERO, [Vector2(0.138, 0.095), Vector2(0.134, 0.135)], 12)
+	s.ball(Vector3(0, 0.325, -0.035), Vector3(0.135, 0.13, 0.115), Vector3.ZERO, 14)
+	for i in 10:
+		var a := PI * (i / 10.0 * 1.3 - 0.15)
+		var b := PI * ((i + 1) / 10.0 * 1.3 - 0.15)
+		s.rod(Vector3(cos(a) * 0.132, 0.32 + sin(a) * 0.13, 0.03), Vector3(cos(b) * 0.132, 0.32 + sin(b) * 0.13, 0.03),
+			0.017, 0.017, 5)
+	s.box(Vector3(0, 0.15, -0.135), Vector3(0.15, 0.17, 0.075), Vector3.ZERO, 0.025)
+	s.rod(Vector3(0.08, 0.43, -0.03), Vector3(0.1, 0.52, -0.03), 0.008, 0.008, 4)
+	s.use(Color.WHITE, 0.8).ball(Vector3(0.1, 0.53, -0.03), Vector3.ONE * 0.021, Vector3.ZERO, 6)
+
+
+static func _foe_tower(s: Sculpt) -> void:
+	s.use(Paint.RAUSCHER_DARK).lathe(Vector3.ZERO, [
+		Vector2(0.5, 0.0), Vector2(0.3, 0.4), Vector2(0.24, 1.1), Vector2(0.37, 1.35), Vector2(0.0, 2.0)], 8)
+	for side in 3:
+		var out := Vector3(cos(side * 2.1), 0, sin(side * 2.1))
+		s.use(Paint.EYE, 1.0).ball(out * 0.24 + Vector3(0, 1.12, 0), Vector3.ONE * 0.11, Vector3.ZERO, 8)
+	for i in 6:
+		var out := Vector3(cos(i * 1.05), 0, sin(i * 1.05))
+		s.use(Paint.RAUSCHER).rod(out * 0.35 + Vector3(0, 0.1, 0), out * 0.75 + Vector3(0, 0.55, 0), 0.09, 0.005, 5)
 
 
 ## Bob: one big warm head, as in his own game, here with the conqueror's

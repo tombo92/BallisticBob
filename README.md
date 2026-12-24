@@ -11,8 +11,9 @@ glowing aliens, the Glimmer, who are busy and completely without a plan.
 
 ## Status
 
-**Milestone M1, build and defend**, with the reworked interface and rules of
-v0.3: the first two levels are playable.
+**Milestone M1, build and defend**, with the interface and rules of v0.3 and
+the new 3D world of v0.4 (settlers in space): the first two levels are
+playable.
 
 - A start menu over the turning planet; levels unlock one after the other.
   Stars and the best time are kept in a local save (`user://progress.json`).

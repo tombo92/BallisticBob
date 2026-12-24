@@ -1,0 +1,69 @@
+class_name Folk
+extends RefCounted
+## Bob's people, the glimmers, in their space suits. Body, arms and boots are
+## separate meshes, so everybody swings the arms while walking, holds a ware
+## over the head or brings a hammer down. The coloured parts of the suit tell
+## the job.
+
+const JOBS := {
+	"carrier": Color(0.3, 0.5, 0.9),
+	"builder": Color(1.0, 0.55, 0.2),
+	"woodcutter": Color(0.42, 0.72, 0.32),
+	"sawyer": Color(1.0, 0.8, 0.3),
+	"mason": Color(0.66, 0.5, 0.9),
+	"guard": Color(0.92, 0.34, 0.32),
+	"villager0": Color(1.0, 0.62, 0.74),
+	"villager1": Color(0.45, 0.85, 0.85),
+	"villager2": Color(0.8, 0.88, 0.45),
+}
+const HANG := -0.15
+const CARRY := -3.0  ## arm angle with a ware over the head
+const KINDS := ["suit", "suit_trim", "face", "arm", "glove", "boot", "hammer"]
+const WARE_AT := Vector3(0, 0.45, 0)  ## where a carried ware lies
+
+var clock := 0.0
+var _crowd: Crowd
+
+
+func _init(crowd: Crowd) -> void:
+	_crowd = crowd
+	for name in KINDS:
+		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true)
+
+
+## Draws one glimmer standing in `at`. `left` and `right` are arm angles (0
+## hangs down, -PI/2 points ahead, -PI up), `step` runs the feet (0 stands).
+func put(at: Transform3D, job: String, own: float, left := HANG, right := HANG, step := 0.0) -> void:
+	var tint: Color = JOBS[job]
+	_crowd.put("suit", at)
+	_crowd.put("suit_trim", at, tint)
+	_crowd.put("face", at * blink(own, 0.33))
+	for side in [-1.0, 1.0]:
+		var arm := _arm(at, side, left if side < 0.0 else right)
+		_crowd.put("arm", arm)
+		_crowd.put("glove", arm, tint)
+		var swing: float = sin(step) * side
+		var boot := Vector3(side * 0.06, maxf(0.0, cos(step) * side) * 0.035 * float(step != 0.0), swing * 0.055)
+		_crowd.put("boot", at * Transform3D(Basis.IDENTITY, boot))
+
+
+## The hammer in the right hand; `blow` 1 is up, 0 has hit.
+func put_hammer(at: Transform3D, blow: float) -> void:
+	var hand := Transform3D(Basis(Vector3.RIGHT, 0.95 * (1.0 - blow)), Vector3(0, -0.15, 0))
+	_crowd.put("hammer", _arm(at, 1.0, hammer_arm(blow)) * hand)
+
+
+static func hammer_arm(blow: float) -> float:
+	return -1.0 - 1.5 * blow
+
+
+static func _arm(at: Transform3D, side: float, angle: float) -> Transform3D:
+	var turn := Basis(Vector3.RIGHT, angle) * Basis(Vector3.BACK, side * 0.32)
+	return at * Transform3D(turn, Vector3(side * 0.095, 0.2, 0.0))
+
+
+## Squeezes the eyes shut for a moment every few seconds; `high` is where the
+## eyes are.
+func blink(own: float, high: float) -> Transform3D:
+	var shut := 1.0 - 0.9 * float(fposmod(clock + own * 1.37, 3.7) < 0.13)
+	return Transform3D(Basis.from_scale(Vector3(1.0, shut, 1.0)), Vector3(0, high * (1.0 - shut), 0))

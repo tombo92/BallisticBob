@@ -1,10 +1,8 @@
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 // The planet's surface. Vertex colour is the painted terrain, alpha below 1 a
-// glowing pool. UV.x is how far a point is from the border to the next tile;
-// `grid` (0..1) brings the borders out while the player chooses a tile.
+// glowing pool.
 uniform vec3 sky = vec3(0.45, 0.6, 1.0);
-uniform float grid = 0.0;
 varying vec3 at;
 
 void vertex() {
@@ -33,8 +31,7 @@ void fragment() {
 	float grain = 0.6 * noise(at * 70.0) + 0.4 * noise(at * 23.0);
 	paint *= 0.86 + 0.28 * grain;
 	float wave = noise(at * 30.0 + vec3(TIME * 0.35, TIME * 0.2, 0.0));
-	float border = (1.0 - smoothstep(0.03, 0.09, UV.x)) * grid * (1.0 - pool);
-	ALBEDO = mix(paint, vec3(1.0, 0.97, 0.8), border * 0.35);
+	ALBEDO = paint;
 	ROUGHNESS = 1.0;
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	EMISSION = paint * pool * (0.7 + 1.1 * wave * wave) + sky * rim * 0.22;

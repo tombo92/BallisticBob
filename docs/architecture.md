@@ -19,14 +19,22 @@ godot/
             names.gd (German names), progress.gd (local save),
             tutorial.gd (level 1's step-by-step guide)
   scenes/   what you can see: main.gd (menu and level switch),
-            planet_view.gd (3D planet and settlement from primitive meshes),
-            planet_marks.gd (reach, attack path, ghost, tap ripples),
+            planet_view.gd (input and camera), stage.gd (light, shadows,
+            quality steps), planet_marks.gd (reach, attack path, ghost, tap ripples),
             backdrop.gd (sky, stars, moons), iris.gd (screen change),
             game_ui.gd (HUD, guide, notices), side_panel.gd (build menu and
             building info), cards.gd (intro, pause, result), ui_kit.gd and
             icon_art.gd (look, see art-style.md), sfx.gd (computed sounds)
+  world/    the 3D world, only reads the simulation:
+            sculpt.gd (builds meshes from round shapes), paint.gd,
+            materials.gd; ground.gd, plants.gd, flora.gd, roads.gd;
+            houses.gd, creatures.gd, crowd.gd (many figures in one draw),
+            folk.gd (suits, arms, tools), settlement.gd (keeps it all in step
+            with the economy), village.gd (gardens and solar fields),
+            foe_planet.gd, effects.gd
   tests/    headless test runner
-  tools/    export_web.sh, shot_level.gd and icon_sheet.gd (screenshots)
+  tools/    export_web.sh, shot_level.gd, icon_sheet.gd and
+            model_sheet.gd (screenshots)
 ```
 
 ## Simulation
@@ -94,9 +102,19 @@ building for up to 3 stones once it has not been hit for 3 s;
 
 ## View
 
-`planet_view.gd` draws one flat polygon per tile (the dual of the triangle
-grid) in one mesh, scatters mushrooms and boulders with `MultiMesh`, and
-keeps one small node per building, flag, carrier and builder. Drag turns
+The view only reads the simulation and never changes it. `Settlement`
+remembers the last two ticks and draws figures in between, so they walk
+smoothly although the simulation runs at 10 Hz. Figures, plants and parts of
+one kind share a `MultiMesh`, which keeps the number of draw calls low.
+`PlanetGround` is one mesh finer than the tile grid; height and colour blend
+between tiles, and `height_at()` puts everything on it. `Village` places
+decoration on free tiles and clears a tile as soon as it is chosen or used,
+so it never blocks building.
+
+`Stage` measures the frame time and takes the quality down in steps (sun shadows
+first, then sharpness) when a device is too slow.
+
+Drag turns
 the planet like a grabbed globe: the point under the finger follows it,
 measured with camera rays so pixel density does not change the speed, at
 most 0.12 rad per event, and not at all after a pinch until every finger

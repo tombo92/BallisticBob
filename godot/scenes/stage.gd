@@ -13,6 +13,7 @@ static var quality := 0  ## 0 is everything; it stays when the level changes
 static var fixed := false  ## tools and tests that must not adapt set this
 
 var backdrop: Backdrop
+var foe: FoePlanet  ## the Rauscher's planet, null where there is none
 var _sun := DirectionalLight3D.new()
 var _flora: Flora
 var _wait := SETTLE
@@ -43,18 +44,26 @@ func _init(level_number: int, flora: Flora) -> void:
 	add_child(_sun)
 	backdrop = Backdrop.new(level_number)
 	add_child(backdrop)
-	var ball := SphereMesh.new()
-	ball.radius = 1.12
-	ball.height = 2.24
-	var air := MeshInstance3D.new()
-	air.mesh = ball
-	air.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	air.material_override = ShaderMaterial.new()
-	air.material_override.shader = preload("res://scenes/atmosphere.gdshader")
-	air.material_override.set_shader_parameter("air", look["air"])
-	add_child(air)
+	add_child(air(look["air"], 1.12))
+	if look["foe"] != Vector3.ZERO:
+		foe = FoePlanet.new(look["foe"])
+		add_child(foe)
 	for name in ["solid", "plant", "ground"]:
 		Materials.shaded(name).set_shader_parameter("sky", look["air"])
+
+
+## The rim of air around a planet.
+static func air(color: Color, radius: float) -> MeshInstance3D:
+	var ball := SphereMesh.new()
+	ball.radius = radius
+	ball.height = radius * 2.0
+	var node := MeshInstance3D.new()
+	node.mesh = ball
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.material_override = ShaderMaterial.new()
+	node.material_override.shader = preload("res://scenes/atmosphere.gdshader")
+	node.material_override.set_shader_parameter("air", color)
+	return node
 
 
 func _ready() -> void:
@@ -63,6 +72,8 @@ func _ready() -> void:
 
 func camera_moved(camera: Camera3D, distance: float) -> void:
 	backdrop.camera_moved(camera)
+	if foe != null:
+		foe.follow(camera, get_process_delta_time())
 	_sun.directional_shadow_max_distance = distance + 0.15
 
 

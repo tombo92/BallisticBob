@@ -51,9 +51,7 @@ func _process(delta: float) -> void:
 	_sky.rotate_y(delta * 0.012)
 	for t in _standing.keys():
 		if _eco.tile_use(t) != "":
-			for plant in _standing[t]:
-				_leaving.append([plant[0], plant[1], plant[2], 0.0])
-			_standing.erase(t)
+			clear(t)
 	for plant in _leaving.duplicate():
 		plant[3] += delta * 2.5
 		var xf: Transform3D = plant[2]
@@ -61,6 +59,13 @@ func _process(delta: float) -> void:
 		(_fields[plant[0]] as MultiMesh).set_instance_transform(plant[1], xf)
 		if plant[3] >= 1.0:
 			_leaving.erase(plant)
+
+
+## Lets everything on `tile` shrink away.
+func clear(tile: int) -> void:
+	for plant in _standing.get(tile, []):
+		_leaving.append([plant[0], plant[1], plant[2], 0.0])
+	_standing.erase(tile)
 
 
 ## For slow phones: without the insects and clouds.

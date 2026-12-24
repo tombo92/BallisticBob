@@ -145,12 +145,64 @@ static func _turret(s: Sculpt, at: Vector3, radius: float, high: float) -> void:
 	s.use(Paint.BLUE).lathe(at, [Vector2(radius * 1.02, high - 0.12), Vector2(radius * 1.02, high - 0.07)], 12)
 	for i in 6:
 		var out := Vector3(cos(TAU * i / 6.0), 0, sin(TAU * i / 6.0)) * radius
-		s.use(Paint.WOOD_DARK).rod(at + out + Vector3(0, 0.14, 0), at + out * 0.96 + Vector3(0, high, 0), 0.02, 0.02, 4)
+		var top := at + out * 0.96 + Vector3(0, high, 0)
+		s.use(Paint.WOOD_DARK).rod(at + out + Vector3(0, 0.14, 0), top, 0.02, 0.02, 4)
 	var roof := at + Vector3(0, high - 0.02, 0)
 	for ring in [[1.45, 0.0, 1.05, 0.14], [1.1, 0.12, 0.7, 0.28], [0.74, 0.26, 0.0, 0.52]]:
 		s.use(Paint.ROOF if ring[1] != 0.12 else Paint.ROOF.lerp(Paint.ROOF_DARK, 0.45))
 		s.lathe(roof, [Vector2(radius * ring[0], ring[1]), Vector2(radius * ring[2], ring[3])], 12)
 	s.use(Paint.GOLD).ball(roof + Vector3(0, 0.53, 0), Vector3.ONE * 0.03, Vector3.ZERO, 6)
+
+
+## A glass dome on a metal ring.
+static func _dome(s: Sculpt, at: Vector3, r: float, glass: Color) -> void:
+	s.use(Paint.METAL).lathe(at, [Vector2(1.08, 0.0) * r, Vector2(1.08, 0.18) * r, Vector2(0.98, 0.24) * r], 14)
+	s.use(glass, 0.35).lathe(at, [
+		Vector2(1.0, 0.2) * r, Vector2(0.92, 0.55) * r, Vector2(0.6, 0.92) * r, Vector2(0.0, 1.05) * r], 14)
+	for i in 6:
+		var out := Vector3(cos(TAU * i / 6.0), 0, sin(TAU * i / 6.0))
+		var bend := at + (out * 0.63 + Vector3(0, 0.92, 0)) * r
+		s.use(Paint.METAL).rod(at + (out + Vector3(0, 0.2, 0)) * r, bend, r * 0.045, r * 0.04, 4)
+		s.rod(bend, at + Vector3(0, r * 1.06, 0), r * 0.04, r * 0.04, 4)
+
+
+static func _solar(s: Sculpt, at: Vector3, turn: float, size := 1.0) -> void:
+	var tilt := Vector3(0.5, turn, 0)
+	s.use(Paint.METAL_DARK).rod(at, at + Vector3(0, 0.22, 0) * size, 0.02 * size, 0.02 * size, 5)
+	var top := at + Vector3(0, 0.27, 0) * size
+	s.use(Paint.METAL).box(top, Vector3(0.4, 0.018, 0.28) * size, tilt, 0.006)
+	var up := Basis.from_euler(tilt)
+	for i in 6:
+		var cell := up * (Vector3((i % 3 - 1) * 0.125, 0.012, (i / 3 - 0.5) * 0.125) * size)
+		s.use(Color(0.16, 0.27, 0.62).lightened(0.07 * (i % 2)), 0.15)
+		s.box(top + cell, Vector3(0.11, 0.012, 0.11) * size, tilt, 0.004)
+
+
+static func _antenna(s: Sculpt, at: Vector3, high: float) -> void:
+	s.use(Paint.METAL_DARK).rod(at, at + Vector3(0, high, 0), 0.02, 0.01, 5)
+	s.rod(at + Vector3(-0.07, high * 0.7, 0), at + Vector3(0.07, high * 0.7, 0), 0.009, 0.009, 4)
+	s.use(Paint.CRYSTAL, 1.0).ball(at + Vector3(0, high, 0), Vector3.ONE * 0.042, Vector3.ZERO, 7)
+
+
+## Bob's rocket on its pad, with a ladder tower.
+static func _rocket(s: Sculpt) -> void:
+	s.use(Paint.STONE_DARK).lathe(Vector3.ZERO, [Vector2(0.62, 0.0), Vector2(0.58, 0.07), Vector2(0.0, 0.07)], 16)
+	s.use(Paint.GOLD, 0.6).lathe(Vector3.ZERO, [Vector2(0.5, 0.072), Vector2(0.42, 0.078)], 16)
+	s.use(Paint.METAL_DARK).lathe(Vector3.ZERO, [Vector2(0.16, 0.12), Vector2(0.1, 0.24)], 12)
+	s.use(Paint.METAL).lathe(Vector3.ZERO, [
+		Vector2(0.12, 0.2), Vector2(0.24, 0.45), Vector2(0.25, 0.9), Vector2(0.17, 1.3)], 16)
+	s.use(Paint.BLUE).lathe(Vector3.ZERO, [Vector2(0.247, 0.5), Vector2(0.253, 0.6)], 16)
+	s.use(Paint.ROOF).lathe(Vector3.ZERO, [Vector2(0.18, 1.28), Vector2(0.1, 1.5), Vector2(0.0, 1.68)], 16)
+	s.use(Paint.WINDOW, 0.9).ball(Vector3(0, 0.95, 0.23), Vector3(0.09, 0.09, 0.04), Vector3.ZERO, 10)
+	for i in 3:
+		var out := Vector3(cos(TAU * i / 3.0 + 0.5), 0, sin(TAU * i / 3.0 + 0.5))
+		s.use(Paint.ROOF).rod(out * 0.2 + Vector3(0, 0.6, 0), out * 0.42 + Vector3(0, 0.08, 0), 0.05, 0.03, 5)
+	for x in [0.44, 0.58]:
+		s.use(Paint.WOOD_DARK).rod(Vector3(x, 0, -0.1), Vector3(x, 1.15, -0.1), 0.022, 0.022, 5)
+	for i in 6:
+		var h := 0.15 + i * 0.18
+		s.use(Paint.WOOD).rod(Vector3(0.44, h, -0.1), Vector3(0.58, h, -0.1), 0.014, 0.014, 4)
+	s.rod(Vector3(0.5, 0.95, -0.1), Vector3(0.2, 0.95, 0), 0.025, 0.025, 5)
 
 
 ## A box of flowers under a window.
@@ -240,7 +292,8 @@ static func _woodcutter(s: Sculpt) -> void:
 	s.use(Paint.ROOF).box(Vector3(0.47, 0.47, -0.4), Vector3(0.62, 0.04, 0.62), Vector3(0.16, 0, 0), 0.015)
 	s.use(Paint.ROOF_DARK).box(Vector3(0.47, 0.5, -0.4), Vector3(0.62, 0.03, 0.2), Vector3(0.16, 0, 0), 0.015)
 	_barrel(s, Vector3(-0.62, 0, 0.32))
-	_fence(s, [Vector3(-0.35, 0, -0.75), Vector3(-0.75, 0, -0.4), Vector3(-0.84, 0, 0.1)])
+	_antenna(s, Vector3(-0.05, 1.16, -0.05), 0.35)
+	_solar(s, Vector3(-0.72, 0, -0.45), 0.3)
 	# The chopping block; the axe is a moving part.
 	s.use(Paint.LOG).rod(Vector3(0.62, 0, 0.3), Vector3(0.62, 0.2, 0.3), 0.13, 0.12, 10)
 	s.use(Paint.WOOD_PALE).rod(Vector3(0.62, 0.2, 0.3), Vector3(0.62, 0.21, 0.3), 0.1, 0.1, 10)
@@ -272,7 +325,9 @@ static func _sawmill(s: Sculpt) -> void:
 	_turret(s, Vector3(-0.56, 0, -0.44), 0.19, 0.98)
 	_barrel(s, Vector3(0.2, 0, 0.52), 0.9)
 	_crate(s, Vector3(0.1, 0, 0.64), 0.14, 0.4)
-	_fence(s, [Vector3(0.3, 0, -0.72), Vector3(0.8, 0, -0.62)])
+	_dome(s, Vector3(0.05, 0.98, -0.02), 0.2, Paint.CRYSTAL)
+	_antenna(s, Vector3(-0.56, 1.46, -0.44), 0.25)
+	_solar(s, Vector3(0.5, 0.5, -0.32), 0.2)
 	s.use(Paint.WOOD_DARK)
 	for z in [-0.42, 0.42]:
 		s.rod(Vector3(0.86, 0, z), Vector3(0.86, 0.5, z), 0.035)
@@ -303,7 +358,10 @@ static func _quarry(s: Sculpt) -> void:
 	_lantern(s, Vector3(-0.08, 0, 0.28))
 	_awning(s, Vector3(-0.42, 0.46, 0.33), 0.42, 0.24)
 	_barrel(s, Vector3(-0.74, 0, 0.42), 0.9)
-	_fence(s, [Vector3(-0.8, 0, 0.25), Vector3(-0.84, 0, -0.2), Vector3(-0.72, 0, -0.5)])
+	_antenna(s, Vector3(-0.62, 0.74, 0.0), 0.35)
+	# A drill with a glowing ring eats into the rock.
+	s.use(Paint.METAL).rod(Vector3(-0.05, 0.13, 0.0), Vector3(0.3, 0.13, 0.12), 0.075, 0.06, 10)
+	s.use(Paint.CRYSTAL, 0.8).rod(Vector3(0.08, 0.13, 0.045), Vector3(0.13, 0.13, 0.062), 0.08, 0.08, 10)
 	_crate(s, Vector3(0.6, 0, 0.5), 0.15, 0.8)
 
 
@@ -339,11 +397,14 @@ static func _outpost(s: Sculpt) -> void:
 	_window(s, Vector3(0, 0.75, 0.31), 0.1)
 	for side in [-1.0, 1.0]:
 		# Banners in Bob's colours beside the door.
-		s.use(Paint.BLUE).box(Vector3(side * 0.24, 0.62, 0.25), Vector3(0.11, 0.3, 0.015), Vector3(-0.05, side * 0.75, 0), 0.006)
+		var turn := Vector3(-0.05, side * 0.75, 0)
+		s.use(Paint.BLUE).box(Vector3(side * 0.24, 0.62, 0.25), Vector3(0.11, 0.3, 0.015), turn, 0.006)
 		s.use(Paint.GOLD).ball(Vector3(side * 0.243, 0.64, 0.262), Vector3(0.028, 0.028, 0.012), Vector3.ZERO, 6)
 	_barrel(s, Vector3(0.5, 0, 0.4), 0.9)
 	_crate(s, Vector3(-0.55, 0, 0.38), 0.17, 0.4)
 	_crate(s, Vector3(-0.52, 0.17, 0.36), 0.12, 0.9)
+	_solar(s, Vector3(0.68, 0, 0.0), 0.2, 0.9)
+	s.use(Paint.CRYSTAL, 0.9).lathe(Vector3.ZERO, [Vector2(0.335, 0.9), Vector2(0.335, 0.94)], 14)
 	_fence(s, [Vector3(-0.72, 0, 0.1), Vector3(-0.62, 0, -0.45), Vector3(0, 0, -0.76), Vector3(0.62, 0, -0.45)])
 
 
@@ -414,6 +475,39 @@ static func part_mesh(name: String) -> ArrayMesh:
 			for z in [-0.5, 0.5]:
 				s.use(Paint.WOOD).box(Vector3(0, 0.62, z), Vector3(1.2, 0.035, 0.16), Vector3.ZERO, 0.012)
 				s.use(Paint.WOOD_PALE).rod(Vector3(-0.55, 0.96, z), Vector3(0.55, 0.96, z), 0.022)
+		"rocket":
+			_rocket(s)
+		"greenhouse":
+			_dome(s, Vector3(-0.1, 0, 0), 0.44, Color(0.62, 0.93, 0.68))
+			_solar(s, Vector3(0.58, 0, 0.1), 0.3)
+			_barrel(s, Vector3(0.42, 0, 0.45))
+		"solar":
+			for spot in [Vector3(-0.32, 0, -0.25), Vector3(0.25, 0, -0.3), Vector3(-0.28, 0, 0.3), Vector3(0.3, 0, 0.25)]:
+				_solar(s, spot, 0.2, 1.1)
+		"cargo":
+			for box in [
+				[Vector3(-0.2, 0.12, 0), Paint.BLUE],
+				[Vector3(0.25, 0.12, 0.1), Paint.ROOF],
+				[Vector3(0, 0.36, 0.03), Paint.GOLD],
+			]:
+				s.use(box[1]).box(box[0], Vector3(0.4, 0.22, 0.26), Vector3(0, box[0].x, 0), 0.025)
+				s.use(Paint.METAL).box(box[0], Vector3(0.05, 0.23, 0.27), Vector3(0, box[0].x, 0), 0.01)
+			_barrel(s, Vector3(-0.45, 0, 0.35))
+			_barrel(s, Vector3(-0.27, 0, 0.42), 0.9)
+			_antenna(s, Vector3(0.5, 0, -0.25), 0.6)
+		"scope":
+			s.use(Paint.STONE).lathe(Vector3.ZERO, [Vector2(0.3, 0.0), Vector2(0.26, 0.16), Vector2(0.0, 0.16)], 12)
+			s.use(Paint.WOOD_DARK).rod(Vector3(0, 0.15, 0), Vector3(0, 0.42, 0), 0.05, 0.04)
+			s.use(Paint.METAL).rod(Vector3(0, 0.34, -0.22), Vector3(0, 0.72, 0.36), 0.075, 0.1, 12)
+			s.use(Paint.GOLD).rod(Vector3(0, 0.68, 0.3), Vector3(0, 0.71, 0.345), 0.108, 0.108, 12)
+			s.use(Paint.CRYSTAL, 0.8).rod(Vector3(0, 0.72, 0.36), Vector3(0, 0.724, 0.365), 0.085, 0.085, 12)
+		"garden":
+			for i in 4:
+				s.use(Color(0.45, 0.33, 0.2)).box(Vector3(0, 0.02, -0.3 + i * 0.2), Vector3(0.9, 0.05, 0.1), Vector3.ZERO, 0.02)
+				for k in 6:
+					s.use([Paint.LEAF_PALE, Paint.RED, Paint.GOLD, Paint.LEAF][i])
+					s.ball(Vector3(-0.38 + k * 0.15, 0.08, -0.3 + i * 0.2), Vector3.ONE * 0.05, Vector3.ZERO, 5)
+			_fence(s, [Vector3(-0.55, 0, 0.42), Vector3(-0.55, 0, -0.45), Vector3(0.55, 0, -0.45), Vector3(0.55, 0, 0.42)])
 		"rubble":
 			for i in 9:
 				var a := i * 2.4

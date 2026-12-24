@@ -10,7 +10,7 @@ func test_demo_view_shows_the_settlement() -> void:
 	check(view.eco != null, "the view owns a simulation")
 	var crowd := view.settlement.crowd
 	check(view.settlement.looks.size() == view.eco.buildings.size(), "every building is shown")
-	check(crowd.count("glimmer") >= view.eco.roads.size(), "a carrier per road")
+	check(crowd.count("suit") >= view.eco.roads.size(), "a carrier per road")
 	check(crowd.count("flag") == view.eco.flags.size(), "a pole per flag")
 	check(crowd.count("bob") == 1, "Bob stands beside his capsule")
 	check(view.eco.time > 0.0, "the simulation runs while the scene is shown")

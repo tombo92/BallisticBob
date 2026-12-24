@@ -110,6 +110,7 @@ func _finish(delta: float) -> void:
 		Sfx.play("win" if level.result == "won" else "fail")
 		view.mark_warning(-1)
 		view.focus_tile(level.eco.capsule()["tile"])
+	view.mark_hint(-1)
 	_party += delta
 	if level.result == "lost" or _party > PARTY_TIME:
 		cards.show_result()
