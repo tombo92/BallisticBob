@@ -27,6 +27,9 @@ const FORT_GAP := 4  ## tiles between a fort and the next
 var eco: Economy
 var combat: Combat
 var planet: Planet
+var crew := CREW
+var troop_hp := TROOP_HP
+var shell_power := 1.0  ## points of a shield one shell takes
 var forts: Array[Dictionary] = []  ## {id, tile, after, keep, shield, full, guards, own, garrison, wait, hit_at}
 var target := -1  ## the fort the cannons fire at
 var shells: Array[Dictionary] = []  ## {id, from (building, or -1), source (fort, or -1), fort, age}
@@ -113,7 +116,7 @@ func landing_problem(fort: int) -> String:
 ## How many glimmers would go: the crews of all ships that are ready, and
 ## whoever holds a fort next to it.
 func force_for(fort: int) -> int:
-	var n := ready_ships() * CREW
+	var n := ready_ships() * crew
 	for near in forts[fort]["after"]:
 		n += forts[near]["garrison"]
 	return n
@@ -177,7 +180,7 @@ func cannons() -> Array:
 
 func on_the_way(fort: int) -> int:
 	var n := troops.filter(func(t: Dictionary) -> bool: return t["fort"] == fort).size()
-	return n + ships.filter(func(s: Dictionary) -> bool: return s["fort"] == fort).size() * CREW
+	return n + ships.filter(func(s: Dictionary) -> bool: return s["fort"] == fort).size() * crew
 
 
 ## Where a glimmer stands, as a unit vector; `part` (0..1) blends from the
@@ -270,7 +273,7 @@ func _update_shells() -> void:
 			continue
 		f["hit_at"] = eco.time
 		if f["shield"] > 0.0:
-			f["shield"] = maxf(0.0, f["shield"] - 1.0)
+			f["shield"] = maxf(0.0, f["shield"] - shell_power)
 		elif f["guards"].size() > 1:
 			_hurt_guard(f, 1.0)
 
@@ -280,7 +283,7 @@ func _update_ships() -> void:
 		s["age"] += Economy.TICK
 		if s["age"] >= SHIP_TIME:
 			ships.erase(s)
-			for i in CREW:
+			for i in crew:
 				_send(s["pad"], s["fort"], -0.5 * i)
 
 
@@ -307,7 +310,7 @@ func _pad(fort: int, n: int) -> int:
 func _send(from: int, fort: int, pos: float) -> void:
 	troops.append({
 		"id": _next_id, "fort": fort, "path": _way(from, forts[fort]["tile"]), "pos": pos, "before": pos,
-		"hp": TROOP_HP, "fighting": false,
+		"hp": troop_hp, "fighting": false,
 	})
 	_next_id += 1
 

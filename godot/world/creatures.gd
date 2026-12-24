@@ -36,6 +36,18 @@ static func mesh(name: String) -> ArrayMesh:
 			_eyes(s, 0.1, 0.36, 0.245, Vector3(0.034, 0.062, 0.02))
 		"rauscher":
 			_rauscher(s)
+		"friend":
+			s.coat = {Paint.RAUSCHER: Color(0.4, 0.74, 0.95), Paint.RAUSCHER_DARK: Color(0.24, 0.5, 0.8)}
+			_rauscher(s)
+			for i in 5:
+				var out := Vector3(cos(i * TAU / 5.0), 0, sin(i * TAU / 5.0)) * 0.06
+				s.use(Color.WHITE).ball(Vector3(0, 0.5, 0) + out, Vector3(0.045, 0.02, 0.045), Vector3.ZERO, 8)
+			s.use(Paint.GOLD).ball(Vector3(0, 0.51, 0), Vector3.ONE * 0.035, Vector3.ZERO, 8)
+			s.use(Paint.LEAF).rod(Vector3(0, 0.38, 0), Vector3(0, 0.5, 0), 0.014)
+		"friend_eye":
+			s.use(Color.WHITE, 0.4).ball(Vector3(0, 0.25, 0.185), Vector3(0.09, 0.09, 0.05), Vector3.ZERO, 12)
+			s.use(Paint.INK).ball(Vector3(0, 0.245, 0.225), Vector3(0.045, 0.05, 0.015), Vector3.ZERO, 10)
+			s.use(Color.WHITE, 1.0).ball(Vector3(-0.02, 0.275, 0.237), Vector3(0.016, 0.016, 0.008), Vector3.ZERO, 6)
 		"rauscher_eye":
 			s.use(Paint.EYE, 1.0).ball(Vector3(0, 0.25, 0.185), Vector3(0.085, 0.085, 0.05), Vector3.ZERO, 12)
 			s.use(Color.WHITE, 1.0).ball(Vector3(-0.025, 0.28, 0.225), Vector3(0.02, 0.02, 0.012), Vector3.ZERO, 6)
@@ -59,9 +71,6 @@ static func mesh(name: String) -> ArrayMesh:
 			s.use(Paint.WOOD_DARK).rod(Vector3.ZERO, Vector3(0, 0.62, 0), 0.025, 0.018)
 			s.use(Paint.GOLD).ball(Vector3(0, 0.64, 0), Vector3.ONE * 0.035, Vector3.ZERO, 8)
 			s.use(Paint.STONE).stone(Vector3(0, 0.02, 0), Vector3(0.1, 0.06, 0.1), 2)
-		"cloth":
-			s.use(Paint.RED).box(Vector3(0.12, 0, 0), Vector3(0.22, 0.17, 0.016), Vector3.ZERO, 0.007)
-			s.use(Paint.GOLD).ball(Vector3(0.11, 0, 0.0), Vector3(0.035, 0.035, 0.014), Vector3.ZERO, 8)
 		"bolt":
 			s.use(Color(0.8, 0.98, 1.0), 1.0).ball(Vector3.ZERO, Vector3(0.035, 0.035, 0.16), Vector3.ZERO, 8)
 		"foe_tower":

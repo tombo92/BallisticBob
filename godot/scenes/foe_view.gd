@@ -44,7 +44,7 @@ func _ready() -> void:
 
 ## The camera arrives from the other planet, over `fort`.
 func arrive(fort: int) -> void:
-	_home_planet.update()
+	_home_planet.update(_home.settlement.style)
 	field.catch_up()
 	active = true
 	if fort != -1:

@@ -17,6 +17,9 @@ const ENEMY_SPEED := 0.7  ## tiles per second
 const ENEMY_HP := 3.0
 const ENEMY_DPS := 1.0  ## damage per second to a building
 const SHOT_LIFE := 0.35
+const FRIEND_REACH := 4
+const FRIEND_COOLDOWN := 2.4
+const FRIEND_WALK := 0.35  ## radians per second round the capsule
 const CALL_SECONDS_PER_WARE := 15.0  ## waiting time skipped per bonus ware
 const CALL_BONUS_MAX := 4  ## planks and stones each, per wave called early
 const CALL_MIN_LEFT := 5.0  ## no calling when the wave is about to land anyway
@@ -37,6 +40,12 @@ var killed := 0
 var weaker := 0  ## Rauscher missing from every wave (forts lost on their own planet)
 var more_reach := 0  ## tiles watch posts reach further, a reward (Level.rewards)
 
+var haste := 1.0  ## how much faster watch posts shoot
+var lens := false  ## the capsule shoots like a watch post
+
+var friend := false  ## a Rauscher lives in the village and helps (Meetings)
+
+var _friend_waits := 0.0
 var _next_enemy := 0
 var _cooldowns := {}  ## building id -> seconds until it may shoot again
 var _reach_cache := {}  ## "tile:reach" -> {tile: true}
@@ -124,8 +133,13 @@ func reach_of(type: String, tile: int) -> PackedInt32Array:
 	return eco.planet.tiles_within(tile, _reach(type))
 
 
+## Which kind of shooter a building is at the moment.
+func _as(type: String) -> String:
+	return "outpost" if lens and type == "capsule" else type
+
+
 func _reach(type: String) -> int:
-	return SHOOTERS[type]["reach"] + (more_reach if type == "outpost" else 0)
+	return SHOOTERS[_as(type)]["reach"] + (more_reach if _as(type) == "outpost" else 0)
 
 
 ## How many Rauscher wave `i` brings.
@@ -255,7 +269,7 @@ func _update_shooters() -> void:
 	for b in eco.buildings:
 		if b["state"] != Economy.State.ACTIVE or not SHOOTERS.has(b["type"]):
 			continue
-		var spec: Dictionary = SHOOTERS[b["type"]]
+		var spec: Dictionary = SHOOTERS[_as(b["type"])]
 		var cd: float = _cooldowns.get(b["id"], 0.0) - Economy.TICK
 		_cooldowns[b["id"]] = cd
 		if cd > 0.0:
@@ -263,12 +277,30 @@ func _update_shooters() -> void:
 		var target := _nearest_enemy(b["tile"], _reach(b["type"]))
 		if target.is_empty():
 			continue
-		_cooldowns[b["id"]] = spec["cooldown"]
-		shots.append({"from": eco.planet.centers[b["tile"]], "to": enemy_dir(target), "age": 0.0})
-		target["hp"] -= spec["damage"]
-		if target["hp"] <= 0.0:
-			enemies.erase(target)
-			killed += 1
+		_cooldowns[b["id"]] = spec["cooldown"] / (haste if _as(b["type"]) == "outpost" else 1.0)
+		_hit(target, eco.planet.centers[b["tile"]], spec["damage"])
+	if friend:
+		_friend_waits -= Economy.TICK
+		var foe := _nearest_enemy(eco.capsule()["tile"], FRIEND_REACH) if _friend_waits <= 0.0 else {}
+		if not foe.is_empty():
+			_friend_waits = FRIEND_COOLDOWN
+			_hit(foe, friend_dir(), 1.0)
+
+
+func _hit(target: Dictionary, from: Vector3, damage: float) -> void:
+	shots.append({"from": from, "to": enemy_dir(target), "age": 0.0})
+	target["hp"] -= damage
+	if target["hp"] <= 0.0:
+		enemies.erase(target)
+		killed += 1
+
+
+## Where the friend is on its walk round the capsule, as a unit vector.
+func friend_dir() -> Vector3:
+	var home := eco.planet.centers[eco.capsule()["tile"]]
+	var next := eco.planet.centers[eco.planet.neighbours[eco.capsule()["tile"]][0]]
+	var out := home.slerp(next, 0.8).normalized()
+	return out.rotated(home, eco.time * FRIEND_WALK)
 
 
 func _nearest_enemy(tile: int, reach: int) -> Dictionary:

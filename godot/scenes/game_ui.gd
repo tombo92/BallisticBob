@@ -14,6 +14,8 @@ const NARROW := 1100.0  ## below this width (phones) the side cards give way to 
 const STUCK_AFTER := 1.2
 const PARTY_TIME := 2.8  ## seconds of fireworks before the result card
 
+const COUNCIL_AFTER := 1.6  ## seconds, so the moment that calls it can be seen
+
 var level: Level
 var view: PlanetView
 var road_from := -1
@@ -41,6 +43,7 @@ var _seen_waves := 0
 var _told := {}  ## ids of buildings that were finished and announced
 var _seen_fallen := 0
 var _stuck_for := 0.0
+var _council_wait := 0.0
 var _party := 0.0
 var _path_key := ""
 var foe_view: FoeView  ## the other planet, null in levels without a war
@@ -89,6 +92,7 @@ func _ready() -> void:
 	cards.level_requested.connect(func(n: int) -> void: level_requested.emit(n))
 	cards.sound_toggled.connect(func() -> void: sound_toggled.emit())
 	cards.went_on.connect(func() -> void: view.paused = false)
+	cards.chosen.connect(_on_choice)
 	root.add_child(cards)
 	view.tile_tapped.connect(on_tile)
 	for b in level.eco.buildings:
@@ -131,8 +135,42 @@ func _process(delta: float) -> void:
 		view.paused = true
 		panel.close()
 		cards.show_stuck()
+	_council_wait = _council_wait + delta if level.decision() != "" else 0.0
+	if _council_wait > COUNCIL_AFTER and _free_to_talk():
+		view.paused = true
+		panel.close()
+		_end_road()
+		Sfx.play("bonus")
+		_council_wait = 0.0
+		if level.decision() == "council":
+			cards.show_council()
+		else:
+			cards.show_meeting()
 	if level.result != "" and not cards.is_open():
 		_finish(delta)
+
+
+## The council does not burst into a fight or into what the player is doing.
+func _free_to_talk() -> bool:
+	return level.combat.enemies.is_empty() and not cards.is_open() and not panel.visible \
+			and (foe_view == null or not (foe_view.is_leaving() or view.is_leaving()))
+
+
+## The player has decided: everybody sees what comes of it.
+func _on_choice(id: String) -> void:
+	level.choose(id)
+	view.paused = false
+	Sfx.play("title")
+	var idea: Dictionary = Ideas.ALL.get(id, {})
+	if idea.is_empty():
+		var done: Dictionary = Meetings.ALL[level.meeting["id"]]["answers"][id]
+		notify(done["name"], done["icon"], 3.0)
+		return
+	if foe_view != null and foe_view.active:
+		fly_home()
+	view.focus_tile(level.eco.capsule()["tile"])
+	view.settlement.restyle(level.way())
+	notify("%s: %s" % [Ideas.WAYS[idea["way"]]["name"], idea["name"]], Ideas.WAYS[idea["way"]]["icon"], 4.0)
 
 
 ## The end of a level. After a win the fireworks over Bob's capsule come

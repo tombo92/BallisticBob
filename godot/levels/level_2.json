@@ -55,5 +55,12 @@
 		}
 	],
 	"losses": 1,
-	"guide": "waves"
+	"guide": "waves",
+	"council": {
+		"waves": 1
+	},
+	"meeting": {
+		"id": "deserter",
+		"waves": 2
+	}
 }

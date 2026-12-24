@@ -30,6 +30,11 @@ func add_kind(kind: String, mesh: Mesh, material: Material, tinted := false, sha
 	_kinds[kind] = {"mm": mm, "list": [], "tints": []}
 
 
+## Another mesh for a kind that is already there.
+func dress(kind: String, mesh: Mesh) -> void:
+	_kinds[kind]["mm"].mesh = mesh
+
+
 ## Glows and bars, which other kinds do not need: see halo() and bar().
 func add_signs() -> void:
 	add_kind("halo", QuadMesh.new(), Materials.shaded("halo"), true, false)

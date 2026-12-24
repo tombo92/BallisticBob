@@ -21,6 +21,7 @@ const TICK := 0.1
 const CARRIER_SPEED := 2.5  ## tiles per second
 const BUILDER_SPEED := 2.0  ## tiles per second
 const FLAG_CAPACITY := 8
+const CAPSULE_LEAVES := 2  ## room at its flag for wares that come in
 const INPUT_BUFFER := 2
 
 ## Building types. `cost` is ware -> count, `needs_terrain` a Planet.Terrain
@@ -56,6 +57,12 @@ const TYPES := {
 	},
 }
 
+var carrier_speed := CARRIER_SPEED
+var build_speed := 1.0  ## how fast builders walk and work
+var work_speed := 1.0  ## how fast producers work
+var softness := 1.0  ## share of a hit that a building feels
+var market_every := 0.0  ## seconds between gifts of one plank and one stone, 0: never
+var market_at := 0.0
 var planet: Planet
 var time := 0.0
 var flags := {}  ## tile -> Array of ware ids waiting there
@@ -289,7 +296,7 @@ func damage(building_id: int, amount: float) -> bool:
 	var b: Dictionary = buildings[building_id]
 	if b["state"] == State.DESTROYED:
 		return false
-	b["hp"] = maxf(0.0, b["hp"] - amount)
+	b["hp"] = maxf(0.0, b["hp"] - amount * softness)
 	b["hit_at"] = time
 	if b["hp"] > 0.0:
 		return false
@@ -339,13 +346,17 @@ func tick() -> void:
 
 
 func _update_buildings() -> void:
+	if market_every > 0.0 and time >= market_at:
+		market_at += market_every
+		for w in [Ware.PLANK, Ware.STONE]:
+			capsule()["stock"][w] += 1
 	for b in buildings:
 		if b["state"] == State.DESTROYED:
 			continue
 		var spec: Dictionary = TYPES[b["type"]]
 		if b["state"] == State.CONSTRUCTION:
 			if b["builder_here"] and _materials_complete(b):
-				b["progress"] = minf(1.0, b["progress"] + TICK / spec["build_time"])
+				b["progress"] = minf(1.0, b["progress"] + TICK * build_speed / spec["build_time"])
 				if b["progress"] >= 1.0:
 					b["state"] = State.ACTIVE
 					_finish(b)
@@ -359,7 +370,7 @@ func _update_buildings() -> void:
 		if b["timer"] == 0.0 and spec["input"] != -1:
 			b["stock"][spec["input"]] -= 1
 			b["wanted"][spec["input"]] += 1
-		b["timer"] += TICK
+		b["timer"] += TICK * work_speed
 		if b["timer"] >= spec["cycle"] - 1e-6:
 			b["timer"] = 0.0
 			b["produced"] += 1
@@ -426,7 +437,7 @@ func _dispatch_from_capsule() -> void:
 	var cap := capsule()
 	var out: Array = flags[cap["flag"]]
 	for w in Ware.values():
-		while cap["stock"][w] > 0 and out.size() < FLAG_CAPACITY:
+		while cap["stock"][w] > 0 and out.size() < FLAG_CAPACITY - CAPSULE_LEAVES:
 			var dest := _consumer_for(w, cap["flag"])
 			if dest == -1:
 				break
@@ -463,35 +474,46 @@ func _update_carriers() -> void:
 			_pick_job(road)
 		if c["target"] < 0.0:
 			# Idle carriers drift back to the middle of their road.
-			c["pos"] = move_toward(c["pos"], last / 2.0, CARRIER_SPEED * TICK)
+			c["pos"] = move_toward(c["pos"], last / 2.0, carrier_speed * TICK)
 			continue
-		c["pos"] = move_toward(c["pos"], c["target"], CARRIER_SPEED * TICK)
+		c["pos"] = move_toward(c["pos"], c["target"], carrier_speed * TICK)
 		if not is_equal_approx(c["pos"], c["target"]):
 			continue
 		var at_flag: int = road["a"] if is_zero_approx(c["target"]) else road["b"]
 		if c["ware"] == -1:
 			# Arrived to pick up: take the first ware that wants this road.
-			var list: Array = flags[at_flag]
-			for id in list:
-				if _next_road(wares[id], at_flag) == road["id"]:
-					list.erase(id)
-					wares[id]["carried"] = true
-					wares[id]["flag"] = -1
-					c["ware"] = id
-					c["target"] = last if at_flag == road["a"] else 0.0
-					break
-			if c["ware"] == -1:
-				c["target"] = -1.0
+			_pick_up(road, at_flag)
 		else:
 			var drop: Array = flags[at_flag]
-			if drop.size() >= FLAG_CAPACITY:
-				continue  # wait until there is room
 			var ware: Dictionary = wares[c["ware"]]
+			var home: bool = buildings[ware["dest"]]["flag"] == at_flag
+			# At a full flag the carrier can still swap: put this one down and take
+			# one that goes the other way. Without that two full flags with a road
+			# between them would wait for each other forever.
+			var full := drop.size() >= FLAG_CAPACITY and not home
+			if full and _waiting_for(road, at_flag) == 0:
+				continue
 			ware["carried"] = false
 			ware["flag"] = at_flag
 			drop.append(c["ware"])
 			c["ware"] = -1
-			c["target"] = -1.0
+			# Whatever waits here for the way back comes along. That is quicker,
+			# and nothing is left lying while the other end is busier.
+			_pick_up(road, at_flag)
+
+
+## The carrier takes the first ware at `at_flag` that wants this road, if any.
+func _pick_up(road: Dictionary, at_flag: int) -> void:
+	var c: Dictionary = road["carrier"]
+	c["target"] = -1.0
+	for id in flags[at_flag]:
+		if _next_road(wares[id], at_flag) == road["id"]:
+			(flags[at_flag] as Array).erase(id)
+			wares[id]["carried"] = true
+			wares[id]["flag"] = -1
+			c["ware"] = id
+			c["target"] = float(road["path"].size() - 1) if at_flag == road["a"] else 0.0
+			return
 
 
 func _pick_job(road: Dictionary) -> void:
@@ -545,7 +567,7 @@ func _send_builder(b: Dictionary) -> void:
 func _update_builders() -> void:
 	for w in builders.duplicate():
 		var last: float = (w["route"] as PackedInt32Array).size() - 1
-		w["pos"] = minf(last, w["pos"] + BUILDER_SPEED * TICK)
+		w["pos"] = minf(last, w["pos"] + BUILDER_SPEED * build_speed * TICK)
 		if w["pos"] >= last:
 			buildings[w["building"]]["builder_here"] = true
 			builders.erase(w)

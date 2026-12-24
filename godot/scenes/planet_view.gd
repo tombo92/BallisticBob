@@ -12,6 +12,7 @@ const SPEEDS := [1.0, 3.0, 8.0]
 
 var eco: Economy
 var level: Level  ## set with show_level(); without it the view runs the M0 demo
+var menu_way := ""  ## the look of the village in the menu, see world/style.gd
 var speed_index := 0
 var paused := false
 var roads: Roads

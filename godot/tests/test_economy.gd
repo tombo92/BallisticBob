@@ -118,3 +118,19 @@ func test_site_without_road_waits_for_one() -> void:
 	check(eco.builders.size() == 1, "the builder sets off once the road exists")
 	eco.advance(120.0)
 	check(eco.buildings[id]["state"] == Economy.State.ACTIVE, "finished after the road came")
+
+
+## A lot at once, more than the roads can carry quickly: it may take a while,
+## but nothing may stay unfinished because wares wait for each other.
+func test_a_busy_village_never_jams() -> void:
+	for number in [2, 3]:
+		for stock in [20, 80]:
+			var eco := Level.load_level(number).eco
+			for w in [Economy.Ware.PLANK, Economy.Ware.STONE]:
+				eco.capsule()["stock"][w] = stock
+			for type in ["cannon", "shipyard", "outpost", "woodcutter", "cannon", "outpost", "quarry", "sawmill",
+					"outpost", "wall", "woodcutter"]:
+				DemoLevel.place_near(eco, type, eco.capsule()["tile"])
+			eco.advance(170.0)
+			var open := eco.buildings.filter(func(b: Dictionary) -> bool: return b["state"] != Economy.State.ACTIVE)
+			check(open.is_empty(), "level %d with %d of each: %d sites are never finished" % [number, stock, open.size()])

@@ -25,6 +25,9 @@ var crowd := Crowd.new()
 var landed := true  ## false while the capsule is still on its way down, see scenes/opening.gd
 var bob_out := true  ## false until Bob has climbed out of it
 
+var style := ""  ## the way the village follows, see restyle()
+
+var _friend: Friend
 var _view: PlanetView
 var _folk: Folk
 var _village: Village
@@ -52,7 +55,7 @@ func _init(view: PlanetView) -> void:
 	add_child(crowd)
 	add_child(effects)
 	_folk = Folk.new(crowd)
-	for name in ["bob", "bob_eyes", "rauscher", "rauscher_eye", "pod", "log", "plank", "stone", "flag", "cloth"]:
+	for name in ["bob", "bob_eyes", "rauscher", "rauscher_eye", "pod", "log", "plank", "stone", "flag"]:
 		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true)
 	for name in ["flame", "bolt"]:
 		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true, false)
@@ -60,17 +63,41 @@ func _init(view: PlanetView) -> void:
 		crowd.add_kind(type, Houses.body(type), Materials.shaded("solid"), true)
 		for part in Houses.parts(type):
 			crowd.add_kind(part["name"], Houses.part_mesh(part["name"]), Materials.shaded("solid"), true)
-	for name in ["scaffold", "rubble"]:
+	for name in ["scaffold", "rubble", "cloth"]:
 		crowd.add_kind(name, Houses.part_mesh(name), Materials.shaded("solid"), true)
 	var patch := PlaneMesh.new()
 	patch.size = Vector2.ONE * 2.7
 	crowd.add_kind("yard", patch, Materials.shaded("yard"), false, false)
 	_village = Village.new(view, crowd)
+	_friend = Friend.new(view, crowd, _folk)
 	crowd.add_signs()
 	if view.level != null and view.level.number == 1:
 		_welcome = Welcome.new(view, _folk)
 	if view.level != null and view.level.conquest != null:
 		_arsenal = Arsenal.new(view, self)
+	restyle(view.level.way() if view.level != null else view.menu_way, false)
+
+
+## Dresses houses, flags and gardens in the look of a way (Ideas.WAYS). With a
+## `party` everybody sees it happen.
+func restyle(way: String, party := true) -> void:
+	if way == style:
+		return
+	style = way
+	for type in Economy.TYPES:
+		crowd.dress(type, Houses.body(type, way))
+	for part in ["cloth", "pennant", "crane", "barrel"]:
+		crowd.dress(part, Houses.part_mesh(part, way))
+	_village.restyle(way)
+	if not party:
+		return
+	_cheer = 3.0
+	for b in _eco.buildings:
+		if b["state"] == Economy.State.ACTIVE:
+			var look := _look_of(b)
+			look["pop"] = 0.0
+			effects.confetti(look["home"] * Vector3(0, 1.0, 0))
+			effects.dust(look["home"].origin, DUST, 8, 0.03, 0.12)
 
 
 ## Call right before every step of the simulation.
@@ -111,6 +138,7 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 		_builder_on_the_way(w)
 	if _view.level != null:
 		_enemies()
+		_friend.draw(_clock, _delta, effects)
 		var shots: Array[Dictionary] = _view.level.combat.shots
 		_bolts = _bolts.filter(func(known: Dictionary) -> bool:
 			return shots.any(func(shot: Dictionary) -> bool: return is_same(shot, known["shot"])))
@@ -320,10 +348,10 @@ func _bar(at: Vector3, share: float, wide: float) -> void:
 
 ## Scaffold, delivered wares, the house growing inside, the builder hammering.
 func _site(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
-	var tall := Houses.body(b["type"]).get_aabb().end.y
+	var tall := Houses.body(b["type"], style).get_aabb().end.y
 	if look["site"] == null:
 		var node := MeshInstance3D.new()
-		node.mesh = Houses.body(b["type"])
+		node.mesh = Houses.body(b["type"], style)
 		node.transform = at
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://world/rising.gdshader")

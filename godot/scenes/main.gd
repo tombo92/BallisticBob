@@ -72,6 +72,7 @@ func show_menu() -> void:
 	_clear()
 	Music.play("menu")
 	view = PlanetView.new()
+	view.menu_way = Ideas.main_way(progress.chosen_before(Level.COUNT + 1))
 	view.side_shift = -get_viewport().get_visible_rect().size.x * 0.21
 	view.zoom_to(3.1)
 	view.settle_shift()
@@ -133,6 +134,9 @@ func _level_button(number: int, primary: bool) -> Button:
 	if best != null:
 		v.add_child(UiKit.label("Bestzeit %s" % Names.clock(best), 15, Color(ink, 0.8)))
 	row.add_child(v)
+	var idea: String = progress.ideas.get(str(number), "")
+	if idea != "" and not b.disabled:
+		row.add_child(Icon.new(Ideas.WAYS[Ideas.ALL[idea]["way"]]["icon"], 24.0, ink))
 	if b.disabled:
 		row.add_child(Icon.new("lock", 26.0, ink))
 	else:
@@ -177,7 +181,7 @@ func play_opening() -> void:
 
 func start_level(number: int) -> void:
 	_clear()
-	current_level = Level.load_level(number, progress.perks())
+	current_level = Level.load_level(number, progress.perks(number))
 	if current_level == null:
 		show_menu()
 		return
@@ -206,4 +210,5 @@ func _show_ui(greet: bool) -> void:
 func _process(_delta: float) -> void:
 	if current_level != null and current_level.result == "won" and not current_level.get_meta("saved", false):
 		current_level.set_meta("saved", true)
-		progress.record_win(current_level.number, current_level.eco.time, current_level.star_count())
+		progress.record_win(current_level.number, current_level.eco.time, current_level.star_count(),
+			current_level.chosen, current_level.answer)

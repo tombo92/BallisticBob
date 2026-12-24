@@ -50,5 +50,8 @@
 			"quarry",
 			"sawmill"
 		]
+	},
+	"council": {
+		"built": "sawmill"
 	}
 }

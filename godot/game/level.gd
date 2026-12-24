@@ -23,6 +23,11 @@ var result := ""  ## "", "won" or "lost"
 var par := 0.0  ## seconds for the time star; time is a bonus, never a way to lose
 var frugal := 0  ## most buildings for the second star, 0: that star is about losses
 var losses := 0  ## most buildings that may fall for the second star
+var ideas: Array = []  ## ids of game/ideas.gd that work in this level, oldest first
+var chosen := ""  ## the one of them that was chosen in this level
+var council := {}  ## when the council meets: {"built": type}, {"waves": n} or {"forts": n}
+var meeting := {}  ## {id} of game/meetings.gd and when, like `council`
+var answer := ""  ## what was answered there
 var briefing: Array = []  ## picture cards of the intro: {icon, text}
 
 
@@ -39,6 +44,11 @@ static func load_level(n: int, perks: Array = []) -> Level:
 	var lv := from_data(json.data)
 	if "reach" in perks:
 		lv.combat.more_reach = 1
+	for id in perks:
+		if Ideas.ALL.has(id):
+			lv._follow(id)
+		elif id in Meetings.LASTING:
+			Meetings.apply(id, lv)
 	return lv
 
 
@@ -51,6 +61,8 @@ static func from_data(data: Dictionary) -> Level:
 	lv.goal = data["goal"]
 	lv.guide = data.get("guide", "")
 	lv.reward = data.get("reward", {})
+	lv.council = data.get("council", {})
+	lv.meeting = data.get("meeting", {})
 	lv.after = data.get("after", {})
 	lv.par = float(data["par"])
 	lv.frugal = int(data.get("frugal", 0))
@@ -84,6 +96,46 @@ static func _finish_now(eco: Economy, id: int) -> void:
 	for w in eco.builders.duplicate():
 		if w["building"] == id:
 			eco.builders.erase(w)
+
+
+## What waits for a decision: "council" (choose one of Ideas.offers), "meeting"
+## (answer one of Meetings.answers) or "".
+func decision() -> String:
+	if result != "":
+		return ""
+	if chosen == "" and _is_time(council):
+		return "council"
+	return "meeting" if answer == "" and _is_time(meeting) else ""
+
+
+func _is_time(when: Dictionary) -> bool:
+	if when.is_empty():
+		return false
+	if when.has("built"):
+		return count_active(when["built"]) > 0
+	if when.has("waves"):
+		return combat.waves_beaten() >= int(when["waves"])
+	return conquest.captured() >= int(when["forts"])
+
+
+## The player follows an idea of this level, or answers its meeting.
+func choose(id: String) -> void:
+	if chosen == "" and id in Ideas.offers(number):
+		chosen = id
+		_follow(id)
+	elif answer == "" and id in Meetings.answers(meeting.get("id", "")):
+		answer = id
+		Meetings.apply(id, self)
+
+
+func _follow(id: String) -> void:
+	ideas.append(id)
+	Ideas.apply(id, self)
+
+
+## The way the village follows, for its looks.
+func way() -> String:
+	return Ideas.main_way(ideas)
 
 
 func tick() -> void:

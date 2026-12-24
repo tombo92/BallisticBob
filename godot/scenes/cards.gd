@@ -7,6 +7,7 @@ extends Control
 signal leave_requested
 signal level_requested(number: int)
 signal sound_toggled
+signal chosen(id: String)  ## an idea or an answer
 signal went_on  ## the card is gone and the level runs
 
 const WIDTH := 600.0
@@ -104,6 +105,65 @@ func show_intro() -> void:
 	_text(v, level.intro)
 	_briefing(v)
 	_buttons(v, [["Los geht's", close]])
+
+
+## The council of the glimmers: three ideas, each a big button that says what
+## it does and how the village will look.
+func show_council() -> void:
+	var options := []
+	for id in Ideas.offers(level.number):
+		var idea: Dictionary = Ideas.ALL[id]
+		var way: Dictionary = Ideas.WAYS[idea["way"]]
+		options.append({"id": id, "icon": way["icon"], "way": way["name"], "name": idea["name"],
+			"text": idea["text"], "look": way["look"]})
+	_choice("Rat der Glimmer", "Welche Idee soll unser Dorf prägen? Sie gilt ab jetzt immer.", options)
+
+
+func show_meeting() -> void:
+	var meeting: Dictionary = Meetings.ALL[level.meeting["id"]]
+	var options := []
+	for id in meeting["answers"]:
+		options.append({"id": id}.merged(meeting["answers"][id]))
+	_choice(meeting["title"], meeting["text"], options)
+
+
+func _choice(title: String, text: String, options: Array) -> void:
+	var v := _card(title)
+	_text(v, text)
+	var row := UiKit.row(10)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var wide := 184.0 if options.size() > 2 else 270.0
+	for i in options.size():
+		var b := _option(options[i], wide)
+		row.add_child(b)
+		UiKit.arrive(b, i * 2 + 2)
+	v.add_child(row)
+
+
+func _option(option: Dictionary, wide: float) -> Button:
+	var b := UiKit.button("")
+	b.name = option["id"]
+	b.custom_minimum_size = Vector2(wide, 222 if option.has("way") else 180)
+	var c := UiKit.column(4)
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.offset_left = 10
+	c.offset_right = -10
+	c.offset_top = 10
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pic := Icon.new(option["icon"], 46.0, Palette.ACCENT)
+	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	c.add_child(pic)
+	for line in [["way", 15, Palette.ACCENT], ["name", 20, Palette.TEXT], ["text", 16, Palette.TEXT],
+			["look", 15, Palette.TEXT_DIM]]:
+		if option.has(line[0]):
+			var l := UiKit.paragraph(option[line[0]], wide - 20.0, line[1], line[2])
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			c.add_child(l)
+	b.add_child(c)
+	b.pressed.connect(func() -> void:
+		close()
+		chosen.emit(option["id"]))
+	return b
 
 
 func show_pause() -> void:

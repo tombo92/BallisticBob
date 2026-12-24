@@ -187,7 +187,7 @@ func show_ghost(type: String, tile: int) -> void:
 	var flag := home.eco.flag_for(type, tile)
 	_ghost.transform = home.settlement.home(tile, flag if flag != -1 else view.planet.neighbours[tile][0])
 	var body := Node3D.new()
-	var pieces := [[Houses.body(type), Vector3.ZERO]]
+	var pieces := [[Houses.body(type, home.settlement.style), Vector3.ZERO]]
 	for part in Houses.parts(type):
 		pieces.append([Houses.part_mesh(part["name"]), part["at"]])
 	for piece in pieces:
