@@ -10,6 +10,7 @@ godot/
                         12 pentagons, the rest hexagons), terrain from a seed
             economy.gd  flags, roads, carriers, builders, construction sites,
                         production, ware routing, damage
+            upkeep.gd   repair and tear down
             combat.gd   Rauscher waves, their walk, watch posts shooting
   levels/   level_<n>.json: planet, start stock and buildings, allowed
             buildings, goal, wave timetable
@@ -19,9 +20,13 @@ godot/
             tutorial.gd (level 1's step-by-step guide)
   scenes/   what you can see: main.gd (menu and level switch),
             planet_view.gd (3D planet and settlement from primitive meshes),
-            game_ui.gd (HUD, build menu, intro and result), ui_kit.gd
+            planet_marks.gd (reach, attack path, ghost, tap ripples),
+            backdrop.gd (sky, stars, moons), iris.gd (screen change),
+            game_ui.gd (HUD, guide, notices), side_panel.gd (build menu and
+            building info), cards.gd (intro, pause, result), ui_kit.gd and
+            icon_art.gd (look, see art-style.md), sfx.gd (computed sounds)
   tests/    headless test runner
-  tools/    export_web.sh, shot_level.gd (screenshots)
+  tools/    export_web.sh, shot_level.gd and icon_sheet.gd (screenshots)
 ```
 
 ## Simulation
@@ -39,7 +44,8 @@ input, so a run is repeatable (`test_runs_are_deterministic`).
   first road of the shortest route (Dijkstra over the flag graph, road
   length in tiles).
 - **Requests.** A building lists the wares it still wants. New products go
-  to the nearest building that wants them, construction sites first, else
+  to the nearest building that wants them: sites of producers first, then
+  other sites, then working buildings, else
   to the capsule (the store). The capsule sends stock to whoever asks.
 - **Construction.** A builder walks from the capsule along the roads to the
   site. Once he is there and every material has arrived, the building grows
@@ -63,13 +69,28 @@ deterministic (`test_combat_is_deterministic`).
   again and wares on their way go to the capsule. If the capsule falls the
   level is lost.
 
+- **Calling a wave** (`call_next_wave`) lands it at once, moves the later
+  ones up by the same time and pays one plank and one stone per 15 s skipped
+  (at most 4 each). Only while no Rauscher are on the planet.
+- `attack_path()` is the walk the next wave would take right now.
+
+## Levels, stars and dead ends
+
+A level's JSON also holds `par` (seconds for the third star), `frugal` or
+`losses` (the second star), `after` (which types have to be placed before
+another) and `briefing` (picture cards of the intro). `Level.is_stuck()` tells
+when a build goal is out of reach for good; it counts everything on the way
+and every refund, so it never says so while there is a way out.
+
 ## Player commands
 
 `Economy.build_with_road(type, tile)` picks the building's flag (an
 existing flag next to it first) and links a new flag to the nearest flag
 by road; `site_problem()` says why a tile does not work, in words the
 build menu shows. `road_to(flag, tile)` draws a road from a flag to another
-flag or to a free tile, which then gets a new flag.
+flag or to a free tile, which then gets a new flag. `Upkeep.repair` heals a
+building for up to 3 stones once it has not been hit for 3 s;
+`Upkeep.demolish` gives a site's full material back, half of a finished one's.
 
 ## View
 

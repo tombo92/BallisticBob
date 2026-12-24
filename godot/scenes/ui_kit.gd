@@ -1,17 +1,15 @@
 class_name UiKit
 extends RefCounted
-## Small helpers for the code-built interface: rounded panels, big touch
-## buttons (at least 56 px high, decision 001 asks for 44 pt) and labels
-## with an outline so they read on the planet and on the stars.
+## The building blocks of the interface (rules: docs/art-style.md): one card
+## for every panel, one kind of button with a lower lip it sinks onto, quiet
+## tinted pills for numbers. Touch first: controls are at least 56 design
+## pixels high, which is 50 points on a phone (decision 001 asks for 44).
 
-const PANEL := Color(0.1, 0.13, 0.28, 0.88)
-const PANEL_EDGE := Color(1.0, 0.86, 0.45, 0.9)
-const BUTTON := Color(0.98, 0.84, 0.42)
-const BUTTON_HOVER := Color(1.0, 0.9, 0.58)
-const BUTTON_OFF := Color(0.5, 0.52, 0.62)
-const INK := Color(0.12, 0.1, 0.22)
-const TEXT := Color(1, 1, 1)
-const SOFT := Color(0.82, 0.86, 1.0)
+const FONT := preload("res://assets/fonts/Fredoka.ttf")
+const TOUCH := 56.0
+const STAGGER := 0.06  ## seconds between things that arrive one after another
+
+static var _fonts := {}
 
 
 ## Scale of the 2D interface for a window, so text stays readable on phones.
@@ -32,65 +30,158 @@ static func fit(window: Window) -> void:
 	window.content_scale_factor = scale_for(window.size.y / dpr)
 
 
-static func panel(edge := false) -> PanelContainer:
-	var p := PanelContainer.new()
+## Fredoka at a weight between 300 and 700.
+static func font(weight: int) -> Font:
+	if not _fonts.has(weight):
+		var fv := FontVariation.new()
+		fv.base_font = FONT
+		fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
+		_fonts[weight] = fv
+	return _fonts[weight]
+
+
+static func _surface(color: Color, radius: int, margin: float) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = PANEL
-	sb.set_corner_radius_all(18)
-	sb.set_content_margin_all(14)
-	if edge:
-		sb.set_border_width_all(3)
-		sb.border_color = PANEL_EDGE
+	sb.bg_color = color
+	sb.set_corner_radius_all(radius)
+	sb.corner_detail = 10
+	sb.set_content_margin_all(margin)
+	return sb
+
+
+## The one panel: a surface with a hairline of light and a deep soft shadow.
+static func card(margin := 14.0) -> PanelContainer:
+	var sb := _surface(Color(Palette.CARD, 0.95), 22, margin)
+	sb.set_border_width_all(1)
+	sb.border_color = Palette.EDGE_LIGHT
+	sb.shadow_color = Color(0.0, 0.0, 0.04, 0.4)
+	sb.shadow_size = 20
+	sb.shadow_offset = Vector2(0, 8)
+	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", sb)
 	return p
 
 
-static func label(text: String, size := 20, color := TEXT) -> Label:
+## A quiet tinted pill with an icon and a text, for numbers. Returns
+## {root, icon, label}.
+static func pill(icon: String, text: String, tint := Palette.TEXT, size := 20) -> Dictionary:
+	var sb := _surface(Color(tint, 0.12), 12, 5)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 10
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_theme_stylebox_override("panel", sb)
+	var r := row(6)
+	var pic := Icon.new(icon, size + 6.0)
+	r.add_child(pic)
+	var l := label(text, size, tint, 500)
+	r.add_child(l)
+	p.add_child(r)
+	return {"root": p, "icon": pic, "label": l}
+
+
+static func row(gap := 8) -> HBoxContainer:
+	var r := HBoxContainer.new()
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.add_theme_constant_override("separation", gap)
+	return r
+
+
+static func column(gap := 8) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", gap)
+	return v
+
+
+static func label(text: String, size := 20, color := Palette.TEXT, weight := 450) -> Label:
 	var l := Label.new()
 	l.text = text
+	l.add_theme_font_override("font", font(weight))
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_outline_color", Color(0.05, 0.06, 0.15))
-	l.add_theme_constant_override("outline_size", 5)
 	return l
 
 
-## A button that glows: the one the tutorial wants pressed.
-static func highlight(b: Button) -> void:
-	for state in ["normal", "hover", "focus"]:
-		var sb: StyleBoxFlat = (b.get_theme_stylebox(state) as StyleBoxFlat).duplicate()
-		sb.set_border_width_all(4)
-		sb.border_color = Color(1, 1, 1)
-		sb.shadow_color = Color(1.0, 0.9, 0.4, 0.8)
-		sb.shadow_size = 10
-		b.add_theme_stylebox_override(state, sb)
+## A label that breaks into lines at `width`.
+static func paragraph(text: String, width: float, size := 18, color := Palette.TEXT_DIM) -> Label:
+	var l := label(text, size, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = width
+	return l
 
 
-static func button(text: String, size := 20, min_width := 0.0) -> Button:
+## A button; `primary` is the amber one, at most one per card.
+static func button(text: String, primary := false, min_width := 0.0) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(min_width, 56)
-	b.add_theme_font_size_override("font_size", size)
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(state, INK)
-	b.add_theme_color_override("font_disabled_color", Color(0.25, 0.25, 0.32))
-	b.add_theme_stylebox_override("normal", _box(BUTTON))
-	b.add_theme_stylebox_override("hover", _box(BUTTON_HOVER))
-	b.add_theme_stylebox_override("pressed", _box(BUTTON.darkened(0.12)))
-	b.add_theme_stylebox_override("focus", _box(BUTTON_HOVER))
-	b.add_theme_stylebox_override("disabled", _box(BUTTON_OFF))
+	b.custom_minimum_size = Vector2(min_width, TOUCH)
+	b.add_theme_font_override("font", font(550))
+	b.add_theme_font_size_override("font_size", 20)
+	style(b, primary)
+	b.pressed.connect(func() -> void: Sfx.play("tap"))
 	return b
 
 
-static func _box(color: Color) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = color
-	sb.set_corner_radius_all(14)
+## A square button with only a sign on it.
+static func icon_button(icon: String, side := TOUCH) -> Button:
+	var b := button("")
+	b.custom_minimum_size = Vector2(side, side)
+	put_icon(b, icon, 26.0)
+	return b
+
+
+## Centres an icon on a button that has no text.
+static func put_icon(b: Button, icon: String, side: float, tint := Palette.TEXT) -> Icon:
+	var pic := Icon.new(icon, side, tint)
+	pic.name = "Icon"
+	pic.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	b.add_child(pic)
+	return pic
+
+
+## Colours a button: amber, or the quiet blue of everything else.
+static func style(b: Button, primary: bool) -> void:
+	var face := Palette.ACCENT if primary else Palette.KEY
+	var lip := Palette.ACCENT_LIP if primary else Palette.KEY_LIP
+	var ink := Palette.INK if primary else Palette.TEXT
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(state, ink)
+	b.add_theme_color_override("font_disabled_color", Color(Palette.TEXT_DIM, 0.6))
+	b.add_theme_stylebox_override("normal", _key(face, lip))
+	b.add_theme_stylebox_override("hover", _key(face.lightened(0.08), lip))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.add_theme_stylebox_override("disabled", _key(Color(Palette.KEY, 0.45), Color(Palette.KEY_LIP, 0.45)))
+	var down := _key(face.darkened(0.06), lip)
+	down.border_width_bottom = 1
+	down.expand_margin_top = -4.0
+	down.content_margin_top += 4.0
+	down.content_margin_bottom -= 4.0
+	b.add_theme_stylebox_override("pressed", down)
+	b.add_theme_stylebox_override("hover_pressed", down)
+
+
+## A face with a lower lip; pressed, the face sinks onto it.
+static func _key(face: Color, lip: Color) -> StyleBoxFlat:
+	var sb := _surface(face, 16, 6)
+	sb.border_color = lip
+	sb.border_width_bottom = 5
 	sb.content_margin_left = 16
 	sb.content_margin_right = 16
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
+	sb.content_margin_bottom = 9
 	return sb
+
+
+## Lets `c` arrive: it fades in and settles to its size, `order` steps after
+## the first one.
+static func arrive(c: Control, order := 0, from := 0.92) -> void:
+	c.modulate.a = 0.0
+	c.scale = Vector2.ONE * from
+	var tw := c.create_tween()
+	tw.tween_interval(order * STAGGER)
+	tw.tween_callback(func() -> void: c.pivot_offset = c.size / 2.0)
+	tw.tween_property(c, "modulate:a", 1.0, 0.16)
+	tw.parallel().tween_property(c, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## A full-screen Control that lets clicks through to the planet.
