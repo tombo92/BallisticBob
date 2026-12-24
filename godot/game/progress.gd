@@ -28,6 +28,9 @@ static func open(file_path := DEFAULT_PATH) -> Progress:
 		var b = data.get("best", {})
 		if b is Dictionary:
 			p.best = b
+			# A save from before a new level existed: the last win opens it.
+			for level: String in b:
+				p.unlocked = clampi(maxi(p.unlocked, int(level) + 1), 1, Level.COUNT)
 		var st = data.get("stars", {})
 		if st is Dictionary:
 			p.stars = st

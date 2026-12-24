@@ -85,3 +85,14 @@ func test_names_cover_every_building() -> void:
 		check(Names.BUILDINGS.has(type), "%s has a German name" % type)
 	check(Names.cost_text("sawmill") == "2 Platten, 2 Steine", "cost text: %s" % Names.cost_text("sawmill"))
 	check(Names.cost_text("capsule") == "kostenlos", "free capsule")
+
+
+func test_a_new_level_opens_for_an_old_save() -> void:
+	var path := "user://test_old_progress.json"
+	var p := Progress.new()
+	p.path = path
+	p.unlocked = Level.COUNT - 1  # as it was when the game had one level less
+	p.best = {str(Level.COUNT - 1): 200.0}
+	p.save()
+	check(Progress.open(path).unlocked == Level.COUNT, "the last win opens the new level")
+	DirAccess.remove_absolute(path)
