@@ -1,0 +1,170 @@
+class_name Cards
+extends Control
+## The big cards in the middle: before a level, pause, the result, and the
+## offer to start again when the material is gone. All are built by _card(),
+## so they look and behave the same; each has one main button.
+
+signal leave_requested
+signal level_requested(number: int)
+signal sound_toggled
+signal went_on  ## the card is gone and the level runs
+
+const WIDTH := 600.0
+
+var level: Level
+
+
+func _init(lv: Level) -> void:
+	level = lv
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func is_open() -> bool:
+	return get_child_count() > 0
+
+
+func close() -> void:
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	went_on.emit()
+
+
+func _card(title: String) -> VBoxContainer:
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.03, 0.09, 0.5)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(dim)
+	var p := UiKit.card(20)
+	p.set_anchors_preset(Control.PRESET_CENTER)
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.grow_vertical = Control.GROW_DIRECTION_BOTH
+	p.custom_minimum_size = Vector2(WIDTH, 0)
+	var v := UiKit.column(14)
+	var t := UiKit.label(title, 32, Palette.TEXT, 650)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	p.add_child(v)
+	add_child(p)
+	UiKit.arrive(p)
+	return v
+
+
+func _text(v: VBoxContainer, text: String) -> void:
+	var l := UiKit.paragraph(text, WIDTH - 60.0, 19)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(l)
+
+
+## Items are [text, callable]; the last one is the main button.
+func _buttons(v: VBoxContainer, items: Array) -> void:
+	var row := UiKit.row(12)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	for i in items.size():
+		var main: bool = i == items.size() - 1
+		var b := UiKit.button(items[i][0], main, 200.0 if main else 130.0)
+		b.pressed.connect(items[i][1])
+		row.add_child(b)
+	v.add_child(row)
+
+
+func _leave() -> void:
+	leave_requested.emit()
+
+
+func _restart() -> void:
+	level_requested.emit(level.number)
+
+
+## The level's three picture cards; also shown in the pause.
+func _briefing(v: VBoxContainer) -> void:
+	var row := UiKit.row(10)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	for i in level.briefing.size():
+		var part: Dictionary = level.briefing[i]
+		var cell := UiKit.column(6)
+		cell.custom_minimum_size.x = 176
+		var pic := Icon.new(part["icon"], 58.0)
+		pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		cell.add_child(pic)
+		var l := UiKit.paragraph(part["text"], 176, 17, Palette.TEXT)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cell.add_child(l)
+		row.add_child(cell)
+		UiKit.arrive(cell, i + 2)
+	v.add_child(row)
+
+
+func show_intro() -> void:
+	var v := _card(level.title)
+	_text(v, level.intro)
+	_briefing(v)
+	_buttons(v, [["Los geht's", close]])
+
+
+func show_pause() -> void:
+	var v := _card("Pause")
+	_text(v, level.goal_text())
+	_briefing(v)
+	var sound := func() -> void:
+		sound_toggled.emit()
+		show_pause()
+	_buttons(v, [
+		["Menü", _leave], ["Neu starten", _restart],
+		["Ton aus" if Sfx.on else "Ton an", sound], ["Weiter", close],
+	])
+
+
+func show_stuck() -> void:
+	var v := _card("Das Material ist aufgebraucht")
+	_text(v, "Für die fehlenden Gebäude reicht es nicht mehr, und nichts stellt Nachschub her. Fang einfach neu an.")
+	_buttons(v, [["Weiter ansehen", close], ["Nochmal", _restart]])
+
+
+func show_result() -> void:
+	var won := level.result == "won"
+	var v := _card("%s geschafft!" % level.title if won else "Die Kapsel ist gefallen")
+	if won:
+		_stars(v)
+		_buttons(v, _after_win())
+	else:
+		var beaten := level.progress()
+		_text(v, "%d von %d Wellen hast du abgewehrt. Stell Wachposten an die roten Punkte, dort laufen die Rauscher lang."
+				% beaten)
+		_buttons(v, [["Menü", _leave], ["Nochmal", _restart]])
+
+
+func _after_win() -> Array:
+	var items := [["Menü", _leave], ["Nochmal", _restart]]
+	if level.number < Level.COUNT:
+		items.append(["Nächstes Level", func() -> void: level_requested.emit(level.number + 1)])
+	return items
+
+
+## Three stars that arrive one after another, each with what it is for.
+func _stars(v: VBoxContainer) -> void:
+	var row := UiKit.row(10)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var stars := level.stars()
+	for i in stars.size():
+		var earned: bool = stars[i]["earned"]
+		var cell := UiKit.column(6)
+		cell.custom_minimum_size.x = 176
+		var pic := Icon.new("star", 76.0, Palette.ACCENT if earned else Palette.KEY)
+		pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		cell.add_child(pic)
+		var l := UiKit.paragraph(stars[i]["text"], 176, 17, Palette.TEXT if earned else Palette.TEXT_DIM)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cell.add_child(l)
+		row.add_child(cell)
+		UiKit.arrive(cell, 4 + i * 4, 0.5)
+		if earned:
+			var tw := cell.create_tween()
+			tw.tween_interval((4 + i * 4) * UiKit.STAGGER)
+			tw.tween_callback(Sfx.play.bind("star"))
+	v.add_child(row)
+	_text(v, "Deine Zeit: %s" % Names.clock(level.eco.time))

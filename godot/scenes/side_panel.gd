@@ -1,0 +1,399 @@
+class_name SidePanel
+extends Control
+## The panel on the right for whatever tile was tapped: the build menu, a
+## building's state with repair and tear down, a flag or plain ground. The
+## planet moves aside for it, so it never covers the tile it talks about.
+
+signal closed
+signal message(text: String, icon: String)
+signal road_wanted(flag: int)
+
+const WIDTH := 326.0
+const MARGIN := 10.0
+const INNER := WIDTH - 28.0
+
+var level: Level
+var view: PlanetView
+var guide: Tutorial
+var tile := -1
+var type := ""  ## building type picked in the build menu
+
+var _card: PanelContainer
+var _box: VBoxContainer
+var _tiles := {}  ## building type -> its button in the build menu
+var _detail: VBoxContainer
+var _state: Label
+var _health: Meter
+var _work: Meter
+var _repair: Button
+var _tear: Button
+var _shown := ""  ## what the detail part shows, to rebuild it only on change
+
+
+func _init(lv: Level, planet_view: PlanetView, tutorial: Tutorial) -> void:
+	level = lv
+	view = planet_view
+	guide = tutorial
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func _ready() -> void:
+	_card = UiKit.card()
+	_card.custom_minimum_size.x = WIDTH
+	_card.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_card.offset_right = -MARGIN
+	_card.offset_bottom = -MARGIN
+	_box = UiKit.column(9)
+	_card.add_child(_box)
+	add_child(_card)
+	visible = false
+
+
+func _process(_delta: float) -> void:
+	if not visible:
+		return
+	if type != "":
+		_refresh_build()
+	elif _state != null:
+		_refresh_building()
+
+
+## The part of the screen the panel takes from the planet, in pixels.
+func taken() -> float:
+	return WIDTH + MARGIN if visible else 0.0
+
+
+func card_top() -> float:
+	return _card.position.y
+
+
+func close() -> void:
+	if not visible:
+		return
+	visible = false
+	tile = -1
+	type = ""
+	view.mark_tile(-1)
+	view.marks.show_ghost("", -1)
+	view.marks.mark_area(PackedInt32Array())
+	closed.emit()
+
+
+func open(at: int) -> void:
+	var was_open := visible
+	var eco := level.eco
+	tile = at
+	view.mark_tile(at)
+	view.marks.mark_area(PackedInt32Array())
+	var use := eco.tile_use(at)
+	if use == "" and eco.planet.is_buildable(at):
+		_open_build_menu()
+	else:
+		type = ""
+		view.marks.show_ghost("", -1)
+		match use:
+			"building":
+				_open_building(eco.building_at(at))
+			"flag":
+				_start("flag", "Fahne")
+				_box.add_child(UiKit.paragraph("Hier geben Träger Waren weiter.", INNER))
+				_box.add_child(_action("Straße von hier", "road", func() -> void: road_wanted.emit(at), true))
+			"road":
+				_start("road", "Straße")
+				_box.add_child(UiKit.paragraph("Ein Träger bringt hier Waren von Fahne zu Fahne.", INNER))
+			_:
+				_start("close", Names.TERRAIN[eco.planet.terrain[at]])
+				_box.add_child(UiKit.paragraph("Hier kann nichts gebaut werden. Tippe auf eine Wiese.", INNER))
+	visible = true
+	_card.reset_size()
+	if not was_open:
+		UiKit.arrive(_card, 0, 0.96)
+
+
+## Empties the panel and gives it a heading with a close button.
+func _start(icon: String, title: String) -> void:
+	for c in _box.get_children():
+		_box.remove_child(c)
+		c.queue_free()
+	_tiles.clear()
+	_state = null
+	_repair = null
+	_shown = ""
+	var head := UiKit.row(10)
+	head.add_child(Icon.new(icon, 36.0))
+	var l := UiKit.label(title, 24, Palette.TEXT, 600)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(l)
+	var x := UiKit.icon_button("close", 50.0)
+	x.pressed.connect(close)
+	head.add_child(x)
+	_box.add_child(head)
+
+
+## A full-width button with an icon in front of its text.
+func _action(text: String, icon: String, on_press: Callable, primary := false) -> Button:
+	var b := UiKit.button(text, primary)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var pic := Icon.new(icon, 26.0, Palette.INK if primary else Palette.TEXT)
+	pic.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 14)
+	b.add_child(pic)
+	b.pressed.connect(on_press)
+	return b
+
+
+# --- Build menu ---------------------------------------------------------------------
+
+
+func _open_build_menu() -> void:
+	if type == "":
+		type = _first_choice()
+	if _tiles.is_empty():
+		_start("hammer", "Bauen")
+		var row: HBoxContainer
+		for i in level.allowed.size():
+			if i % 3 == 0:
+				row = UiKit.row(8)
+				_box.add_child(row)
+			var b := _type_button(level.allowed[i])
+			_tiles[level.allowed[i]] = b
+			row.add_child(b)
+		_detail = UiKit.column(8)
+		_box.add_child(_detail)
+	_shown = ""
+	_refresh_build()
+
+
+## The type the guide asks for, else the first that works on this tile.
+func _first_choice() -> String:
+	if guide != null and guide.step()["type"] != "":
+		return guide.step()["type"]
+	for t in level.allowed:
+		if level.build_problem(t, tile) == "":
+			return t
+	return level.allowed[0]
+
+
+func _type_button(t: String) -> Button:
+	var b := UiKit.button("")
+	b.custom_minimum_size = Vector2((INNER - 16.0) / 3.0, 74)
+	var v := UiKit.column(0)
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_top = 6
+	var pic := Icon.new(t, 36.0)
+	pic.name = "Icon"
+	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(pic)
+	var l := UiKit.label(Names.BUILDINGS[t], 15, Palette.TEXT, 500)
+	l.name = "Name"
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(l)
+	v.name = "Column"
+	b.add_child(v)
+	b.pressed.connect(pick.bind(t))
+	return b
+
+
+## Chooses what to build; the ghost on the planet shows it at once.
+func pick(t: String) -> void:
+	type = t
+	_refresh_build()
+
+
+func _refresh_build() -> void:
+	var eco := level.eco
+	var problem := level.build_problem(type, tile)
+	var cost: Dictionary = Economy.TYPES[type]["cost"]
+	var short := []
+	for w in cost:
+		if eco.stored(w) < cost[w]:
+			short.append(w)
+	var path := level.combat.attack_path() if type == "outpost" and not level.combat.waves.is_empty() \
+			else PackedInt32Array()
+	var key := "%s:%d:%s:%s:%s" % [type, tile, problem, short, path]
+	if key == _shown:
+		return
+	_shown = key
+	for t in _tiles:
+		var b: Button = _tiles[t]
+		var works := level.build_problem(t, tile) == ""
+		UiKit.style(b, t == type)
+		b.get_node("Column/Icon").tint = Color(1, 1, 1, 1.0 if works else 0.35)
+		var ink := Palette.INK if t == type else Palette.TEXT
+		b.get_node("Column/Name").add_theme_color_override("font_color", Color(ink, 1.0 if works else 0.55))
+	view.marks.show_ghost(type if problem == "" else "", tile)
+	var reach := level.combat.reach_of(type, tile) if problem == "" else PackedInt32Array()
+	view.marks.mark_area(reach)
+	_fill_detail(problem, cost, short, reach, path)
+
+
+func _fill_detail(problem: String, cost: Dictionary, short: Array, reach: PackedInt32Array,
+		path: PackedInt32Array) -> void:
+	for c in _detail.get_children():
+		_detail.remove_child(c)
+		c.queue_free()
+	var costs := UiKit.row(8)
+	for w in cost:
+		var p := UiKit.pill(Names.WARE_ICONS[w], str(cost[w]), Palette.SHORT if w in short else Palette.TEXT)
+		costs.add_child(p["root"])
+	var ready := "liegt bereit" if short.is_empty() else "Rot fehlt noch"
+	costs.add_child(UiKit.label(ready, 16, Palette.TEXT_DIM))
+	_detail.add_child(costs)
+	var text: String = Names.BUILDING_INFO[type]
+	var color := Palette.TEXT_DIM
+	if problem != "":
+		text = Names.problem(problem)
+		color = Palette.SHORT
+	elif not path.is_empty():
+		var hit := 0
+		for t in path:
+			if t in reach:
+				hit += 1
+		text = "Deckt %d Felder des Angriffswegs" % hit if hit > 0 else "Der Angriffsweg liegt außer Reichweite"
+		color = Palette.GOOD if hit > 0 else Palette.SHORT
+	_detail.add_child(UiKit.paragraph(text, INNER, 17, color))
+	var go := _action("Bauen", "hammer", build, true)
+	go.name = "Build"
+	go.disabled = problem != ""
+	_detail.add_child(go)
+	_card.reset_size()
+
+
+func build() -> void:
+	var name := type
+	var problem := level.eco.build_with_road(name, tile)
+	if problem == "" or problem == "no road":
+		Sfx.play("build")
+		message.emit("%s: Baustelle steht" % Names.BUILDINGS[name] if problem == "" else Names.problem(problem), name)
+		close()
+	else:
+		message.emit(Names.problem(problem), "close")
+
+
+# --- A building ------------------------------------------------------------------------
+
+
+func _open_building(b: Dictionary) -> void:
+	_start(b["type"], Names.BUILDINGS[b["type"]])
+	_state = UiKit.paragraph("", INNER, 18, Palette.TEXT)
+	_box.add_child(_state)
+	_work = Meter.new("hammer" if b["state"] == Economy.State.CONSTRUCTION else "clock", Palette.ACCENT, INNER)
+	_box.add_child(_work)
+	_health = Meter.new("heart", Palette.GOOD, INNER)
+	_box.add_child(_health)
+	view.marks.mark_area(level.combat.reach_of(b["type"], tile))
+	if b["id"] != level.eco.capsule_id:
+		_tear = _action("", "trash", _on_tear)
+	else:
+		_tear = null
+	_repair = _action("", "hammer", _on_repair, true)
+	_box.add_child(_repair)
+	if _tear != null:
+		_tear.set_meta("sure", false)
+		_box.add_child(_tear)
+	_refresh_building()
+
+
+func _refresh_building() -> void:
+	var eco := level.eco
+	var b := eco.building_at(tile)
+	if b.is_empty():
+		close()
+		return
+	var site: bool = b["state"] == Economy.State.CONSTRUCTION
+	_state.text = status_text(eco, b)
+	var spec: Dictionary = Economy.TYPES[b["type"]]
+	_work.visible = site or spec["output"] != -1
+	_work.share = b["progress"] if site else b["timer"] / maxf(spec["cycle"], 0.1)
+	_health.share = Combat.health(b)
+	var stones := Upkeep.repair_cost(b)
+	var why := Upkeep.repair_problem(eco, b)
+	if _repair.visible != (stones > 0 and not site):
+		_repair.visible = stones > 0 and not site
+		_card.reset_size()
+	_repair.disabled = why != ""
+	_repair.text = "Reparieren (%d Gestein)" % stones if why == "" else Names.problem(why)
+	_repair.add_theme_font_size_override("font_size", 20 if why == "" else 16)
+	if _tear != null:
+		var back := []
+		var refund := Upkeep.refund(b)
+		for w in refund:
+			back.append("+%d %s" % [refund[w], Names.WARES[w]])
+		if _tear.get_meta("sure"):
+			_tear.text = "Wirklich? " + (", ".join(back) if not back.is_empty() else "Nichts zurück")
+			_tear.add_theme_font_size_override("font_size", 16)
+		else:
+			_tear.text = "Abreißen"
+
+
+## One line on what a building is doing or waiting for.
+static func status_text(eco: Economy, b: Dictionary) -> String:
+	if b["state"] == Economy.State.CONSTRUCTION:
+		return _site_text(eco, b)
+	var spec: Dictionary = Economy.TYPES[b["type"]]
+	if spec["output"] == -1:
+		return Names.BUILDING_INFO[b["type"]]
+	if b["timer"] == 0.0 and spec["input"] != -1 and b["stock"][spec["input"]] == 0:
+		return "Wartet auf " + Names.WARE_MANY[spec["input"]]
+	if (eco.flags[b["flag"]] as Array).size() >= Economy.FLAG_CAPACITY:
+		return "Die Fahne ist voll, die Träger kommen nicht nach"
+	return "Arbeitet. Bisher " + Names.count(spec["output"], b["produced"])
+
+
+static func _site_text(eco: Economy, b: Dictionary) -> String:
+	var missing := []
+	var cost: Dictionary = Economy.TYPES[b["type"]]["cost"]
+	for w in cost:
+		if cost[w] > b["delivered"][w]:
+			missing.append(Names.count(w, cost[w] - b["delivered"][w]))
+	if not missing.is_empty():
+		return "Wartet auf " + " und ".join(missing)
+	if b["builder_here"]:
+		return "Wird gebaut"
+	return "Der Bauarbeiter ist unterwegs" if Upkeep.builder_coming(eco, b) else "Braucht eine Straße"
+
+
+func _on_repair() -> void:
+	var problem := Upkeep.repair(level.eco, level.eco.building_at(tile))
+	if problem == "":
+		Sfx.play("build")
+	message.emit("Wieder ganz" if problem == "" else Names.problem(problem), "hammer")
+
+
+## The first tap asks, the second one does it.
+func _on_tear() -> void:
+	if not _tear.get_meta("sure"):
+		_tear.set_meta("sure", true)
+		return
+	Upkeep.demolish(level.eco, level.eco.building_at(tile))
+	Sfx.play("fall")
+	message.emit("Abgerissen", "trash")
+	close()
+
+
+## An icon with a bar next to it.
+class Meter extends HBoxContainer:
+	var share := 0.0:
+		set(value):
+			if not is_equal_approx(value, share):
+				share = value
+				_bar.queue_redraw()
+	var _bar := Control.new()
+
+	func _init(icon: String, color: Color, width: float) -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_theme_constant_override("separation", 8)
+		add_child(Icon.new(icon, 22.0))
+		_bar.custom_minimum_size = Vector2(width - 30.0, 10)
+		_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_bar.draw.connect(func() -> void:
+			var y := _bar.size.y / 2.0
+			var right := _bar.size.x - 5.0
+			for part in [[1.0, Color(1, 1, 1, 0.12)], [clampf(share, 0.0, 1.0), color]]:
+				if part[0] > 0.0:
+					_bar.draw_line(Vector2(5, y), Vector2(lerpf(5.0, right, part[0]), y), part[1], 10.0)
+					_bar.draw_circle(Vector2(5, y), 5.0, part[1])
+					_bar.draw_circle(Vector2(lerpf(5.0, right, part[0]), y), 5.0, part[1]))
+		add_child(_bar)

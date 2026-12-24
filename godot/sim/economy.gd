@@ -56,6 +56,7 @@ var wares := {}  ## id -> {id, type, flag, dest, carried}
 var builders: Array[Dictionary] = []  ## {building, route, pos}
 var capsule_id := -1
 var lost := false  ## the capsule fell
+var fallen := 0  ## buildings the attackers destroyed
 
 var _next_ware := 0
 var _occupied := {}  ## tile -> "building" | "road" for tiles that are not flags
@@ -127,7 +128,7 @@ func place_building(type: String, tile: int, flag_tile: int, finished := false) 
 		"state": State.ACTIVE if finished else State.CONSTRUCTION,
 		"progress": 1.0 if finished else 0.0,
 		"wanted": {}, "delivered": {}, "stock": {}, "timer": 0.0, "builder_here": finished,
-		"produced": 0, "hp": spec["hp"],
+		"produced": 0, "hp": spec["hp"], "hit_at": -INF,
 	}
 	for w in Ware.values():
 		b["stock"][w] = 0
@@ -280,8 +281,18 @@ func damage(building_id: int, amount: float) -> bool:
 	if b["state"] == State.DESTROYED:
 		return false
 	b["hp"] = maxf(0.0, b["hp"] - amount)
+	b["hit_at"] = time
 	if b["hp"] > 0.0:
 		return false
+	fallen += 1
+	remove(b)
+	return true
+
+
+## Takes a building off the planet: its tile is free again, nobody builds
+## there any more and wares on their way to it go to the capsule.
+func remove(b: Dictionary) -> void:
+	var building_id: int = b["id"]
 	b["state"] = State.DESTROYED
 	_occupied.erase(b["tile"])
 	for w in Ware.values():
@@ -291,11 +302,10 @@ func damage(building_id: int, amount: float) -> bool:
 			builders.erase(w)
 	if building_id == capsule_id:
 		lost = true
-		return true
+		return
 	for id in wares:
 		if wares[id]["dest"] == building_id:
 			wares[id]["dest"] = capsule_id
-	return true
 
 
 # --- Simulation ------------------------------------------------------------------
@@ -378,7 +388,9 @@ func _spawn_ware(type: int, flag: int, dest: int) -> void:
 	(flags[flag] as Array).append(id)
 
 
-## Nearest building (by road) still asking for `type`, construction sites first.
+## Nearest building (by road) still asking for `type`. Construction sites come
+## first, and among them those that will produce something: a watch post must
+## not take the planks that the sawmill needs to make more.
 func _consumer_for(type: int, from_flag: int) -> int:
 	var best := -1
 	var best_key := INF
@@ -388,7 +400,11 @@ func _consumer_for(type: int, from_flag: int) -> int:
 		var d := _distance(from_flag, b["flag"])
 		if d == INF:
 			continue
-		var key: float = d + (0.0 if b["state"] == State.CONSTRUCTION else 1000.0)
+		var key: float = d
+		if b["state"] == State.ACTIVE:
+			key += 2000.0
+		elif TYPES[b["type"]]["output"] == -1:
+			key += 1000.0
 		if key < best_key:
 			best_key = key
 			best = b["id"]

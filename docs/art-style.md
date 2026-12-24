@@ -1,0 +1,52 @@
+# Art style and interface rules
+
+Everything is drawn in code: 3D from primitive meshes and small shaders, icons
+with `draw_*` calls, sounds computed at start. No textures, no audio files. The
+rules come from the ai-toolchain (`skills/game-art`, design checks of the
+`game-designer` agent) and are the same as in PhysicsGame.
+
+## Surfaces
+- **One card for everything** (`UiKit.card`): a night-blue surface with a
+  hairline of light and a deep soft shadow. No glowing outlines.
+- **One button** (`UiKit.button`) with a lower lip it sinks onto. Amber is for
+  the main button, at most one per card; everything else is quiet blue.
+- **Numbers sit in tinted pills** (`UiKit.pill`) next to their icon. Red
+  (`Palette.SHORT`) means missing, never decoration.
+- Colours live in `scenes/palette.gd`, nowhere else.
+
+## Icons (`scenes/icon_art.gd`)
+- Units are half the icon's height. Light from the top left: shadow tone, then
+  a smaller copy towards the light in the base tone, then a thin ink outline.
+- One polygon per shape. Below 12 px radius the fine parts are left out.
+- Look at all of them: `xvfb-run godot --path godot --resolution 1400x720 -s
+  tools/icon_sheet.gd -- icons.png`. A test draws each one in three sizes.
+
+## Planet and backdrop
+- Things stand on a soft contact shadow. The planet has a rim of air.
+- The backdrop (`scenes/backdrop.gd`) is dark on dark, in the level's own
+  colour (`Palette.SKIES`), and never competes with the planet.
+- Marks have one meaning each: white ring = selected, yellow beam = the guide,
+  red dots = the attackers' way, turquoise discs = in reach of a watch post.
+
+## Layout
+- The planet is the game: panels go to the side and the planet moves over
+  (`PlanetView.side_shift`). On phones the wave and guide cards step back while
+  the panel is open.
+- Smallest supported screen: 667×375 points. `test_cards_and_panel_fit_a_phone`
+  opens every card and panel at that size.
+- Controls are at least 50 points high, text at least 13.
+
+## Motion and feedback
+- Every tap is answered at once: a ripple on the planet, a sinking button, a
+  sound. A choice that does not work can still be tapped and says why.
+- Screens change through an iris on Bob's capsule. Things arrive 60 ms apart
+  and ease out. Shaking dies away, nothing blinks.
+
+## Gameplay rules behind the interface
+- Time is a bonus (third star), never a way to lose.
+- Mistakes are cheap: a construction site can be torn down for its full
+  material, a building for half.
+- Waiting is optional: waves can be called early for a bonus, and the speed
+  button lights up once there is nothing left to do.
+- If a level cannot be won any more, the game says so and offers a restart; it
+  never restarts by itself.

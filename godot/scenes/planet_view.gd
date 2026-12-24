@@ -24,8 +24,8 @@ var level: Level  ## set with show_level(); without it the view runs the M0 demo
 var speed_index := 0
 var paused := false
 var auto_spin := true
-var show_hud := true  ## the M0 prototype HUD, off in the menu
-var frame_offset := 0.0  ## moves the planet sideways on screen (menu)
+var marks: PlanetMarks  ## reach, attack path, ghost building, tap ripples
+var side_shift := 0.0  ## interface pixels the planet moves left, to make room for a panel
 var _sim_time := 0.0
 var _pivot := Node3D.new()
 var _camera := Camera3D.new()
@@ -54,6 +54,10 @@ var _puffs: Array[Dictionary] = []  ## {node, age, rise}
 var _puff_timers := {}  ## building id -> seconds to next puff
 var _marker: MeshInstance3D
 var _marker_tile := -1
+var _shift_now := 0.0
+var _backdrop: Backdrop
+var _meadow: MultiMeshInstance3D
+var _meadow_tiles := {}  ## tile -> [instance, transform] pairs while the tile is free
 var _road_start: MeshInstance3D
 
 var _building_nodes := {}  ## id -> {root, body, scaffold}
@@ -61,8 +65,6 @@ var _carriers: Array[Node3D] = []
 var _builder_nodes: Array[Node3D] = []
 var _wheels: Array[Node3D] = []
 var _flags_root := Node3D.new()
-var _hud: Label
-var _speed_button: Button
 var _materials := {}
 
 
@@ -81,8 +83,6 @@ func _ready() -> void:
 	_add_decorations()
 	_pivot.add_child(_flags_root)
 	_add_markers()
-	if level == null and show_hud:
-		_add_hud()
 	look_at_tile(eco.capsule()["tile"])
 
 
@@ -112,7 +112,9 @@ func _process(delta: float) -> void:
 	elif auto_spin and _idle > 4.0 and not _dragging:
 		_pivot.rotate_y(delta * 0.05)
 	_camera.position = Vector3(0, 0, _zoom)
-	_camera.h_offset = frame_offset
+	_shift_now = lerpf(_shift_now, side_shift, 1.0 - exp(-delta * 9.0))
+	_camera.h_offset = _shift_offset(_shift_now)
+	_backdrop.camera_moved(_camera)
 	while _roads_drawn < eco.roads.size():
 		_add_road(eco.roads[_roads_drawn])
 		_roads_drawn += 1
@@ -125,10 +127,9 @@ func _process(delta: float) -> void:
 		_sync_shots()
 	_update_puffs(delta)
 	_update_markers()
+	_clear_meadow()
 	for w in _wheels:
 		w.rotate_object_local(Vector3.FORWARD, delta * 2.0)
-	if _hud != null:
-		_update_hud()
 
 
 # --- Input: drag turns the planet, wheel and pinch zoom ---------------------------
@@ -138,15 +139,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
+			# A button that vanishes when it is pressed lets the release through
+			# to here; only a press that began on the planet can be a tap.
+			var began_here := _dragging
 			_dragging = mb.pressed
 			if mb.pressed:
 				_press_pos = mb.position
 				_press_moved = 0.0
 				_focus_time = -1.0  # a finger takes over from any camera move
 			else:
-				if _press_moved < TAP_SLOP and not _pinched:
+				if began_here and _press_moved < TAP_SLOP and not _pinched:
 					var tile := tile_at(mb.position)
 					if tile != -1:
+						marks.ripple(tile)
 						tile_tapped.emit(tile)
 				if _touches.is_empty():
 					_pinched = false
@@ -215,6 +220,33 @@ func _sphere_hit(screen_pos: Vector2) -> Vector3:
 	return (origin + dir * (-b - sqrt(disc))).normalized()
 
 
+## `pixels` of side shift as the camera's sideways offset in world units.
+func _shift_offset(pixels: float) -> float:
+	var high := get_viewport().get_visible_rect().size.y
+	return pixels * 2.0 * _zoom * tan(deg_to_rad(_camera.fov / 2.0)) / maxf(high, 1.0)
+
+
+## Camera distance from the middle of the planet, in planet radii.
+func zoom_to(distance: float) -> void:
+	_zoom = clampf(distance, ZOOM_MIN, ZOOM_MAX)
+
+
+## Jumps to the wanted shift without gliding (a new screen).
+func settle_shift() -> void:
+	_shift_now = side_shift
+
+
+## Direction from the planet to the camera (a little above it), with the shift the
+## planet is heading for.
+func _to_camera() -> Vector3:
+	return Vector3(_shift_offset(side_shift), 0.1 * _zoom, _zoom).normalized()
+
+
+## How much of `tile` can be seen: 1 facing the camera, about 0.3 at the rim.
+func facing(tile: int) -> float:
+	return (_pivot.basis * eco.planet.centers[tile]).dot(_to_camera())
+
+
 ## Turns the planet smoothly until `tile` faces the camera.
 func focus_tile(tile: int) -> void:
 	_focus_from = _pivot.basis.get_rotation_quaternion()
@@ -224,7 +256,7 @@ func focus_tile(tile: int) -> void:
 
 
 func _facing(tile: int) -> Quaternion:
-	return Quaternion(eco.planet.centers[tile], Vector3(0, 0.1, 1).normalized())
+	return Quaternion(eco.planet.centers[tile], _to_camera())
 
 
 ## The tile under a screen position, or -1 if the ray misses the planet.
@@ -284,29 +316,21 @@ func _setup_world() -> void:
 	_camera.position = Vector3(0, 0, _zoom)
 	_camera.fov = 45
 	add_child(_camera)
-	_add_stars()
+	_backdrop = Backdrop.new(level.number if level != null else 0)
+	add_child(_backdrop)
+	var air := MeshInstance3D.new()
+	air.mesh = _smooth_ball(1.13)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scenes/atmosphere.gdshader")
+	air.material_override = m
+	add_child(air)
 
 
-func _add_stars() -> void:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	var star := SphereMesh.new()
-	star.radius = 0.012
-	star.height = 0.024
-	star.radial_segments = 4
-	star.rings = 2
-	star.material = _mat(Color(1, 1, 0.95), true)
-	mm.mesh = star
-	mm.instance_count = 220
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	for i in mm.instance_count:
-		var d := Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized()
-		var s := rng.randf_range(0.5, 1.6)
-		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * s), d * 9.0))
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = mm
-	add_child(node)
+static func _smooth_ball(radius: float) -> SphereMesh:
+	var ball := SphereMesh.new()
+	ball.radius = radius
+	ball.height = radius * 2.0
+	return ball
 
 
 ## One flat polygon per tile (the dual of the triangle grid), coloured by terrain.
@@ -378,6 +402,55 @@ func _add_decorations() -> void:
 	rock.rings = 3
 	rock.material = _mat(Palette.BOULDER)
 	_scatter(boulders, rock, Vector3(0, 0.012, 0), 1.0)
+	_add_meadow()
+
+
+## Grass and flowers on free meadows. Positions come from the tile number, so
+## the same planet always looks the same. A tile that gets used is cleared.
+func _add_meadow() -> void:
+	var spots := []
+	var tint: Array[Color] = [Palette.GRASS, Palette.GRASS.lightened(0.12), Palette.GRASS, Palette.FLOWERS[0],
+		Palette.GRASS.darkened(0.08), Palette.GRASS, Palette.FLOWERS[1]]
+	for t in eco.planet.tile_count():
+		if eco.planet.terrain[t] != Planet.Terrain.MEADOW:
+			continue
+		for i in 3:
+			var turn := fposmod((t * 7 + i * 13) * 0.618, 1.0) * TAU
+			var far := 0.018 + fposmod((t * 5 + i * 3) * 0.414, 1.0) * 0.03
+			var xf := on_surface(eco.planet.centers[t], 1.0, turn)
+			var dir := (xf.origin + xf.basis.x * far).normalized()
+			var size := 0.7 + fposmod((t + i * 11) * 0.732, 1.0) * 0.6
+			spots.append([t, on_surface(dir, size, turn), tint[(t * 3 + i * 5) % tint.size()]])
+	var blade := _cone(0.005, 0.016)
+	blade.radial_segments = 4
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.9
+	blade.material = m
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = blade
+	mm.instance_count = spots.size()
+	for i in spots.size():
+		var xf: Transform3D = spots[i][1]
+		xf.origin += xf.basis.y * 0.007
+		mm.set_instance_transform(i, xf)
+		mm.set_instance_color(i, spots[i][2])
+		if not _meadow_tiles.has(spots[i][0]):
+			_meadow_tiles[spots[i][0]] = []
+		_meadow_tiles[spots[i][0]].append(i)
+	_meadow = MultiMeshInstance3D.new()
+	_meadow.multimesh = mm
+	_pivot.add_child(_meadow)
+
+
+func _clear_meadow() -> void:
+	for t in _meadow_tiles.keys():
+		if eco.tile_use(t) != "":
+			for i in _meadow_tiles[t]:
+				_meadow.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3.ZERO))
+			_meadow_tiles.erase(t)
 
 
 func _scatter(tiles: Array, mesh: Mesh, lift: Vector3, size: float) -> void:
@@ -387,7 +460,7 @@ func _scatter(tiles: Array, mesh: Mesh, lift: Vector3, size: float) -> void:
 	mm.instance_count = tiles.size()
 	for i in tiles.size():
 		var t: int = tiles[i]
-		var xf := _on_surface(eco.planet.centers[t], size * (0.85 + fposmod(t * 0.37, 0.4)), t * 1.3)
+		var xf := on_surface(eco.planet.centers[t], size * (0.85 + fposmod(t * 0.37, 0.4)), t * 1.3)
 		xf.origin += xf.basis * lift
 		mm.set_instance_transform(i, xf)
 	var node := MultiMeshInstance3D.new()
@@ -466,7 +539,7 @@ func _sync_damage(b: Dictionary, node: Dictionary) -> void:
 		node["shake"] = 0.25
 	node["last_hp"] = b["hp"]
 	node["shake"] = maxf(0.0, node["shake"] - get_process_delta_time())
-	(node["body"] as Node3D).rotation.z = sin(_clock * 60.0) * 0.06 * node["shake"] / 0.25
+	(node["body"] as Node3D).rotation.z = sin(node["shake"] * 60.0) * 0.08 * node["shake"] / 0.25
 
 
 func _is_working(b: Dictionary) -> bool:
@@ -476,34 +549,12 @@ func _is_working(b: Dictionary) -> bool:
 
 func _make_building(b: Dictionary) -> Dictionary:
 	var root := Node3D.new()
-	root.transform = _on_surface(eco.planet.centers[b["tile"]], 1.0, b["tile"] * 0.7)
-	var body := Node3D.new()
+	root.transform = on_surface(eco.planet.centers[b["tile"]], 1.0, b["tile"] * 0.7)
+	_add_shadow(root, 0.075)
+	var body := building_body(b["type"])
 	root.add_child(body)
-	match b["type"]:
-		"capsule":
-			_part(body, _capsule_mesh(0.045, 0.16), Palette.METAL, Vector3(0, 0.08, 0))
-			_part(body, _cone(0.05, 0.05), Palette.ROOF, Vector3(0, 0.02, 0))
-			_part(body, _sphere(0.02), Palette.GLIMMER, Vector3(0, 0.12, 0.035), true)
-		"woodcutter":
-			_hut(body, Palette.WOOD)
-		"sawmill":
-			_hut(body, Palette.WOOD)
-			var wheel := _part(body, _cylinder(0.03, 0.008), Palette.STONE, Vector3(0.05, 0.035, 0))
-			wheel.rotation = Vector3(0, 0, PI / 2)
-			_wheels.append(wheel)
-		"quarry":
-			_hut(body, Palette.STONE)
-			_part(body, _sphere(0.018), Palette.BOULDER, Vector3(-0.045, 0.012, 0.02))
-		"outpost":
-			_part(body, _cylinder(0.03, 0.12), Palette.STONE, Vector3(0, 0.06, 0))
-			_part(body, _cone(0.042, 0.05), Palette.ROOF, Vector3(0, 0.145, 0))
-			_part(body, _sphere(0.014), Palette.CRYSTAL, Vector3(0, 0.185, 0), true)
-		"wall":
-			_part(body, _cylinder(0.05, 0.045), Palette.WALL, Vector3(0, 0.0225, 0))
-			for i in 6:
-				var a := TAU * i / 6.0
-				_part(body, _box(Vector3(0.018, 0.018, 0.018)), Palette.WALL,
-					Vector3(cos(a) * 0.04, 0.052, sin(a) * 0.04))
+	for w in body.find_children("Wheel*", "", true, false):
+		_wheels.append(w)
 	var scaffold := Node3D.new()
 	for corner in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(-1, 0, 1), Vector3(1, 0, 1)]:
 		_part(scaffold, _box(Vector3(0.005, 0.1, 0.005)), Palette.SCAFFOLD, corner * 0.04 + Vector3(0, 0.05, 0))
@@ -529,6 +580,52 @@ func _make_building(b: Dictionary) -> Dictionary:
 	}
 
 
+## The finished look of a building type, standing at the origin.
+func building_body(type: String) -> Node3D:
+	var body := Node3D.new()
+	match type:
+		"capsule":
+			_part(body, _capsule_mesh(0.045, 0.16), Palette.METAL, Vector3(0, 0.08, 0))
+			_part(body, _cone(0.05, 0.05), Palette.ROOF, Vector3(0, 0.02, 0))
+			_part(body, _sphere(0.02), Palette.GLIMMER, Vector3(0, 0.12, 0.035), true)
+		"woodcutter":
+			_hut(body, Palette.WOOD)
+		"sawmill":
+			_hut(body, Palette.WOOD)
+			var wheel := _part(body, _cylinder(0.03, 0.008), Palette.STONE, Vector3(0.05, 0.035, 0))
+			wheel.rotation = Vector3(0, 0, PI / 2)
+			wheel.name = "Wheel"
+		"quarry":
+			_hut(body, Palette.STONE)
+			_part(body, _sphere(0.018), Palette.BOULDER, Vector3(-0.045, 0.012, 0.02))
+		"outpost":
+			_part(body, _cylinder(0.03, 0.12), Palette.STONE, Vector3(0, 0.06, 0))
+			_part(body, _cone(0.042, 0.05), Palette.ROOF, Vector3(0, 0.145, 0))
+			_part(body, _sphere(0.014), Palette.CRYSTAL, Vector3(0, 0.185, 0), true)
+		"wall":
+			_part(body, _cylinder(0.05, 0.045), Palette.WALL, Vector3(0, 0.0225, 0))
+			for i in 6:
+				var a := TAU * i / 6.0
+				_part(body, _box(Vector3(0.018, 0.018, 0.018)), Palette.WALL,
+					Vector3(cos(a) * 0.04, 0.052, sin(a) * 0.04))
+	return body
+
+
+## A soft dark patch, so things stand on the planet instead of floating.
+func _add_shadow(parent: Node3D, radius: float) -> void:
+	var quad := PlaneMesh.new()
+	quad.size = Vector2.ONE * radius * 2.0
+	var mi := MeshInstance3D.new()
+	mi.mesh = quad
+	if not _materials.has("shadow"):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://scenes/shadow.gdshader")
+		_materials["shadow"] = m
+	mi.material_override = _materials["shadow"]
+	mi.position.y = 0.004
+	parent.add_child(mi)
+
+
 func _hut(parent: Node3D, wall: Color) -> void:
 	_part(parent, _box(Vector3(0.07, 0.05, 0.06)), wall, Vector3(0, 0.025, 0))
 	var roof := _part(parent, _prism(Vector3(0.08, 0.035, 0.07)), Palette.ROOF, Vector3(0, 0.0675, 0))
@@ -545,7 +642,7 @@ func _sync_flags() -> void:
 			continue
 		var f := Node3D.new()
 		f.name = str(tile)
-		f.transform = _on_surface(eco.planet.centers[tile], 1.0, 0.0)
+		f.transform = on_surface(eco.planet.centers[tile], 1.0, 0.0)
 		_part(f, _cylinder(0.003, 0.06), Palette.FLAG_POLE, Vector3(0, 0.03, 0))
 		_part(f, _box(Vector3(0.025, 0.016, 0.002)), Palette.FLAG, Vector3(0.0125, 0.052, 0))
 		_flags_root.add_child(f)
@@ -562,7 +659,7 @@ func _sync_carriers() -> void:
 		var c: Dictionary = road["carrier"]
 		var node := _carriers[i]
 		var walking: bool = c["target"] >= 0.0
-		node.transform = _along(road["path"], c["pos"], 0.012 + (absf(sin(_clock * 12.0)) * 0.008 if walking else 0.0))
+		node.transform = along(road["path"], c["pos"], 0.012 + (absf(sin(_clock * 12.0)) * 0.008 if walking else 0.0))
 		var load: MeshInstance3D = node.get_child(1)
 		load.visible = c["ware"] != -1
 		if load.visible:
@@ -577,7 +674,7 @@ func _sync_builders() -> void:
 		node.visible = i < eco.builders.size()
 		if node.visible:
 			var w: Dictionary = eco.builders[i]
-			node.transform = _along(w["route"], w["pos"], 0.012 + absf(sin(_clock * 10.0)) * 0.01)
+			node.transform = along(w["route"], w["pos"], 0.012 + absf(sin(_clock * 10.0)) * 0.01)
 
 
 func _glimmer(accent: Color, hat: bool) -> Node3D:
@@ -608,7 +705,7 @@ func _sync_enemies() -> void:
 		var body: Node3D = node.get_child(1)
 		if e["phase"] == Combat.Phase.LANDING:
 			var h := clampf(e["timer"] / Combat.LANDING_TIME, 0.0, 1.0)
-			node.transform = _on_surface(dir, 1.0, 0.0)
+			node.transform = on_surface(dir, 1.0, 0.0)
 			node.position += dir * (0.02 + h * h * 0.9)
 			pod.visible = true
 			body.visible = false
@@ -621,7 +718,7 @@ func _sync_enemies() -> void:
 			var hop := absf(sin(_clock * 9.0 + e["id"])) * 0.012
 			if e["phase"] == Combat.Phase.ATTACKING:
 				hop = absf(sin(_clock * 16.0)) * 0.02
-			node.transform = _on_surface(dir, 1.0, _clock * 1.5 + e["id"])
+			node.transform = on_surface(dir, 1.0, _clock * 1.5 + e["id"])
 			node.position += dir * (0.016 + hop)
 			body.get_child(1).visible = fmod(_clock + e["id"] * 0.3, 1.2) > 0.12  # blink
 	for id in _enemy_nodes.keys():
@@ -757,6 +854,8 @@ func _add_markers() -> void:
 	_warn.material_override = _mat(Palette.EYE, true)
 	_warn.visible = false
 	_pivot.add_child(_warn)
+	marks = PlanetMarks.new(self)
+	_pivot.add_child(marks)
 
 
 ## Shows the selection ring on `tile` (-1 hides it).
@@ -778,7 +877,7 @@ func mark_warning(tile: int) -> void:
 func mark_road_start(tile: int) -> void:
 	_road_start.visible = tile != -1
 	if tile != -1:
-		_road_start.transform = _on_surface(eco.planet.centers[tile], 1.0, 0.0)
+		_road_start.transform = on_surface(eco.planet.centers[tile], 1.0, 0.0)
 		_road_start.position += eco.planet.centers[tile] * 0.006
 
 
@@ -786,33 +885,33 @@ func _update_markers() -> void:
 	_marker.visible = _marker_tile != -1
 	if _marker.visible:
 		var s := 1.0 + sin(_clock * 5.0) * 0.08
-		_marker.transform = _on_surface(eco.planet.centers[_marker_tile], s, _clock)
+		_marker.transform = on_surface(eco.planet.centers[_marker_tile], s, _clock)
 		_marker.position += eco.planet.centers[_marker_tile] * 0.008
 	if _road_start.visible:
 		_road_start.rotate_object_local(Vector3.UP, get_process_delta_time() * 2.0)
 	_hint.visible = _hint_tile != -1
 	if _hint.visible:
-		_hint.transform = _on_surface(eco.planet.centers[_hint_tile], 1.0 + sin(_clock * 4.0) * 0.1, _clock)
-	_warn.visible = _warn_tile != -1 and fmod(_clock, 0.8) < 0.55
+		_hint.transform = on_surface(eco.planet.centers[_hint_tile], 1.0 + sin(_clock * 4.0) * 0.1, _clock)
+	_warn.visible = _warn_tile != -1
 	if _warn_tile != -1:
-		_warn.transform = _on_surface(eco.planet.centers[_warn_tile], 1.0, 0.0)
+		_warn.transform = on_surface(eco.planet.centers[_warn_tile], 1.0 + sin(_clock * 6.0) * 0.08, 0.0)
 		_warn.position += eco.planet.centers[_warn_tile] * 0.01
 
 
 ## Transform for something standing at `pos` (a float index) along a tile path.
-func _along(path: PackedInt32Array, pos: float, lift: float) -> Transform3D:
+func along(path: PackedInt32Array, pos: float, lift: float) -> Transform3D:
 	var i := clampi(floori(pos), 0, path.size() - 1)
 	var j := mini(i + 1, path.size() - 1)
 	var a := eco.planet.centers[path[i]]
 	var b := eco.planet.centers[path[j]]
 	var dir := a.slerp(b, pos - i).normalized()
-	var xf := _on_surface(dir, 1.0, 0.0)
+	var xf := on_surface(dir, 1.0, 0.0)
 	xf.origin += dir * lift
 	return xf
 
 
 ## A frame standing on the sphere at `dir`, its up axis pointing outwards.
-func _on_surface(dir: Vector3, size: float, spin: float) -> Transform3D:
+func on_surface(dir: Vector3, size: float, spin: float) -> Transform3D:
 	var up := dir.normalized()
 	var helper := Vector3.UP if absf(up.y) < 0.95 else Vector3.RIGHT
 	var right := helper.cross(up).normalized()
@@ -889,43 +988,3 @@ func _capsule_mesh(radius: float, height: float) -> CapsuleMesh:
 	m.height = height
 	return m
 
-
-# --- HUD ---------------------------------------------------------------------------------
-
-
-func _add_hud() -> void:
-	var layer := CanvasLayer.new()
-	add_child(layer)
-	_hud = Label.new()
-	_hud.position = Vector2(24, 18)
-	_hud.add_theme_font_size_override("font_size", 22)
-	_hud.add_theme_color_override("font_color", Color(1, 1, 1))
-	_hud.add_theme_color_override("font_outline_color", Color(0.05, 0.07, 0.15))
-	_hud.add_theme_constant_override("outline_size", 6)
-	layer.add_child(_hud)
-	_speed_button = Button.new()
-	_speed_button.text = "1x"
-	_speed_button.custom_minimum_size = Vector2(72, 56)
-	_speed_button.anchor_left = 1.0
-	_speed_button.anchor_right = 1.0
-	_speed_button.offset_left = -96
-	_speed_button.offset_right = -24
-	_speed_button.offset_top = 18
-	_speed_button.offset_bottom = 74
-	_speed_button.add_theme_font_size_override("font_size", 22)
-	_speed_button.pressed.connect(_next_speed)
-	layer.add_child(_speed_button)
-
-
-func _next_speed() -> void:
-	speed_index = (speed_index + 1) % SPEEDS.size()
-	_speed_button.text = "%dx" % SPEEDS[speed_index]
-
-
-func _update_hud() -> void:
-	var sites := 0
-	for b in eco.buildings:
-		if b["state"] == Economy.State.CONSTRUCTION:
-			sites += 1
-	_hud.text = "Bob The Conqueror · Prototyp M0\nPilzplatten %d   Gestein %d   Baustellen %d" % [
-		eco.stored(Economy.Ware.PLANK), eco.stored(Economy.Ware.STONE), sites]
