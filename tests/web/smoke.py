@@ -11,7 +11,7 @@ Needs: pip install playwright fastapi uvicorn, and a Chromium
 """
 
 import argparse
-import io
+import base64
 import os
 import subprocess
 import sys
@@ -19,8 +19,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from PIL import Image, ImageChops
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Browser, sync_playwright
 
 HERE = Path(__file__).resolve().parent
 VIEWPORTS = {"phone-landscape": (844, 390), "desktop": (1280, 720)}
@@ -38,11 +37,32 @@ IGNORED = ("AudioContext", "audio", "WebGL: INVALID_ENUM: getParameter",
            "Failed to load resource")
 
 
-def share_changed(a: bytes, b: bytes) -> float:
+# Runs in a blank page, so the comparison needs no image library in Python.
+COMPARE = """async (shots) => {
+  const [a, b] = await Promise.all(shots.map(async (png) => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + png;
+    await img.decode();
+    const c = document.createElement('canvas');
+    [c.width, c.height] = [img.width, img.height];
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    return ctx.getImageData(0, 0, c.width, c.height).data;
+  }));
+  let changed = 0;
+  for (let i = 0; i < a.length; i += 4)
+    if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 75) changed++;
+  return changed / (a.length / 4);
+}"""
+
+
+def share_changed(browser: Browser, a: bytes, b: bytes) -> float:
     """Share of the pixels that clearly differ between two screenshots."""
-    one, two = (Image.open(io.BytesIO(p)).convert("L") for p in (a, b))
-    hist = ImageChops.difference(one, two).histogram()
-    return sum(hist[25:]) / sum(hist)
+    page = browser.new_page()
+    try:
+        return page.evaluate(COMPARE, [base64.b64encode(p).decode() for p in (a, b)])
+    finally:
+        page.close()
 
 
 def wait_for(url: str, seconds: float = 20.0) -> None:
@@ -100,7 +120,7 @@ def main() -> int:
                     page.wait_for_timeout(4000)
                     page.screenshot(path=str(shots / f"{name}-{step}.png"))
                     after = page.screenshot()
-                    if share_changed(before, after) < 0.1:
+                    if share_changed(browser, before, after) < 0.1:
                         problems.append(f"{name}: the tap to the {step} changed nothing")
                     before = after
                 for e in errors:
