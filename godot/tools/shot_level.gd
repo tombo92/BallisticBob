@@ -2,7 +2,8 @@ extends SceneTree
 ## Renders a level after a scripted opening and saves a PNG, for reviews.
 ##   xvfb-run godot --path godot --resolution 1280x720 -s tools/shot_level.gd \
 ##     -- out.png <level> <seconds> [what] [frames]
-## what: build (default), building, landing, play, close, site, won, pause, intro, menu
+## what: build (default), building, landing, play, close, site, won, pause, intro, menu,
+## and in level 3: flight, foe, fort, descent, fight, taken
 
 
 func _init() -> void:
@@ -36,7 +37,8 @@ func _shoot() -> void:
 func _play(main: Node, number: int, seconds: float, what: String) -> void:
 	var lv: Level = main.current_level
 	var home: int = lv.eco.capsule()["tile"]
-	for type in ["outpost", "wall"] if number == 2 else ["woodcutter", "quarry", "sawmill"]:
+	var openings := [["woodcutter", "quarry", "sawmill"], ["outpost", "wall"], ["cannon", "shipyard", "outpost"]]
+	for type in openings[number - 1]:
 		DemoLevel.place_near(lv.eco, type, home)
 	lv.advance(seconds)
 	main.ui.cards.close()
@@ -46,6 +48,10 @@ func _play(main: Node, number: int, seconds: float, what: String) -> void:
 			view.look_at_tile(lv.combat.landing_tile)
 		"building":
 			main.ui.on_tile(lv.eco.buildings[-1]["tile"])
+		"flight":
+			main.ui.fly_over()
+		"foe", "fort", "descent", "fight", "taken":
+			_war(main, lv, what)
 		"close":
 			view.zoom_to(1.65)
 			view.look_at_tile(home)
@@ -65,3 +71,22 @@ func _play(main: Node, number: int, seconds: float, what: String) -> void:
 				if lv.eco.planet.is_buildable(t) and lv.eco.tile_use(t) == "":
 					main.ui.on_tile(t)
 					break
+
+
+## Over on the other planet, at a certain moment of the first attack.
+func _war(main: Node, lv: Level, what: String) -> void:
+	var war := lv.conquest
+	main.ui._switch()
+	war.aim(0)
+	if what == "fort":
+		main.ui.fort_panel.open(0)
+		lv.advance(5.0)
+	elif what == "foe":
+		lv.advance(1.6)
+	else:
+		war.forts[0]["shield"] = 0.0
+		for b in lv.eco.buildings:
+			if b["type"] == "shipyard":
+				b["ships"] = 2
+		war.land(0)
+		lv.advance({"descent": 3.2, "fight": 8.6, "taken": 20.0}[what])

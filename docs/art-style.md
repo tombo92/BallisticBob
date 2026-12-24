@@ -29,12 +29,15 @@ rules come from the ai-toolchain (`skills/game-art`, design checks of the
 - Glimmer wear space suits. The colour of the trim and helmet tells the job.
 - The Rauscher planet hangs in the sky above the village, and their ships
   start from there. It stays darker than anything the player owns.
+- On the Rauscher planet everything is spiky, violet and lit in red. A
+  captured tower turns the blue of the Glimmer and raises their flag.
+- Flying between planets is one camera move, never a cut to a loading screen.
 - Shapes are round and matte like clay, with a warm key light, one sun shadow
   and light in the windows. Colours for the world live in `world/paint.gd`.
 - The backdrop (`scenes/backdrop.gd`) is dark on dark, in the level's own
   colour (`Palette.LOOKS`), and never competes with the planet.
 - Marks have one meaning each: white ring = selected, yellow beam = the guide,
-  red dots = the attackers' way, turquoise discs = in reach of a watch post.
+  red dots = the attackers' way, red dome = a shield that still holds, turquoise discs = in reach of a watch post.
 
 ## Layout
 - The planet is the game: panels go to the side and the planet moves over

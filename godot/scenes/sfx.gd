@@ -53,6 +53,15 @@ func _ready() -> void:
 	_streams["fail"] = _notes([392.0, 311.13, 233.08], 0.16, 0.8)
 	_streams["shot"] = _make(0.12, func(t: float) -> float:
 		return sin(TAU * (1900.0 - 7000.0 * t) * t) * exp(-t * 32.0) * 0.22)
+	_streams["cannon"] = _make(0.45, func(t: float) -> float:
+		var crack := randf_range(-1.0, 1.0) * exp(-t * 30.0) * 0.4
+		return (sin(TAU * (120.0 - 130.0 * t) * t) * 0.8 + crack) * exp(-t * 9.0) * 0.6)
+	_streams["boom"] = _make(0.5, func(t: float) -> float:
+		return (sin(TAU * 62.0 * t) * 0.6 + randf_range(-1.0, 1.0) * 0.4) * exp(-t * 8.0) * 0.6)
+	_streams["break"] = _notes([1567.98, 1318.51, 1046.5, 783.99, 523.25], 0.05, 0.8)
+	_streams["fly"] = _make(0.9, func(t: float) -> float:
+		var tone := sin(TAU * (180.0 + 260.0 * t) * t) * 0.16
+		return (randf_range(-1.0, 1.0) * 0.12 + tone) * sin(PI * t / 0.9))
 	_streams["fall"] = _make(0.6, func(t: float) -> float:
 		return (randf_range(-1.0, 1.0) * 0.5 + sin(TAU * 70.0 * t) * 0.5) * exp(-t * 6.0) * 0.7)
 

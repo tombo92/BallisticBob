@@ -11,9 +11,8 @@ glowing aliens, the Glimmer, who are busy and completely without a plan.
 
 ## Status
 
-**Milestone M1, build and defend**, with the interface and rules of v0.3 and
-the new 3D world of v0.4 (settlers in space): the first two levels are
-playable.
+**Build, defend and conquer** (v0.5): three levels are playable, in the 3D
+world of v0.4 (settlers in space). Level 3 is the first planet to conquer.
 
 - A start menu over the turning planet; levels unlock one after the other.
   Stars and the best time are kept in a local save (`user://progress.json`).
@@ -25,6 +24,11 @@ playable.
   they will take, the build menu says how much of it a watch post covers. Call
   a wave early for bonus material, repair what was hit, tear down what stands
   in the wrong place. The level is lost if the capsule falls.
+- **Level 3, Turm für Turm:** the Rauscher planet hangs above the village. Tap
+  it to fly over, tap a tower and your cannons break its shield, then land
+  Glimmer by ship and take it. Captured towers fire along; the keep is the
+  last. The village goes on working and can be attacked meanwhile. The reward
+  is lasting: watch posts reach four tiles in every level.
 - **Three stars** per level: goal reached, played well, under the par time.
 - Text scales up on phones (`UiKit.scale_for`), and turning the planet
   works like grabbing a globe, so it never spins away.

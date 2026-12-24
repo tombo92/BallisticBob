@@ -26,8 +26,8 @@ VIEWPORTS = {"phone-landscape": (844, 390), "desktop": (1280, 720)}
 # Into level 1 (the only one open in a fresh save) and past its intro card, so
 # the slim engine also runs the level's shaders, panels and sounds.
 TAPS = {
-    "phone-landscape": {"intro": (185, 240), "level": (422, 315)},
-    "desktop": {"intro": (205, 411), "level": (640, 493)},
+    "phone-landscape": {"intro": (185, 210), "level": (422, 315)},
+    "desktop": {"intro": (205, 376), "level": (640, 493)},
 }
 # Godot logs these at start in every browser; they are not errors of the game.
 IGNORED = ("AudioContext", "audio", "WebGL: INVALID_ENUM: getParameter",

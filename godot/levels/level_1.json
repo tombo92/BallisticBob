@@ -2,7 +2,7 @@
 	"id": 1,
 	"title": "Bruchlandung",
 	"intro": "Bobs Kapsel ist gelandet. Die Glimmer packen gern mit an, aber einen Plan haben sie nicht.",
-	"tutorial": true,
+	"guide": "build",
 	"planet": {
 		"frequency": 7,
 		"seed": 4

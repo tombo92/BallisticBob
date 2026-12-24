@@ -4,8 +4,8 @@ extends TestCase
 
 func test_guide_walks_the_goal_in_order() -> void:
 	var lv := Level.load_level(1)
-	check(lv.tutorial, "level 1 has the guide")
-	check(not Level.load_level(2).tutorial, "level 2 does not")
+	check(lv.guide == "build", "level 1 has the guide")
+	check(Level.load_level(2).guide == "", "level 2 does not")
 	var guide := Tutorial.new(lv)
 	var order := ["woodcutter", "quarry", "sawmill", "outpost"]
 	for i in order.size():

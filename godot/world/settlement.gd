@@ -16,7 +16,6 @@ const SMOKE := Color(1.0, 0.98, 1.0, 0.85)
 const DUST := Color(0.86, 0.78, 0.62, 0.7)
 const GLOOM := Color(0.42, 0.3, 0.6, 0.8)
 const SOOT := Color(0.25, 0.22, 0.3, 0.75)
-const BAR_BACK := Color(0.1, 0.1, 0.18)
 
 var effects := Effects.new()
 var dusk := 0.5  ## how strongly lamps and crystals shine
@@ -26,6 +25,7 @@ var crowd := Crowd.new()
 var _view: PlanetView
 var _folk: Folk
 var _village: Village
+var _arsenal: Arsenal  ## cannons and ships at work, null without a war
 var _eco: Economy
 var _was := {}  ## carrier, builder and enemy positions before the last step
 var _faces := {}  ## walker -> the direction it looks, turned softly
@@ -62,12 +62,9 @@ func _init(view: PlanetView) -> void:
 	patch.size = Vector2.ONE * 2.7
 	crowd.add_kind("yard", patch, Materials.shaded("yard"), false, false)
 	_village = Village.new(view, crowd)
-	crowd.add_kind("halo", QuadMesh.new(), Materials.shaded("halo"), true, false)
-	var bar := QuadMesh.new()
-	var plain := StandardMaterial3D.new()
-	plain.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	plain.vertex_color_use_as_albedo = true
-	crowd.add_kind("bar", bar, plain, true, false)
+	crowd.add_signs()
+	if view.level != null and view.level.conquest != null:
+		_arsenal = Arsenal.new(view, self)
 
 
 ## Call right before every step of the simulation.
@@ -110,6 +107,8 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 		for shot in shots:
 			_shot(shot)
 	_village.show_plots(delta, _clock)
+	if _arsenal != null:
+		_arsenal.show_flights(delta, part)
 	_bob()
 	_celebrate()
 	crowd.finish()
@@ -215,6 +214,12 @@ func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 			var post := Vector3(sin(round_tour), 0, cos(round_tour)) * 0.36 + Vector3(0, 1.12, 0)
 			var hop := absf(sin(_clock * 5.0)) * 0.015
 			_worker(at * _spot(post, round_tour), "guard", b["id"], hop, 0.0, Folk.HANG, -1.0, 0.55)
+		"cannon", "shipyard":
+			if _arsenal != null:
+				_arsenal.show_parts(b, at, _clock)
+			var beside := Vector3(0.66, 0.0, 0.5) if b["type"] == "cannon" else Vector3(0.0, 0.0, 0.82)
+			_worker(at * _spot(beside, PI * 0.8), "gunner" if b["type"] == "cannon" else "builder", b["id"],
+				absf(sin(_clock * 4.0 + b["id"])) * 0.015, 0.0, Folk.HANG)
 	if busy:
 		look["smoke"] -= _delta
 		if look["smoke"] <= 0.0:
@@ -248,9 +253,7 @@ func _lights(b: Dictionary, at: Transform3D) -> void:
 
 
 func _halo(at: Vector3, color: Color, size: float, strength: float) -> void:
-	# A little towards the camera, or the wall would cut the glow in half.
-	var out := (_eye - at).normalized() * size * 0.4
-	crowd.put("halo", Transform3D(Basis.from_scale(Vector3.ONE * size * 1.6), at + out), Color(color, strength))
+	crowd.halo(at, color, size, strength, _eye)
 
 
 ## Smoke, flames and a bar over a hurt building.
@@ -269,12 +272,7 @@ func _damage(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 
 
 func _bar(at: Vector3, share: float, wide: float) -> void:
-	var lift := _screen.z * 0.02
-	var back := Basis(_screen.x * wide * 1.08, _screen.y * 0.0125, _screen.z)
-	crowd.put("bar", Transform3D(back, at + lift), BAR_BACK)
-	var fill := Basis(_screen.x * wide * maxf(share, 0.02), _screen.y * 0.0075, _screen.z)
-	var color := Palette.HURT.lerp(Palette.HEALTHY, share)
-	crowd.put("bar", Transform3D(fill, at + lift * 1.1 - _screen.x * wide * (1.0 - share) / 2.0), color)
+	crowd.bar(at, share, wide, _screen, Palette.HURT.lerp(Palette.HEALTHY, share))
 
 
 ## Scaffold, delivered wares, the house growing inside, the builder hammering.

@@ -4,6 +4,22 @@ extends RefCounted
 ## the door looks towards +z. Each type has a still body in one mesh and a few
 ## moving parts, which PlanetView animates by name (see parts()).
 
+## Moving parts as {name, at}; the mesh comes from part_mesh(name).
+const PARTS := {
+	"capsule": [{"name": "dish", "at": Vector3(0.0, 1.62, 0.0)}],
+	"woodcutter": [{"name": "axe", "at": Vector3(0.62, 0.3, 0.3)}],
+	"sawmill": [
+		{"name": "blade", "at": Vector3(0.6, 0.3, 0.05)},
+		{"name": "trunk", "at": Vector3(0.6, 0.3, 0.05)},
+	],
+	"quarry": [{"name": "crane", "at": Vector3(0.42, 0.0, -0.2)}],
+	"outpost": [
+		{"name": "crystal", "at": Vector3(0.0, 2.0, 0.0)},
+		{"name": "pennant", "at": Vector3(0.33, 1.22, 0.0)},
+	],
+	"cannon": [{"name": "barrel", "at": Vector3(0.0, 0.62, 0.0)}],
+	"shipyard": [{"name": "lander", "at": PADS[0]}],
+}
 ## Building -> its lamps and windows, see lights().
 const LIGHTS := {
 	"capsule": [
@@ -17,11 +33,16 @@ const LIGHTS := {
 		{"at": Vector3(0, 2.0, 0), "color": Paint.CRYSTAL, "size": 1.0},
 		{"at": Vector3(0, 0.75, 0.32), "color": Paint.WINDOW, "size": 0.35},
 	],
+	"cannon": [{"at": Vector3(0, 0.3, 0.46), "color": Paint.CRYSTAL, "size": 0.4}],
+	"shipyard": [{"at": Vector3(0, 0.55, -0.4), "color": Paint.WINDOW, "size": 0.5}],
 	"wall": [
 		{"at": Vector3(-0.45, 0.72, 0), "color": Paint.CRYSTAL, "size": 0.42},
 		{"at": Vector3(0.45, 0.72, 0), "color": Paint.CRYSTAL, "size": 0.42},
 	],
 }
+
+## Where the ships stand on the shipyard.
+const PADS := [Vector3(-0.42, 0.1, 0.12), Vector3(0.42, 0.1, 0.12)]
 
 static var _meshes := {}
 
@@ -36,24 +57,14 @@ static func body(type: String) -> ArrayMesh:
 			"quarry": _quarry(s)
 			"outpost": _outpost(s)
 			"wall": _wall(s)
+			"cannon": _cannon(s)
+			"shipyard": _shipyard(s)
 		_meshes[type] = s.done()
 	return _meshes[type]
 
 
-## Moving parts as {name, at}; the mesh comes from part_mesh(name).
 static func parts(type: String) -> Array:
-	match type:
-		"capsule":
-			return [{"name": "dish", "at": Vector3(0.0, 1.62, 0.0)}]
-		"woodcutter":
-			return [{"name": "axe", "at": Vector3(0.62, 0.3, 0.3)}]
-		"sawmill":
-			return [{"name": "blade", "at": Vector3(0.6, 0.3, 0.05)}, {"name": "trunk", "at": Vector3(0.6, 0.3, 0.05)}]
-		"quarry":
-			return [{"name": "crane", "at": Vector3(0.42, 0.0, -0.2)}]
-		"outpost":
-			return [{"name": "crystal", "at": Vector3(0.0, 2.0, 0.0)}, {"name": "pennant", "at": Vector3(0.33, 1.22, 0.0)}]
-	return []
+	return PARTS.get(type, [])
 
 
 ## Where warm or cold light comes from: {at, color, size}, drawn as halos.
@@ -182,6 +193,64 @@ static func _antenna(s: Sculpt, at: Vector3, high: float) -> void:
 	s.use(Paint.METAL_DARK).rod(at, at + Vector3(0, high, 0), 0.02, 0.01, 5)
 	s.rod(at + Vector3(-0.07, high * 0.7, 0), at + Vector3(0.07, high * 0.7, 0), 0.009, 0.009, 4)
 	s.use(Paint.CRYSTAL, 1.0).ball(at + Vector3(0, high, 0), Vector3.ONE * 0.042, Vector3.ZERO, 7)
+
+
+## A cannon on a round stone foot, with a heap of stones to fire.
+static func _cannon(s: Sculpt) -> void:
+	s.use(Paint.STONE_DARK).lathe(Vector3.ZERO, [
+		Vector2(0.62, 0.0), Vector2(0.58, 0.14), Vector2(0.5, 0.18), Vector2(0.0, 0.18)], 16)
+	for i in 10:
+		var out := Vector3(cos(TAU * i / 10.0), 0, sin(TAU * i / 10.0))
+		var turn := Vector3(0, -TAU * i / 10.0, 0)
+		s.use(Paint.STONE).box(out * 0.55 + Vector3(0, 0.2, 0), Vector3(0.12, 0.13, 0.17), turn, 0.025)
+	s.use(Paint.WOOD).lathe(Vector3.ZERO, [Vector2(0.36, 0.17), Vector2(0.34, 0.27), Vector2(0.0, 0.27)], 14)
+	for side in [-1.0, 1.0]:
+		s.use(Paint.WOOD_DARK).box(Vector3(side * 0.27, 0.44, 0), Vector3(0.08, 0.42, 0.26), Vector3.ZERO, 0.03)
+		s.use(Paint.GOLD).ball(Vector3(side * 0.32, 0.61, 0), Vector3(0.03, 0.07, 0.07), Vector3.ZERO, 8)
+	var balls := [
+		Vector3(-0.68, 0.08, 0.42), Vector3(-0.8, 0.08, 0.28), Vector3(-0.62, 0.08, 0.26), Vector3(-0.7, 0.2, 0.32)]
+	for ball: Vector3 in balls:
+		s.use(Paint.STONE).ball(ball, Vector3.ONE * 0.09, Vector3.ZERO, 8)
+	_barrel(s, Vector3(0.72, 0, -0.1))
+	_solar(s, Vector3(-0.66, 0, -0.42), 0.4)
+	_antenna(s, Vector3(0.6, 0, -0.45), 0.7)
+
+
+## Two launch pads in front of a hall with a red roof and a crane.
+static func _shipyard(s: Sculpt) -> void:
+	for pad in PADS:
+		var foot := Vector3(pad.x, 0, pad.z)
+		s.use(Paint.STONE_DARK).lathe(foot, [Vector2(0.38, 0.0), Vector2(0.36, 0.09), Vector2(0.0, 0.09)], 16)
+		s.use(Paint.GOLD, 0.5).lathe(foot, [Vector2(0.31, 0.092), Vector2(0.26, 0.098)], 16)
+	s.use(Paint.STONE).box(Vector3(0, 0.06, -0.55), Vector3(1.1, 0.12, 0.5), Vector3.ZERO, 0.03)
+	s.use(Paint.PLASTER).box(Vector3(0, 0.33, -0.55), Vector3(1.0, 0.44, 0.42), Vector3.ZERO, 0.03)
+	for x in [-0.5, -0.17, 0.17, 0.5]:
+		s.use(Paint.WOOD_DARK).box(Vector3(x, 0.33, -0.33), Vector3(0.05, 0.46, 0.04), Vector3.ZERO, 0.01)
+	s.use(Paint.ROOF).roof(Vector3(0, 0.54, -0.55), Vector3(1.2, 0.34, 0.66), Paint.ROOF_DARK, 4)
+	_window(s, Vector3(-0.33, 0.34, -0.33), 0.1)
+	_window(s, Vector3(0.33, 0.34, -0.33), 0.1)
+	_door(s, Vector3(0, 0.1, -0.33), 0.3)
+	_antenna(s, Vector3(0.45, 0.72, -0.55), 0.4)
+	# The crane between the pads.
+	s.use(Paint.WOOD_DARK).rod(Vector3(0, 0, -0.1), Vector3(0, 1.15, -0.1), 0.045, 0.035)
+	s.use(Paint.WOOD).rod(Vector3(-0.42, 1.08, 0.05), Vector3(0.42, 1.12, 0.05), 0.035, 0.03)
+	s.use(Paint.WOOD_PALE).rod(Vector3(0.38, 1.1, 0.05), Vector3(0.38, 0.86, 0.05), 0.012)
+	s.use(Paint.WOOD_DARK).rod(Vector3(0, 0.8, -0.1), Vector3(0.24, 1.09, 0.03), 0.02)
+	_barrel(s, Vector3(0.78, 0, -0.3))
+	_solar(s, Vector3(-0.78, 0, -0.45), 0.3)
+
+
+## A landing ship: a chubby rocket on three legs, a round window with a face.
+static func _ship(s: Sculpt) -> void:
+	s.use(Paint.METAL_DARK).lathe(Vector3.ZERO, [Vector2(0.13, 0.08), Vector2(0.08, 0.18)], 12)
+	s.use(Paint.METAL).lathe(Vector3.ZERO, [
+		Vector2(0.1, 0.16), Vector2(0.21, 0.32), Vector2(0.24, 0.55), Vector2(0.17, 0.82)], 16)
+	s.use(Paint.BLUE).lathe(Vector3.ZERO, [Vector2(0.222, 0.34), Vector2(0.24, 0.42)], 16)
+	s.use(Paint.ROOF).lathe(Vector3.ZERO, [Vector2(0.18, 0.8), Vector2(0.1, 0.97), Vector2(0.0, 1.06)], 16)
+	s.use(Paint.WINDOW, 0.9).ball(Vector3(0, 0.6, 0.21), Vector3(0.085, 0.085, 0.045), Vector3.ZERO, 10)
+	for i in 3:
+		var out := Vector3(cos(TAU * i / 3.0 + 0.5), 0, sin(TAU * i / 3.0 + 0.5))
+		s.use(Paint.ROOF).rod(out * 0.17 + Vector3(0, 0.36, 0), out * 0.31, 0.045, 0.028, 6)
 
 
 ## Bob's rocket on its pad, with a ladder tower.
@@ -477,6 +546,17 @@ static func part_mesh(name: String) -> ArrayMesh:
 				s.use(Paint.WOOD_PALE).rod(Vector3(-0.55, 0.96, z), Vector3(0.55, 0.96, z), 0.022)
 		"rocket":
 			_rocket(s)
+		"barrel":
+			# Points along +z; Arsenal turns it to the other planet.
+			s.use(Paint.METAL_DARK).ball(Vector3.ZERO, Vector3(0.24, 0.24, 0.26), Vector3.ZERO, 14)
+			s.use(Paint.BLUE).rod(Vector3(0, 0, 0.1), Vector3(0, 0, 0.62), 0.2, 0.15, 14)
+			s.use(Paint.GOLD).rod(Vector3(0, 0, 0.3), Vector3(0, 0, 0.36), 0.19, 0.185, 14)
+			s.use(Paint.METAL).rod(Vector3(0, 0, 0.6), Vector3(0, 0, 0.72), 0.185, 0.2, 14)
+			s.use(Paint.INK).rod(Vector3(0, 0, 0.7), Vector3(0, 0, 0.725), 0.13, 0.13, 12)
+			for side in [-1.0, 1.0]:
+				s.use(Paint.CRYSTAL, 0.8).rod(Vector3(side * 0.17, 0, 0.14), Vector3(side * 0.14, 0, 0.5), 0.03, 0.03, 6)
+		"lander":
+			_ship(s)
 		"greenhouse":
 			_dome(s, Vector3(-0.1, 0, 0), 0.44, Color(0.62, 0.93, 0.68))
 			_solar(s, Vector3(0.58, 0, 0.1), 0.3)

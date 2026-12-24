@@ -81,7 +81,7 @@ func show_menu() -> void:
 	title.add_child(UiKit.label("Bob", 64, Palette.ACCENT, 700))
 	title.add_child(UiKit.label("The Conqueror", 40, Palette.TEXT, 600))
 	box.add_child(title)
-	box.add_child(UiKit.paragraph("Besiedle kleine Planeten und halte die Rauscher auf.", 340, 18))
+	box.add_child(UiKit.paragraph("Besiedle kleine Planeten und erobere die der Rauscher.", 340, 18))
 	UiKit.arrive(title)
 	var newest := mini(progress.unlocked, Level.COUNT)
 	for n in Level.COUNT:
@@ -98,7 +98,7 @@ func show_menu() -> void:
 ## A level in the menu: number, title, the stars earned and the best time.
 func _level_button(number: int, primary: bool) -> Button:
 	var b := UiKit.button("", primary, 340)
-	b.custom_minimum_size.y = 72
+	b.custom_minimum_size.y = 66
 	b.disabled = number > progress.unlocked
 	var ink := Palette.INK if primary else Palette.TEXT
 	if b.disabled:
@@ -137,7 +137,7 @@ func _level_title(number: int) -> String:
 
 func start_level(number: int) -> void:
 	_clear()
-	current_level = Level.load_level(number)
+	current_level = Level.load_level(number, progress.perks())
 	if current_level == null:
 		show_menu()
 		return

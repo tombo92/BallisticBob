@@ -5,6 +5,7 @@ extends Node3D
 ## what is not put any more is gone. So nobody has to create, find and free
 ## nodes for carriers, wares, sparks or enemies.
 
+const BAR_BACK := Color(0.1, 0.1, 0.18)
 const ROOM := 32  ## copies a kind has room for at first; it doubles when full
 
 var _kinds := {}  ## kind -> {mm, list, tints}
@@ -26,6 +27,30 @@ func add_kind(kind: String, mesh: Mesh, material: Material, tinted := false, sha
 	node.custom_aabb = AABB(Vector3.ONE * -3.0, Vector3.ONE * 6.0)
 	add_child(node)
 	_kinds[kind] = {"mm": mm, "list": [], "tints": []}
+
+
+## Glows and bars, which other kinds do not need: see halo() and bar().
+func add_signs() -> void:
+	add_kind("halo", QuadMesh.new(), Materials.shaded("halo"), true, false)
+	var plain := StandardMaterial3D.new()
+	plain.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	plain.vertex_color_use_as_albedo = true
+	add_kind("bar", QuadMesh.new(), plain, true, false)
+
+
+## A soft light, a little towards the camera at `eye`, or the wall behind it
+## would cut the glow in half.
+func halo(at: Vector3, color: Color, size: float, strength: float, eye: Vector3) -> void:
+	var out := (eye - at).normalized() * size * 0.4
+	put("halo", Transform3D(Basis.from_scale(Vector3.ONE * size * 1.6), at + out), Color(color, strength))
+
+
+## A bar filled to `share`, facing a camera with the axes `screen`.
+func bar(at: Vector3, share: float, wide: float, screen: Basis, color: Color) -> void:
+	var lift := screen.z * 0.02
+	put("bar", Transform3D(Basis(screen.x * wide * 1.08, screen.y * 0.0125, screen.z), at + lift), BAR_BACK)
+	var fill := Basis(screen.x * wide * maxf(share, 0.02), screen.y * 0.0075, screen.z)
+	put("bar", Transform3D(fill, at + lift * 1.1 - screen.x * wide * (1.0 - share) / 2.0), color)
 
 
 func begin() -> void:

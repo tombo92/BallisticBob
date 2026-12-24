@@ -8,13 +8,14 @@ extends Node3D
 const RIPPLE_TIME := 0.45
 const LIFT := 0.009  ## over the ground, so grass does not swallow the light
 
-var view: PlanetView
+var view: Globe
 
 var _chosen: MeshInstance3D
 var _start: MeshInstance3D
 var _warning: MeshInstance3D
 var _hint := Node3D.new()
 var _arrow: MeshInstance3D
+var chosen_size := 1.0  ## a fort needs a wider ring than a house
 var _tiles := {}  ## mark -> the tile it lies on, -1 while hidden
 var _area: MultiMeshInstance3D
 var _path: MultiMeshInstance3D
@@ -26,8 +27,8 @@ var _plane := PlaneMesh.new()
 var _clock := 0.0
 
 
-func _init(planet_view: PlanetView) -> void:
-	view = planet_view
+func _init(globe: Globe) -> void:
+	view = globe
 	_plane.size = Vector2.ONE
 	_chosen = _ring(self, Palette.SELECT, 0.17, {"filled": 0.22})
 	_start = _ring(self, Palette.ROAD_MARK, 0.17, {"dashes": 6.0, "filled": 0.2})
@@ -50,7 +51,7 @@ func _init(planet_view: PlanetView) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	_lay(_chosen, 1.0 + sin(_clock * 5.0) * 0.05, 0.0)
+	_lay(_chosen, chosen_size + sin(_clock * 5.0) * 0.05, 0.0)
 	_lay(_start, 1.0, 0.0)
 	_lay(_warning, 1.0 + sin(_clock * 6.0) * 0.06, 0.0)
 	_lay(_hint, 1.0, _clock * 0.8)
@@ -59,6 +60,14 @@ func _process(delta: float) -> void:
 	_update_ripples(delta)
 	if _ghost != null:
 		_ghost.get_child(0).scale = Vector3.ONE * (1.0 + sin(_clock * 4.0) * 0.02)
+
+
+## The ring round a chosen fort: wide and thin.
+func widen(size: float) -> void:
+	chosen_size = size
+	var look := _chosen.material_override as ShaderMaterial
+	look.set_shader_parameter("inner", 0.9)
+	look.set_shader_parameter("filled", 0.08)
 
 
 ## The four marks that lie on one tile each; -1 hides them.
@@ -174,8 +183,9 @@ func show_ghost(type: String, tile: int) -> void:
 	if type == "":
 		return
 	_ghost = Node3D.new()
-	var flag := view.eco.flag_for(type, tile)
-	_ghost.transform = view.settlement.home(tile, flag if flag != -1 else view.eco.planet.neighbours[tile][0])
+	var home := view as PlanetView
+	var flag := home.eco.flag_for(type, tile)
+	_ghost.transform = home.settlement.home(tile, flag if flag != -1 else view.planet.neighbours[tile][0])
 	var body := Node3D.new()
 	var pieces := [[Houses.body(type), Vector3.ZERO]]
 	for part in Houses.parts(type):
@@ -216,7 +226,7 @@ func _update_path() -> void:
 	var mm := _path.multimesh
 	for i in mm.instance_count:
 		var at := fposmod(i * 0.5 + _clock * 0.7, _path_tiles.size() - 1.0)
-		var place := view.roads.on_ground(_path_tiles, at) * 1.02
+		var place := (view as PlanetView).roads.on_ground(_path_tiles, at) * 1.02
 		# Dots grow at the start and shrink at the end, so none pops in or out.
 		var ends := clampf(minf(at, _path_tiles.size() - 1.0 - at) * 2.0, 0.05, 1.0)
 		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * ends), place))

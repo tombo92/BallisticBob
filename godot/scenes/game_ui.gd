@@ -41,6 +41,13 @@ var _seen_fallen := 0
 var _stuck_for := 0.0
 var _party := 0.0
 var _path_key := ""
+var foe_view: FoeView  ## the other planet, null in levels without a war
+var fort_panel: FortPanel
+var _travel: Button  ## flies to the other planet
+var _home_button: Button
+var _alarm := 0.0  ## seconds the home button stays lit after a hit
+var _hit_seen := -INF
+var _seen_forts := 0
 
 
 func _init(lv: Level, planet_view: PlanetView) -> void:
@@ -51,8 +58,11 @@ func _init(lv: Level, planet_view: PlanetView) -> void:
 func _ready() -> void:
 	var root := UiKit.layer_root()
 	add_child(root)
-	if level.tutorial:
-		_guide = Tutorial.new(level)
+	if level.guide != "":
+		_guide = WarGuide.new(level) if level.guide == "conquest" else Tutorial.new(level)
+	if level.conquest != null:
+		foe_view = FoeView.new(view)
+		add_child(foe_view)
 	root.add_child(_build_left())
 	root.add_child(_build_system())
 	root.add_child(_build_guide())
@@ -61,6 +71,8 @@ func _ready() -> void:
 	panel.message.connect(notify)
 	panel.road_wanted.connect(_start_road)
 	root.add_child(panel)
+	if foe_view != null:
+		_connect_war(root)
 	_toast = UiKit.pill("check", "", Palette.TEXT, 19)
 	var toast: PanelContainer = _toast["root"]
 	(toast.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = Color(Palette.CARD, 0.95)
@@ -88,6 +100,8 @@ func _process(delta: float) -> void:
 	_update_wave()
 	_update_guide()
 	_update_events()
+	if foe_view != null:
+		_update_war(delta)
 	_update_layout()
 	_toast_time -= delta
 	_toast["root"].modulate.a = clampf(_toast_time * 3.0, 0.0, 1.0)
@@ -106,7 +120,11 @@ func _process(delta: float) -> void:
 func _finish(delta: float) -> void:
 	panel.close()
 	_end_road()
+	if fort_panel != null:
+		fort_panel.close()
 	if _party == 0.0:
+		if level.result == "lost" and foe_view != null and foe_view.active:
+			_switch()
 		Sfx.play("win" if level.result == "won" else "fail")
 		view.mark_warning(-1)
 		view.focus_tile(level.eco.capsule()["tile"])
@@ -137,7 +155,7 @@ func _build_left() -> Control:
 		_stock[w] = UiKit.pill(Names.WARE_ICONS[w], "0")
 		_stock[w]["label"].custom_minimum_size.x = 24
 		row.add_child(_stock[w]["root"])
-	_goal = UiKit.pill("hammer" if level.goal["type"] == "build" else "wave", "", Palette.ACCENT)
+	_goal = UiKit.pill({"build": "hammer", "conquer": "tower"}.get(level.goal["type"], "wave"), "", Palette.ACCENT)
 	row.add_child(_goal["root"])
 	stock.add_child(row)
 	left.add_child(stock)
@@ -149,7 +167,9 @@ func _build_left() -> Control:
 	v.add_child(_wave_text)
 	var buttons := UiKit.row(8)
 	var look := UiKit.icon_button("path")
-	look.pressed.connect(func() -> void: view.focus_tile(level.combat.landing_tile))
+	look.pressed.connect(func() -> void:
+		fly_home()
+		view.focus_tile(level.combat.landing_tile))
 	buttons.add_child(look)
 	_call = UiKit.button("")
 	_call.custom_minimum_size.x = 196
@@ -187,9 +207,9 @@ func _update_wave() -> void:
 	if here > 0:
 		_wave_text.text = "Noch %d Rauscher" % here
 	elif next >= 0.0:
-		_wave_text.text = "%d Rauscher in %s" % [combat.waves[combat.next_wave]["count"], Names.clock(next)]
+		_wave_text.text = "%d Rauscher in %s" % [combat.wave_size(combat.next_wave), Names.clock(next)]
 	var bonus := combat.call_bonus()
-	_call.visible = bonus > 0
+	_call.visible = bonus > 0 and not (foe_view != null and foe_view.active)
 	_call_text.text = "Vorziehen +%d" % bonus
 	view.mark_warning(combat.landing_tile if here > 0 or (next >= 0.0 and next < WARN_BEFORE) else -1)
 	# The way changes only when buildings come or go.
@@ -216,9 +236,17 @@ func _build_system() -> Control:
 	_system.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_system.offset_right = -12
 	_system.offset_top = 10
-	var home := UiKit.icon_button("capsule")
-	home.pressed.connect(func() -> void: view.focus_tile(level.eco.capsule()["tile"]))
-	_system.add_child(home)
+	if foe_view != null:
+		_travel = UiKit.icon_button("foe")
+		_travel.pressed.connect(fly_over)
+		_system.add_child(_travel)
+	_home_button = UiKit.icon_button("capsule")
+	_home_button.pressed.connect(func() -> void:
+		if foe_view != null and foe_view.active:
+			fly_home()
+		else:
+			view.focus_tile(level.eco.capsule()["tile"]))
+	_system.add_child(_home_button)
 	_speed = UiKit.button("1x", false, 64)
 	_speed.pressed.connect(func() -> void: set_speed((view.speed_index + 1) % PlanetView.SPEEDS.size()))
 	_system.add_child(_speed)
@@ -246,13 +274,18 @@ func _pause() -> void:
 func _update_layout() -> void:
 	var narrow := _system.get_viewport_rect().size.x < NARROW
 	var left := 0.0
-	if narrow and not panel.visible and (_wave_card.visible or _guide_card.visible):
+	var over := foe_view != null and foe_view.active
+	var covered: bool = panel.visible or (over and fort_panel.visible)
+	if narrow and not covered and (_wave_card.visible or _guide_card.visible):
 		left = 120.0
 	view.side_shift = (panel.taken() - left) / 2.0
-	if narrow and panel.visible:
+	if over:
+		foe_view.side_shift = (fort_panel.taken() - left) / 2.0
+	if narrow and covered:
 		_wave_card.visible = false
 		_guide_card.visible = false
-	_system.visible = not panel.visible or panel.card_top() > 76.0
+	var top := fort_panel.card_top() if over else panel.card_top()
+	_system.visible = not covered or top > 76.0
 	# Nothing left to do but wait: the speed button lights up.
 	var wait: bool = level.only_waiting() and view.speed_index == 0
 	if wait != _speed_primary:
@@ -280,14 +313,21 @@ func _build_guide() -> Control:
 func _update_guide() -> void:
 	if _guide == null:
 		return
+	if _guide is WarGuide:
+		(_guide as WarGuide).over_there = foe_view.active
 	var st := _guide.step()
 	_guide_card.visible = not st["done"] and level.result == "" and not cards.is_open()
 	if _guide_text.text != st["text"]:
 		_guide_text.text = st["text"]
 		_guide_card.reset_size()
-		if st["tile"] != -1 and view.facing(st["tile"]) < 0.5:
+		if st["tile"] != -1 and not st.get("foe", false) and view.facing(st["tile"]) < 0.5:
 			view.focus_tile(st["tile"])
-	view.mark_hint(st["tile"] if not st["done"] and road_from == -1 else -1)
+	var hint: int = st["tile"] if not st["done"] and road_from == -1 else -1
+	var there: bool = st.get("foe", false)
+	view.mark_hint(-1 if there else hint)
+	if foe_view != null:
+		foe_view.marks.hint(hint if there and not fort_panel.visible else -1)
+		_point_out(_travel, there and hint != -1 and not foe_view.active)
 
 
 ## Turns what happens in the simulation into notices and sounds.
@@ -358,3 +398,90 @@ func _end_road() -> void:
 	road_from = -1
 	view.mark_road_start(-1)
 	_road_bar.visible = false
+
+
+# --- The other planet ------------------------------------------------------------------------------
+
+
+func _connect_war(root: Control) -> void:
+	fort_panel = FortPanel.new(level.conquest, foe_view)
+	fort_panel.message.connect(notify)
+	root.add_child(fort_panel)
+	foe_view.tile_tapped.connect(_on_foe_tile)
+	view.sky_tapped.connect(func(at: Vector2) -> void:
+		if view.hits_neighbour(at):
+			fly_over())
+	foe_view.sky_tapped.connect(func(at: Vector2) -> void:
+		if foe_view.hits_neighbour(at):
+			fly_home())
+	view.left.connect(_switch)
+	foe_view.left.connect(_switch)
+
+
+func fly_over() -> void:
+	if foe_view.active or view.is_leaving() or level.result != "" or cards.is_open():
+		return
+	panel.close()
+	_end_road()
+	Sfx.play("fly")
+	view.leave_for()
+
+
+func fly_home() -> void:
+	if foe_view == null or not foe_view.active or foe_view.is_leaving():
+		return
+	fort_panel.close()
+	Sfx.play("fly")
+	foe_view.leave_for()
+
+
+## Shows the other one of the two planets.
+func _switch() -> void:
+	if foe_view.active:
+		foe_view.active = false
+		view.active = true
+		view.fly_in(Globe.MEET)
+	else:
+		view.active = false
+		foe_view.arrive(level.conquest.target if level.conquest.target != -1 else level.conquest.next_fort())
+
+
+func _on_foe_tile(tile: int) -> void:
+	if level.result != "" or cards.is_open():
+		return
+	var fort := level.conquest.fort_at(tile)
+	if fort == -1:
+		fort_panel.close()
+		return
+	Sfx.play("tap")
+	fort_panel.open(fort)
+	foe_view.focus_tile(level.conquest.forts[fort]["tile"])
+
+
+## Forts that fell, and the alarm when the village is hit while the player is
+## away.
+func _update_war(delta: float) -> void:
+	var war := level.conquest
+	if war.captured() > _seen_forts:
+		_seen_forts = war.captured()
+		notify("Turm erobert! Die Angriffe werden schwächer", "tower", 4.0)
+	_travel.visible = not foe_view.active
+	var hit := -INF
+	for b in level.eco.buildings:
+		if b["state"] != Economy.State.DESTROYED:
+			hit = maxf(hit, b["hit_at"])
+	if hit > _hit_seen:
+		_hit_seen = hit
+		if foe_view.active and _alarm <= 0.0:
+			Sfx.play("wave")
+			notify("Dein Dorf wird angegriffen!", "wave", 4.0)
+		_alarm = 4.0
+	_alarm -= delta
+	_point_out(_home_button, foe_view.active and _alarm > 0.0)
+
+
+## Lights a button up in amber, or not.
+func _point_out(b: Button, on: bool) -> void:
+	if b.get_meta("lit", false) != on:
+		b.set_meta("lit", on)
+		UiKit.style(b, on)

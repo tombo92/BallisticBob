@@ -10,7 +10,8 @@ extends RefCounted
 
 const NAMES := [
 	"log", "plank", "stone",
-	"capsule", "woodcutter", "sawmill", "quarry", "outpost", "wall",
+	"capsule", "woodcutter", "sawmill", "quarry", "outpost", "wall", "cannon", "shipyard",
+	"tower", "keep", "shield", "foe", "ship", "glimmer",
 	"home", "pause", "play", "close", "star", "wave", "path", "tap", "flag", "road",
 	"clock", "hammer", "trash", "sound", "mute", "lock", "check", "retry", "heart",
 ]
@@ -24,8 +25,10 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, r: float, tint := Col
 	match name:
 		"log", "plank", "stone":
 			_ware(pen, name)
-		"capsule", "woodcutter", "sawmill", "quarry", "outpost", "wall":
+		"capsule", "woodcutter", "sawmill", "quarry", "outpost", "wall", "cannon", "shipyard":
 			_building(pen, name)
+		"tower", "keep", "shield", "foe", "ship", "glimmer":
+			_war(pen, name)
 		"wave", "path", "tap", "flag", "road", "hammer", "trash", "heart", "star":
 			_thing(pen, name)
 		_:
@@ -96,6 +99,25 @@ static func _building(p: Pen, name: String) -> void:
 			]), Palette.CRYSTAL)
 			if p.r >= SMALL:
 				p.solid(Pen.dome(Vector2(0, 0.88), 0.17, 0.45), Palette.DOOR)
+		"cannon":
+			p.solid(Pen.capsule(Vector2(-0.2, 0.15), Vector2(0.55, -0.55), 0.3), Palette.ROOF)
+			p.solid(PackedVector2Array([
+				Vector2(-0.8, 0.85), Vector2(-0.55, 0.3), Vector2(0.35, 0.3), Vector2(0.6, 0.85),
+			]), Palette.STONE)
+			if p.r >= SMALL:
+				p.dot(Vector2(-0.12, 0.1), 0.13, Palette.GLIMMER)
+		"shipyard":
+			p.solid(PackedVector2Array([
+				Vector2(-0.92, 0.62), Vector2(0.92, 0.62), Vector2(0.74, 0.92), Vector2(-0.74, 0.92),
+			]), Palette.STONE)
+			p.solid(PackedVector2Array([
+				Vector2(-0.26, 0.4), Vector2(0.26, 0.4), Vector2(0.52, 0.66), Vector2(-0.52, 0.66),
+			]), Palette.FLAG)
+			p.solid(PackedVector2Array([
+				Vector2(-0.28, 0.5), Vector2(-0.33, -0.1), Vector2(-0.22, -0.55), Vector2(0, -0.92), Vector2(0.22, -0.55),
+				Vector2(0.33, -0.1), Vector2(0.28, 0.5),
+			]), Palette.METAL)
+			p.dot(Vector2(0, -0.12), 0.14, Palette.WINDOW)
 		"wall":
 			p.solid(PackedVector2Array([
 				Vector2(-0.9, 0.7), Vector2(-0.9, -0.45), Vector2(-0.5, -0.45), Vector2(-0.5, -0.15),
@@ -108,6 +130,46 @@ static func _building(p: Pen, name: String) -> void:
 				p.line([Vector2(-0.3, 0.26), Vector2(-0.3, 0.64)], 0.06, seam)
 				p.line([Vector2(0.35, 0.26), Vector2(0.35, 0.64)], 0.06, seam)
 				p.line([Vector2(0, -0.1), Vector2(0, 0.26)], 0.06, seam)
+
+
+static func _war(p: Pen, name: String) -> void:
+	match name:
+		"tower", "keep":
+			var wide := 1.0 if name == "tower" else 1.5
+			p.solid(PackedVector2Array([
+				Vector2(-0.5 * wide, 0.88), Vector2(-0.3 * wide, 0.1), Vector2(-0.4 * wide, -0.35), Vector2(0, -0.95),
+				Vector2(0.4 * wide, -0.35), Vector2(0.3 * wide, 0.1), Vector2(0.5 * wide, 0.88),
+			]), Palette.RAUSCHER)
+			p.solid(Pen.oval(Vector2(0, -0.22), Vector2(0.2, 0.2) * wide), Palette.EYE)
+			if name == "keep" and p.r >= SMALL:
+				p.dot(Vector2(0, -0.22), 0.1, Palette.INK)
+		"shield":
+			p.solid(PackedVector2Array([
+				Vector2(0, -0.92), Vector2(0.72, -0.62), Vector2(0.68, 0.15), Vector2(0.4, 0.62), Vector2(0, 0.92),
+				Vector2(-0.4, 0.62), Vector2(-0.68, 0.15), Vector2(-0.72, -0.62),
+			]), Color(1.0, 0.45, 0.52))
+		"foe":
+			p.solid(Pen.oval(Vector2.ZERO, Vector2(0.72, 0.72)), Color(0.56, 0.44, 0.72))
+			p.dot(Vector2(0.22, 0.12), 0.2, Palette.EYE)
+			if p.r >= SMALL:
+				p.dot(Vector2(-0.3, -0.24), 0.12, Palette.RAUSCHER_DARK)
+				p.dot(Vector2(-0.18, 0.36), 0.1, Palette.RAUSCHER_DARK)
+		"ship":
+			p.solid(PackedVector2Array([
+				Vector2(-0.3, 0.3), Vector2(0.3, 0.3), Vector2(0.62, 0.86), Vector2(0.2, 0.62), Vector2(-0.2, 0.62),
+				Vector2(-0.62, 0.86),
+			]), Palette.FLAG)
+			p.solid(PackedVector2Array([
+				Vector2(-0.34, 0.5), Vector2(-0.4, -0.1), Vector2(-0.26, -0.6), Vector2(0, -0.95), Vector2(0.26, -0.6),
+				Vector2(0.4, -0.1), Vector2(0.34, 0.5),
+			]), Palette.METAL)
+			p.solid(Pen.oval(Vector2(0, -0.16), Vector2(0.17, 0.17)), Palette.WINDOW)
+		"glimmer":
+			p.solid(Pen.oval(Vector2(0, 0.55), Vector2(0.5, 0.4)), Palette.ROOF)
+			p.solid(Pen.oval(Vector2(0, -0.2), Vector2(0.66, 0.64)), Palette.METAL)
+			p.solid(Pen.oval(Vector2(0, -0.14), Vector2(0.47, 0.44)), Palette.GLIMMER)
+			for x in [-0.17, 0.17]:
+				p.dot(Vector2(x, -0.14), 0.09, Palette.INK)
 
 
 static func _thing(p: Pen, name: String) -> void:

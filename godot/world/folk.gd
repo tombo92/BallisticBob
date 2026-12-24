@@ -12,6 +12,8 @@ const JOBS := {
 	"sawyer": Color(1.0, 0.8, 0.3),
 	"mason": Color(0.66, 0.5, 0.9),
 	"guard": Color(0.92, 0.34, 0.32),
+	"gunner": Color(0.72, 0.36, 0.3),
+	"soldier": Color(0.2, 0.5, 1.0),
 	"villager0": Color(1.0, 0.62, 0.74),
 	"villager1": Color(0.45, 0.85, 0.85),
 	"villager2": Color(0.8, 0.88, 0.45),

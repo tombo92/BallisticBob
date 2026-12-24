@@ -35,6 +35,17 @@ static func open(file_path := DEFAULT_PATH) -> Progress:
 	return p
 
 
+## Ids of the rewards of all levels that were won, for Level.load_level().
+func perks() -> Array:
+	var out := []
+	for n in Level.COUNT:
+		if best.has(str(n + 1)):
+			var json: JSON = load(Level.path_for(n + 1))
+			if json.data.has("reward"):
+				out.append(json.data["reward"]["id"])
+	return out
+
+
 func record_win(level: int, seconds: float, star_count := 1) -> void:
 	unlocked = clampi(maxi(unlocked, level + 1), 1, Level.COUNT)
 	var key := str(level)

@@ -7,7 +7,7 @@ config_version=5
 
 config/name="Bob The Conqueror"
 config/description="Settle tiny planets, defend them and conquer the next one."
-config/version="0.4.0"
+config/version="0.5.0"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.8")
 boot_splash/bg_color=Color(0.09, 0.13, 0.27, 1)
