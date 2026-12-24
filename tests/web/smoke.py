@@ -23,11 +23,12 @@ from playwright.sync_api import Browser, sync_playwright
 
 HERE = Path(__file__).resolve().parent
 VIEWPORTS = {"phone-landscape": (844, 390), "desktop": (1280, 720)}
-# Into level 1 (the only one open in a fresh save) and past its intro card, so
-# the slim engine also runs the level's shaders, panels and sounds.
+# Into level 1 (the only one open in a fresh save): the first tap starts the
+# opening film, the second one skips it, so the slim engine also runs the film,
+# the level's shaders, panels, sounds and music.
 TAPS = {
-    "phone-landscape": {"intro": (185, 210), "level": (422, 315)},
-    "desktop": {"intro": (205, 376), "level": (640, 493)},
+    "phone-landscape": {"film": (185, 210), "level": (765, 33)},
+    "desktop": {"film": (205, 376), "level": (1190, 36)},
 }
 # Godot logs these at start in every browser; they are not errors of the game.
 IGNORED = ("AudioContext", "audio", "WebGL: INVALID_ENUM: getParameter",
@@ -105,6 +106,8 @@ def main() -> int:
                 page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
                 page.on("pageerror", lambda e: errors.append(str(e)))
                 page.on("response", lambda r: errors.append(f"HTTP {r.status} {r.url}") if r.status >= 400 else None)
+                music: list[str] = []
+                page.on("request", lambda r: music.append(r.url) if "music_" in r.url else None)
                 page.goto(base + "/game/conquest")
                 page.wait_for_selector("#canvas")
                 # The status overlay disappears once the engine has started.
@@ -115,6 +118,8 @@ def main() -> int:
                 page.wait_for_timeout(4000)
                 page.screenshot(path=str(shots / f"{name}.png"))
                 before = page.screenshot()
+                if music:
+                    problems.append(f"{name}: music is loaded before the first tap")
                 for step, (x, y) in TAPS[name].items():
                     page.mouse.click(x, y)
                     page.wait_for_timeout(4000)
@@ -123,6 +128,8 @@ def main() -> int:
                     if share_changed(browser, before, after) < 0.1:
                         problems.append(f"{name}: the tap to the {step} changed nothing")
                     before = after
+                if not music:
+                    problems.append(f"{name}: no music was asked for")
                 for e in errors:
                     if not any(i in e for i in IGNORED):
                         problems.append(f"{name}: {e}")

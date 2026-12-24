@@ -57,7 +57,25 @@ rules come from the ai-toolchain (`skills/game-art`, design checks of the
 - Buildings rise out of the ground while they are built, a road rolls out, a
   ready building gets confetti and a won level fireworks before its card.
 
+## Film, music and sound
+- The opening film runs once before level 1, can always be skipped and be
+  watched again from the menu. It ends in the level without a cut.
+- Every place has its music: menu, village, battle, the other planet. It fades,
+  never stops hard, and gets quieter for important sounds.
+- What you see working you can hear, only near the camera and never in a row at
+  the same pitch.
+
+## Three ways to look
+- Craft: golden roofs, market stalls, flowers. Guard: slate roofs, torches,
+  tents, palisades. Star: turquoise roofs, crystals, beacons.
+- A way changes colours and small things, never the shape of a building, so each
+  one is still recognised at a glance.
+
 ## Gameplay rules behind the interface
+- Every level asks for a decision that lasts. All answers can win; the card says
+  what an answer does and how the village will look.
+- The guide shows one thing at a time and points at it. It never blocks a player
+  who does something else.
 - Time is a bonus (third star), never a way to lose.
 - Mistakes are cheap: a construction site can be torn down for its full
   material, a building for half.

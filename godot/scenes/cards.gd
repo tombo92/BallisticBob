@@ -143,14 +143,14 @@ func _choice(title: String, text: String, options: Array) -> void:
 func _option(option: Dictionary, wide: float) -> Button:
 	var b := UiKit.button("")
 	b.name = option["id"]
-	b.custom_minimum_size = Vector2(wide, 222 if option.has("way") else 180)
+	b.custom_minimum_size = Vector2(wide, 240 if option.has("way") else 180)
 	var c := UiKit.column(4)
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	c.offset_left = 10
 	c.offset_right = -10
 	c.offset_top = 10
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var pic := Icon.new(option["icon"], 46.0, Palette.ACCENT)
+	var pic := Icon.new(option["icon"], 42.0, Palette.ACCENT)
 	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	c.add_child(pic)
 	for line in [["way", 15, Palette.ACCENT], ["name", 20, Palette.TEXT], ["text", 16, Palette.TEXT],
@@ -192,6 +192,9 @@ func show_result() -> void:
 		_stars(v)
 		if not level.reward.is_empty():
 			_text(v, level.reward["text"])
+		elif level.way() != "":
+			var way: Dictionary = Ideas.WAYS[level.way()]
+			_text(v, "Dein Dorf geht den Weg %s: %s." % [way["name"], way["look"]])
 		_buttons(v, _after_win())
 	else:
 		_text(v, level.goal_text() + ". Stell Wachposten an die roten Punkte, dort laufen die Rauscher lang.")

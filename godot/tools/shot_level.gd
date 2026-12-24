@@ -53,6 +53,7 @@ func _play(main: Node, number: int, seconds: float, what: String) -> void:
 			lv.choose(Ideas.offers(number).filter(func(id: String) -> bool: return Ideas.ALL[id]["way"] == what)[0])
 			view.settlement.restyle(what)
 			lv.combat.friend = true
+			lv.meeting = {}
 			view.zoom_to(1.75)
 			view.look_at_tile(home)
 		"landing":
