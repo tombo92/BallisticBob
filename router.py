@@ -49,6 +49,8 @@ _PLAY_FILES = {
     "conquest.boot.js": "application/javascript",
     "conquest.audio.worklet.js": "application/javascript",
     "conquest.audio.position.worklet.js": "application/javascript",
+    # Music, fetched by the game after the first tap (godot/scenes/music.gd).
+    **{f"music_{track}.ogg": "audio/ogg" for track in ("opening", "menu", "village", "battle", "foe")},
 }
 # Pre-compressed copies written by godot/tools/export_web.sh, best first.
 # conquest.wasm exists only compressed.

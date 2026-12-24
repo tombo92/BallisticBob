@@ -5,6 +5,7 @@ extends RefCounted
 ## and the wave timetable. Owns the Economy and Combat that run it.
 
 const COUNT := 3
+const RAID_WARNING := 9.0  ## seconds from the last building to the Rauscher of a build level
 const WARE_KEYS := {"log": Economy.Ware.LOG, "plank": Economy.Ware.PLANK, "stone": Economy.Ware.STONE}
 
 var number := 0
@@ -16,7 +17,7 @@ var after: Dictionary = {}  ## type -> types that have to be placed before it
 var eco: Economy
 var combat: Combat
 var conquest: Conquest  ## the war on the other planet, null where there is none
-var guide := ""  ## which guide leads through the level: "", "build" or "conquest"
+var guide := ""  ## which guide leads through the level: "", "first", "waves" or "conquest"
 var reward := {}  ## {id, text}: what winning gives in every level from then on
 var result := ""  ## "", "won" or "lost"
 var par := 0.0  ## seconds for the time star; time is a bonus, never a way to lose
@@ -104,11 +105,19 @@ func _check_result() -> void:
 	if eco.lost:
 		result = "lost"
 	elif goal["type"] == "build" and _built_enough():
-		result = "won"
+		if raid() == 0 or (not combat.waves.is_empty() and combat.waves_done()):
+			result = "won"
+		elif combat.waves.is_empty():
+			combat.waves.append({"at": eco.time + RAID_WARNING, "count": raid()})
 	elif goal["type"] == "conquer" and conquest.won():
 		result = "won"
 	elif goal["type"] == "survive" and combat.waves_done():
 		result = "won"
+
+
+## How many Rauscher come once a build goal stands, as a first test.
+func raid() -> int:
+	return int(goal.get("raid", 0))
 
 
 func _built_enough() -> bool:
@@ -220,6 +229,9 @@ func progress() -> Array[int]:
 	for type in goal["buildings"]:
 		total += int(goal["buildings"][type])
 		done += mini(count_active(type), int(goal["buildings"][type]))
+	if raid() > 0:
+		total += 1
+		done += int(not combat.waves.is_empty() and combat.waves_done())
 	return [done, total]
 
 
@@ -227,7 +239,7 @@ func progress() -> Array[int]:
 func goal_text() -> String:
 	var p := progress()
 	if goal["type"] == "build":
-		return "%d von %d Gebäuden fertig" % p
+		return "%d von %d Aufgaben geschafft" % p if raid() > 0 else "%d von %d Gebäuden fertig" % p
 	if goal["type"] == "conquer":
 		return "%d von %d Türmen erobert" % p
 	return "%d von %d Wellen abgewehrt" % p

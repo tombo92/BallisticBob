@@ -6,17 +6,21 @@ extends Node3D
 
 const NEAR_STARS := 110
 const FAR_STARS := 340
+const DEEP := Color(0.07, 0.1, 0.27)  ## the sky far from any planet
 
 var _far := Node3D.new()  ## moves with the camera's sideways shift, so it seems far away
 var _comet := MeshInstance3D.new()
 var _comet_time := 4.0  ## seconds until the next one starts
 var _moon: MeshInstance3D
+var _sky: ShaderMaterial
+var _look: Dictionary
 
 
 func _init(look: Dictionary) -> void:
 	add_child(_far)
-	var sky := _shaded("res://scenes/sky.gdshader", {"glow": look["glow"], "mist": look["mist"]})
-	_far.add_child(_ball(40.0, Vector3.ZERO, sky, 96))
+	_look = look
+	_sky = _shaded("res://scenes/sky.gdshader", {"glow": look["glow"], "mist": look["mist"]})
+	_far.add_child(_ball(40.0, Vector3.ZERO, _sky, 96))
 	var haze := (look["glow"] as Color).lerp(Color(0.04, 0.055, 0.15), 0.6)
 	var stone := _shaded("res://scenes/moon.gdshader", {"body": look["moon"], "haze": haze})
 	var planet := _ball(1.7, look.get("far", Vector3(-7.4, 1.6, -13.0)), stone, 48)
@@ -45,6 +49,11 @@ func _process(delta: float) -> void:
 	_comet.basis = Basis(Vector3.BACK, atan2(way.y, way.x)) * Basis.from_scale(Vector3(4.0 * sin(k * PI) + 0.1, 0.16, 1.0))
 	if k >= 1.0:
 		_comet_time = randf_range(6.0, 16.0)
+
+
+## Deep space (1) turns into the level's own sky (0), for the opening film.
+func deepen(share: float) -> void:
+	_sky.set_shader_parameter("glow", (_look["glow"] as Color).lerp(DEEP, share))
 
 
 func camera_moved(camera: Camera3D) -> void:

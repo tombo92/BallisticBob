@@ -54,5 +54,6 @@
 			"text": "Ziel: drei Wellen abwehren"
 		}
 	],
-	"losses": 1
+	"losses": 1,
+	"guide": "waves"
 }

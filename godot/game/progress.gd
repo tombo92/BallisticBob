@@ -12,6 +12,7 @@ var unlocked := 1
 var best := {}  ## "level number" -> seconds
 var stars := {}  ## "level number" -> most stars in one run
 var sound := true
+var film_seen := false  ## the opening film has run once
 
 
 static func open(file_path := DEFAULT_PATH) -> Progress:
@@ -35,6 +36,7 @@ static func open(file_path := DEFAULT_PATH) -> Progress:
 		if st is Dictionary:
 			p.stars = st
 		p.sound = bool(data.get("sound", true))
+		p.film_seen = bool(data.get("film_seen", false))
 	return p
 
 
@@ -65,4 +67,5 @@ func save() -> void:
 		return
 	f.store_string(JSON.stringify({
 		"version": VERSION, "unlocked": unlocked, "best": best, "stars": stars, "sound": sound,
+		"film_seen": film_seen,
 	}))

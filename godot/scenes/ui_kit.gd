@@ -210,6 +210,14 @@ static func arrive(c: Control, order := 0, from := 0.92) -> void:
 	tw.parallel().tween_property(c, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+## Something changed here: `c` swells (or dips) for a moment.
+static func bump(c: Control, to: float) -> void:
+	c.pivot_offset = c.size / 2.0
+	var tw := c.create_tween()
+	tw.tween_property(c, "scale", Vector2.ONE * to, 0.07)
+	tw.tween_property(c, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
 ## A full-screen Control that lets clicks through to the planet.
 static func layer_root() -> Control:
 	var c := Control.new()

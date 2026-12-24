@@ -31,9 +31,11 @@ var _speed: Button
 var _speed_primary := false
 var _toast: Dictionary
 var _toast_time := 0.0
-var _guide: Tutorial
-var _guide_card: PanelContainer
-var _guide_text: Label
+var greet := true  ## false right after the opening film: no card, Bob speaks at once
+var _coach: Coach  ## null in a level without a guide
+var _guide_said := ""
+var _stock_card: PanelContainer
+var _stored := {}  ## ware -> what the capsule held in the last frame
 var _road_bar: PanelContainer
 var _seen_waves := 0
 var _told := {}  ## ids of buildings that were finished and announced
@@ -58,16 +60,14 @@ func _init(lv: Level, planet_view: PlanetView) -> void:
 func _ready() -> void:
 	var root := UiKit.layer_root()
 	add_child(root)
-	if level.guide != "":
-		_guide = WarGuide.new(level) if level.guide == "conquest" else Tutorial.new(level)
+	var guide := _guide_for(level)
 	if level.conquest != null:
 		foe_view = FoeView.new(view)
 		add_child(foe_view)
 	root.add_child(_build_left())
 	root.add_child(_build_system())
-	root.add_child(_build_guide())
 	root.add_child(_build_road_bar())
-	panel = SidePanel.new(level, view, _guide)
+	panel = SidePanel.new(level, view, guide)
 	panel.message.connect(notify)
 	panel.road_wanted.connect(_start_road)
 	root.add_child(panel)
@@ -81,6 +81,9 @@ func _ready() -> void:
 	toast.offset_top = 76
 	toast.modulate.a = 0.0
 	root.add_child(toast)
+	if guide != null:
+		_coach = Coach.new(guide, self)
+		root.add_child(_coach)
 	cards = Cards.new(level)
 	cards.leave_requested.connect(func() -> void: leave_requested.emit())
 	cards.level_requested.connect(func(n: int) -> void: level_requested.emit(n))
@@ -91,15 +94,32 @@ func _ready() -> void:
 	for b in level.eco.buildings:
 		if b["state"] == Economy.State.ACTIVE:
 			_told[b["id"]] = true
-	view.paused = true
-	cards.show_intro()
+	for w in _stock:
+		_stored[w] = level.eco.stored(w)
+	if greet:
+		view.paused = true
+		cards.show_intro()
+	else:
+		view.paused = false
+
+
+static func _guide_for(lv: Level) -> Tutorial:
+	match lv.guide:
+		"first":
+			return FirstGuide.new(lv)
+		"waves":
+			return WaveGuide.new(lv)
+		"conquest":
+			return WarGuide.new(lv)
+	return null
 
 
 func _process(delta: float) -> void:
 	_update_left()
 	_update_wave()
-	_update_guide()
+	_update_guide(delta)
 	_update_events()
+	_update_music()
 	if foe_view != null:
 		_update_war(delta)
 	_update_layout()
@@ -126,6 +146,7 @@ func _finish(delta: float) -> void:
 		if level.result == "lost" and foe_view != null and foe_view.active:
 			_switch()
 		Sfx.play("win" if level.result == "won" else "fail")
+		Music.duck(2.4)
 		view.mark_warning(-1)
 		view.focus_tile(level.eco.capsule()["tile"])
 	view.mark_hint(-1)
@@ -152,13 +173,14 @@ func _build_left() -> Control:
 	stock.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var row := UiKit.row(6)
 	for w in [Economy.Ware.PLANK, Economy.Ware.STONE, Economy.Ware.LOG]:
-		_stock[w] = UiKit.pill(Names.WARE_ICONS[w], "0")
+		_stock[w] = UiKit.pill(Names.WARE_ICONS[w], str(level.eco.stored(w)))
 		_stock[w]["label"].custom_minimum_size.x = 24
 		row.add_child(_stock[w]["root"])
 	_goal = UiKit.pill({"build": "hammer", "conquer": "tower"}.get(level.goal["type"], "wave"), "", Palette.ACCENT)
 	row.add_child(_goal["root"])
 	stock.add_child(row)
 	left.add_child(stock)
+	_stock_card = stock
 	_wave_card = UiKit.card(10)
 	_wave_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wave_card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -193,9 +215,15 @@ func _build_left() -> Control:
 func _update_left() -> void:
 	for w in _stock:
 		var l: Label = _stock[w]["label"]
-		var text := str(level.eco.stored(w))
-		if l.text != text:
-			l.text = text
+		var now := level.eco.stored(w)
+		if now == _stored[w]:
+			continue
+		l.text = str(now)
+		var pill: Control = _stock[w]["root"]
+		UiKit.bump(pill, 1.16 if now > _stored[w] else 0.92)
+		if now > _stored[w]:
+			Sfx.play("ware", 120)
+		_stored[w] = now
 	_goal["label"].text = "%d/%d" % level.progress()
 
 
@@ -209,7 +237,7 @@ func _update_wave() -> void:
 	elif next >= 0.0:
 		_wave_text.text = "%d Rauscher in %s" % [combat.wave_size(combat.next_wave), Names.clock(next)]
 	var bonus := combat.call_bonus()
-	_call.visible = bonus > 0 and not (foe_view != null and foe_view.active)
+	_call.visible = bonus > 0 and level.raid() == 0 and not (foe_view != null and foe_view.active)
 	_call_text.text = "Vorziehen +%d" % bonus
 	view.mark_warning(combat.landing_tile if here > 0 or (next >= 0.0 and next < WARN_BEFORE) else -1)
 	# The way changes only when buildings come or go.
@@ -224,6 +252,7 @@ func _update_wave() -> void:
 func _call_wave() -> void:
 	var bonus := level.combat.call_next_wave()
 	if bonus > 0:
+		Sfx.play("bonus")
 		notify("Bonus: %d Platten, %d Gestein" % [bonus, bonus], "plank")
 
 
@@ -276,14 +305,15 @@ func _update_layout() -> void:
 	var left := 0.0
 	var over := foe_view != null and foe_view.active
 	var covered: bool = panel.visible or (over and fort_panel.visible)
-	if narrow and not covered and (_wave_card.visible or _guide_card.visible):
+	if narrow and not covered and (_wave_card.visible or (_coach != null and _coach.is_shown())):
 		left = 120.0
 	view.side_shift = (panel.taken() - left) / 2.0
 	if over:
 		foe_view.side_shift = (fort_panel.taken() - left) / 2.0
 	if narrow and covered:
 		_wave_card.visible = false
-		_guide_card.visible = false
+		if _coach != null:
+			_coach.step_back()
 	var top := fort_panel.card_top() if over else panel.card_top()
 	_system.visible = not covered or top > 76.0
 	# Nothing left to do but wait: the speed button lights up.
@@ -293,41 +323,44 @@ func _update_layout() -> void:
 		UiKit.style(_speed, wait)
 
 
-# --- Guide (lower left) and events ------------------------------------------------------------
+# --- Guide, music and events ------------------------------------------------------------
 
 
-func _build_guide() -> Control:
-	_guide_card = UiKit.card(12)
-	_guide_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_guide_card.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_guide_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_guide_card.offset_left = 12
-	_guide_card.offset_bottom = -10
-	_guide_text = UiKit.paragraph("", 224, 18, Palette.TEXT)
-	_guide_card.add_child(_guide_text)
-	_guide_card.visible = false
-	return _guide_card
-
-
-## Tutorial: the step text and the beacon on a good tile, nothing once done.
-func _update_guide() -> void:
-	if _guide == null:
+## The beacon on a good tile and the lit buttons for what Bob is talking about.
+func _update_guide(delta: float) -> void:
+	if _coach == null:
 		return
-	if _guide is WarGuide:
-		(_guide as WarGuide).over_there = foe_view.active
-	var st := _guide.step()
-	_guide_card.visible = not st["done"] and level.result == "" and not cards.is_open()
-	if _guide_text.text != st["text"]:
-		_guide_text.text = st["text"]
-		_guide_card.reset_size()
-		if st["tile"] != -1 and not st.get("foe", false) and view.facing(st["tile"]) < 0.5:
+	if _coach.guide is WarGuide:
+		(_coach.guide as WarGuide).over_there = foe_view.active
+	var st := _coach.update(delta)
+	var there: bool = st.get("foe", false)
+	if st["text"] != _guide_said:
+		_guide_said = st["text"]
+		if st["tile"] != -1 and not there and view.facing(st["tile"]) < 0.5:
 			view.focus_tile(st["tile"])
 	var hint: int = st["tile"] if not st["done"] and road_from == -1 else -1
-	var there: bool = st.get("foe", false)
 	view.mark_hint(-1 if there else hint)
 	if foe_view != null:
 		foe_view.marks.hint(hint if there and not fort_panel.visible else -1)
 		_point_out(_travel, there and hint != -1 and not foe_view.active)
+
+
+## The part of the interface a guide means, null if it is not on the screen.
+func part(name: String) -> Control:
+	var out: Control = {"stock": _stock_card, "speed": _speed, "call": _call}.get(name)
+	if panel.visible:
+		out = panel.part(name)
+	return out if out != null and out.is_visible_in_tree() else null
+
+
+## The music follows what is going on.
+func _update_music() -> void:
+	if level.result != "":
+		Music.play("village")
+	elif not level.combat.enemies.is_empty():
+		Music.play("battle")
+	else:
+		Music.play("foe" if foe_view != null and foe_view.active else "village")
 
 
 ## Turns what happens in the simulation into notices and sounds.
@@ -364,7 +397,7 @@ func on_tile(tile: int) -> void:
 		if problem == "":
 			_end_road()  # after a mistake the next tap simply tries again
 		return
-	Sfx.play("tap")
+	Sfx.play("open")
 	panel.open(tile)
 	if view.facing(tile) < 0.55:
 		view.focus_tile(tile)

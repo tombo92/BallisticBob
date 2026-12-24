@@ -12,7 +12,7 @@ const NAMES := [
 	"log", "plank", "stone",
 	"capsule", "woodcutter", "sawmill", "quarry", "outpost", "wall", "cannon", "shipyard",
 	"tower", "keep", "shield", "foe", "ship", "glimmer",
-	"home", "pause", "play", "close", "star", "wave", "path", "tap", "flag", "road",
+	"bob", "hand", "film", "home", "pause", "play", "close", "star", "wave", "path", "tap", "flag", "road",
 	"clock", "hammer", "trash", "sound", "mute", "lock", "check", "retry", "heart",
 ]
 const SMALL := 12.0
@@ -29,6 +29,8 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, r: float, tint := Col
 			_building(pen, name)
 		"tower", "keep", "shield", "foe", "ship", "glimmer":
 			_war(pen, name)
+		"bob", "hand", "film":
+			_guide(pen, name)
 		"wave", "path", "tap", "flag", "road", "hammer", "trash", "heart", "star":
 			_thing(pen, name)
 		_:
@@ -170,6 +172,38 @@ static func _war(p: Pen, name: String) -> void:
 			p.solid(Pen.oval(Vector2(0, -0.14), Vector2(0.47, 0.44)), Palette.GLIMMER)
 			for x in [-0.17, 0.17]:
 				p.dot(Vector2(x, -0.14), 0.09, Palette.INK)
+
+
+static func _guide(p: Pen, name: String) -> void:
+	match name:
+		"bob":
+			for i in 3:
+				var x := (i - 1) * 0.34
+				p.solid(PackedVector2Array([
+					Vector2(x - 0.17, -0.42), Vector2(x * 1.3, -0.98 + absf(x) * 0.35), Vector2(x + 0.17, -0.42),
+				]), Palette.ACCENT)
+			p.solid(Pen.oval(Vector2(0, 0.14), Vector2(0.8, 0.76)), Palette.ACCENT)
+			for x in [-0.27, 0.27]:
+				p.solid(Pen.oval(Vector2(x, 0.0), Vector2(0.17, 0.22)), Color.WHITE)
+				p.dot(Vector2(x + 0.03, 0.03), 0.1, Palette.INK)
+			p.arc(Vector2(0, 0.22), 0.34, 0.35, PI - 0.35, 0.09, Palette.INK)
+		"hand":
+			p.solid(PackedVector2Array([
+				Vector2(-0.38, -0.72), Vector2(-0.24, -0.86), Vector2(-0.08, -0.74), Vector2(0.04, -0.2),
+				Vector2(0.24, -0.3), Vector2(0.38, -0.16), Vector2(0.56, -0.2), Vector2(0.68, -0.02),
+				Vector2(0.84, 0.0), Vector2(0.9, 0.3), Vector2(0.76, 0.78), Vector2(0.2, 0.92),
+				Vector2(-0.16, 0.7), Vector2(-0.56, 0.22), Vector2(-0.44, 0.06), Vector2(-0.18, 0.18),
+			]), Color(1.0, 0.97, 0.9))
+			p.line([Vector2(0.3, 0.2), Vector2(0.34, 0.5)], 0.07, Palette.INK)
+			p.line([Vector2(0.56, 0.16), Vector2(0.58, 0.46)], 0.07, Palette.INK)
+		"film":
+			p.solid(PackedVector2Array([
+				Vector2(-0.85, -0.2), Vector2(0.85, -0.2), Vector2(0.85, 0.75), Vector2(-0.85, 0.75),
+			]), Palette.KEY.lightened(0.25))
+			p.solid(PackedVector2Array([
+				Vector2(-0.88, -0.36), Vector2(0.78, -0.82), Vector2(0.86, -0.5), Vector2(-0.8, -0.06),
+			]), Palette.TEXT)
+			p.flat(PackedVector2Array([Vector2(-0.18, 0.02), Vector2(0.32, 0.28), Vector2(-0.18, 0.54)]))
 
 
 static func _thing(p: Pen, name: String) -> void:

@@ -31,10 +31,19 @@ var marks: PlanetMarks  ## reach, attack path, ghost building, tap ripples
 var active := true:
 	set = set_active
 var auto_spin := true
+var held: bool:  ## the player has a finger on the planet
+	get: return _dragging
+var turn_now: Quaternion:
+	get: return _pivot.basis.get_rotation_quaternion()
+var zoom_goal: float:
+	get: return _zoom_goal
+var camera_place: Transform3D:  ## where the player's camera stands
+	get: return _camera.transform
 var side_shift := 0.0  ## interface pixels the planet moves left, to make room for a panel
 var _stage: Stage
 var _pivot := Node3D.new()
 var _camera := Camera3D.new()
+var film_camera: Camera3D  ## set while the opening film looks at this planet instead
 var _zoom := ZOOM_START
 var _zoom_goal := ZOOM_START
 var _turned := Vector3.ZERO  ## axis * angle the finger turned since the last frame
@@ -131,6 +140,9 @@ func _place_camera() -> void:
 	_camera.transform = Transform3D(Basis(Vector3.RIGHT, back.cross(Vector3.RIGHT), back),
 		Vector3(0, 0, RADIUS) + back * (_zoom - RADIUS) + wobble)
 	_camera.h_offset = _shift_offset(_shift_now)
+	if film_camera != null:
+		_stage.camera_moved(film_camera, film_camera.position.length())
+		return
 	_stage.camera_moved(_camera, _zoom)
 	if _leaving >= 0.0 and _stage.neighbour != null:
 		var k := clampf(_leaving / FLIGHT, 0.0, 1.0)
@@ -143,6 +155,32 @@ func _place_camera() -> void:
 
 static func _lean(zoom: float) -> float:
 	return TILT * smoothstep(TILT_FROM, ZOOM_MIN, zoom)
+
+
+## The film is over (or begins): who looks at the planet from now on. The planet
+## in the sky hangs in the player's view, so the film has it hidden.
+func film_with(camera: Camera3D) -> void:
+	film_camera = camera
+	set_process_unhandled_input(camera == null and active)
+	if _stage.neighbour != null:
+		_stage.neighbour.visible = camera == null
+	if camera == null:
+		_camera.make_current()
+		_place_camera()
+	else:
+		camera.environment = _camera.environment
+		camera.fov = _camera.fov
+		camera.make_current()
+
+
+## How far out in space the film is, 1 to 0.
+func deepen_sky(share: float) -> void:
+	_stage.backdrop.deepen(share)
+
+
+## A frame on the planet as it is turned now, in the world.
+func in_world(at: Transform3D) -> Transform3D:
+	return _pivot.transform * at
 
 
 ## Something heavy hit the ground.

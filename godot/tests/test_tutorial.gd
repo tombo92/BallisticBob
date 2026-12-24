@@ -2,23 +2,65 @@ extends TestCase
 ## Level 1's guide, the phone text scale and calm turning by hand.
 
 
-func test_guide_walks_the_goal_in_order() -> void:
+func test_first_guide_teaches_one_thing_at_a_time() -> void:
 	var lv := Level.load_level(1)
-	check(lv.guide == "build", "level 1 has the guide")
-	check(Level.load_level(2).guide == "", "level 2 does not")
-	var guide := Tutorial.new(lv)
-	var order := ["woodcutter", "quarry", "sawmill", "outpost"]
-	for i in order.size():
+	var guide := FirstGuide.new(lv)
+	check(guide.step()["id"] == "hello" and guide.step()["hold"], "Bob says hello while the clock waits")
+	guide.read("hello")
+	check(guide.step()["hand"] == "turn", "then the planet is turned")
+	guide.turned = 1.0
+	check(guide.step()["id"] == "zoom", "turning it is enough to go on")
+	guide.read("zoom")
+	check(guide.step()["point"] == "stock", "then the stock is shown")
+	guide.read("stock")
+	var seen := []
+	for type in ["woodcutter", "quarry", "sawmill", "outpost"]:
 		var st := guide.step()
-		check(st["type"] == order[i], "step %d is %s (got %s)" % [i + 1, order[i], st["type"]])
-		check(st["tile"] != -1, "step %d shows a tile" % (i + 1))
-		check(lv.eco.site_problem(order[i], st["tile"]) == "", "the shown tile fits a %s" % order[i])
-		check(lv.eco.build_with_road(order[i], st["tile"]) == "", "building on the shown tile works")
-	var wait := guide.step()
-	check(wait["type"] == "" and wait["tile"] == -1 and not wait["done"], "then it says to wait")
-	lv.advance(300.0)
-	check(lv.result == "won", "following the guide wins level 1")
+		while st.get("next", false):
+			seen.append(st["id"])
+			guide.read(st["id"])
+			st = guide.step()
+		check(st["type"] == type, "now a %s (got %s)" % [type, st["type"]])
+		check(lv.eco.site_problem(type, st["tile"]) == "", "the shown tile fits a %s" % type)
+		guide.choosing = type
+		check(guide.step()["point"] == "build", "in the menu it points at the button")
+		guide.choosing = ""
+		check(lv.eco.build_with_road(type, st["tile"]) == "", "building on the shown tile works")
+	check(seen == ["watch", "speed", "chain"], "in between it explains how things work: %s" % [seen])
+	var texts := {}
+	for _i in 300:
+		texts[guide.step()["id"]] = true
+		lv.advance(1.0)
+	check(texts.has("alarm") and texts.has("fight"), "at the end a Rauscher comes: %s" % [texts.keys()])
+	check(lv.result == "won" and lv.eco.fallen == 0, "the watch post stops it and level 1 is won")
+	check(lv.star_count() == 3, "whoever follows the guide gets all three stars (%s)" % Names.clock(lv.eco.time))
 	check(guide.step()["done"], "the guide is done")
+
+
+func test_building_ahead_of_the_guide_is_fine() -> void:
+	var lv := Level.load_level(1)
+	var guide := FirstGuide.new(lv)
+	lv.eco.build_with_road("woodcutter", guide.suggest("woodcutter"))
+	check(guide.step()["id"] == "watch", "the first words are skipped")
+
+
+func test_level_two_guide_covers_the_way() -> void:
+	var lv := Level.load_level(2)
+	var guide := WaveGuide.new(lv)
+	for i in 2:
+		var st := guide.step()
+		check(st["type"] == "outpost" and not st["done"], "it asks for watch post %d" % (i + 1))
+		var hits := 0
+		var way := lv.combat.attack_path()
+		for t in lv.combat.reach_of("outpost", st["tile"]):
+			hits += int(t in way)
+		check(hits >= 2, "the shown tile covers %d tiles of the way" % hits)
+		check(lv.eco.build_with_road("outpost", st["tile"]) == "", "and can be built on")
+	lv.advance(60.0)
+	check(guide.step().get("id", "") == "call", "then it offers to call the wave (%s)" % guide.step().get("id", ""))
+	guide.read("call")
+	lv.advance(400.0)
+	check(lv.result == "won" and guide.step()["done"], "two posts there win level 2 (%s)" % lv.result)
 
 
 func test_text_scale_for_phones() -> void:

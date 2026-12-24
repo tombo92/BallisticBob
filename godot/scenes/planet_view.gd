@@ -71,8 +71,8 @@ func _process(delta: float) -> void:
 		roads.add(eco.roads[_roads_drawn]["path"], true)
 		_roads_drawn += 1
 	var turn := _pivot.basis.inverse()
-	settlement.show_state(delta, sim_part, turn * _camera.position,
-		turn * _camera.basis)
+	var eye := _camera if film_camera == null else film_camera
+	settlement.show_state(delta, sim_part, turn * eye.position, turn * eye.basis)
 
 
 ## A Rauscher ship sets out from their planet.
