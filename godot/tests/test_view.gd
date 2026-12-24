@@ -8,9 +8,11 @@ func test_demo_view_shows_the_settlement() -> void:
 	for _i in 30:
 		await tree.process_frame
 	check(view.eco != null, "the view owns a simulation")
-	check(view._building_nodes.size() == view.eco.buildings.size(), "a mesh per building")
-	check(view._carriers.size() == view.eco.roads.size(), "a carrier per road")
-	check(view._flags_root.get_child_count() == view.eco.flags.size(), "a pole per flag")
+	var crowd := view.settlement.crowd
+	check(view.settlement.looks.size() == view.eco.buildings.size(), "every building is shown")
+	check(crowd.count("suit") >= view.eco.roads.size(), "a carrier per road")
+	check(crowd.count("flag") == view.eco.flags.size(), "a pole per flag")
+	check(crowd.count("bob") == 1, "Bob stands beside his capsule")
 	check(view.eco.time > 0.0, "the simulation runs while the scene is shown")
 	view.queue_free()
 	await tree.process_frame
@@ -59,7 +61,7 @@ func test_menu_starts_a_level_and_taps_open_the_build_menu() -> void:
 	for _i in 20:
 		await tree.process_frame
 	check(main.view.marks._path.multimesh.instance_count > 0, "the attack path is shown")
-	check(main.view._enemy_nodes.size() == main.current_level.combat.enemies.size(), "a mesh per Rauscher")
+	check(main.view.settlement._rauscher.size() == main.current_level.combat.enemies.size(), "every Rauscher is shown")
 	main.queue_free()
 	await tree.process_frame
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_view_progress.json"))
@@ -154,5 +156,78 @@ func test_only_a_press_on_the_planet_is_a_tap() -> void:
 	event.pressed = false
 	view._unhandled_input(event)
 	check(taps == [view.eco.capsule()["tile"]], "press and release is one (%s)" % [taps])
+	view.queue_free()
+	await tree.process_frame
+
+
+## Houses stand on the middle of a tile, so the ground has to be level there,
+## and feet must neither sink in nor float.
+func test_the_ground_is_level_where_houses_stand() -> void:
+	var p := Planet.new(7, 3)
+	var ground := PlanetGround.new(p)
+	for t in range(0, p.tile_count(), 5):
+		var up := p.centers[t]
+		var side := Flora.tangent(up)
+		var middle := ground.height_at(up, t)
+		check(absf(middle - 1.0 - PlanetGround.HEIGHT[p.terrain[t]]) < 0.02, "tile %d has its terrain's height" % t)
+		if p.terrain[t] != Planet.Terrain.MEADOW:
+			continue
+		for i in 6:
+			var near := (up + side.rotated(up, i) * 0.05).normalized()
+			check(absf(ground.height_at(near, t) - middle) < 0.012, "tile %d is level" % t)
+	ground.free()
+
+
+func test_walkers_stay_on_their_road_between_two_steps() -> void:
+	var view := PlanetView.new()
+	tree.root.add_child(view)
+	await tree.process_frame
+	for road in view.eco.roads:
+		var path: PackedInt32Array = road["path"]
+		check(view.roads.at(path, 0.0).is_equal_approx(view.eco.planet.centers[path[0]]), "starts at its flag")
+		check(view.roads.at(path, path.size() - 1.0).is_equal_approx(view.eco.planet.centers[path[-1]]), "ends at its flag")
+		for i in (path.size() - 1) * 4:
+			var hop := view.roads.at(path, i / 4.0).distance_to(view.roads.at(path, (i + 1) / 4.0))
+			check(hop < 0.09, "no jumps along the way (%.3f)" % hop)
+	view.queue_free()
+	await tree.process_frame
+
+
+## A house that burned down and one that was taken off leave no trace that
+## would stand inside whatever is built there next.
+func test_a_fallen_building_makes_room() -> void:
+	var view := PlanetView.new()
+	tree.root.add_child(view)
+	await tree.process_frame
+	var victim: Dictionary = view.eco.buildings[1]
+	view.eco.damage(victim["id"], 1000.0)
+	await tree.process_frame
+	await tree.process_frame
+	check(view.settlement.crowd.count("rubble") == 1, "it leaves rubble")
+	view.eco.place_building("wall", victim["tile"], victim["flag"])
+	await tree.process_frame
+	await tree.process_frame
+	check(view.settlement.crowd.count("rubble") == 0, "which goes when something new is built")
+	view.queue_free()
+	await tree.process_frame
+
+
+## Slow frames must step the quality down, and never below the last step.
+func test_a_slow_device_gets_a_simpler_picture() -> void:
+	var before := Stage.quality
+	Stage.quality = 0
+	var view := PlanetView.new()
+	tree.root.add_child(view)
+	var stage := view._stage
+	for _i in 2000:
+		stage._process(0.05)
+	check(Stage.quality == Stage.SHARPNESS.size() - 1, "20 frames a second end at the simplest picture")
+	check(not stage._sun.shadow_enabled, "without shadows")
+	Stage.quality = 0
+	for _i in 2000:
+		stage._process(1.0 / 60.0)
+	check(Stage.quality == 0, "60 frames a second keep everything")
+	Stage.quality = before
+	tree.root.scaling_3d_scale = 1.0
 	view.queue_free()
 	await tree.process_frame

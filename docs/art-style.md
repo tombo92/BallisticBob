@@ -1,6 +1,6 @@
 # Art style and interface rules
 
-Everything is drawn in code: 3D from primitive meshes and small shaders, icons
+Everything is drawn in code: 3D from sculpted meshes and small shaders, icons
 with `draw_*` calls, sounds computed at start. No textures, no audio files. The
 rules come from the ai-toolchain (`skills/game-art`, design checks of the
 `game-designer` agent) and are the same as in PhysicsGame.
@@ -12,7 +12,7 @@ rules come from the ai-toolchain (`skills/game-art`, design checks of the
   the main button, at most one per card; everything else is quiet blue.
 - **Numbers sit in tinted pills** (`UiKit.pill`) next to their icon. Red
   (`Palette.SHORT`) means missing, never decoration.
-- Colours live in `scenes/palette.gd`, nowhere else.
+- Interface colours live in `scenes/palette.gd`, nowhere else.
 
 ## Icons (`scenes/icon_art.gd`)
 - Units are half the icon's height. Light from the top left: shadow tone, then
@@ -22,9 +22,17 @@ rules come from the ai-toolchain (`skills/game-art`, design checks of the
   tools/icon_sheet.gd -- icons.png`. A test draws each one in three sizes.
 
 ## Planet and backdrop
-- Things stand on a soft contact shadow. The planet has a rim of air.
+- The look is **settlers in space**: red tile roofs, timber frames and sandy
+  paths, next to glass domes, solar wings, antennas and rockets.
+- The ground is one soft surface; biomes flow into each other. The tile grid
+  is never drawn, reachable tiles show as discs instead.
+- Glimmer wear space suits. The colour of the trim and helmet tells the job.
+- The Rauscher planet hangs in the sky above the village, and their ships
+  start from there. It stays darker than anything the player owns.
+- Shapes are round and matte like clay, with a warm key light, one sun shadow
+  and light in the windows. Colours for the world live in `world/paint.gd`.
 - The backdrop (`scenes/backdrop.gd`) is dark on dark, in the level's own
-  colour (`Palette.SKIES`), and never competes with the planet.
+  colour (`Palette.LOOKS`), and never competes with the planet.
 - Marks have one meaning each: white ring = selected, yellow beam = the guide,
   red dots = the attackers' way, turquoise discs = in reach of a watch post.
 
@@ -41,6 +49,10 @@ rules come from the ai-toolchain (`skills/game-art`, design checks of the
   sound. A choice that does not work can still be tapped and says why.
 - Screens change through an iris on Bob's capsule. Things arrive 60 ms apart
   and ease out. Shaking dies away, nothing blinks.
+- The world never stands still: smoke, flags, butterflies, clouds, blinking
+  eyes, tools that swing in time with the work. Nothing of it takes input.
+- Buildings rise out of the ground while they are built, a road rolls out, a
+  ready building gets confetti and a won level fireworks before its card.
 
 ## Gameplay rules behind the interface
 - Time is a bonus (third star), never a way to lose.

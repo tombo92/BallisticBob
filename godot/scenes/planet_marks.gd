@@ -1,66 +1,145 @@
 class_name PlanetMarks
 extends Node3D
-## Marks on the planet that help the player decide: the tiles a watch post
-## reaches, the way the next wave will take, the building about to be placed,
-## and a ripple under every tap. A child of the planet, so it turns with it.
+## Marks on the planet that help the player decide: the chosen tile, where to
+## build next, the tiles a watch post reaches, the landing site, the way the
+## next wave will take, the building about to be placed, and a ripple under
+## every tap. A child of the planet, so it turns with it.
 
-const RIPPLE_TIME := 0.4
+const RIPPLE_TIME := 0.45
+const LIFT := 0.009  ## over the ground, so grass does not swallow the light
 
 var view: PlanetView
 
+var _chosen: MeshInstance3D
+var _start: MeshInstance3D
+var _warning: MeshInstance3D
+var _hint := Node3D.new()
+var _arrow: MeshInstance3D
+var _tiles := {}  ## mark -> the tile it lies on, -1 while hidden
 var _area: MultiMeshInstance3D
 var _path: MultiMeshInstance3D
 var _path_tiles := PackedInt32Array()
 var _ghost: Node3D
 var _ghost_key := ""
 var _ripples: Array[Dictionary] = []  ## {node, age, tile}
-var _ring := TorusMesh.new()
+var _plane := PlaneMesh.new()
 var _clock := 0.0
 
 
 func _init(planet_view: PlanetView) -> void:
 	view = planet_view
-	_ring.inner_radius = 0.05
-	_ring.outer_radius = 0.062
-	_ring.rings = 24
-	_ring.ring_segments = 6
-	var disc := CylinderMesh.new()
-	disc.top_radius = 0.034
-	disc.bottom_radius = 0.034
-	disc.height = 0.002
-	_area = _dots(disc, Palette.CRYSTAL, 0.4)
+	_plane.size = Vector2.ONE
+	_chosen = _ring(self, Palette.SELECT, 0.17, {"filled": 0.22})
+	_start = _ring(self, Palette.ROAD_MARK, 0.17, {"dashes": 6.0, "filled": 0.2})
+	_warning = _ring(self, Palette.EYE, 0.46, {"dashes": 12.0, "inner": 0.84, "filled": 0.22})
+	_make_hint()
+	for mark in [_chosen, _start, _warning, _hint]:
+		_tiles[mark] = -1
+		mark.visible = false
+	_area = _dots(_plane, _glow(Palette.CRYSTAL, {"inner": 0.86, "filled": 0.45, "strength": 0.6}))
 	var dot := SphereMesh.new()
 	dot.radius = 0.009
 	dot.height = 0.018
 	dot.radial_segments = 8
 	dot.rings = 4
-	_path = _dots(dot, Palette.EYE, 1.0)
+	var red := StandardMaterial3D.new()
+	red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	red.albedo_color = Palette.EYE
+	_path = _dots(dot, red)
 
 
 func _process(delta: float) -> void:
 	_clock += delta
+	_lay(_chosen, 1.0 + sin(_clock * 5.0) * 0.05, 0.0)
+	_lay(_start, 1.0, 0.0)
+	_lay(_warning, 1.0 + sin(_clock * 6.0) * 0.06, 0.0)
+	_lay(_hint, 1.0, _clock * 0.8)
+	_arrow.position.y = 0.2 + absf(sin(_clock * 3.2)) * 0.04
 	_update_path()
 	_update_ripples(delta)
 	if _ghost != null:
-		_ghost.get_child(0).scale = Vector3.ONE * (1.0 + sin(_clock * 4.0) * 0.03)
+		_ghost.get_child(0).scale = Vector3.ONE * (1.0 + sin(_clock * 4.0) * 0.02)
 
 
-static func _glow(color: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = color
+## The four marks that lie on one tile each; -1 hides them.
+func choose(tile: int) -> void:
+	_tiles[_chosen] = tile
+
+
+func hint(tile: int) -> void:
+	_tiles[_hint] = tile
+
+
+func warn(tile: int) -> void:
+	_tiles[_warning] = tile
+
+
+func start_road(tile: int) -> void:
+	_tiles[_start] = tile
+
+
+## True while the player is asked to look at `tile`.
+func is_marked(tile: int) -> bool:
+	return tile in [_tiles[_chosen], _tiles[_hint], _tiles[_start]]
+
+
+func _lay(mark: Node3D, size: float, spin: float) -> void:
+	var tile: int = _tiles[mark]
+	mark.visible = tile != -1
+	if mark.visible:
+		mark.transform = view.on_tile(tile, size, spin)
+		mark.position *= 1.0 + LIFT
+
+
+func _make_hint() -> void:
+	_ring(_hint, Palette.HINT, 0.19, {"dashes": 5.0, "filled": 0.4})
+	var column := CylinderMesh.new()
+	column.top_radius = 0.075
+	column.bottom_radius = 0.055
+	column.height = 0.42
+	column.cap_top = false
+	column.cap_bottom = false
+	var beam := MeshInstance3D.new()
+	beam.mesh = column
+	beam.position.y = 0.21
+	beam.material_override = ShaderMaterial.new()
+	beam.material_override.shader = preload("res://world/beam.gdshader")
+	_hint.add_child(beam)
+	var s := Sculpt.new().use(Palette.HINT, 0.75)
+	s.rod(Vector3(0, 0.0, 0), Vector3(0, 0.045, 0), 0.0005, 0.028, 6)
+	s.rod(Vector3(0, 0.04, 0), Vector3(0, 0.08, 0), 0.012, 0.012, 6)
+	_arrow = Materials.solid(s.done())
+	_hint.add_child(_arrow)
+	add_child(_hint)
+
+
+static func _glow(color: Color, values := {}) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://world/ring.gdshader")
+	m.set_shader_parameter("tint", color)
+	for key in values:
+		m.set_shader_parameter(key, values[key])
 	return m
 
 
+func _ring(parent: Node3D, color: Color, wide: float, values := {}) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = PlaneMesh.new()
+	(node.mesh as PlaneMesh).size = Vector2.ONE * wide
+	node.material_override = _glow(color, values)
+	parent.add_child(node)
+	return node
+
+
 ## A MultiMesh for marks on tiles; empty until somebody fills it.
-func _dots(mesh: Mesh, color: Color, alpha: float) -> MultiMeshInstance3D:
+func _dots(mesh: Mesh, material: Material) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
-	node.material_override = _glow(Color(color, alpha))
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	return node
 
@@ -70,8 +149,8 @@ func mark_area(tiles: PackedInt32Array) -> void:
 	var mm := _area.multimesh
 	mm.instance_count = tiles.size()
 	for i in tiles.size():
-		var xf := view.on_surface(view.eco.planet.centers[tiles[i]], 1.0, 0.0)
-		xf.origin *= 1.004
+		var xf := view.on_tile(tiles[i], 0.145, 0.0)
+		xf.origin *= 1.0 + LIFT
 		mm.set_instance_transform(i, xf)
 
 
@@ -95,24 +174,26 @@ func show_ghost(type: String, tile: int) -> void:
 	if type == "":
 		return
 	_ghost = Node3D.new()
-	_ghost.transform = view.on_surface(view.eco.planet.centers[tile], 1.0, tile * 0.7)
-	var body := view.building_body(type)
-	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
-		var m: StandardMaterial3D = mi.material_override.duplicate()
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.albedo_color.a = 0.6
-		mi.material_override = m
+	var flag := view.eco.flag_for(type, tile)
+	_ghost.transform = view.settlement.home(tile, flag if flag != -1 else view.eco.planet.neighbours[tile][0])
+	var body := Node3D.new()
+	var pieces := [[Houses.body(type), Vector3.ZERO]]
+	for part in Houses.parts(type):
+		pieces.append([Houses.part_mesh(part["name"]), part["at"]])
+	for piece in pieces:
+		var mi := MeshInstance3D.new()
+		mi.mesh = piece[0]
+		mi.position = piece[1]
+		mi.material_override = Materials.shaded("ghost")
+		body.add_child(mi)
 	_ghost.add_child(body)
 	add_child(_ghost)
 
 
 ## A ring that runs outwards: the answer to every tap on the planet.
 func ripple(tile: int) -> void:
-	var node := MeshInstance3D.new()
-	node.mesh = _ring
-	node.material_override = _glow(Palette.SELECT)
-	node.transform = view.on_surface(view.eco.planet.centers[tile], 0.4, 0.0)
-	add_child(node)
+	var node := _ring(self, Palette.SELECT, 0.24, {"inner": 0.8})
+	node.transform = view.on_tile(tile, 0.3, 0.0)
 	_ripples.append({"node": node, "age": 0.0, "tile": tile})
 
 
@@ -126,17 +207,16 @@ func _update_ripples(delta: float) -> void:
 			_ripples.erase(p)
 			continue
 		var out := 1.0 - (1.0 - k) * (1.0 - k)
-		node.transform = view.on_surface(view.eco.planet.centers[p["tile"]], 0.4 + out * 0.9, 0.0)
-		node.position *= 1.008
-		(node.material_override as StandardMaterial3D).albedo_color.a = 1.0 - k
+		node.transform = view.on_tile(p["tile"], 0.3 + out * 0.8, 0.0)
+		node.position *= 1.0 + LIFT
+		(node.material_override as ShaderMaterial).set_shader_parameter("strength", 1.0 - k)
 
 
 func _update_path() -> void:
 	var mm := _path.multimesh
 	for i in mm.instance_count:
 		var at := fposmod(i * 0.5 + _clock * 0.7, _path_tiles.size() - 1.0)
-		var xf := view.along(_path_tiles, at, 0.02)
+		var place := view.roads.on_ground(_path_tiles, at) * 1.02
 		# Dots grow at the start and shrink at the end, so none pops in or out.
 		var ends := clampf(minf(at, _path_tiles.size() - 1.0 - at) * 2.0, 0.05, 1.0)
-		xf.basis = xf.basis.scaled(Vector3.ONE * ends)
-		mm.set_instance_transform(i, xf)
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * ends), place))

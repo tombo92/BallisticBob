@@ -62,9 +62,24 @@ const TEXT := Color(0.94, 0.955, 1.0)
 const TEXT_DIM := Color(0.68, 0.73, 0.88)
 const SHORT := Color(1.0, 0.56, 0.52)  ## a ware you do not have enough of
 const GOOD := Color(0.56, 0.9, 0.6)
-## Backdrop per level (0: the menu): glow low in the sky, body of the far moons.
-const SKIES := [
-	[Color(0.12, 0.2, 0.4), Color(0.1, 0.14, 0.29)],
-	[Color(0.09, 0.23, 0.35), Color(0.08, 0.15, 0.27)],
-	[Color(0.24, 0.13, 0.32), Color(0.15, 0.11, 0.26)],
+## The mood of each level (0: the menu): glow low in the sky, clouds of
+## stars, body of the far moons, sunlight, light in the shade, air at the rim,
+## how strongly lamps shine, and where
+## the Rauscher's planet hangs (seen from the camera, zero: not at all).
+const LOOKS := [
+	{
+		"glow": Color(0.16, 0.24, 0.5), "mist": Color(0.36, 0.3, 0.68), "moon": Color(0.3, 0.36, 0.62),
+		"sun": Color(1.0, 0.94, 0.82), "shade": Color(0.66, 0.74, 1.0), "air": Color(0.45, 0.68, 1.0),
+		"lamps": 0.55, "foe": Vector3.ZERO,
+	},
+	{
+		"glow": Color(0.42, 0.27, 0.42), "mist": Color(0.2, 0.42, 0.66), "moon": Color(0.5, 0.4, 0.5),
+		"sun": Color(1.0, 0.86, 0.62), "shade": Color(0.64, 0.7, 1.0), "air": Color(0.95, 0.76, 0.62),
+		"lamps": 0.55, "foe": Vector3(2.6, 3.3, -13.0),
+	},
+	{
+		"glow": Color(0.36, 0.17, 0.42), "mist": Color(0.42, 0.24, 0.62), "moon": Color(0.42, 0.28, 0.5),
+		"sun": Color(1.0, 0.77, 0.64), "shade": Color(0.58, 0.54, 0.95), "air": Color(0.66, 0.5, 0.98),
+		"lamps": 1.0, "foe": Vector3(1.35, 1.75, -6.2),
+	},
 ]

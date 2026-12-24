@@ -1,7 +1,8 @@
 extends SceneTree
 ## Renders a level after a scripted opening and saves a PNG, for reviews.
-##   xvfb-run godot --path godot --resolution 1280x720 -s tools/shot_level.gd -- out.png <level> <seconds> [what]
-## what: build (default), building, landing, play, pause, intro, menu
+##   xvfb-run godot --path godot --resolution 1280x720 -s tools/shot_level.gd \
+##     -- out.png <level> <seconds> [what] [frames]
+## what: build (default), building, landing, play, close, site, won, pause, intro, menu
 
 
 func _init() -> void:
@@ -9,6 +10,7 @@ func _init() -> void:
 
 
 func _shoot() -> void:
+	Stage.fixed = true
 	var args := OS.get_cmdline_user_args()
 	var out: String = args[0] if args.size() > 0 else "shot.png"
 	var number := int(args[1]) if args.size() > 1 else 2
@@ -24,7 +26,7 @@ func _shoot() -> void:
 		await process_frame
 		if what != "intro":
 			_play(main, number, seconds, what)
-	for _i in 100:
+	for _i in int(args[4]) if args.size() > 4 else 100:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_viewport().get_texture().get_image().save_png(out)
@@ -44,6 +46,18 @@ func _play(main: Node, number: int, seconds: float, what: String) -> void:
 			view.look_at_tile(lv.combat.landing_tile)
 		"building":
 			main.ui.on_tile(lv.eco.buildings[-1]["tile"])
+		"close":
+			view.zoom_to(1.65)
+			view.look_at_tile(home)
+		"site":
+			for t in lv.eco.planet.tiles_within(home, 3):
+				if lv.eco.build_with_road("outpost", t) == "":
+					lv.advance(14.0)
+					view.zoom_to(1.8)
+					view.look_at_tile(t)
+					break
+		"won":
+			lv.result = "won"
 		"pause":
 			main.ui._pause()
 		"build":
