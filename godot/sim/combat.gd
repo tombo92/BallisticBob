@@ -34,6 +34,8 @@ var landing_tile := -1
 var enemies: Array[Dictionary] = []  ## {id, tile, next, step, hp, phase, timer, target}
 var shots: Array[Dictionary] = []  ## {from, to (Vector3 unit dirs), age}, for the view
 var killed := 0
+var weaker := 0  ## Rauscher missing from every wave (forts lost on their own planet)
+var more_reach := 0  ## tiles watch posts reach further, a reward (Level.rewards)
 
 var _next_enemy := 0
 var _cooldowns := {}  ## building id -> seconds until it may shoot again
@@ -119,7 +121,16 @@ func attack_path() -> PackedInt32Array:
 func reach_of(type: String, tile: int) -> PackedInt32Array:
 	if not SHOOTERS.has(type):
 		return PackedInt32Array()
-	return eco.planet.tiles_within(tile, SHOOTERS[type]["reach"])
+	return eco.planet.tiles_within(tile, _reach(type))
+
+
+func _reach(type: String) -> int:
+	return SHOOTERS[type]["reach"] + (more_reach if type == "outpost" else 0)
+
+
+## How many Rauscher wave `i` brings.
+func wave_size(i: int) -> int:
+	return maxi(1, waves[i]["count"] - weaker)
 
 
 ## Call right after Economy.tick().
@@ -127,7 +138,7 @@ func tick() -> void:
 	if eco.lost:
 		return
 	while next_wave < waves.size() and eco.time >= waves[next_wave]["at"] - 1e-6:
-		_land(waves[next_wave]["count"])
+		_land(wave_size(next_wave))
 		next_wave += 1
 	_update_enemies()
 	_update_shooters()
@@ -249,7 +260,7 @@ func _update_shooters() -> void:
 		_cooldowns[b["id"]] = cd
 		if cd > 0.0:
 			continue
-		var target := _nearest_enemy(b["tile"], spec["reach"])
+		var target := _nearest_enemy(b["tile"], _reach(b["type"]))
 		if target.is_empty():
 			continue
 		_cooldowns[b["id"]] = spec["cooldown"]

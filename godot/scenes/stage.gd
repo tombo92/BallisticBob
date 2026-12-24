@@ -13,7 +13,9 @@ static var quality := 0  ## 0 is everything; it stays when the level changes
 static var fixed := false  ## tools and tests that must not adapt set this
 
 var backdrop: Backdrop
-var foe: FoePlanet  ## the Rauscher's planet, null where there is none
+var neighbour: SkyPlanet  ## the other planet in the sky, null where there is none
+var _environment := Environment.new()
+var _air: Color
 var _sun := DirectionalLight3D.new()
 var _flora: Flora
 var _wait := SETTLE
@@ -21,18 +23,15 @@ var _time := 0.0
 var _count := 0
 
 
-func _init(level_number: int, flora: Flora) -> void:
+func _init(look: Dictionary, flora: Flora, other: SkyPlanet = null) -> void:
 	_flora = flora
-	var look: Dictionary = Palette.LOOKS[level_number % Palette.LOOKS.size()]
-	var env := Environment.new()
+	_air = look["air"]
+	var env := _environment
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Palette.SPACE
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = look["shade"]
 	env.ambient_light_energy = 0.5
-	var world := WorldEnvironment.new()
-	world.environment = env
-	add_child(world)
 	_sun.light_color = look["sun"]
 	_sun.light_energy = 0.78
 	_sun.rotation = Vector3(deg_to_rad(-44), deg_to_rad(-38), 0)
@@ -42,14 +41,22 @@ func _init(level_number: int, flora: Flora) -> void:
 	_sun.shadow_bias = 0.02
 	_sun.shadow_normal_bias = 0.6
 	add_child(_sun)
-	backdrop = Backdrop.new(level_number)
+	backdrop = Backdrop.new(look)
 	add_child(backdrop)
 	add_child(air(look["air"], 1.12))
-	if look["foe"] != Vector3.ZERO:
-		foe = FoePlanet.new(look["foe"])
-		add_child(foe)
+	neighbour = other
+	if neighbour != null:
+		add_child(neighbour)
+
+
+## This planet is the one that is shown now.
+func enter(camera: Camera3D) -> void:
+	camera.environment = _environment
 	for name in ["solid", "plant", "ground"]:
-		Materials.shaded(name).set_shader_parameter("sky", look["air"])
+		Materials.shaded(name).set_shader_parameter("sky", _air)
+	_wait = SETTLE
+	if is_inside_tree():
+		_apply()
 
 
 ## The rim of air around a planet.
@@ -72,8 +79,8 @@ func _ready() -> void:
 
 func camera_moved(camera: Camera3D, distance: float) -> void:
 	backdrop.camera_moved(camera)
-	if foe != null:
-		foe.follow(camera, get_process_delta_time())
+	if neighbour != null:
+		neighbour.follow(camera, get_process_delta_time())
 	_sun.directional_shadow_max_distance = distance + 0.15
 
 
@@ -96,6 +103,6 @@ func _process(delta: float) -> void:
 
 func _apply() -> void:
 	_sun.shadow_enabled = quality < 1
-	if quality >= 2:
+	if quality >= 2 and _flora != null:
 		_flora.plain()
 	get_viewport().scaling_3d_scale = SHARPNESS[quality]

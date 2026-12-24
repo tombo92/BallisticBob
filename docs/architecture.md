@@ -12,14 +12,18 @@ godot/
                         production, ware routing, damage
             upkeep.gd   repair and tear down
             combat.gd   Rauscher waves, their walk, watch posts shooting
+            conquest.gd the other planet: towers, shells, ships, landings
   levels/   level_<n>.json: planet, start stock and buildings, allowed
             buildings, goal, wave timetable
-  game/     level.gd (loads a level, runs Economy + Combat, win/loss),
+  game/     level.gd (loads a level, runs Economy, Combat
+            and Conquest, win/loss),
             demo_level.gd (the M0 demo, also the menu background),
             names.gd (German names), progress.gd (local save),
-            tutorial.gd (level 1's step-by-step guide)
+            tutorial.gd (level 1's step-by-step guide), war_guide.gd (level 3's)
   scenes/   what you can see: main.gd (menu and level switch),
-            planet_view.gd (input and camera), stage.gd (light, shadows,
+            globe.gd (input, camera and the flight between planets) with its
+            two kinds planet_view.gd (home, runs the clock) and foe_view.gd
+            (the other planet), fort_panel.gd; stage.gd (light, shadows,
             quality steps), planet_marks.gd (reach, attack path, ghost, tap ripples),
             backdrop.gd (sky, stars, moons), iris.gd (screen change),
             game_ui.gd (HUD, guide, notices), side_panel.gd (build menu and
@@ -31,7 +35,9 @@ godot/
             houses.gd, creatures.gd, crowd.gd (many figures in one draw),
             folk.gd (suits, arms, tools), settlement.gd (keeps it all in step
             with the economy), village.gd (gardens and solar fields),
-            foe_planet.gd, effects.gd
+            sky_planet.gd (a planet seen in the sky) with foe_planet.gd and
+            home_planet.gd; battlefield.gd (towers, shells, ships, soldiers),
+            arsenal.gd (cannons and ships at home), effects.gd
   tests/    headless test runner
   tools/    export_web.sh, shot_level.gd, icon_sheet.gd and
             model_sheet.gd (screenshots)
@@ -81,6 +87,28 @@ deterministic (`test_combat_is_deterministic`).
   ones up by the same time and pays one plank and one stone per 15 s skipped
   (at most 4 each). Only while no Rauscher are on the planet.
 - `attack_path()` is the walk the next wave would take right now.
+
+## Conquest (v0.5)
+
+`Conquest` exists in levels that have a `conquest` block and runs after
+`Combat` in the same tick, just as repeatable.
+
+- **Towers** form a tree (`after`): a tower can be attacked once one it
+  depends on is captured. The keep is the last one; capturing it wins.
+- **Cannons** at home fire by themselves at the target the player tapped, one
+  stone per shell. A shell flies 2.4 s and takes one point off the shield. A
+  captured tower fires along, without stone.
+- **Ships.** A shipyard turns three planks into a ship with three Glimmer and
+  keeps two ready. Landing needs a broken shield; all ready ships go at once.
+- **The fight** is decided by numbers on both sides over time. Survivors stay
+  as the garrison.
+- **Home goes on** all the while: waves land and buildings fall as usual.
+- **Rewards.** A won level can name a `reward`. `Progress.perks()` collects
+  them and `Level.load_level(n, perks)` applies them, so every level stays
+  playable on its own.
+
+Only one of the two views is active. The other one is hidden and does not
+draw; the simulation belongs to the level, not to a view.
 
 ## Levels, stars and dead ends
 

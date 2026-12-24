@@ -4,7 +4,7 @@ extends RefCounted
 ## start stock and buildings, which buildings the player may place, the goal
 ## and the wave timetable. Owns the Economy and Combat that run it.
 
-const COUNT := 2
+const COUNT := 3
 const WARE_KEYS := {"log": Economy.Ware.LOG, "plank": Economy.Ware.PLANK, "stone": Economy.Ware.STONE}
 
 var number := 0
@@ -13,9 +13,11 @@ var intro := ""
 var allowed: Array = []
 var goal: Dictionary = {}
 var after: Dictionary = {}  ## type -> types that have to be placed before it
-var tutorial := false  ## show the step-by-step guide (game/tutorial.gd)
 var eco: Economy
 var combat: Combat
+var conquest: Conquest  ## the war on the other planet, null where there is none
+var guide := ""  ## which guide leads through the level: "", "build" or "conquest"
+var reward := {}  ## {id, text}: what winning gives in every level from then on
 var result := ""  ## "", "won" or "lost"
 var par := 0.0  ## seconds for the time star; time is a bonus, never a way to lose
 var frugal := 0  ## most buildings for the second star, 0: that star is about losses
@@ -27,12 +29,16 @@ static func path_for(n: int) -> String:
 	return "res://levels/level_%d.json" % n
 
 
-static func load_level(n: int) -> Level:
+## `perks` are the ids of rewards the player has won, see Progress.perks().
+static func load_level(n: int, perks: Array = []) -> Level:
 	var json: JSON = load(path_for(n))
 	if json == null or not (json.data is Dictionary):
 		push_error("Level %d: cannot read %s" % [n, path_for(n)])
 		return null
-	return from_data(json.data)
+	var lv := from_data(json.data)
+	if "reach" in perks:
+		lv.combat.more_reach = 1
+	return lv
 
 
 static func from_data(data: Dictionary) -> Level:
@@ -42,7 +48,8 @@ static func from_data(data: Dictionary) -> Level:
 	lv.intro = data.get("intro", "")
 	lv.allowed = data["allowed"]
 	lv.goal = data["goal"]
-	lv.tutorial = bool(data.get("tutorial", false))
+	lv.guide = data.get("guide", "")
+	lv.reward = data.get("reward", {})
 	lv.after = data.get("after", {})
 	lv.par = float(data["par"])
 	lv.frugal = int(data.get("frugal", 0))
@@ -60,6 +67,8 @@ static func from_data(data: Dictionary) -> Level:
 		if id != -1:
 			_finish_now(lv.eco, id)
 	lv.combat = Combat.new(lv.eco, data.get("waves", []))
+	if data.has("foe"):
+		lv.conquest = Conquest.new(lv.eco, lv.combat, data["foe"])
 	return lv
 
 
@@ -81,6 +90,8 @@ func tick() -> void:
 		return
 	eco.tick()
 	combat.tick()
+	if conquest != null:
+		conquest.tick()
 	_check_result()
 
 
@@ -93,6 +104,8 @@ func _check_result() -> void:
 	if eco.lost:
 		result = "lost"
 	elif goal["type"] == "build" and _built_enough():
+		result = "won"
+	elif goal["type"] == "conquer" and conquest.won():
 		result = "won"
 	elif goal["type"] == "survive" and combat.waves_done():
 		result = "won"
@@ -198,6 +211,8 @@ func build_problem(type: String, tile: int) -> String:
 
 ## Goal progress as [done, total].
 func progress() -> Array[int]:
+	if goal["type"] == "conquer":
+		return [conquest.captured(), conquest.forts.size()]
 	if goal["type"] != "build":
 		return [combat.waves_beaten(), combat.waves.size()]
 	var done := 0
@@ -213,4 +228,6 @@ func goal_text() -> String:
 	var p := progress()
 	if goal["type"] == "build":
 		return "%d von %d Gebäuden fertig" % p
+	if goal["type"] == "conquer":
+		return "%d von %d Türmen erobert" % p
 	return "%d von %d Wellen abgewehrt" % p

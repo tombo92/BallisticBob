@@ -1,6 +1,8 @@
 extends TestCase
 ## The scenes load, build their meshes and follow the simulation.
 
+const MAIN := preload("res://scenes/main.tscn")
+
 
 func test_demo_view_shows_the_settlement() -> void:
 	var view := PlanetView.new()
@@ -19,7 +21,7 @@ func test_demo_view_shows_the_settlement() -> void:
 
 
 func test_menu_starts_a_level_and_taps_open_the_build_menu() -> void:
-	var main: Node = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	var main: Node = MAIN.instantiate()
 	main.progress = Progress.open("user://test_view_progress.json")
 	tree.root.add_child(main)
 	await tree.process_frame
@@ -230,4 +232,78 @@ func test_a_slow_device_gets_a_simpler_picture() -> void:
 	Stage.quality = before
 	tree.root.scaling_3d_scale = 1.0
 	view.queue_free()
+	await tree.process_frame
+
+
+## Over to the other planet, a tower tapped, a landing shown, back home.
+func test_the_trip_to_the_other_planet() -> void:
+	var main: Node = MAIN.instantiate()
+	main.progress = Progress.new()
+	main.progress.path = "user://test_trip_progress.json"
+	tree.root.add_child(main)
+	main.start_level(3)
+	await tree.process_frame
+	var lv: Level = main.current_level
+	var war := lv.conquest
+	var ui: GameUI = main.ui
+	var foe := ui.foe_view
+	ui.cards.close()
+	var there: Vector2 = main.view._camera.unproject_position(main.view._stage.neighbour.position)
+	check(main.view.hits_neighbour(there), "the other planet can be tapped in the sky")
+	for type in ["cannon", "shipyard"]:
+		Level._finish_now(lv.eco, DemoLevel.place_near(lv.eco, type, lv.eco.capsule()["tile"]))
+	main.view.sky_tapped.emit(there)
+	check(main.view.is_leaving(), "a tap on it sets out")
+	await _until(func() -> bool: return foe.active)
+	check(foe.visible and not main.view.visible, "only one planet is shown")
+	var before := lv.eco.time
+	await _until(func() -> bool: return lv.eco.time > before)
+	check(lv.eco.time > before, "the village works on meanwhile")
+	var tile: int = war.forts[0]["tile"]
+	check(foe.tile_at(foe.tile_screen_pos(tile)) == tile, "taps find tiles over there")
+	foe.tile_tapped.emit(tile)
+	check(war.target == 0 and ui.fort_panel.visible, "tapping a tower aims at it and opens its panel")
+	war.forts[0]["shield"] = 0.0
+	for b in war._yards():
+		b["ships"] = 2
+	ui.fort_panel._land()
+	check(war.ships.size() == 2, "the button sends the ships")
+	for _i in 8:
+		lv.advance(2.0)
+		for _k in 3:
+			await tree.process_frame
+	check(war.forts[0]["own"], "the tower falls")
+	check(ui.fort_panel.visible and not ui.fort_panel._go.visible, "nobody lands at an own tower")
+	ui.fly_home()
+	await _until(func() -> bool: return main.view.active)
+	check(main.view.visible and not foe.visible, "and back home")
+	main.queue_free()
+	await tree.process_frame
+
+
+func _until(done: Callable) -> void:
+	for _i in 4000:
+		if done.call():
+			return
+		await tree.process_frame
+	check(false, "waited too long")
+
+
+func test_the_fort_panel_fits_a_phone() -> void:
+	var host := SubViewport.new()
+	host.size = Vector2i(741, 417)
+	tree.root.add_child(host)
+	var lv := Level.load_level(3)
+	var view := PlanetView.new()
+	view.show_level(lv)
+	host.add_child(view)
+	var ui := GameUI.new(lv, view)
+	host.add_child(ui)
+	await tree.process_frame
+	ui.cards.close()
+	ui._switch()
+	for f in lv.conquest.forts:
+		ui.fort_panel.open(f["id"])
+		await _check_fits(ui.fort_panel, "fort %d" % f["id"])
+	host.queue_free()
 	await tree.process_frame

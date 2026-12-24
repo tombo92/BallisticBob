@@ -21,6 +21,7 @@ var type := ""  ## building type picked in the build menu
 var _card: PanelContainer
 var _box: VBoxContainer
 var _tiles := {}  ## building type -> its button in the build menu
+var _title: Label
 var _detail: VBoxContainer
 var _state: Label
 var _health: Meter
@@ -100,7 +101,7 @@ func open(at: int) -> void:
 			"flag":
 				_start("flag", "Fahne")
 				_box.add_child(UiKit.paragraph("Hier geben Träger Waren weiter.", INNER))
-				_box.add_child(_action("Straße von hier", "road", func() -> void: road_wanted.emit(at), true))
+				_box.add_child(UiKit.action("Straße von hier", "road", func() -> void: road_wanted.emit(at), true))
 			"road":
 				_start("road", "Straße")
 				_box.add_child(UiKit.paragraph("Ein Träger bringt hier Waren von Fahne zu Fahne.", INNER))
@@ -122,26 +123,7 @@ func _start(icon: String, title: String) -> void:
 	_state = null
 	_repair = null
 	_shown = ""
-	var head := UiKit.row(10)
-	head.add_child(Icon.new(icon, 36.0))
-	var l := UiKit.label(title, 24, Palette.TEXT, 600)
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(l)
-	var x := UiKit.icon_button("close", 50.0)
-	x.pressed.connect(close)
-	head.add_child(x)
-	_box.add_child(head)
-
-
-## A full-width button with an icon in front of its text.
-func _action(text: String, icon: String, on_press: Callable, primary := false) -> Button:
-	var b := UiKit.button(text, primary)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var pic := Icon.new(icon, 26.0, Palette.INK if primary else Palette.TEXT)
-	pic.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 14)
-	b.add_child(pic)
-	b.pressed.connect(on_press)
-	return b
+	_title = UiKit.heading(_box, icon, title, close)
 
 
 # --- Build menu ---------------------------------------------------------------------
@@ -154,7 +136,7 @@ func _open_build_menu() -> void:
 		_start("hammer", "Bauen")
 		var row: HBoxContainer
 		for i in level.allowed.size():
-			if i % 3 == 0:
+			if i % _columns() == 0:
 				row = UiKit.row(8)
 				_box.add_child(row)
 			var b := _type_button(level.allowed[i])
@@ -176,9 +158,15 @@ func _first_choice() -> String:
 	return level.allowed[0]
 
 
+## Many buildings get smaller tiles without names; the heading says the name.
+func _columns() -> int:
+	return 3 if level.allowed.size() <= 6 else 4
+
+
 func _type_button(t: String) -> Button:
 	var b := UiKit.button("")
-	b.custom_minimum_size = Vector2((INNER - 16.0) / 3.0, 74)
+	var columns := _columns()
+	b.custom_minimum_size = Vector2((INNER - 8.0 * (columns - 1)) / columns, 74 if columns == 3 else 54)
 	var v := UiKit.column(0)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	v.offset_top = 6
@@ -188,6 +176,7 @@ func _type_button(t: String) -> Button:
 	v.add_child(pic)
 	var l := UiKit.label(Names.BUILDINGS[t], 15, Palette.TEXT, 500)
 	l.name = "Name"
+	l.visible = columns == 3
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(l)
 	v.name = "Column"
@@ -216,6 +205,7 @@ func _refresh_build() -> void:
 	if key == _shown:
 		return
 	_shown = key
+	_title.text = "Bauen" if _columns() == 3 else Names.BUILDINGS[type]
 	for t in _tiles:
 		var b: Button = _tiles[t]
 		var works := level.build_problem(t, tile) == ""
@@ -241,7 +231,7 @@ func _fill_detail(problem: String, cost: Dictionary, short: Array, reach: Packed
 	var ready := "liegt bereit" if short.is_empty() else "Rot fehlt noch"
 	costs.add_child(UiKit.label(ready, 16, Palette.TEXT_DIM))
 	_detail.add_child(costs)
-	var text: String = Names.BUILDING_INFO[type]
+	var text := _info(type)
 	var color := Palette.TEXT_DIM
 	if problem != "":
 		text = Names.problem(problem)
@@ -254,11 +244,17 @@ func _fill_detail(problem: String, cost: Dictionary, short: Array, reach: Packed
 		text = "Deckt %d Felder des Angriffswegs" % hit if hit > 0 else "Der Angriffsweg liegt außer Reichweite"
 		color = Palette.GOOD if hit > 0 else Palette.SHORT
 	_detail.add_child(UiKit.paragraph(text, INNER, 17, color))
-	var go := _action("Bauen", "hammer", build, true)
+	var go := UiKit.action("Bauen", "hammer", build, true)
 	go.name = "Build"
 	go.disabled = problem != ""
 	_detail.add_child(go)
 	_card.reset_size()
+
+
+func _info(t: String) -> String:
+	if t == "outpost" and level.combat.more_reach > 0:
+		return "Schießt vier Felder weit auf Rauscher"
+	return Names.BUILDING_INFO[t]
 
 
 func build() -> void:
@@ -285,10 +281,10 @@ func _open_building(b: Dictionary) -> void:
 	_box.add_child(_health)
 	view.marks.mark_area(level.combat.reach_of(b["type"], tile))
 	if b["id"] != level.eco.capsule_id:
-		_tear = _action("", "trash", _on_tear)
+		_tear = UiKit.action("", "trash", _on_tear)
 	else:
 		_tear = null
-	_repair = _action("", "hammer", _on_repair, true)
+	_repair = UiKit.action("", "hammer", _on_repair, true)
 	_box.add_child(_repair)
 	if _tear != null:
 		_tear.set_meta("sure", false)
@@ -333,6 +329,8 @@ static func status_text(eco: Economy, b: Dictionary) -> String:
 	if b["state"] == Economy.State.CONSTRUCTION:
 		return _site_text(eco, b)
 	var spec: Dictionary = Economy.TYPES[b["type"]]
+	if b["type"] in ["cannon", "shipyard"]:
+		return _arms_text(b, b["stock"][spec["input"]] == 0)
 	if spec["output"] == -1:
 		return Names.BUILDING_INFO[b["type"]]
 	if b["timer"] == 0.0 and spec["input"] != -1 and b["stock"][spec["input"]] == 0:
@@ -340,6 +338,17 @@ static func status_text(eco: Economy, b: Dictionary) -> String:
 	if (eco.flags[b["flag"]] as Array).size() >= Economy.FLAG_CAPACITY:
 		return "Die Fahne ist voll, die Träger kommen nicht nach"
 	return "Arbeitet. Bisher " + Names.count(spec["output"], b["produced"])
+
+
+## What a cannon or a shipyard is up to.
+static func _arms_text(b: Dictionary, empty: bool) -> String:
+	if b["type"] == "cannon":
+		return "Wartet auf Steine" if empty else "Geladen. Ziele wählst du drüben beim Gegner"
+	var ready: int = b.get("ships", 0)
+	if ready == Conquest.SHIPS_PER_YARD:
+		return "Zwei Schiffe stehen bereit"
+	var waits: bool = b["timer"] == 0.0 and empty
+	return "%d von 2 Schiffen bereit. %s" % [ready, "Wartet auf Platten" if waits else "Baut das nächste"]
 
 
 static func _site_text(eco: Economy, b: Dictionary) -> String:

@@ -131,6 +131,32 @@ static func icon_button(icon: String, side := TOUCH) -> Button:
 	return b
 
 
+## A full-width button with an icon in front of its text.
+static func action(text: String, icon: String, on_press: Callable, primary := false) -> Button:
+	var b := button(text, primary)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var pic := Icon.new(icon, 26.0, Palette.INK if primary else Palette.TEXT)
+	pic.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 14)
+	b.add_child(pic)
+	b.pressed.connect(on_press)
+	return b
+
+
+## The first row of a panel in `box`: icon, title and a close button. Returns
+## the title.
+static func heading(box: Container, icon: String, title: String, on_close: Callable) -> Label:
+	var head := row(10)
+	head.add_child(Icon.new(icon, 36.0))
+	var l := label(title, 24, Palette.TEXT, 600)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(l)
+	var x := icon_button("close", 50.0)
+	x.pressed.connect(on_close)
+	head.add_child(x)
+	box.add_child(head)
+	return l
+
+
 ## Centres an icon on a button that has no text.
 static func put_icon(b: Button, icon: String, side: float, tint := Palette.TEXT) -> Icon:
 	var pic := Icon.new(icon, side, tint)

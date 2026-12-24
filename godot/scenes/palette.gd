@@ -66,11 +66,12 @@ const GOOD := Color(0.56, 0.9, 0.6)
 ## stars, body of the far moons, sunlight, light in the shade, air at the rim,
 ## how strongly lamps shine, and where
 ## the Rauscher's planet hangs (seen from the camera, zero: not at all).
+## "far" moves the big ringed planet: in the menu clear of the level list.
 const LOOKS := [
 	{
 		"glow": Color(0.16, 0.24, 0.5), "mist": Color(0.36, 0.3, 0.68), "moon": Color(0.3, 0.36, 0.62),
 		"sun": Color(1.0, 0.94, 0.82), "shade": Color(0.66, 0.74, 1.0), "air": Color(0.45, 0.68, 1.0),
-		"lamps": 0.55, "foe": Vector3.ZERO,
+		"lamps": 0.55, "foe": Vector3.ZERO, "far": Vector3(-1.2, 5.4, -13.0),
 	},
 	{
 		"glow": Color(0.42, 0.27, 0.42), "mist": Color(0.2, 0.42, 0.66), "moon": Color(0.5, 0.4, 0.5),
@@ -82,4 +83,15 @@ const LOOKS := [
 		"sun": Color(1.0, 0.77, 0.64), "shade": Color(0.58, 0.54, 0.95), "air": Color(0.66, 0.5, 0.98),
 		"lamps": 1.0, "foe": Vector3(1.35, 1.75, -6.2),
 	},
+	{
+		"glow": Color(0.16, 0.24, 0.42), "mist": Color(0.3, 0.32, 0.66), "moon": Color(0.36, 0.36, 0.56),
+		"sun": Color(1.0, 0.88, 0.7), "shade": Color(0.6, 0.66, 1.0), "air": Color(0.5, 0.72, 1.0),
+		"lamps": 0.75, "foe": Vector3(1.3, 1.65, -5.6),
+	},
 ]
+## On the Rauscher's own planet; "foe" is where Bob's planet hangs there.
+const FOE_LOOK := {
+	"glow": Color(0.38, 0.14, 0.34), "mist": Color(0.44, 0.2, 0.56), "moon": Color(0.42, 0.28, 0.5),
+	"sun": Color(1.0, 0.8, 0.7), "shade": Color(0.68, 0.6, 1.0), "air": Color(0.8, 0.45, 0.95),
+	"lamps": 1.0, "foe": Vector3(-1.55, 1.6, -5.6),
+}

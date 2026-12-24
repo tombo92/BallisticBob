@@ -1,6 +1,6 @@
 class_name Tutorial
 extends RefCounted
-## Step-by-step guide for a level whose JSON says "tutorial": true. Walks the
+## Step-by-step guide for a level whose JSON says "guide": "build". Walks the
 ## build goal in its order: which building comes next, where it fits best
 ## (the free tile nearest to the capsule) and a sentence on why.
 

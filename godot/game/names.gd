@@ -9,6 +9,8 @@ const BUILDINGS := {
 	"quarry": "Steinbruch",
 	"outpost": "Wachposten",
 	"wall": "Kraterwall",
+	"cannon": "Kanone",
+	"shipyard": "Werft",
 }
 
 const BUILDING_INFO := {
@@ -18,6 +20,8 @@ const BUILDING_INFO := {
 	"quarry": "Bricht Gestein aus den Felsen",
 	"outpost": "Schießt drei Felder weit auf Rauscher",
 	"wall": "Hält Rauscher lange auf, damit Wachposten treffen",
+	"cannon": "Verschießt Gestein auf den Planeten der Rauscher",
+	"shipyard": "Baut aus drei Platten ein Schiff mit drei Glimmern",
 }
 
 const WARE_ICONS := ["log", "plank", "stone"]
@@ -47,6 +51,10 @@ const PROBLEMS := {
 	"under attack": "Erst wenn der Angriff vorbei ist",
 	"no stone": "Dafür fehlt Gestein in der Kapsel",
 	"cannot demolish": "Das bleibt stehen",
+	"already yours": "Gehört schon dir",
+	"fort before it": "Erobere zuerst den Turm davor",
+	"shield up": "Erst muss der Schild weg",
+	"no ship": "Noch kein Schiff bereit",
 }
 
 

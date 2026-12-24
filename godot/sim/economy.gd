@@ -45,6 +45,15 @@ const TYPES := {
 		"hp": 14.0,
 	},
 	"wall": {"cost": {Ware.STONE: 2}, "build_time": 4.0, "input": -1, "output": -1, "cycle": 0.0, "hp": 24.0},
+	# These two use up wares for sim/conquest.gd.
+	"cannon": {
+		"cost": {Ware.PLANK: 3, Ware.STONE: 3}, "build_time": 10.0, "input": Ware.STONE, "output": -1, "cycle": 0.0,
+		"hp": 14.0,
+	},
+	"shipyard": {
+		"cost": {Ware.PLANK: 4, Ware.STONE: 2}, "build_time": 12.0, "input": Ware.PLANK, "output": -1, "cycle": 0.0,
+		"hp": 14.0,
+	},
 }
 
 var planet: Planet

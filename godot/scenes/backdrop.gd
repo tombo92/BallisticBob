@@ -13,16 +13,13 @@ var _comet_time := 4.0  ## seconds until the next one starts
 var _moon: MeshInstance3D
 
 
-func _init(level_number: int) -> void:
-	var look: Dictionary = Palette.LOOKS[level_number % Palette.LOOKS.size()]
+func _init(look: Dictionary) -> void:
 	add_child(_far)
 	var sky := _shaded("res://scenes/sky.gdshader", {"glow": look["glow"], "mist": look["mist"]})
 	_far.add_child(_ball(40.0, Vector3.ZERO, sky, 96))
 	var haze := (look["glow"] as Color).lerp(Color(0.04, 0.055, 0.15), 0.6)
 	var stone := _shaded("res://scenes/moon.gdshader", {"body": look["moon"], "haze": haze})
-	# In the menu the big one stays clear of the level list.
-	var big := Vector3(-7.4, 1.6, -13.0) if level_number > 0 else Vector3(-1.2, 5.4, -13.0)
-	var planet := _ball(1.7, big, stone, 48)
+	var planet := _ball(1.7, look.get("far", Vector3(-7.4, 1.6, -13.0)), stone, 48)
 	planet.add_child(_rings(1.7, (look["moon"] as Color).lightened(0.25)))
 	_far.add_child(planet)
 	_moon = _ball(0.7, Vector3(6.1, 3.9, -12.0), stone, 32)

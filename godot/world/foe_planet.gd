@@ -1,5 +1,5 @@
 class_name FoePlanet
-extends Node3D
+extends SkyPlanet
 ## The Rauscher's home in the sky over the settlement: dark ground, glowing
 ## pools, towers with red eyes. It keeps its place in the player's view while
 ## the own planet turns, and their ships set out from here.
@@ -16,41 +16,45 @@ const PAINT := [
 ]
 const LAVA := Color(1.0, 0.33, 0.22)
 
-var _ball := Node3D.new()
 var _ships: Array[Dictionary] = []  ## {node, age, side}
-var _place: Vector3
 
 
-## `place` is where it hangs, seen from the camera.
-func _init(place: Vector3) -> void:
-	_place = place
-	add_child(_ball)
-	var planet := Planet.new(FREQUENCY, SEED)
+## With a war (level 3 on) it is the planet the player can fly to, forts
+## included; without one it is only there to be afraid of.
+func _init(place: Vector3, war: Conquest = null) -> void:
+	super(place)
+	var planet := war.planet if war != null else Planet.new(FREQUENCY, SEED)
 	var ground := PlanetGround.new(planet, PAINT, LAVA)
+	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ball.add_child(ground)
 	var towers := []
-	var thorns := []
-	for t in planet.tile_count():
-		var up := planet.centers[t]
-		var ahead := Flora.tangent(up).rotated(up, t * 1.7)
-		if planet.terrain[t] == Planet.Terrain.FOREST:
-			thorns.append(Flora.stand(up, ground.height_at(up, t), ahead, 0.13 + 0.03 * (t % 3)))
-		elif planet.terrain[t] == Planet.Terrain.MEADOW and t % 6 == 0:
-			towers.append(Flora.stand(up, ground.height_at(up, t), ahead, 0.11 + 0.025 * (t % 3)))
-	for field in [["foe_tower", towers], ["foe_thorn", thorns]]:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = Creatures.mesh(field[0])
-		mm.instance_count = field[1].size()
-		for i in field[1].size():
-			mm.set_instance_transform(i, field[1][i])
-		var node := MultiMeshInstance3D.new()
-		node.multimesh = mm
-		node.material_override = Materials.shaded("solid")
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_ball.add_child(node)
-	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var taken := []
+	if war != null:
+		for f in war.forts:
+			var up := planet.centers[f["tile"]]
+			taken.append(f["tile"])
+			towers.append(Flora.stand(up, ground.height_at(up, f["tile"]), Flora.tangent(up), 0.26 if f["keep"] else 0.17))
+		_ball.basis = Basis(Quaternion(planet.centers[war.forts[0]["tile"]], Vector3(-0.1, -0.2, 1.0).normalized()))
+	else:
+		for t in planet.tile_count():
+			if planet.terrain[t] == Planet.Terrain.MEADOW and t % 6 == 0:
+				var up := planet.centers[t]
+				var ahead := Flora.tangent(up).rotated(up, t * 1.7)
+				towers.append(Flora.stand(up, ground.height_at(up, t), ahead, 0.11 + 0.025 * (t % 3)))
+	_field(Creatures.mesh("foe_tower"), towers)
+	_field(Creatures.mesh("foe_thorn"), thorns(planet, ground, taken))
 	_ball.add_child(Stage.air(Color(1.0, 0.32, 0.4), 1.12))
+
+
+## Where thorn bushes grow, for this planet and for FoeView.
+static func thorns(planet: Planet, ground: PlanetGround, taken: Array) -> Array:
+	var out := []
+	for t in planet.tile_count():
+		if t in taken or (planet.terrain[t] != Planet.Terrain.FOREST and t % 5 != 0):
+			continue
+		var up := planet.centers[t]
+		out.append(Flora.stand(up, ground.height_at(up, t), Flora.tangent(up).rotated(up, t * 1.7), 0.075 + 0.025 * (t % 3)))
+	return out
 
 
 ## Sends `count` ships towards the settlement's horizon.
@@ -63,9 +67,7 @@ func launch() -> void:
 
 
 func follow(camera: Camera3D, delta: float) -> void:
-	_ball.rotate_y(delta * 0.03)
-	position = camera.transform * _place
-	position.x += camera.h_offset * 0.8
+	super(camera, delta)
 	for ship in _ships.duplicate():
 		ship["age"] += delta
 		var k: float = ship["age"] / FLIGHT

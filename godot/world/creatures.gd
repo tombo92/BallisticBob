@@ -4,6 +4,8 @@ extends RefCounted
 ## Crowd. One unit is a tenth of the planet's radius, faces look towards +z,
 ## feet stand at the origin.
 
+const LAVA := Color(1.0, 0.33, 0.22)
+
 static var _meshes := {}
 
 
@@ -68,6 +70,12 @@ static func mesh(name: String) -> ArrayMesh:
 			s.use(Paint.RAUSCHER_DARK).rod(Vector3.ZERO, Vector3(0.12, 0.8, 0), 0.11, 0.004, 5)
 			s.rod(Vector3(0.1, 0, 0.1), Vector3(0.4, 0.45, 0.15), 0.08, 0.004, 5)
 			s.rod(Vector3(-0.1, 0, 0.0), Vector3(-0.35, 0.5, -0.1), 0.07, 0.004, 5)
+		"keep":
+			_keep(s)
+		"banner":
+			_banner(s)
+		"shell":
+			_shell(s)
 		"foe_ship":
 			s.use(Paint.RAUSCHER).ball(Vector3.ZERO, Vector3(0.25, 0.2, 0.5), Vector3.ZERO, 12)
 			s.use(Paint.EYE, 1.0).ball(Vector3(0, 0.08, 0.4), Vector3(0.1, 0.08, 0.1), Vector3.ZERO, 10)
@@ -121,6 +129,32 @@ static func _foe_tower(s: Sculpt) -> void:
 	for i in 6:
 		var out := Vector3(cos(i * 1.05), 0, sin(i * 1.05))
 		s.use(Paint.RAUSCHER).rod(out * 0.35 + Vector3(0, 0.1, 0), out * 0.75 + Vector3(0, 0.55, 0), 0.09, 0.005, 5)
+
+
+## The Rauscher's keep: a crown of thorns round one huge eye.
+static func _keep(s: Sculpt) -> void:
+	s.use(Paint.RAUSCHER_DARK).lathe(Vector3.ZERO, [
+		Vector2(1.0, 0.0), Vector2(0.8, 0.35), Vector2(0.62, 0.9), Vector2(0.75, 1.3), Vector2(0.45, 1.75),
+		Vector2(0.0, 2.3)], 10)
+	s.use(Paint.EYE, 1.0).ball(Vector3(0, 1.15, 0.6), Vector3(0.28, 0.28, 0.16), Vector3.ZERO, 14)
+	s.use(Paint.INK).ball(Vector3(0, 1.15, 0.74), Vector3(0.08, 0.2, 0.05), Vector3.ZERO, 10)
+	for i in 7:
+		var out := Vector3(cos(i * 0.9), 0, sin(i * 0.9))
+		s.use(Paint.RAUSCHER).rod(out * 0.8, out * 1.25 + Vector3(0, 0.9 + 0.3 * (i % 2), 0), 0.16, 0.005, 6)
+		s.use(LAVA, 0.9).box(out * 0.78 + Vector3(0, 0.45, 0), Vector3(0.08, 0.16, 0.08), Vector3(0, -i * 0.9, 0), 0.02)
+
+
+## Bob's flag on a captured fort.
+static func _banner(s: Sculpt) -> void:
+	s.use(Paint.WOOD).rod(Vector3.ZERO, Vector3(0, 1.0, 0), 0.03)
+	s.use(Paint.GOLD).ball(Vector3(0, 1.02, 0), Vector3.ONE * 0.05, Vector3.ZERO, 8)
+	s.use(Color(0.2, 0.55, 1.0), 0.25).box(Vector3(0.27, 0.82, 0), Vector3(0.5, 0.32, 0.03), Vector3(0, 0, 0.06), 0.012)
+	s.use(Paint.GOLD, 0.2).ball(Vector3(0.27, 0.82, 0.0), Vector3(0.09, 0.09, 0.03), Vector3.ZERO, 10)
+
+
+## A stone from a cannon, glowing hot.
+static func _shell(s: Sculpt) -> void:
+	s.use(Color(0.62, 0.46, 0.42), 0.15).stone(Vector3(0, -0.16, 0), Vector3.ONE * 0.36, 3)
 
 
 ## Bob: one big warm head, as in his own game, here with the conqueror's

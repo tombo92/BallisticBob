@@ -130,11 +130,11 @@ func show_result() -> void:
 	var v := _card("%s geschafft!" % level.title if won else "Die Kapsel ist gefallen")
 	if won:
 		_stars(v)
+		if not level.reward.is_empty():
+			_text(v, level.reward["text"])
 		_buttons(v, _after_win())
 	else:
-		var beaten := level.progress()
-		_text(v, "%d von %d Wellen hast du abgewehrt. Stell Wachposten an die roten Punkte, dort laufen die Rauscher lang."
-				% beaten)
+		_text(v, level.goal_text() + ". Stell Wachposten an die roten Punkte, dort laufen die Rauscher lang.")
 		_buttons(v, [["Menü", _leave], ["Nochmal", _restart]])
 
 

@@ -28,11 +28,25 @@ static func open(file_path := DEFAULT_PATH) -> Progress:
 		var b = data.get("best", {})
 		if b is Dictionary:
 			p.best = b
+			# A save from before a new level existed: the last win opens it.
+			for level: String in b:
+				p.unlocked = clampi(maxi(p.unlocked, int(level) + 1), 1, Level.COUNT)
 		var st = data.get("stars", {})
 		if st is Dictionary:
 			p.stars = st
 		p.sound = bool(data.get("sound", true))
 	return p
+
+
+## Ids of the rewards of all levels that were won, for Level.load_level().
+func perks() -> Array:
+	var out := []
+	for n in Level.COUNT:
+		if best.has(str(n + 1)):
+			var json: JSON = load(Level.path_for(n + 1))
+			if json.data.has("reward"):
+				out.append(json.data["reward"]["id"])
+	return out
 
 
 func record_win(level: int, seconds: float, star_count := 1) -> void:
