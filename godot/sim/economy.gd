@@ -13,10 +13,10 @@ extends RefCounted
 ## Deterministic: fixed tick, no clock, no randomness, ordered iteration.
 ## Plain data, no nodes, so tests run it headless.
 
-enum Ware { LOG, PLANK, STONE, WATER, FOOD }
+enum Ware { LOG, PLANK, STONE, WATER, FOOD, ORE, METAL, URANIUM, FUEL }
 enum State { CONSTRUCTION, ACTIVE, DESTROYED }
 
-const WARE_NAMES := ["log", "plank", "stone", "water", "food"]
+const WARE_NAMES := ["log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel"]
 const TICK := 0.1
 const LEG := 2  ## tiles from flag to flag on a long road
 const CARRIER_SPEED := 2.5  ## tiles per second
@@ -25,7 +25,10 @@ const FLAG_CAPACITY := 8
 const MAKER_LEAVES := 3  ## room at its flag that a workshop leaves for wares passing by
 ## What the store holds before the makers rest: roads full of wares that
 ## nobody needs would block the ones a building waits for.
-const FULL := {Ware.LOG: 6, Ware.PLANK: 40, Ware.STONE: 40, Ware.WATER: 14, Ware.FOOD: 14}
+const FULL := {
+	Ware.LOG: 6, Ware.PLANK: 40, Ware.STONE: 40, Ware.WATER: 14, Ware.FOOD: 14, Ware.ORE: 4, Ware.METAL: 20,
+	Ware.URANIUM: 4, Ware.FUEL: 6,
+}
 const CAPSULE_LEAVES := 2  ## room at its flag for wares that come in
 const INPUT_BUFFER := 2
 const PLANK_CHAIN := ["woodcutter", "sawmill"]  ## without them nothing else can be built
@@ -55,6 +58,27 @@ const TYPES := {
 		"cost": {Ware.PLANK: 2, Ware.STONE: 1}, "build_time": 7.0,
 		"input": Ware.WATER, "output": Ware.FOOD, "cycle": 8.0, "hp": 8.0,
 	},
+	"mine": {
+		"cost": {Ware.PLANK: 3}, "build_time": 7.0, "input": -1, "output": Ware.ORE, "cycle": 7.0,
+		"needs_terrain": Planet.Terrain.ROCK, "reach": 2, "hp": 8.0,
+	},
+	"smelter": {
+		"cost": {Ware.PLANK: 2, Ware.STONE: 3}, "build_time": 9.0,
+		"input": Ware.ORE, "output": Ware.METAL, "cycle": 7.0, "hp": 10.0,
+	},
+	"pit": {
+		"cost": {Ware.PLANK: 3, Ware.METAL: 1}, "build_time": 8.0, "input": -1, "output": Ware.URANIUM, "cycle": 9.0,
+		"needs_terrain": Planet.Terrain.VEIN, "reach": 2, "hp": 8.0,
+	},
+	"enricher": {
+		"cost": {Ware.PLANK: 2, Ware.METAL: 2}, "build_time": 9.0,
+		"input": Ware.URANIUM, "output": Ware.FUEL, "cycle": 10.0, "hp": 10.0,
+	},
+	# Burns its fuel rods in sim/power.gd.
+	"reactor": {
+		"cost": {Ware.STONE: 3, Ware.METAL: 3}, "build_time": 12.0, "input": Ware.FUEL, "output": -1, "cycle": 0.0,
+		"hp": 16.0,
+	},
 	"outpost": {
 		"cost": {Ware.PLANK: 3, Ware.STONE: 3}, "build_time": 10.0, "input": -1, "output": -1, "cycle": 0.0,
 		"hp": 14.0,
@@ -62,18 +86,20 @@ const TYPES := {
 	"wall": {"cost": {Ware.STONE: 2}, "build_time": 4.0, "input": -1, "output": -1, "cycle": 0.0, "hp": 24.0},
 	# These two use up wares for sim/conquest.gd.
 	"cannon": {
-		"cost": {Ware.PLANK: 3, Ware.STONE: 3}, "build_time": 10.0, "input": Ware.STONE, "output": -1, "cycle": 0.0,
-		"hp": 14.0,
+		"cost": {Ware.PLANK: 3, Ware.STONE: 3, Ware.METAL: 1}, "build_time": 10.0, "input": Ware.STONE, "output": -1,
+		"cycle": 0.0, "hp": 14.0,
 	},
 	"shipyard": {
-		"cost": {Ware.PLANK: 4, Ware.STONE: 2}, "build_time": 12.0, "input": Ware.PLANK, "output": -1, "cycle": 0.0,
-		"hp": 14.0,
+		"cost": {Ware.PLANK: 4, Ware.STONE: 2, Ware.METAL: 1}, "build_time": 12.0, "input": Ware.PLANK, "output": -1,
+		"cycle": 0.0, "hp": 14.0,
 	},
 }
 
 var carrier_speed := CARRIER_SPEED
 var build_speed := 1.0  ## how fast builders walk and work
 var work_speed := 1.0  ## how fast producers work
+var current := 1.0  ## how much faster producers work with power from a reactor (sim/power.gd)
+var screen := 1.0  ## share of a hit that gets through the reactor's force field
 var vigor := 1.0  ## speed of everybody, lower while water or food is missing (sim/needs.gd)
 var reserve := {}  ## ware -> what the store should hold before workshops get any
 var people: People  ## who works where; null in tests that need no workers
@@ -163,6 +189,7 @@ func place_building(type: String, tile: int, flag_tile: int, finished := false) 
 		"progress": 1.0 if finished else 0.0,
 		"wanted": {}, "delivered": {}, "stock": {}, "timer": 0.0, "builder_here": finished,
 		"produced": 0, "hp": spec["hp"], "hit_at": -INF,
+		"fitting": "",  # what a watch post is fitted with, see sim/forge.gd
 		"skill": -1.0,  # of whoever works here, 0..1 while learning, -1: nobody
 	}
 	for w in Ware.values():
@@ -337,7 +364,7 @@ func damage(building_id: int, amount: float) -> bool:
 	var b: Dictionary = buildings[building_id]
 	if b["state"] == State.DESTROYED:
 		return false
-	b["hp"] = maxf(0.0, b["hp"] - amount * softness)
+	b["hp"] = maxf(0.0, b["hp"] - amount * softness * screen)
 	b["hit_at"] = time
 	if b["hp"] > 0.0:
 		return false
@@ -419,7 +446,7 @@ func _update_buildings() -> void:
 		if b["timer"] == 0.0 and spec["input"] != -1:
 			b["stock"][spec["input"]] -= 1
 			b["wanted"][spec["input"]] += 1
-		b["timer"] += TICK * work_speed * vigor
+		b["timer"] += TICK * work_speed * current * vigor
 		if b["timer"] >= spec["cycle"] - 1e-6:
 			b["timer"] = 0.0
 			b["produced"] += 1

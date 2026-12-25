@@ -15,6 +15,8 @@ godot/
             people.gd   the glimmers as a resource: free, learning, trained
             shipwright.gd the steps in which Bob's ship is rebuilt
             upkeep.gd   repair and tear down
+            forge.gd    what metal does for a watch post
+            power.gd    the reactor and where its power goes
             combat.gd   Rauscher waves, their walk, watch posts shooting
             conquest.gd the other planet: towers, shells, ships, landings
   levels/   level_<n>.json: planet, start stock and buildings, allowed
@@ -34,7 +36,8 @@ godot/
             backdrop.gd (sky, stars, moons), iris.gd (screen change),
             game_ui.gd (HUD, guide, notices), side_panel.gd (build menu and
             building info), ship_box.gd (rebuilding the ship), cards.gd (intro, pause, result), ui_kit.gd and
-            icon_art.gd (look, see art-style.md), sfx.gd (computed sounds),
+            icon_art.gd, icon_tech.gd (look, see art-style.md), choice_box.gd
+            (one of a few things with advantage and price), sfx.gd (computed sounds),
             opening.gd (the film before level 1), coach.gd (Bob's tips and the
             pointing hand), music.gd (fetches and fades the music)
   music/    the pieces as .ogg, written by tools/music/compose.py
@@ -47,7 +50,8 @@ godot/
             with the economy), village.gd (gardens and solar fields),
             sky_planet.gd (a planet seen in the sky) with foe_planet.gd and
             home_planet.gd; battlefield.gd (towers, shells, ships, soldiers),
-            arsenal.gd (cannons and ships at home), effects.gd, style.gd (how a
+            arsenal.gd (cannons and ships at home), foundry.gd and industry.gd
+            (metal, uranium, reactor: models and movement), effects.gd, style.gd (how a
             village looks that follows a way) and ways.gd (how it builds),
             welcome.gd, friend.gd; for the film rocket.gd, blast.gd (fire,
             smoke, debris); wreck.gd (Bob's ship afterwards)
@@ -102,12 +106,28 @@ input, so a run is repeatable (`test_runs_are_deterministic`).
   is one step with its material. It opens once the buildings of the goal stand, so
   nobody can spend the planks that the sawmill needs.
 
+## Metal and energy (v0.10)
+
+- **Metal** comes from ore (`mine`, then `smelter`). Cannons, shipyards and all
+  buildings of the uranium chain cost some.
+- **Forge** fits a watch post for good with a steel coat (`plate`: twice the hit
+  points, slower) or a twin barrel (`twin`: twice as fast, fewer hit points).
+- **Armour.** `heavy` out of a wave's `count` are slower, stand and hit
+  twice as much, and a shot without metal only dents them (`Combat.DENT`).
+- **Uranium** is dug at a `VEIN`, a terrain that only `DemoLevel.add_vein` makes
+  (`vein` in the level). The `enricher` turns it into fuel rods.
+- **Power** runs after `Economy`. A rod burns for 40 s, and the reactor's `use`
+  says where the power goes: `works` (`Economy.current`), `cannons`
+  (`Conquest.charge`) or `field` (`Economy.screen`). A reactor that is shot down
+  hurts everything within two tiles; one that is torn down does not.
+- **Hard shields** (`hard` in a fort) break only while cannons have power.
+
 ## Combat (M1)
 
 `Combat` runs right after `Economy` in the same tick and is just as
 deterministic (`test_combat_is_deterministic`).
 
-- **Waves.** A level lists waves as `{at, count}`. They land in pods on the
+- **Waves.** A level lists waves as `{at, count, heavy}`. They land in pods on the
   walkable tile farthest (in steps) from the capsule; a pod needs 3 s.
 - **Rauscher** walk over free tiles (roads and flags are free, buildings
   are not) to the nearest tile next to a standing building, then hit it

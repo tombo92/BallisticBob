@@ -50,7 +50,7 @@ static func repair(eco: Economy, b: Dictionary) -> String:
 	var problem := repair_problem(eco, b)
 	if problem == "":
 		eco.capsule()["stock"][Economy.Ware.STONE] -= repair_cost(b)
-		b["hp"] = Economy.TYPES[b["type"]]["hp"]
+		b["hp"] = Forge.full_hp(b)
 	return problem
 
 

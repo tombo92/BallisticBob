@@ -127,6 +127,8 @@ func _state_text(f: Dictionary, coming: int) -> String:
 
 
 func _guns_text() -> String:
+	if war.needs_power(fort) and war.charge <= 1.0:
+		return "Ein harter Schild: Nur Kanonen mit Strom vom Reaktor brechen ihn."
 	var guns := war.cannons()
 	if guns.is_empty():
 		return "Zu Hause fehlt eine Kanone, die den Schild bricht."

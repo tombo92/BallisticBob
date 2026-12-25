@@ -10,6 +10,8 @@ const WHY := {
 	"woodcutter": "Er fällt Riesenpilze am Waldrand.",
 	"quarry": "Er bricht Gestein aus den Felsen.",
 	"sawmill": "Sie macht aus Stämmen neue Platten.",
+	"mine": "Sie holt Erz aus den Felsen.",
+	"smelter": "Sie macht aus Erz Metall.",
 	"outpost": "Er schießt auf Rauscher.",
 	"wall": "Er hält Rauscher auf.",
 }

@@ -77,9 +77,14 @@ func test_stars_reward_calling_waves() -> void:
 		var guide := WaveGuide.new(lv)
 		for _i in 2:
 			lv.eco.build_with_road("outpost", guide.best_post())
+		for type in ["mine", "smelter"]:
+			lv.eco.build_with_road(type, guide.suggest(type))
+		var fitted := 0
 		while lv.result == "" and lv.eco.time < 600.0:
 			lv.tick()
-			if early and lv.eco.time > 45.0:
+			for b in lv.eco.buildings:
+				fitted += int(Forge.fit(lv.eco, b, "twin") == "")
+			if early and fitted == 2:
 				lv.combat.call_next_wave()
 		check(lv.result == "won", "won (early %s)" % early)
 		check(lv.stars()[2]["earned"] == early, "time star only when waves are called (%.0f s)" % lv.eco.time)

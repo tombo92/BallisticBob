@@ -122,6 +122,36 @@ func test_cards_and_panel_fit_a_phone() -> void:
 	await tree.process_frame
 
 
+## The stock, wave card and guide share a phone with the buttons and a panel.
+func test_the_stock_leaves_room_on_a_phone() -> void:
+	var host := SubViewport.new()
+	host.size = Vector2i(741, 417)
+	tree.root.add_child(host)
+	for n in Level.COUNT:
+		var lv := Level.load_level(n + 1)
+		for w in [Economy.Ware.PLANK, Economy.Ware.STONE, Economy.Ware.METAL]:
+			lv.eco.capsule()["stock"][w] = 60
+		if lv.power != null and "reactor" in lv.allowed:
+			lv.eco.build_with_road("reactor", Tutorial.new(lv).suggest("reactor"))
+			lv.eco.advance(60.0)
+		var view := PlanetView.new()
+		view.show_level(lv)
+		host.add_child(view)
+		var ui := GameUI.new(lv, view)
+		host.add_child(ui)
+		ui.cards.close()
+		for _i in 20:
+			await tree.process_frame
+		var stock: Rect2 = ui._stock_card.get_global_rect()
+		var buttons: Rect2 = ui._system.get_global_rect()
+		check(not stock.intersects(buttons), "level %d: stock %s, buttons %s" % [n + 1, stock, buttons])
+		for node in [ui, view]:
+			node.queue_free()
+		await tree.process_frame
+	host.queue_free()
+	await tree.process_frame
+
+
 func _check_fits(parent: Control, what: String) -> void:
 	for _i in 4:
 		await tree.process_frame

@@ -76,6 +76,21 @@ static func add_lake(planet: Planet, home: int, far: int) -> int:
 	return best
 
 
+## Uranium shines through the rock nearest to `far` steps from the capsule. Where it
+## lies there is meadow close by, so somebody can dig for it.
+static func add_vein(planet: Planet, home: int, far: int) -> int:
+	var seen := planet.tiles_within(home, far - 1)
+	for r in range(far, 9):
+		for t in planet.tiles_within(home, r):
+			if t in seen or planet.terrain[t] != Planet.Terrain.ROCK:
+				continue
+			var room := Array(planet.neighbours[t]).filter(func(n: int) -> bool: return planet.is_buildable(n)).size()
+			if room >= 2:
+				planet.terrain[t] = Planet.Terrain.VEIN
+				return t
+	return -1
+
+
 ## Places `type` on the free tile closest to `near` that works for it and can
 ## be reached by road, and links its flag to the nearest existing flag.
 static func place_near(eco: Economy, type: String, near: int) -> int:

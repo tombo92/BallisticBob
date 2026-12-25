@@ -9,9 +9,10 @@ const U := 0.1  ## models are built in tenths of the planet's radius
 const FOLK := 0.72 * U  ## size of a glimmer
 const BOB := 0.85 * U
 const RUBBLE_TIME := 25.0
+const HEAVY := 1.4  ## size of a Rauscher in armour
 const BOLT_TIME := 0.2  ## seconds a shot flies
 const STROLLERS := 10  ## most villagers who are just out for a walk
-const WARES := ["log", "plank", "stone", "water", "food"]
+const WARES := ["log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel"]
 const HEARTS := ["wreck", "wreck_patched", "raised"]  ## Bob's ship after each step of its repair
 const SMOKE := Color(1.0, 0.98, 1.0, 0.85)
 const DUST := Color(0.86, 0.78, 0.62, 0.7)
@@ -36,6 +37,7 @@ var folk: Folk
 var teacher: Teacher
 var _village: Village
 var _welcome: Welcome  ## the first glimmers who come to look, null in later levels
+var industry: Industry
 var _arsenal: Arsenal  ## cannons and ships at work, null without a war
 var _eco: Economy
 var _was := {}  ## carrier, builder and enemy positions before the last step
@@ -62,7 +64,7 @@ func _init(view: PlanetView) -> void:
 	folk = Folk.new(crowd)
 	folk.native = view.level != null and view.level.natives
 	teacher = Teacher.new(self, view)
-	for name in ["rauscher", "rauscher_eye", "pod", "log", "plank", "stone", "water", "food", "flag"]:
+	for name in ["rauscher", "rauscher_eye", "pod", "flag"] + WARES:
 		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true)
 	for name in ["flame", "bolt"]:
 		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true, false)
@@ -77,6 +79,7 @@ func _init(view: PlanetView) -> void:
 	crowd.add_kind("yard", patch, Materials.shaded("yard"), false, false)
 	_village = Village.new(view, crowd)
 	_friend = Friend.new(view, crowd, folk)
+	industry = Industry.new(self, _eco)
 	crowd.add_signs()
 	if view.level != null and view.level.number == 1:
 		_welcome = Welcome.new(view, folk)
@@ -199,6 +202,7 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 		_arsenal.show_flights(delta, part)
 	if bob_out and _eco.capsule_id >= 0 and not _eco.lost:
 		teacher.draw(delta, _clock, eye)
+	industry.show_light(delta, _clock)
 	_celebrate()
 	crowd.finish()
 	effects.update(delta)
@@ -333,7 +337,11 @@ func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 			_worker(at * _spot(Vector3(0.18 + stroll, 0.02, 0.86), PI), "gardener", b["id"], 0.0, 0.1, Folk.HANG, hoe)
 			if _struck(look, hoe, busy):
 				effects.burst("chip", at * Vector3(0.2 + stroll, 0.08, 0.6), Color(0.45, 0.32, 0.2), 3, 0.006, 0.12)
+		"mine", "smelter", "pit", "enricher", "reactor":
+			industry.show_work(b, look, at, busy, _clock, _delta)
 		"outpost":
+			if b["fitting"] != "":
+				industry.show_fitting(b, at, _aim_of(b))
 			var hover := Vector3(0, 2.02 + sin(_clock * 2.0) * 0.05, 0)
 			crowd.put("crystal", at * Transform3D(Basis(Vector3.UP, _clock * 1.3), hover))
 			crowd.put("pennant", at * Transform3D(Basis(Vector3.UP, sin(_clock * 2.3) * 0.5), Vector3(0.33, 1.22, 0.0)))
@@ -349,11 +357,19 @@ func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 				absf(sin(_clock * 4.0 + b["id"])) * 0.015, 0.0, Folk.HANG)
 	_absent = false
 	folk.skilled = false
-	if busy and b["type"] != "well":
+	if busy and not b["type"] in ["well", "mine", "smelter", "pit"]:
 		look["smoke"] -= _delta
 		if look["smoke"] <= 0.0:
 			look["smoke"] = randf_range(0.35, 0.6)
 			effects.smoke(at * Houses.chimney(b["type"]), SMOKE, 0.016)
+
+
+## Where the last shot of watch post `b` goes, zero if it is not shooting.
+func _aim_of(b: Dictionary) -> Vector3:
+	for shot in _view.level.combat.shots if _view.level != null else []:
+		if (shot["from"] as Vector3).is_equal_approx(_eco.planet.centers[b["tile"]]):
+			return shot["to"]
+	return Vector3.ZERO
 
 
 ## Whoever has just got this job tries it out; a bar shows how far.
@@ -664,6 +680,8 @@ func _enemies() -> void:
 		if mind["dying"] < BOLT_TIME and mind.has("pose"):
 			crowd.put("rauscher", mind["pose"])
 			crowd.put("rauscher_eye", mind["pose"])
+			if mind.has("armour"):
+				crowd.put("armour", mind["pose"])
 		else:
 			_burst(mind["at"])
 			_rauscher.erase(id)
@@ -727,12 +745,17 @@ func _stomp(e: Dictionary, mind: Dictionary, at: Vector3, up: Vector3, moved: Ve
 	var glare := 1.0
 	if mind["hurt"] < 0.35:
 		glare += mind["hurt"] * 6.0
+	if e["heavy"]:
+		pose = pose * Transform3D(Basis.from_scale(Vector3.ONE * HEAVY), Vector3.ZERO)
+		mind["armour"] = true
+		crowd.put("armour", frame * pose, Color(glare, glare, glare))
 	mind["pose"] = frame * pose
 	crowd.put("rauscher", frame * pose, Color(glare, glare, glare))
 	crowd.put("rauscher_eye", frame * pose * folk.blink(own * 1.9, 0.25))
 	_halo(frame * pose * Vector3(0, 0.25, 0.2), Paint.EYE, 0.055, 0.55 + 0.2 * sin(_clock * 5.0 + own))
-	if e["hp"] < Combat.ENEMY_HP:
-		_bar(frame * Vector3(0, 0.85, 0), e["hp"] / Combat.ENEMY_HP, 0.05)
+	var whole: float = Combat.ENEMY_HP * (Combat.HEAVY["hp"] if e["heavy"] else 1.0)
+	if e["hp"] < whole:
+		_bar(frame * Vector3(0, 1.1 if e["heavy"] else 0.85, 0), e["hp"] / whole, 0.05)
 
 
 func _burst(at: Vector3) -> void:

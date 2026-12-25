@@ -9,7 +9,8 @@ extends RefCounted
 ## Contact sheet: tools/icon_sheet.gd. Tests draw each icon at every size.
 
 const NAMES := [
-	"log", "plank", "stone", "water", "food",
+	"log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel",
+	"mine", "smelter", "pit", "enricher", "reactor", "power", "field", "plate", "twin",
 	"capsule", "woodcutter", "sawmill", "quarry", "well", "farm", "outpost", "wall", "cannon", "shipyard",
 	"tower", "keep", "shield", "foe", "ship", "glimmer",
 	"bob", "hand", "film", "home", "pause", "play", "close", "star", "wave", "path", "tap", "flag", "road",
@@ -27,6 +28,8 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, r: float, tint := Col
 			_ware(pen, name)
 		"well", "farm":
 			_garden(pen, name)
+		_ when name in IconTech.NAMES:
+			IconTech.draw(pen, name)
 		"capsule", "woodcutter", "sawmill", "quarry", "outpost", "wall", "cannon", "shipyard":
 			_building(pen, name)
 		"tower", "keep", "shield", "foe", "ship", "glimmer":

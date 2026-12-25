@@ -1,7 +1,7 @@
 class_name WarGuide
 extends Tutorial
 ## The guide of the first conquest level: from the cannon to the first
-## captured tower. "foe" in a step means that its tile is on the other planet.
+## captured tower, and from there to the reactor. "foe" in a step means that its tile is on the other planet.
 
 var over_there := false  ## the player looks at the other planet, set by GameUI
 
@@ -12,9 +12,28 @@ func step() -> Dictionary:
 		if level.count_placed(type) == 0:
 			var why := "Sie bricht drüben die Schilde." if type == "cannon" else "Sie baut Landungsschiffe."
 			return _say("Tippe auf den Lichtstrahl und baue: %s. %s" % [Names.BUILDINGS[type], why], type, suggest(type))
-	if war.captured() > 0 or level.result != "":
+	if level.result != "":
 		return _say("", "", -1, false, true)
-	return _lead(war)
+	return _lead_to_power(war) if war.captured() > 0 else _lead(war)
+
+
+## The keep's shield breaks only with power: from the uranium to the reactor.
+func _lead_to_power(war: Conquest) -> Dictionary:
+	var why := {
+		"pit": "Den harten Schild der Festung brechen nur Kanonen mit Strom. Baue die Uranmine am leuchtenden Felsen.",
+		"enricher": "Jetzt die Zentrifuge: Sie macht aus Uran Brennstäbe.",
+		"reactor": "Nun der Reaktor. Stell ihn geschützt auf: Fällt er, platzt er.",
+	}
+	for type in why:
+		if level.count_placed(type) == 0:
+			return _say(why[type], type, suggest(type))
+	var next := war.next_fort()
+	if level.power.is_on() and war.charge <= 1.0 and next != -1 and war.needs_power(next):
+		for b in level.eco.buildings:
+			if Power.is_burning(b):
+				var text := "Jetzt die Festung: Tippe auf den Reaktor und leite den Strom zu den Kanonen."
+				return _say(text, "", b["tile"]).merged({"hand": "tap", "point": "cannons"})
+	return _say("", "", -1, false, true)
 
 
 ## Everything is placed: over to the first tower.

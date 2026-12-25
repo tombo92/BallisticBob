@@ -9,7 +9,9 @@ extends RefCounted
 
 const JOBS := {
 	"well": "Pumpenwart", "farm": "Gärtner", "woodcutter": "Pilzfäller", "sawmill": "Säger",
-	"quarry": "Steinmetz", "outpost": "Wächter", "cannon": "Kanonier", "shipyard": "Schiffsbauer",
+	"mine": "Bergmann", "smelter": "Schmelzer", "pit": "Uranschürfer", "enricher": "Laborant",
+	"reactor": "Reaktorwart", "quarry": "Steinmetz", "outpost": "Wächter", "cannon": "Kanonier",
+	"shipyard": "Schiffsbauer",
 }
 const FIRST := ["well", "farm"]  ## if there are too few, the ones everybody lives on
 const LESSON := 6.0  ## seconds until a job is learned

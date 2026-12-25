@@ -107,6 +107,8 @@ static func mesh(name: String) -> ArrayMesh:
 				s.ball(out + Vector3(0, 0.09 + 0.02 * float(i == 0), 0), Vector3.ONE * 0.042, Vector3.ZERO, 7)
 			s.use(Paint.LEAF).frond(Vector3(0.02, 0.12, 0), Vector3(0.09, 0.17, 0.03), 0.04)
 			s.frond(Vector3(-0.02, 0.12, 0), Vector3(-0.07, 0.18, -0.03), 0.04)
+		"ore", "metal", "uranium", "fuel":
+			Foundry.ware(s, name)
 		"flag":
 			s.use(Paint.WOOD_DARK).rod(Vector3.ZERO, Vector3(0, 0.62, 0), 0.025, 0.018)
 			s.use(Paint.GOLD).ball(Vector3(0, 0.64, 0), Vector3.ONE * 0.035, Vector3.ZERO, 8)

@@ -41,6 +41,10 @@ static func mesh(name: String) -> ArrayMesh:
 		"crystal":
 			s.use(Color(0.55, 0.5, 0.58)).stone(Vector3(0, 0.03, 0), Vector3(0.2, 0.1, 0.18), 21)
 			_shards(s, Color(0.72, 0.5, 1.0), 0.6)
+		"glow_rock":
+			s.use(Color(0.42, 0.46, 0.46)).stone(Vector3(0, 0.05, 0), Vector3(0.26, 0.2, 0.22), 23)
+			s.use(Color(0.5, 0.54, 0.5)).stone(Vector3(0.17, 0.03, 0.08), Vector3(0.13, 0.13, 0.12), 9)
+			_shards(s, Foundry.RAYS, 0.9)
 		"ice":
 			_shards(s, Color(0.68, 0.9, 1.0), 0.25)
 			s.use(Color.WHITE).ball(Vector3(0, 0.0, 0), Vector3(0.26, 0.07, 0.22), Vector3.ZERO, 8)

@@ -8,23 +8,31 @@
 	},
 	"lake": 4,
 	"stock": {
-		"plank": 14,
-		"stone": 14,
+		"plank": 20,
+		"stone": 18,
 		"water": 12,
-		"food": 12
+		"food": 12,
+		"metal": 4
 	},
 	"start": [
 		"woodcutter",
 		"quarry",
 		"sawmill",
 		"well",
-		"farm"
+		"farm",
+		"mine",
+		"smelter"
 	],
 	"allowed": [
 		"cannon",
 		"shipyard",
 		"outpost",
 		"wall",
+		"pit",
+		"enricher",
+		"reactor",
+		"mine",
+		"smelter",
 		"woodcutter",
 		"quarry",
 		"sawmill",
@@ -57,43 +65,48 @@
 				]
 			},
 			{
-				"shield": 18,
+				"shield": 14,
 				"guards": 8,
 				"after": [
 					1,
 					2
 				],
-				"keep": true
+				"keep": true,
+				"hard": true
 			}
 		]
 	},
 	"waves": [
 		{
-			"at": 90,
+			"at": 95,
 			"count": 3
 		},
 		{
-			"at": 150,
+			"at": 165,
 			"count": 5
 		},
 		{
-			"at": 215,
-			"count": 7
+			"at": 240,
+			"count": 7,
+			"heavy": 1
 		},
 		{
-			"at": 280,
-			"count": 9
+			"at": 315,
+			"count": 9,
+			"heavy": 2
 		},
 		{
-			"at": 345,
-			"count": 11
+			"at": 390,
+			"count": 11,
+			"heavy": 3
 		},
 		{
-			"at": 410,
-			"count": 13
+			"at": 465,
+			"count": 13,
+			"heavy": 4
 		}
 	],
-	"par": 270,
+	"par": 330,
 	"losses": 1,
 	"guide": "conquest",
 	"reward": {
@@ -103,11 +116,11 @@
 	"briefing": [
 		{
 			"icon": "cannon",
-			"text": "Kanonen brechen die Schilde"
+			"text": "Kanonen brechen Schilde, Schiffe bringen Glimmer hinüber"
 		},
 		{
-			"icon": "shipyard",
-			"text": "Schiffe bringen Glimmer hinüber"
+			"icon": "reactor",
+			"text": "Uran bringt Strom, der den Schirm der Festung bricht"
 		},
 		{
 			"icon": "keep",
@@ -121,5 +134,14 @@
 		"id": "trader",
 		"built": "shipyard"
 	},
-	"people": 8
+	"people": 8,
+	"vein": 4,
+	"after": {
+		"enricher": [
+			"pit"
+		],
+		"reactor": [
+			"enricher"
+		]
+	}
 }

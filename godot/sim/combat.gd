@@ -16,6 +16,8 @@ const LANDING_TIME := 3.0
 const ENEMY_SPEED := 0.7  ## tiles per second
 const ENEMY_HP := 3.0
 const ENEMY_DPS := 1.0  ## damage per second to a building
+const HEAVY := {"speed": 0.7, "hp": 2.0, "dps": 2.0}  ## how an armoured Rauscher differs, as factors
+const DENT := 0.3  ## what a shot without metal does to armour, as a factor
 const SHOT_LIFE := 0.35
 const FRIEND_REACH := 4
 const FRIEND_COOLDOWN := 2.4
@@ -54,7 +56,7 @@ var _reach_cache := {}  ## "tile:reach" -> {tile: true}
 func _init(economy: Economy, wave_list: Array = []) -> void:
 	eco = economy
 	for w in wave_list:
-		waves.append({"at": float(w["at"]), "count": int(w["count"])})
+		waves.append({"at": float(w["at"]), "count": int(w["count"]), "heavy": int(w.get("heavy", 0))})
 	waves.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["at"] < b["at"])
 	landing_tile = far_tile()
 
@@ -82,6 +84,11 @@ func far_tile() -> int:
 
 func waves_done() -> bool:
 	return next_wave >= waves.size() and enemies.is_empty()
+
+
+## How many of wave `i` wear armour. They are part of its size.
+func heavies(i: int) -> int:
+	return mini(waves[i].get("heavy", 0), wave_size(i))
 
 
 ## Waves that landed and were stopped completely.
@@ -158,7 +165,7 @@ func tick() -> void:
 	if eco.lost:
 		return
 	while next_wave < waves.size() and eco.time >= waves[next_wave]["at"] - 1e-6:
-		_land(wave_size(next_wave))
+		_land(wave_size(next_wave), heavies(next_wave))
 		next_wave += 1
 	_update_enemies()
 	_update_shooters()
@@ -174,7 +181,7 @@ func advance(seconds: float) -> void:
 		tick()
 
 
-func _land(count: int) -> void:
+func _land(count: int, heavy: int) -> void:
 	var spots := eco.planet.tiles_within(landing_tile, 2)
 	var placed := 0
 	for t in spots:
@@ -182,8 +189,10 @@ func _land(count: int) -> void:
 			break
 		if not eco.planet.is_walkable(t):
 			continue
+		var big := placed < heavy
 		enemies.append({
-			"id": _next_enemy, "tile": t, "next": -1, "step": 0.0, "hp": ENEMY_HP,
+			"id": _next_enemy, "tile": t, "next": -1, "step": 0.0, "hp": ENEMY_HP * (HEAVY["hp"] if big else 1.0),
+			"heavy": big,
 			"phase": Phase.LANDING, "timer": LANDING_TIME + placed * 0.4, "target": -1,
 		})
 		_next_enemy += 1
@@ -203,7 +212,7 @@ func _update_enemies() -> void:
 					e["phase"] = Phase.WALKING
 					e["target"] = -1
 				else:
-					eco.damage(target["id"], ENEMY_DPS * Economy.TICK)
+					eco.damage(target["id"], ENEMY_DPS * (HEAVY["dps"] if e["heavy"] else 1.0) * Economy.TICK)
 			Phase.WALKING:
 				_walk(e)
 
@@ -222,7 +231,7 @@ func _walk(e: Dictionary) -> void:
 		e["next"] = -1  # something was built in the way: think again
 		e["step"] = 0.0
 		return
-	e["step"] += ENEMY_SPEED * Economy.TICK
+	e["step"] += ENEMY_SPEED * (HEAVY["speed"] if e["heavy"] else 1.0) * Economy.TICK
 	if e["step"] >= 1.0:
 		e["tile"] = e["next"]
 		e["next"] = -1
@@ -283,8 +292,8 @@ func _update_shooters() -> void:
 		var target := _nearest_enemy(b["tile"], _reach(b["type"]))
 		if target.is_empty():
 			continue
-		_cooldowns[b["id"]] = spec["cooldown"] / (haste if _as(b["type"]) == "outpost" else 1.0)
-		_hit(target, eco.planet.centers[b["tile"]], spec["damage"])
+		_cooldowns[b["id"]] = spec["cooldown"] * Forge.wait(b) / (haste if _as(b["type"]) == "outpost" else 1.0)
+		_hit(target, eco.planet.centers[b["tile"]], spec["damage"], b["fitting"] != "")
 	if friend:
 		_friend_waits -= Economy.TICK
 		var foe := _nearest_enemy(eco.capsule()["tile"], FRIEND_REACH) if _friend_waits <= 0.0 else {}
@@ -293,9 +302,10 @@ func _update_shooters() -> void:
 			_hit(foe, friend_dir(), 1.0)
 
 
-func _hit(target: Dictionary, from: Vector3, damage: float) -> void:
+## Metal goes through armour, anything else only dents it.
+func _hit(target: Dictionary, from: Vector3, damage: float, metal := false) -> void:
 	shots.append({"from": from, "to": enemy_dir(target), "age": 0.0})
-	target["hp"] -= damage
+	target["hp"] -= damage * (DENT if target["heavy"] and not metal else 1.0)
 	if target["hp"] <= 0.0:
 		enemies.erase(target)
 		killed += 1
@@ -340,7 +350,7 @@ func enemy_dir(e: Dictionary) -> Vector3:
 
 ## Share of hit points a building has left, 0..1.
 static func health(b: Dictionary) -> float:
-	return b["hp"] / Economy.TYPES[b["type"]]["hp"]
+	return b["hp"] / Forge.full_hp(b)
 
 
 func state_hash() -> int:

@@ -21,6 +21,7 @@ const GROWTH := [
 	[[2, ["boulder0", "boulder1", "boulder1", "crystal"], 0.7, 1.35, 0.5]],
 	[[2, ["ice", "fir", "ice", "fir", "fir"], 0.7, 1.4, 0.6]],
 	[[1, ["lily"], 0.8, 1.5, 0.75]],
+	[[1, ["glow_rock"], 2.1, 2.3, 0.1], [4, ["glow_rock", "boulder1"], 0.5, 0.9, 0.8]],
 ]
 ## What lies in the crater of a crash instead, for each ring of tiles round it.
 const DEBRIS := [
@@ -31,7 +32,7 @@ const DEBRIS := [
 ]
 const WINGS := [Color(1.0, 0.75, 0.35), Color(0.6, 0.8, 1.0), Color(1.0, 0.6, 0.75), Color(1.0, 0.98, 0.85)]
 const STILL := ["ice", "crystal", "clod", "scrap", "pipe", "hatch", "ember", "burnt", "lily",
-		"pebble"]  ## no wind moves them
+		"pebble", "glow_rock"]  ## no wind moves them
 const NO_SHADOW := ["tuft", "flower0", "flower1", "flower2", "lily", "pebble"]
 const SHORE := [-0.0125, -0.003]  ## height of the ground where cane and pebbles are
 
