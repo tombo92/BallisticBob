@@ -21,6 +21,11 @@ func _init(lv: Level) -> void:
 	level = lv
 
 
+## Goes on after a step that has a button; the plain guide has none.
+func read(_id: String) -> void:
+	pass
+
+
 ## {"index", "count", "type", "tile", "text"}; "type" is "" once everything
 ## is placed, and "done" is true when the goal is reached.
 func step() -> Dictionary:

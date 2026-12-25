@@ -19,7 +19,9 @@ godot/
             and Conquest, win/loss),
             demo_level.gd (the M0 demo, also the menu background),
             names.gd (German names), progress.gd (local save),
-            tutorial.gd (level 1's step-by-step guide), war_guide.gd (level 3's)
+            ideas.gd and meetings.gd (the decisions that shape a village),
+            tutorial.gd (what the guides share), first_guide.gd (level 1),
+            wave_guide.gd (level 2), war_guide.gd (level 3)
   scenes/   what you can see: main.gd (menu and level switch),
             globe.gd (input, camera and the flight between planets) with its
             two kinds planet_view.gd (home, runs the clock) and foe_view.gd
@@ -28,7 +30,10 @@ godot/
             backdrop.gd (sky, stars, moons), iris.gd (screen change),
             game_ui.gd (HUD, guide, notices), side_panel.gd (build menu and
             building info), cards.gd (intro, pause, result), ui_kit.gd and
-            icon_art.gd (look, see art-style.md), sfx.gd (computed sounds)
+            icon_art.gd (look, see art-style.md), sfx.gd (computed sounds),
+            opening.gd (the film before level 1), coach.gd (Bob's tips and the
+            pointing hand), music.gd (fetches and fades the music)
+  music/    the pieces as .ogg, written by tools/music/compose.py
   world/    the 3D world, only reads the simulation:
             sculpt.gd (builds meshes from round shapes), paint.gd,
             materials.gd; ground.gd, plants.gd, flora.gd, roads.gd;
@@ -37,7 +42,8 @@ godot/
             with the economy), village.gd (gardens and solar fields),
             sky_planet.gd (a planet seen in the sky) with foe_planet.gd and
             home_planet.gd; battlefield.gd (towers, shells, ships, soldiers),
-            arsenal.gd (cannons and ships at home), effects.gd
+            arsenal.gd (cannons and ships at home), effects.gd, style.gd (how a
+            village looks that follows a way), welcome.gd, friend.gd
   tests/    headless test runner
   tools/    export_web.sh, shot_level.gd, icon_sheet.gd and
             model_sheet.gd (screenshots)
@@ -117,6 +123,32 @@ A level's JSON also holds `par` (seconds for the third star), `frugal` or
 another) and `briefing` (picture cards of the intro). `Level.is_stuck()` tells
 when a build goal is out of reach for good; it counts everything on the way
 and every refund, so it never says so while there is a way out.
+
+## Decisions (v0.6)
+
+Once per level, when its JSON's `council` says so (`built`, `waves` or `forts`),
+the glimmers hold a council: three ideas, one for each way (craft, guard, star).
+`Level.decision()` tells the interface that an answer is due, `Level.choose(id)`
+gives it. `Ideas.apply()` only turns values of the simulation (speeds, reach,
+crews), so an idea needs no code of its own elsewhere. Levels 2 and 3 also have
+a `meeting` with two answers (`meetings.gd`).
+
+`Progress` keeps the choice of every level that was won. A level starts with the
+choices of the levels before it, so playing one again changes the village. The
+way with the most votes (`Ideas.main_way`) decides the look: `Style.COATS` swaps
+colours while `Sculpt` builds a mesh, `Style.adorn` and `Style.plot` add things.
+
+No choice may be a wrong one: `test_every_mix_wins_level_three` plays them all.
+
+A carrier that puts a ware down takes one back along the same road, also at a
+full flag. Without that two full flags block each other for good
+(`test_a_busy_village_never_jams`).
+
+## Music
+
+`tools/music/compose.py` writes every piece from notes, no samples. The files
+are not in the .pck: the web page fetches them one by one after the first tap,
+so they do not delay the start (`router.py` serves only those names).
 
 ## Player commands
 

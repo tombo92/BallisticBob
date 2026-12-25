@@ -11,15 +11,15 @@ glowing aliens, the Glimmer, who are busy and completely without a plan.
 
 ## Status
 
-**Build, defend and conquer** (v0.5): three levels are playable, in the 3D
-world of v0.4 (settlers in space). Level 3 is the first planet to conquer.
+**Your own village** (v0.6): three levels with an opening film, music, a guide
+and decisions that shape the village.
 
 - A start menu over the turning planet; levels unlock one after the other.
   Stars and the best time are kept in a local save (`user://progress.json`).
 - **Level 1, Bruchlandung:** tap a meadow, pick a building and see it as a
   ghost before you build; Bob places the flag and the road himself. The stock
-  is short, so the watch post needs planks from your own sawmill. A guide with
-  a light beam leads through the level.
+  is short, so the watch post needs planks from your own sawmill. Bob leads
+  through the level step by step, and a first Rauscher tests the watch post.
 - **Level 2, Graue Funken:** three waves of Rauscher. Red dots show the way
   they will take, the build menu says how much of it a watch post covers. Call
   a wave early for bonus material, repair what was hit, tear down what stands
@@ -29,6 +29,9 @@ world of v0.4 (settlers in space). Level 3 is the first planet to conquer.
   Glimmer by ship and take it. Captured towers fire along; the keep is the
   last. The village goes on working and can be attacked meanwhile. The reward
   is lasting: watch posts reach four tiles in every level.
+- **Decisions:** once per level the Glimmer hold a council and you follow one of
+  three ideas: craft, guard or star. It works in all later levels and changes how
+  the village looks. A Rauscher who gives up and a trader ask for more.
 - **Three stars** per level: goal reached, played well, under the par time.
 - Text scales up on phones (`UiKit.scale_for`), and turning the planet
   works like grabbing a globe, so it never spins away.

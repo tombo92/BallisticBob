@@ -71,6 +71,13 @@ func card_top() -> float:
 	return _card.position.y
 
 
+## The button a guide points at: "build", or a building type in the menu.
+func part(name: String) -> Control:
+	if name == "build":
+		return _detail.get_node_or_null("Build") if type != "" else null
+	return _tiles.get(name) if type != "" else null
+
+
 func close() -> void:
 	if not visible:
 		return

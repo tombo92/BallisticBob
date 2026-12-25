@@ -22,9 +22,16 @@ var dusk := 0.5  ## how strongly lamps and crystals shine
 var looks := {}  ## building id -> what the view remembers about it, see _look_of()
 var crowd := Crowd.new()
 
+var landed := true  ## false while the capsule is still on its way down, see scenes/opening.gd
+var bob_out := true  ## false until Bob has climbed out of it
+
+var style := ""  ## the way the village follows, see restyle()
+
+var _friend: Friend
 var _view: PlanetView
 var _folk: Folk
 var _village: Village
+var _welcome: Welcome  ## the first glimmers who come to look, null in later levels
 var _arsenal: Arsenal  ## cannons and ships at work, null without a war
 var _eco: Economy
 var _was := {}  ## carrier, builder and enemy positions before the last step
@@ -48,7 +55,7 @@ func _init(view: PlanetView) -> void:
 	add_child(crowd)
 	add_child(effects)
 	_folk = Folk.new(crowd)
-	for name in ["bob", "bob_eyes", "rauscher", "rauscher_eye", "pod", "log", "plank", "stone", "flag", "cloth"]:
+	for name in ["bob", "bob_eyes", "rauscher", "rauscher_eye", "pod", "log", "plank", "stone", "flag"]:
 		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true)
 	for name in ["flame", "bolt"]:
 		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true, false)
@@ -56,15 +63,41 @@ func _init(view: PlanetView) -> void:
 		crowd.add_kind(type, Houses.body(type), Materials.shaded("solid"), true)
 		for part in Houses.parts(type):
 			crowd.add_kind(part["name"], Houses.part_mesh(part["name"]), Materials.shaded("solid"), true)
-	for name in ["scaffold", "rubble"]:
+	for name in ["scaffold", "rubble", "cloth"]:
 		crowd.add_kind(name, Houses.part_mesh(name), Materials.shaded("solid"), true)
 	var patch := PlaneMesh.new()
 	patch.size = Vector2.ONE * 2.7
 	crowd.add_kind("yard", patch, Materials.shaded("yard"), false, false)
 	_village = Village.new(view, crowd)
+	_friend = Friend.new(view, crowd, _folk)
 	crowd.add_signs()
+	if view.level != null and view.level.number == 1:
+		_welcome = Welcome.new(view, _folk)
 	if view.level != null and view.level.conquest != null:
 		_arsenal = Arsenal.new(view, self)
+	restyle(view.level.way() if view.level != null else view.menu_way, false)
+
+
+## Dresses houses, flags and gardens in the look of a way (Ideas.WAYS). With a
+## `party` everybody sees it happen.
+func restyle(way: String, party := true) -> void:
+	if way == style:
+		return
+	style = way
+	for type in Economy.TYPES:
+		crowd.dress(type, Houses.body(type, way))
+	for part in ["cloth", "pennant", "crane", "barrel"]:
+		crowd.dress(part, Houses.part_mesh(part, way))
+	_village.restyle(way)
+	if not party:
+		return
+	_cheer = 3.0
+	for b in _eco.buildings:
+		if b["state"] == Economy.State.ACTIVE:
+			var look := _look_of(b)
+			look["pop"] = 0.0
+			effects.confetti(look["home"] * Vector3(0, 1.0, 0))
+			effects.dust(look["home"].origin, DUST, 8, 0.03, 0.12)
 
 
 ## Call right before every step of the simulation.
@@ -90,9 +123,13 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 	_cheer = maxf(0.0, _cheer - delta)
 	crowd.begin()
 	for b in _eco.buildings:
-		_building(b)
+		if landed or b["id"] != _eco.capsule_id:
+			_building(b)
 	for tile in _eco.flags:
-		_flag(tile)
+		if landed:
+			_flag(tile)
+	if _welcome != null:
+		_welcome.show_all(delta, _clock, eye, landed)
 	for i in _eco.roads.size():
 		_carrier(i)
 	for i in mini(STROLLERS, _eco.roads.size()):
@@ -101,18 +138,42 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 		_builder_on_the_way(w)
 	if _view.level != null:
 		_enemies()
+		_friend.draw(_clock, _delta, effects)
 		var shots: Array[Dictionary] = _view.level.combat.shots
 		_bolts = _bolts.filter(func(known: Dictionary) -> bool:
 			return shots.any(func(shot: Dictionary) -> bool: return is_same(shot, known["shot"])))
 		for shot in shots:
 			_shot(shot)
-	_village.show_plots(delta, _clock)
+	if _welcome == null or not _eco.roads.is_empty():
+		_village.show_plots(delta, _clock)
 	if _arsenal != null:
 		_arsenal.show_flights(delta, part)
 	_bob()
 	_celebrate()
 	crowd.finish()
 	effects.update(delta)
+
+
+## The capsule has come down: it springs, and dirt flies.
+func crash() -> void:
+	landed = true
+	var look := _look_of(_eco.capsule())
+	look["pop"] = 0.0
+	var at: Vector3 = look["home"].origin
+	var up := at.normalized()
+	for ring in 3:
+		effects.dust(at + up * 0.02 * ring, Color(0.95, 0.88, 0.74, 0.95), 16, 0.075 + ring * 0.03, 0.18 + ring * 0.15)
+	effects.flash(at + up * 0.05, Color(1.0, 0.85, 0.6), 0.9, 0.4)
+	effects.burst("chip", at, Color(0.45, 0.62, 0.34), 16, 0.014, 0.5, 1.2)
+	effects.burst("chip", at, Color(0.5, 0.4, 0.32), 16, 0.013, 0.42, 1.2)
+	effects.burst("spark", at + up * 0.03, Color(1.0, 0.65, 0.3), 14, 0.04, 0.45, 0.7)
+
+
+## Bob climbs out and is glad to be alive.
+func let_bob_out() -> void:
+	bob_out = true
+	_cheer = 2.4
+	effects.dust(_look_of(_eco.capsule())["home"] * Vector3(-0.34, 0.1, 0.98), DUST, 7, 0.02, 0.08)
 
 
 # --- Buildings --------------------------------------------------------------------
@@ -186,6 +247,7 @@ func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 			crowd.put("axe", at * grip * Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.32)))
 			_worker(at * _spot(Vector3(0.62, 0.0, 0.8), PI), "woodcutter", b["id"], 0.0, 0.2 - blow * 0.25, -0.9 - blow)
 			if _struck(look, blow, busy):
+				_hear("chop")
 				effects.burst("chip", at * stump, Color(0.93, 0.78, 0.55), 5, 0.007, 0.2)
 		"sawmill":
 			var saw := Vector3(0.6, 0.3, 0.05)
@@ -193,6 +255,8 @@ func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 			crowd.put("blade", at * Transform3D(Basis(Vector3.RIGHT, spin * 2.0), saw))
 			if busy:
 				crowd.put("trunk", at * Transform3D(Basis.IDENTITY, saw + Vector3(0, 0, 0.36 - 0.6 * fed)))
+				if fposmod(b["timer"], 1.3) < _delta:
+					_hear("saw", 900)
 				if randf() < _delta * 14.0:
 					effects.burst("chip", at * (saw + Vector3(0, 0.05, 0.08)), Color(0.97, 0.85, 0.6), 1, 0.005, 0.14, 0.5)
 			_worker(at * _spot(Vector3(0.62, 0.0, 0.92 - 0.25 * (fed if busy else 0.0)), PI), "sawyer", b["id"],
@@ -204,6 +268,7 @@ func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 			var smith := at * _spot(Vector3(0.24, 0.0, 0.72), PI)
 			_worker(smith, "mason", b["id"], 0.0, 0.1, Folk.HANG, blow)
 			if _struck(look, blow, busy):
+				_hear("pick")
 				effects.burst("chip", at * Vector3(0.24, 0.2, 0.5), Color(0.85, 0.82, 0.86), 4, 0.007, 0.18)
 				effects.flash(at * Vector3(0.24, 0.24, 0.5), Color(1.0, 0.85, 0.5), 0.05, 0.12)
 		"outpost":
@@ -225,6 +290,12 @@ func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 		if look["smoke"] <= 0.0:
 			look["smoke"] = randf_range(0.35, 0.6)
 			effects.smoke(at * Houses.chimney(b["type"]), SMOKE, 0.016)
+
+
+## Work is only heard near by: far out in space it is quiet.
+func _hear(sound: String, gap_ms := 170) -> void:
+	if _eye.length() < 2.9:
+		Sfx.play(sound, gap_ms)
 
 
 ## A blow every `beat` seconds: the tool goes up slowly and down fast (1..0).
@@ -277,10 +348,10 @@ func _bar(at: Vector3, share: float, wide: float) -> void:
 
 ## Scaffold, delivered wares, the house growing inside, the builder hammering.
 func _site(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
-	var tall := Houses.body(b["type"]).get_aabb().end.y
+	var tall := Houses.body(b["type"], style).get_aabb().end.y
 	if look["site"] == null:
 		var node := MeshInstance3D.new()
-		node.mesh = Houses.body(b["type"])
+		node.mesh = Houses.body(b["type"], style)
 		node.transform = at
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://world/rising.gdshader")
@@ -308,6 +379,7 @@ func _site(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 	var stand := Transform3D(Basis(Vector3.UP, side), Vector3.ZERO) * _spot(Vector3(0.1, 0.03, 0.86), PI)
 	_worker(at * stand, "builder", b["id"], 0.0, 0.1, Folk.HANG, blow)
 	if _struck(look, blow, busy):
+		_hear("hammer")
 		var nail := at * (Transform3D(Basis(Vector3.UP, side), Vector3.ZERO) * Vector3(0.05, 0.3, 0.6))
 		effects.flash(nail, Color(1.0, 0.9, 0.6), 0.06, 0.14)
 		effects.burst("spark", nail, Color(1.0, 0.8, 0.4), 3, 0.014, 0.16, 0.35)
@@ -454,7 +526,7 @@ func _flag(tile: int) -> void:
 ## Bob stands beside his capsule: he looks at the player, cheers when a house
 ## is finished and trembles while Rauscher are about.
 func _bob() -> void:
-	if _eco.capsule_id < 0 or _eco.lost:
+	if _eco.capsule_id < 0 or _eco.lost or not bob_out:
 		return
 	var b := _eco.capsule()
 	var at: Transform3D = _look_of(b)["home"]
@@ -553,6 +625,7 @@ func _falling(e: Dictionary, at: Vector3, up: Vector3) -> void:
 
 
 func _touchdown(at: Vector3, up: Vector3) -> void:
+	Sfx.play("pod", 120)
 	effects.dust(at, DUST, 14, 0.045, 0.2)
 	effects.flash(at + up * 0.03, Color(1.0, 0.7, 0.4), 0.45, 0.35)
 	effects.burst("chip", at, Color(0.55, 0.45, 0.4), 9, 0.011, 0.34, 1.0)
@@ -582,8 +655,10 @@ func _stomp(e: Dictionary, mind: Dictionary, at: Vector3, up: Vector3, moved: Ve
 		hop = 0.2 * smoothstep(0.5, 0.62, k) * (1.0 - smoothstep(0.62, 0.75, k))
 		flat = 1.0
 		if k > 0.66 and k - _delta * 1.4 <= 0.66:
+			_hear("bite")
 			effects.burst("spark", frame * Vector3(0, 0.3, 0.7), Color(1.0, 0.6, 0.35), 5, 0.02, 0.2, 0.35)
 	elif hop < 0.12 and randf() < 0.25:
+		_hear("stomp", 260)
 		effects.dust(at, DUST, 2, 0.013, 0.05)
 	var pose := Transform3D(Basis(Vector3.BACK, sin(beat) * 0.1) * Basis(Vector3.RIGHT, lean)
 		* Basis.from_scale(Vector3(2.0 - flat, flat, 2.0 - flat)), Vector3(0, hop * 0.14, push))
@@ -599,6 +674,7 @@ func _stomp(e: Dictionary, mind: Dictionary, at: Vector3, up: Vector3, moved: Ve
 
 
 func _burst(at: Vector3) -> void:
+	Sfx.play("zap", 60)
 	var up := at.normalized()
 	var heart := at + up * 0.03
 	effects.flash(heart, Color(0.75, 0.55, 1.0), 0.26, 0.3)

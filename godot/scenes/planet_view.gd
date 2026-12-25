@@ -12,6 +12,7 @@ const SPEEDS := [1.0, 3.0, 8.0]
 
 var eco: Economy
 var level: Level  ## set with show_level(); without it the view runs the M0 demo
+var menu_way := ""  ## the look of the village in the menu, see world/style.gd
 var speed_index := 0
 var paused := false
 var roads: Roads
@@ -71,8 +72,8 @@ func _process(delta: float) -> void:
 		roads.add(eco.roads[_roads_drawn]["path"], true)
 		_roads_drawn += 1
 	var turn := _pivot.basis.inverse()
-	settlement.show_state(delta, sim_part, turn * _camera.position,
-		turn * _camera.basis)
+	var eye := _camera if film_camera == null else film_camera
+	settlement.show_state(delta, sim_part, turn * eye.position, turn * eye.basis)
 
 
 ## A Rauscher ship sets out from their planet.

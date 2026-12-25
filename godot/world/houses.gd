@@ -47,9 +47,12 @@ const PADS := [Vector3(-0.42, 0.1, 0.12), Vector3(0.42, 0.1, 0.12)]
 static var _meshes := {}
 
 
-static func body(type: String) -> ArrayMesh:
-	if not _meshes.has(type):
+## `way` is the style of the village, see world/style.gd.
+static func body(type: String, way := "") -> ArrayMesh:
+	var key := type + way
+	if not _meshes.has(key):
 		var s := Sculpt.new()
+		s.coat = Style.COATS.get(way, {})
 		match type:
 			"capsule": _capsule(s)
 			"woodcutter": _woodcutter(s)
@@ -59,8 +62,9 @@ static func body(type: String) -> ArrayMesh:
 			"wall": _wall(s)
 			"cannon": _cannon(s)
 			"shipyard": _shipyard(s)
-		_meshes[type] = s.done()
-	return _meshes[type]
+		Style.adorn(s, type, way)
+		_meshes[key] = s.done()
+	return _meshes[key]
 
 
 static func parts(type: String) -> Array:
@@ -497,11 +501,18 @@ static func _wall(s: Sculpt) -> void:
 		s.use(Paint.LEAF).ball(at + Vector3(0.05, 0.03, 0.24), Vector3(0.12, 0.09, 0.08), Vector3.ZERO, 7)
 
 
-static func part_mesh(name: String) -> ArrayMesh:
-	if _meshes.has(name):
-		return _meshes[name]
+static func part_mesh(name: String, way := "") -> ArrayMesh:
+	var key := name + way
+	if _meshes.has(key):
+		return _meshes[key]
 	var s := Sculpt.new()
+	s.coat = Style.COATS.get(way, {})
 	match name:
+		"market", "camp", "torches", "beacon":
+			Style.plot(s, name)
+		"cloth":
+			s.use(Paint.RED).box(Vector3(0.12, 0, 0), Vector3(0.22, 0.17, 0.016), Vector3.ZERO, 0.007)
+			s.use(Paint.GOLD).ball(Vector3(0.11, 0, 0.0), Vector3(0.035, 0.035, 0.014), Vector3.ZERO, 8)
 		"dish":
 			s.use(Paint.METAL_DARK).rod(Vector3.ZERO, Vector3(0, 0.22, 0), 0.03)
 			s.use(Paint.METAL).lathe(Vector3(0, 0.2, 0), [Vector2(0.0, 0.0), Vector2(0.12, 0.05), Vector2(0.17, 0.14)], 12)
@@ -596,5 +607,5 @@ static func part_mesh(name: String) -> ArrayMesh:
 				s.stone(Vector3(cos(a) * r, 0.05, sin(a) * r), Vector3(0.14, 0.12, 0.12) * (1.1 - i * 0.05), i + 20)
 			s.use(Paint.WOOD_DARK).rod(Vector3(-0.3, 0.05, 0.1), Vector3(0.15, 0.32, -0.1), 0.035)
 			s.rod(Vector3(0.3, 0.03, 0.25), Vector3(0.0, 0.2, 0.05), 0.03)
-	_meshes[name] = s.done()
-	return _meshes[name]
+	_meshes[key] = s.done()
+	return _meshes[key]

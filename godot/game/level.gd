@@ -5,6 +5,7 @@ extends RefCounted
 ## and the wave timetable. Owns the Economy and Combat that run it.
 
 const COUNT := 3
+const RAID_WARNING := 9.0  ## seconds from the last building to the Rauscher of a build level
 const WARE_KEYS := {"log": Economy.Ware.LOG, "plank": Economy.Ware.PLANK, "stone": Economy.Ware.STONE}
 
 var number := 0
@@ -16,12 +17,17 @@ var after: Dictionary = {}  ## type -> types that have to be placed before it
 var eco: Economy
 var combat: Combat
 var conquest: Conquest  ## the war on the other planet, null where there is none
-var guide := ""  ## which guide leads through the level: "", "build" or "conquest"
+var guide := ""  ## which guide leads through the level: "", "first", "waves" or "conquest"
 var reward := {}  ## {id, text}: what winning gives in every level from then on
 var result := ""  ## "", "won" or "lost"
 var par := 0.0  ## seconds for the time star; time is a bonus, never a way to lose
 var frugal := 0  ## most buildings for the second star, 0: that star is about losses
 var losses := 0  ## most buildings that may fall for the second star
+var ideas: Array = []  ## ids of game/ideas.gd that work in this level, oldest first
+var chosen := ""  ## the one of them that was chosen in this level
+var council := {}  ## when the council meets: {"built": type}, {"waves": n} or {"forts": n}
+var meeting := {}  ## {id} of game/meetings.gd and when, like `council`
+var answer := ""  ## what was answered there
 var briefing: Array = []  ## picture cards of the intro: {icon, text}
 
 
@@ -38,6 +44,11 @@ static func load_level(n: int, perks: Array = []) -> Level:
 	var lv := from_data(json.data)
 	if "reach" in perks:
 		lv.combat.more_reach = 1
+	for id in perks:
+		if Ideas.ALL.has(id):
+			lv._follow(id)
+		elif id in Meetings.LASTING:
+			Meetings.apply(id, lv)
 	return lv
 
 
@@ -50,6 +61,8 @@ static func from_data(data: Dictionary) -> Level:
 	lv.goal = data["goal"]
 	lv.guide = data.get("guide", "")
 	lv.reward = data.get("reward", {})
+	lv.council = data.get("council", {})
+	lv.meeting = data.get("meeting", {})
 	lv.after = data.get("after", {})
 	lv.par = float(data["par"])
 	lv.frugal = int(data.get("frugal", 0))
@@ -85,6 +98,46 @@ static func _finish_now(eco: Economy, id: int) -> void:
 			eco.builders.erase(w)
 
 
+## What waits for a decision: "council" (choose one of Ideas.offers), "meeting"
+## (answer one of Meetings.answers) or "".
+func decision() -> String:
+	if result != "":
+		return ""
+	if chosen == "" and _is_time(council):
+		return "council"
+	return "meeting" if answer == "" and _is_time(meeting) else ""
+
+
+func _is_time(when: Dictionary) -> bool:
+	if when.is_empty():
+		return false
+	if when.has("built"):
+		return count_active(when["built"]) > 0
+	if when.has("waves"):
+		return combat.waves_beaten() >= int(when["waves"])
+	return conquest.captured() >= int(when["forts"])
+
+
+## The player follows an idea of this level, or answers its meeting.
+func choose(id: String) -> void:
+	if chosen == "" and id in Ideas.offers(number):
+		chosen = id
+		_follow(id)
+	elif answer == "" and id in Meetings.answers(meeting.get("id", "")):
+		answer = id
+		Meetings.apply(id, self)
+
+
+func _follow(id: String) -> void:
+	ideas.append(id)
+	Ideas.apply(id, self)
+
+
+## The way the village follows, for its looks.
+func way() -> String:
+	return Ideas.main_way(ideas)
+
+
 func tick() -> void:
 	if result != "":
 		return
@@ -104,11 +157,19 @@ func _check_result() -> void:
 	if eco.lost:
 		result = "lost"
 	elif goal["type"] == "build" and _built_enough():
-		result = "won"
+		if raid() == 0 or (not combat.waves.is_empty() and combat.waves_done()):
+			result = "won"
+		elif combat.waves.is_empty():
+			combat.waves.append({"at": eco.time + RAID_WARNING, "count": raid()})
 	elif goal["type"] == "conquer" and conquest.won():
 		result = "won"
 	elif goal["type"] == "survive" and combat.waves_done():
 		result = "won"
+
+
+## How many Rauscher come once a build goal stands, as a first test.
+func raid() -> int:
+	return int(goal.get("raid", 0))
 
 
 func _built_enough() -> bool:
@@ -220,6 +281,9 @@ func progress() -> Array[int]:
 	for type in goal["buildings"]:
 		total += int(goal["buildings"][type])
 		done += mini(count_active(type), int(goal["buildings"][type]))
+	if raid() > 0:
+		total += 1
+		done += int(not combat.waves.is_empty() and combat.waves_done())
 	return [done, total]
 
 
@@ -227,7 +291,7 @@ func progress() -> Array[int]:
 func goal_text() -> String:
 	var p := progress()
 	if goal["type"] == "build":
-		return "%d von %d Gebäuden fertig" % p
+		return "%d von %d Aufgaben geschafft" % p if raid() > 0 else "%d von %d Gebäuden fertig" % p
 	if goal["type"] == "conquer":
 		return "%d von %d Türmen erobert" % p
 	return "%d von %d Wellen abgewehrt" % p

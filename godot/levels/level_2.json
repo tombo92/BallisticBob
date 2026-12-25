@@ -54,5 +54,13 @@
 			"text": "Ziel: drei Wellen abwehren"
 		}
 	],
-	"losses": 1
+	"losses": 1,
+	"guide": "waves",
+	"council": {
+		"waves": 1
+	},
+	"meeting": {
+		"id": "deserter",
+		"waves": 2
+	}
 }

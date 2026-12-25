@@ -93,6 +93,15 @@ func test_cards_and_panel_fit_a_phone() -> void:
 		await _check_fits(ui.cards, "pause %d" % (n + 1))
 		ui.cards.show_stuck()
 		await _check_fits(ui.cards, "stuck %d" % (n + 1))
+		for show in [ui.cards.show_council, ui.cards.show_meeting]:
+			if show == ui.cards.show_meeting and lv.meeting.is_empty():
+				continue
+			show.call()
+			await _check_fits(ui.cards, "decision %d" % (n + 1))
+			for b: Button in ui.cards.find_children("*", "Button", true, false):
+				var text := b.get_child(0) as Control
+				check(text.get_combined_minimum_size().y + 18.0 <= b.size.y, "%s: its text fits" % b.name)
+		lv.choose(Ideas.offers(n + 1)[0])
 		for result in ["won", "lost"]:
 			lv.result = result
 			ui.cards.show_result()
@@ -306,4 +315,32 @@ func test_the_fort_panel_fits_a_phone() -> void:
 		ui.fort_panel.open(f["id"])
 		await _check_fits(ui.fort_panel, "fort %d" % f["id"])
 	host.queue_free()
+	await tree.process_frame
+
+
+func test_the_council_changes_the_village() -> void:
+	var main: Node = MAIN.instantiate()
+	main.progress = Progress.new()
+	main.progress.path = "user://test_council.json"
+	tree.root.add_child(main)
+	main.start_level(2)
+	await tree.process_frame
+	main.ui.cards.close()
+	var lv: Level = main.current_level
+	lv.council = {"built": "sawmill"}
+	lv.meeting = {"id": "deserter", "built": "quarry"}
+	for id in ["lens", "friend"]:
+		await _until(func() -> bool: return main.ui.cards.is_open())
+		check(main.view.paused, "the clock waits for the answer")
+		var button := main.ui.cards.find_child(id, true, false) as Button
+		check(button != null, "%s is offered" % id)
+		if button != null:
+			button.pressed.emit()
+		check(not main.view.paused, "then it goes on")
+	check(lv.chosen == "lens" and lv.answer == "friend", "both answers count")
+	check(main.view.settlement.style == "star", "the village follows the way of the stars")
+	for _i in 5:
+		await tree.process_frame
+	check(main.view.settlement.crowd.count("friend") == 1, "the new neighbour is there")
+	main.queue_free()
 	await tree.process_frame

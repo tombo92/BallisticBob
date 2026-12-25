@@ -8,6 +8,7 @@ extends Node3D
 const BAR_BACK := Color(0.1, 0.1, 0.18)
 const ROOM := 32  ## copies a kind has room for at first; it doubles when full
 
+var reach := 3.0  ## how far from the middle anything may be; set before add_kind()
 var _kinds := {}  ## kind -> {mm, list, tints}
 
 
@@ -24,9 +25,14 @@ func add_kind(kind: String, mesh: Mesh, material: Material, tinted := false, sha
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow \
 			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Everything moves all the time, so the box around the planet never changes.
-	node.custom_aabb = AABB(Vector3.ONE * -3.0, Vector3.ONE * 6.0)
+	node.custom_aabb = AABB(Vector3.ONE * -reach, Vector3.ONE * reach * 2.0)
 	add_child(node)
 	_kinds[kind] = {"mm": mm, "list": [], "tints": []}
+
+
+## Another mesh for a kind that is already there.
+func dress(kind: String, mesh: Mesh) -> void:
+	_kinds[kind]["mm"].mesh = mesh
 
 
 ## Glows and bars, which other kinds do not need: see halo() and bar().

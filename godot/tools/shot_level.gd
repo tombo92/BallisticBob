@@ -3,6 +3,7 @@ extends SceneTree
 ##   xvfb-run godot --path godot --resolution 1280x720 -s tools/shot_level.gd \
 ##     -- out.png <level> <seconds> [what] [frames]
 ## what: build (default), building, landing, play, close, site, won, pause, intro, menu,
+## council, meeting, craft, guard, star (the village after following a way),
 ## and in level 3: flight, foe, fort, descent, fight, taken
 
 
@@ -44,6 +45,17 @@ func _play(main: Node, number: int, seconds: float, what: String) -> void:
 	main.ui.cards.close()
 	var view: PlanetView = main.view
 	match what:
+		"council":
+			main.ui.cards.show_council()
+		"meeting":
+			main.ui.cards.show_meeting()
+		"craft", "guard", "star":
+			lv.choose(Ideas.offers(number).filter(func(id: String) -> bool: return Ideas.ALL[id]["way"] == what)[0])
+			view.settlement.restyle(what)
+			lv.combat.friend = true
+			lv.meeting = {}
+			view.zoom_to(1.75)
+			view.look_at_tile(home)
 		"landing":
 			view.look_at_tile(lv.combat.landing_tile)
 		"building":

@@ -2,7 +2,7 @@
 	"id": 1,
 	"title": "Bruchlandung",
 	"intro": "Bobs Kapsel ist gelandet. Die Glimmer packen gern mit an, aber einen Plan haben sie nicht.",
-	"guide": "build",
+	"guide": "first",
 	"planet": {
 		"frequency": 7,
 		"seed": 4
@@ -25,10 +25,11 @@
 			"quarry": 1,
 			"sawmill": 1,
 			"outpost": 1
-		}
+		},
+		"raid": 1
 	},
 	"waves": [],
-	"par": 150,
+	"par": 210,
 	"frugal": 4,
 	"briefing": [
 		{
@@ -41,7 +42,7 @@
 		},
 		{
 			"icon": "outpost",
-			"text": "Ziel: vier Gebäude, zuletzt der Wachposten"
+			"text": "Ziel: vier Gebäude und den ersten Rauscher abwehren"
 		}
 	],
 	"after": {
@@ -49,5 +50,8 @@
 			"quarry",
 			"sawmill"
 		]
+	},
+	"council": {
+		"built": "sawmill"
 	}
 }

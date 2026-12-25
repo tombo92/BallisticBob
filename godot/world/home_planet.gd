@@ -34,7 +34,7 @@ func _init(eco: Economy, place: Vector3) -> void:
 	update()
 
 
-func update() -> void:
+func update(way := "") -> void:
 	var places := {}
 	for b in _eco.buildings:
 		if b["state"] == Economy.State.DESTROYED:
@@ -44,6 +44,7 @@ func update() -> void:
 		places.get_or_add(b["type"], []).append(at)
 	for type in _houses:
 		var mm: MultiMesh = _houses[type]
+		mm.mesh = Houses.body(type, way)
 		var list: Array = places.get(type, [])
 		mm.instance_count = list.size()
 		for i in list.size():

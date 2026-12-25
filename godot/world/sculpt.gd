@@ -13,6 +13,9 @@ var _st := SurfaceTool.new()
 var _base := Transform3D.IDENTITY
 
 
+var coat := {}  ## colour -> what is painted instead, see Style.COATS
+
+
 func _init() -> void:
 	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
@@ -22,7 +25,7 @@ func done() -> ArrayMesh:
 
 
 func use(color: Color, shine := 0.0) -> Sculpt:
-	paint = color
+	paint = coat.get(color, color)
 	glow = shine
 	return self
 
@@ -222,6 +225,7 @@ func dot(at: Vector3, out: Vector3, radius: float) -> Sculpt:
 
 ## A gable roof standing on `at`: ridge along x, with rows of shingles.
 func roof(at: Vector3, size: Vector3, dark: Color, rows := 4) -> Sculpt:
+	dark = coat.get(dark, dark)
 	var light := paint
 	var slope := atan2(size.y, size.z / 2.0)
 	var length := Vector2(size.y, size.z / 2.0).length()

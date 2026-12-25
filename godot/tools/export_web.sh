@@ -43,6 +43,11 @@ for name in ("conquest.wasm", "conquest.js", "conquest.pck"):
             f.write(data)
         src.unlink()
 PY
+# Music is not part of the project (godot/music/ has a .gdignore): the game
+# fetches it from next to the page after the first tap.
+for f in "$HERE"/music/*.ogg; do
+	cp "$f" "$OUT/music_$(basename "$f")"
+done
 # Godot writes these even with the PWA off; the homeserver does not serve them.
 rm -f "$OUT"/conquest.manifest.json "$OUT"/conquest.service.worker.js "$OUT"/conquest.offline.html
 

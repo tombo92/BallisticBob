@@ -5,19 +5,27 @@ extends RefCounted
 ## two along on free tiles close to it. It is only here to be seen: nothing is
 ## blocked, and it makes room the moment the player looks at its tile.
 
-const KINDS := ["garden", "solar", "greenhouse", "cargo", "garden", "scope"]
-
 var _view: PlanetView
 var _crowd: Crowd
 var _plots: Array[Dictionary] = []  ## {tile, kind, at, size}
+var _kinds: Array = Style.PLOTS[""]
 var _served := {}  ## building ids that have theirs
 
 
 func _init(view: PlanetView, crowd: Crowd) -> void:
 	_view = view
 	_crowd = crowd
-	for name in ["garden", "solar", "greenhouse", "cargo", "scope", "rocket"]:
+	for name in ["garden", "solar", "greenhouse", "cargo", "scope", "rocket", "market", "camp", "torches", "beacon"]:
 		crowd.add_kind(name, Houses.part_mesh(name), Materials.shaded("solid"), true)
+
+
+## The village follows a way: what is there already makes room for the new.
+func restyle(way: String) -> void:
+	_kinds = Style.PLOTS[way]
+	for i in _plots.size():
+		if _plots[i]["kind"] != "rocket":
+			_plots[i]["kind"] = _kinds[i % _kinds.size()]
+			_plots[i]["size"] = 0.0
 
 
 func show_plots(delta: float, clock: float) -> void:
@@ -26,8 +34,8 @@ func show_plots(delta: float, clock: float) -> void:
 		if b["state"] == Economy.State.ACTIVE and not _served.has(b["id"]):
 			_served[b["id"]] = true
 			var heart: bool = b["type"] == "capsule"
-			_settle(b, "rocket" if heart else KINDS[b["id"] % KINDS.size()])
-			_settle(b, "cargo" if heart else KINDS[(b["id"] + 3) % KINDS.size()])
+			_settle(b, "rocket" if heart else _kinds[b["id"] % _kinds.size()])
+			_settle(b, "cargo" if heart else _kinds[(b["id"] + 3) % _kinds.size()])
 	for plot in _plots.duplicate():
 		var taken: bool = eco.tile_use(plot["tile"]) != ""
 		var wanted := 0.0 if taken or _view.marks.is_marked(plot["tile"]) else 1.0

@@ -12,6 +12,9 @@ var unlocked := 1
 var best := {}  ## "level number" -> seconds
 var stars := {}  ## "level number" -> most stars in one run
 var sound := true
+var ideas := {}  ## "level number" -> idea chosen there (game/ideas.gd)
+var answers := {}  ## "level number" -> answer given there (game/meetings.gd)
+var film_seen := false  ## the opening film has run once
 
 
 static func open(file_path := DEFAULT_PATH) -> Progress:
@@ -35,21 +38,46 @@ static func open(file_path := DEFAULT_PATH) -> Progress:
 		if st is Dictionary:
 			p.stars = st
 		p.sound = bool(data.get("sound", true))
+		var chosen = data.get("ideas", {})
+		if chosen is Dictionary:
+			for level: String in chosen:
+				if Ideas.ALL.has(chosen[level]):
+					p.ideas[level] = chosen[level]
+		var given = data.get("answers", {})
+		if given is Dictionary:
+			for level: String in given:
+				p.answers[level] = str(given[level])
+		p.film_seen = bool(data.get("film_seen", false))
 	return p
 
 
-## Ids of the rewards of all levels that were won, for Level.load_level().
-func perks() -> Array:
+## What works in level `number`, for Level.load_level(): the rewards of all
+## levels that were won, and the ideas chosen in the levels before it.
+func perks(number := 1) -> Array:
 	var out := []
 	for n in Level.COUNT:
 		if best.has(str(n + 1)):
 			var json: JSON = load(Level.path_for(n + 1))
 			if json.data.has("reward"):
 				out.append(json.data["reward"]["id"])
+	return out + chosen_before(number)
+
+
+func chosen_before(number: int) -> Array:
+	var out := []
+	for n in range(1, number):
+		if ideas.has(str(n)):
+			out.append(ideas[str(n)])
+		if answers.get(str(n), "") in Meetings.LASTING:
+			out.append(answers[str(n)])
 	return out
 
 
-func record_win(level: int, seconds: float, star_count := 1) -> void:
+func record_win(level: int, seconds: float, star_count := 1, idea := "", answer := "") -> void:
+	if idea != "":
+		ideas[str(level)] = idea
+	if answer != "":
+		answers[str(level)] = answer
 	unlocked = clampi(maxi(unlocked, level + 1), 1, Level.COUNT)
 	var key := str(level)
 	if not best.has(key) or seconds < float(best[key]):
@@ -65,4 +93,5 @@ func save() -> void:
 		return
 	f.store_string(JSON.stringify({
 		"version": VERSION, "unlocked": unlocked, "best": best, "stars": stars, "sound": sound,
+		"film_seen": film_seen, "ideas": ideas, "answers": answers,
 	}))

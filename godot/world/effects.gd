@@ -11,7 +11,8 @@ var _crowd := Crowd.new()
 var _bits: Array[Dictionary] = []  ## {kind, at, speed, fall, age, life, from, to, color}
 
 
-func _init() -> void:
+func _init(reach := 3.0) -> void:
+	_crowd.reach = reach
 	add_child(_crowd)
 	var quad := QuadMesh.new()
 	_crowd.add_kind("puff", quad, Materials.shaded("puff"), true, false)

@@ -6,6 +6,7 @@ extends Node
 var progress: Progress
 var view: PlanetView
 var ui: CanvasLayer
+var film: Opening  ## while it runs, before level 1
 var current_level: Level
 var iris := Iris.new()
 
@@ -17,6 +18,7 @@ func _ready() -> void:
 		progress = Progress.open()
 	Sfx.on = progress.sound
 	add_child(Sfx.new())
+	add_child(Music.new())
 	var top := CanvasLayer.new()
 	top.layer = 20
 	top.add_child(iris)
@@ -31,10 +33,11 @@ func _fit_ui() -> void:
 
 
 func _clear() -> void:
-	for n in [ui, view]:
+	for n in [ui, film, view]:
 		if n != null:
 			n.queue_free()
 	ui = null
+	film = null
 	view = null
 	current_level = null
 
@@ -48,6 +51,8 @@ func _through_iris(change: Callable) -> void:
 
 ## Where Bob's capsule is right now, or the middle if it is out of sight.
 func _bob_on_screen() -> Vector2:
+	if film != null:
+		return get_viewport().get_visible_rect().size / 2.0
 	var home: int = view.eco.capsule()["tile"]
 	if view.facing(home) < 0.4:
 		return get_viewport().get_visible_rect().size / 2.0
@@ -57,6 +62,7 @@ func _bob_on_screen() -> Vector2:
 func toggle_sound() -> void:
 	progress.sound = not progress.sound
 	Sfx.on = progress.sound
+	Music.sound_changed()
 	progress.save()
 	if is_instance_valid(_menu_sound):
 		_menu_sound.get_node("Icon").icon = "sound" if Sfx.on else "mute"
@@ -64,7 +70,9 @@ func toggle_sound() -> void:
 
 func show_menu() -> void:
 	_clear()
+	Music.play("menu")
 	view = PlanetView.new()
+	view.menu_way = Ideas.main_way(progress.chosen_before(Level.COUNT + 1))
 	view.side_shift = -get_viewport().get_visible_rect().size.x * 0.21
 	view.zoom_to(3.1)
 	view.settle_shift()
@@ -90,9 +98,18 @@ func show_menu() -> void:
 		UiKit.arrive(b, n + 2)
 	root.add_child(box)
 	_menu_sound = UiKit.icon_button("sound" if Sfx.on else "mute")
-	_menu_sound.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
 	_menu_sound.pressed.connect(toggle_sound)
-	root.add_child(_menu_sound)
+	var corner := UiKit.row(8)
+	corner.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	corner.offset_right = -12
+	corner.offset_top = 10
+	if progress.film_seen:
+		var again := UiKit.icon_button("film")
+		again.pressed.connect(func() -> void: _through_iris(play_opening))
+		corner.add_child(again)
+	corner.add_child(_menu_sound)
+	root.add_child(corner)
 
 
 ## A level in the menu: number, title, the stars earned and the best time.
@@ -117,6 +134,9 @@ func _level_button(number: int, primary: bool) -> Button:
 	if best != null:
 		v.add_child(UiKit.label("Bestzeit %s" % Names.clock(best), 15, Color(ink, 0.8)))
 	row.add_child(v)
+	var idea: String = progress.ideas.get(str(number), "")
+	if idea != "" and not b.disabled:
+		row.add_child(Icon.new(Ideas.WAYS[Ideas.ALL[idea]["way"]]["icon"], 24.0, ink))
 	if b.disabled:
 		row.add_child(Icon.new("lock", 26.0, ink))
 	else:
@@ -126,7 +146,7 @@ func _level_button(number: int, primary: bool) -> Button:
 			var on := Color.WHITE if primary else Palette.ACCENT
 			row.add_child(Icon.new("star", 26.0, on if got else off))
 	b.add_child(row)
-	b.pressed.connect(func() -> void: _through_iris(start_level.bind(number)))
+	b.pressed.connect(func() -> void: _through_iris(enter_level.bind(number)))
 	return b
 
 
@@ -135,18 +155,51 @@ func _level_title(number: int) -> String:
 	return json.data.get("title", "") if json != null and json.data is Dictionary else ""
 
 
+## From the menu: the first time, the opening film leads into level 1.
+func enter_level(number: int) -> void:
+	if number == 1 and not progress.film_seen:
+		play_opening()
+	else:
+		start_level(number)
+
+
+## The film, and level 1 without a cut after it.
+func play_opening() -> void:
+	_clear()
+	current_level = Level.load_level(1, progress.perks())
+	_show_planet()
+	view.zoom_to(Globe.ZOOM_START)
+	Music.play("opening")
+	film = Opening.new(view)
+	film.finished.connect(func() -> void:
+		film = null
+		progress.film_seen = true
+		progress.save()
+		_show_ui(false))
+	add_child(film)
+
+
 func start_level(number: int) -> void:
 	_clear()
-	current_level = Level.load_level(number, progress.perks())
+	current_level = Level.load_level(number, progress.perks(number))
 	if current_level == null:
 		show_menu()
 		return
+	_show_planet()
+	view.fly_in()
+	_show_ui(true)
+
+
+func _show_planet() -> void:
 	view = PlanetView.new()
 	view.auto_spin = false
 	view.show_level(current_level)
-	view.fly_in()
 	add_child(view)
+
+
+func _show_ui(greet: bool) -> void:
 	var game_ui := GameUI.new(current_level, view)
+	game_ui.greet = greet
 	game_ui.leave_requested.connect(func() -> void: _through_iris(show_menu))
 	game_ui.level_requested.connect(func(n: int) -> void: _through_iris(start_level.bind(n)))
 	game_ui.sound_toggled.connect(toggle_sound)
@@ -157,4 +210,5 @@ func start_level(number: int) -> void:
 func _process(_delta: float) -> void:
 	if current_level != null and current_level.result == "won" and not current_level.get_meta("saved", false):
 		current_level.set_meta("saved", true)
-		progress.record_win(current_level.number, current_level.eco.time, current_level.star_count())
+		progress.record_win(current_level.number, current_level.eco.time, current_level.star_count(),
+			current_level.chosen, current_level.answer)
