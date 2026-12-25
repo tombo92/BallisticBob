@@ -1,7 +1,8 @@
 # Art style and interface rules
 
 Everything is drawn in code: 3D from sculpted meshes and small shaders, icons
-with `draw_*` calls, sounds computed at start. The pictures on surfaces are
+with `draw_*` calls, sounds computed (short ones at start, guns and hits by
+`godot/tools/sounds/make.py`). The pictures on surfaces are
 painted by a script of ours (`godot/tools/textures/make.py`), never downloaded. The
 rules come from the ai-toolchain (`skills/game-art`, design checks of the
 `game-designer` agent) and are the same as in PhysicsGame.
@@ -98,6 +99,8 @@ rules come from the ai-toolchain (`skills/game-art`, design checks of the
   smoke that stays, and the camera feels it. The ground keeps the marks.
 - Every place has its music: menu, village, battle, the other planet. It fades,
   never stops hard, and gets quieter for important sounds.
+- Guns sound like guns, never like a synthesizer: a hard crack, a deep push, fire
+  that gets darker, an echo. Often heard ones have several takes (`Sfx.TAKES`).
 - What you see working you can hear, only near the camera and never in a row at
   the same pitch.
 

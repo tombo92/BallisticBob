@@ -12,4 +12,4 @@ The surfaces in godot/world/grain/ are our own too, computed by
 godot/tools/textures/make.py from noise and shapes, without photos.
 
 Music and sounds are our own: written as notes in godot/tools/music/compose.py
-and godot/scenes/sfx.gd, without samples (godot/music/LICENSE.md).
+and computed in godot/scenes/sfx.gd and godot/tools/sounds/make.py, without samples (godot/music/LICENSE.md).

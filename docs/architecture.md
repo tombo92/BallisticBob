@@ -38,7 +38,8 @@ godot/
             game_ui.gd (HUD, guide, notices), side_panel.gd (build menu and
             building info), ship_box.gd (rebuilding the ship), cards.gd (intro, pause, result), ui_kit.gd and
             icon_art.gd, icon_tech.gd (look, see art-style.md), choice_box.gd
-            (one of a few things with advantage and price), sfx.gd (computed sounds),
+            (one of a few things with advantage and price), sfx.gd (sounds: computed ones and
+            the takes in sounds/, written by tools/sounds/make.py),
             opening.gd (the film before level 1), coach.gd (Bob's tips and the
             pointing hand), music.gd (fetches and fades the music)
   music/    the pieces as .ogg, written by tools/music/compose.py

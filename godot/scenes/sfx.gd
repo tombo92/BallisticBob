@@ -1,19 +1,25 @@
 class_name Sfx
 extends Node
-## Sound effects, all computed from the recipes below (no audio files in the
-## download, as in the physics game). main.gd adds one instance; Sfx.play()
-## works from anywhere and is silent without it (tests, tools). Browsers start
-## audio with the first tap.
+## Sound effects. Short and soft ones are computed from the recipes below; guns,
+## hits and engines need more than a formula per sample and come from
+## res://sounds/, written by tools/sounds/make.py. main.gd adds one instance;
+## Sfx.play() works from anywhere and is silent without it (tests, tools).
+## Browsers start audio with the first tap.
 
 const RATE := 22050
-const VOICES := 10
+const VOICES := 16
 ## Quieter (or louder) than the rest, in dB: what the village does all day
 ## must stay below what the player does.
 const LOUD := {
 	"chop": -13.0, "hammer": -12.0, "pick": -13.0, "saw": -20.0, "ware": -9.0, "splash": -16.0, "talk": -7.0, "open": -5.0,
 	"anvil": -14.0, "drill": -21.0, "spin": -22.0, "hum": -20.0, "power": -3.0, "forge": -2.0,
-	"stomp": -14.0, "crash": 5.0, "explosion": 5.0, "missile": -1.0, "whoosh": 2.0, "alarm": -6.0,
-	"title": 3.0, "boom": 2.0, "wave": 1.0,
+	"stomp": -14.0, "crash": 4.0, "explosion": 3.0, "missile": -6.0, "whoosh": 0.0, "alarm": -6.0,
+	"title": 3.0, "boom": -1.0, "wave": 1.0, "cannon": 1.0, "foe_shot": -4.0, "shot": -10.0, "fall": -4.0, "pod": -2.0,
+}
+## Sounds from files, and how many takes there are of each.
+const TAKES := {
+	"cannon": 3, "foe_shot": 4, "shot": 4, "boom": 3, "explosion": 2, "crash": 1, "fall": 2, "pod": 2, "missile": 2,
+	"whoosh": 1,
 }
 const VARIED := ["chop", "hammer", "pick", "saw", "shot", "stomp", "talk", "ware", "zap", "boom", "bite", "cannon",
 	"splash", "anvil", "drill"]
@@ -24,6 +30,7 @@ static var _self: Sfx
 var _streams := {}
 var _players: Array[AudioStreamPlayer] = []
 var _next := 0
+var _turn := {}  ## sound -> the take that was heard last
 var _last := {}  ## sound -> msec it last started, for the throttle
 var _todo: Array = []  ## sounds that are not computed yet, one per frame
 
@@ -37,7 +44,7 @@ static func play(sound: String, gap_ms := 0) -> void:
 	_self._last[sound] = now
 	var p := _self._players[_self._next]
 	_self._next = (_self._next + 1) % VOICES
-	p.stream = _self._stream(sound)
+	p.stream = _self._stream(_self._take(sound))
 	p.volume_db = -8.0 + LOUD.get(sound, 0.0)
 	p.pitch_scale = randf_range(0.9, 1.12) if sound in VARIED else 1.0
 	p.play()
@@ -50,6 +57,9 @@ func _ready() -> void:
 		add_child(p)
 		_players.append(p)
 	_todo = _recipes().keys()
+	for sound: String in TAKES:
+		for i in TAKES[sound]:
+			_todo.append("%s_%d" % [sound, i])
 
 
 ## Computing them all at once would hold up the start.
@@ -65,8 +75,19 @@ func _exit_tree() -> void:
 		_self = null
 
 
-func _stream(sound: String) -> AudioStreamWAV:
-	if not _streams.has(sound):
+## The file of `sound` to play now, never the same twice in a row.
+func _take(sound: String) -> String:
+	if not TAKES.has(sound):
+		return sound
+	_turn[sound] = (_turn.get(sound, 0) + randi_range(1, maxi(1, TAKES[sound] - 1))) % TAKES[sound]
+	return "%s_%d" % [sound, _turn[sound]]
+
+
+func _stream(sound: String) -> AudioStream:
+	var path := "res://sounds/%s.ogg" % sound
+	if not _streams.has(sound) and FileAccess.file_exists(path):
+		_streams[sound] = AudioStreamOggVorbis.load_from_buffer(FileAccess.get_file_as_bytes(path))
+	elif not _streams.has(sound):
 		var recipe: Array = _recipes()[sound]
 		_streams[sound] = _notes(recipe[0], recipe[1], recipe[2]) if recipe[0] is Array else _make(recipe[0], recipe[1])
 	return _streams[sound]
@@ -147,54 +168,20 @@ static func _work() -> Dictionary:
 			if again > 0.0:
 				ring += (sin(TAU * 1760.0 * again) + 0.5 * sin(TAU * 2640.0 * again)) * exp(-again * 7.0)
 			return ring * 0.35],
-		"fall": [0.6, func(t: float) -> float:
-			return (_noise() * 0.5 + sin(TAU * 70.0 * t) * 0.5) * exp(-t * 6.0) * 0.7],
 	}
 
 
 static func _war() -> Dictionary:
 	return {
-		"shot": [0.12, func(t: float) -> float:
-			return sin(TAU * (1900.0 - 7000.0 * t) * t) * exp(-t * 32.0) * 0.22],
-		"foe_shot": [0.24, func(t: float) -> float:
-			return signf(sin(TAU * (720.0 - 1300.0 * t) * t)) * exp(-t * 13.0) * 0.22],
 		"zap": [0.3, func(t: float) -> float:  # a Rauscher bursts
 			return (sin(TAU * (640.0 - 1500.0 * t) * t) * 0.4 + _noise() * exp(-t * 26.0) * 0.4) * exp(-t * 9.0)],
 		"bite": [0.16, func(t: float) -> float:
 			return (sin(TAU * 120.0 * t) * 0.6 + _noise() * 0.4) * exp(-t * 26.0) * 0.6],
 		"stomp": [0.14, func(t: float) -> float: return sin(TAU * (95.0 - 200.0 * t) * t) * exp(-t * 24.0) * 0.8],
-		"pod": [0.7, func(t: float) -> float:
-			return (sin(TAU * 58.0 * t) * 0.7 + _noise() * exp(-t * 14.0) * 0.4) * exp(-t * 7.0) * 0.8],
-		"cannon": [0.45, func(t: float) -> float:
-			var crack := _noise() * exp(-t * 30.0) * 0.4
-			return (sin(TAU * (120.0 - 130.0 * t) * t) * 0.8 + crack) * exp(-t * 9.0) * 0.6],
-		"boom": [0.5, func(t: float) -> float:
-			return (sin(TAU * 62.0 * t) * 0.6 + _noise() * 0.4) * exp(-t * 8.0) * 0.6],
-		"explosion": [2.2, func(t: float) -> float:
-			var body := _rumble(0.06) * exp(-t * 2.1) * 3.4 + _noise() * exp(-t * 14.0) * 0.5
-			return body + sin(TAU * (62.0 - 14.0 * t) * t) * exp(-t * 3.2) * 0.7],
-		"missile": [1.1, func(t: float) -> float:
-			var whistle := sin(TAU * (900.0 - 420.0 * t) * t) * exp(-t * 5.0) * 0.08
-			return _rumble(0.35) * minf(1.0, t * 9.0) * exp(-t * 2.4) * 1.3 + whistle],
-		"whoosh": [1.5, func(t: float) -> float:
-			var near := exp(-pow((t - 0.65) * 3.6, 2.0))
-			return _rumble(0.09 + 0.2 * near) * near * 2.0 + sin(TAU * (150.0 - 45.0 * t) * t) * near * 0.25],
 		"alarm": [1.2, func(t: float) -> float:
 			var pitch := 880.0 if fposmod(t, 0.4) < 0.2 else 660.0
 			return (sin(TAU * pitch * t) + 0.4 * sin(TAU * pitch * 2.0 * t)) * 0.3 * minf(1.0, (1.2 - t) * 8.0)],
-		"crash": [1.5, func(t: float) -> float:
-			var bits := _noise() * (exp(-t * 5.0) * 0.5 + 0.12 * exp(-t * 2.0) * absf(sin(t * 41.0)))
-			return sin(TAU * (74.0 - 20.0 * t) * t) * exp(-t * 4.0) * 0.8 + bits],
 	}
-
-
-static var _low := 0.0  ## what _rumble() remembers of the sample before
-
-
-## Noise without its hiss; `open` (0..1) lets more of the high notes through.
-static func _rumble(open: float) -> float:
-	_low += (randf_range(-1.0, 1.0) - _low) * open
-	return _low
 
 
 static func _noise() -> float:
