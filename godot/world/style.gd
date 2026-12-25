@@ -56,8 +56,8 @@ static func adorn(s: Sculpt, type: String, way: String) -> void:
 					var foot := at + Vector3(-side * (0.12 + i * 0.1), 0, 0.02)
 					s.rod(foot, foot + Vector3(0, 0.26, 0), 0.04, 0.005, 5)
 			"star":
-				_crystal(s, at, 0.3)
-				_crystal(s, at + Vector3(-side * 0.09, 0, 0.06), 0.17)
+				crystal(s, at, 0.3)
+				crystal(s, at + Vector3(-side * 0.09, 0, 0.06), 0.17)
 	if way == "craft":
 		for i in 6:
 			var k := (i + 0.5) / 6.0
@@ -72,7 +72,7 @@ static func _torch(s: Sculpt, at: Vector3) -> void:
 	s.use(Color(1.0, 0.55, 0.18), 1.0).rod(at + Vector3(0, 0.55, 0), at + Vector3(0, 0.76, 0), 0.06, 0.004, 6)
 
 
-static func _crystal(s: Sculpt, at: Vector3, high: float) -> void:
+static func crystal(s: Sculpt, at: Vector3, high: float) -> void:
 	s.use(Paint.CRYSTAL, 0.8).rod(at, at + Vector3(0.02, high * 0.75, 0.01), high * 0.22, high * 0.26, 6)
 	s.rod(at + Vector3(0.02, high * 0.75, 0.01), at + Vector3(0.03, high * 1.2, 0.01), high * 0.26, 0.004, 6)
 
@@ -120,7 +120,7 @@ static func plot(s: Sculpt, name: String) -> void:
 		"beacon":
 			s.use(Paint.STONE).lathe(Vector3.ZERO, [Vector2(0.4, 0.0), Vector2(0.36, 0.08), Vector2(0.0, 0.08)], 12)
 			s.use(Paint.METAL).lathe(Vector3.ZERO, [Vector2(0.2, 0.08), Vector2(0.12, 0.3), Vector2(0.0, 0.3)], 10)
-			_crystal(s, Vector3(0, 0.3, 0), 0.55)
+			crystal(s, Vector3(0, 0.3, 0), 0.55)
 			for i in 5:
 				var a := i * TAU / 5.0
-				_crystal(s, Vector3(cos(a) * 0.32, 0.05, sin(a) * 0.32), 0.14 + 0.05 * (i % 2))
+				crystal(s, Vector3(cos(a) * 0.32, 0.05, sin(a) * 0.32), 0.14 + 0.05 * (i % 2))

@@ -250,7 +250,7 @@ func _ships(part: float) -> void:
 	var here := {}
 	for ship in _war.ships:
 		here[ship["id"]] = true
-		var left: float = (Conquest.SHIP_TIME - ship["age"] - part * Economy.TICK) / Conquest.SHIP_TIME
+		var left: float = (_war.ship_time - ship["age"] - part * Economy.TICK) / _war.ship_time
 		var up := _view.planet.centers[ship["pad"]]
 		var pad := _ground(up)
 		_flying[ship["id"]] = ship["pad"]

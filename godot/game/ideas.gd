@@ -3,53 +3,63 @@ extends RefCounted
 ## The decisions that make every village its own. In each level the glimmers
 ## hold a council once and the player follows one of three ideas, one for each
 ## way: craft (more and faster goods), guard (a strong defence) and star (sky
-## technology). An idea works at once and in every later level, and the way
+## technology). Every idea has a price as well ("but"), so none of them is simply
+## the best one. An idea works at once and in every later level, and the way
 ## that was followed most shows in the houses, flags and gardens (world/style.gd).
 ##
 ## What is chosen in a level can be chosen differently by playing it again.
 
 const WAYS := {
-	"craft": {"name": "Handwerk", "icon": "hammer", "look": "Goldene Dächer, bunte Märkte"},
-	"guard": {"name": "Wacht", "icon": "shield", "look": "Dunkle Dächer, Fackeln und Zelte"},
-	"star": {"name": "Sterne", "icon": "star", "look": "Türkise Dächer und leuchtende Kristalle"},
+	"craft": {"name": "Handwerk", "icon": "hammer", "look": "Doppeldächer und Märkte"},
+	"guard": {"name": "Wacht", "icon": "shield", "look": "Zinnen, Pfähle und Fackeln"},
+	"star": {"name": "Sterne", "icon": "star", "look": "Kuppeln, Ringe und Kristalle"},
 }
 ## id -> the level it belongs to, its way, and what the player reads.
 const ALL := {
 	"carry": {
 		"level": 1, "way": "craft", "name": "Flinke Träger",
 		"text": "Träger und Baumeister sind um die Hälfte schneller.",
+		"but": "Leicht gebaut: Treffer schaden ein Viertel mehr.",
 	},
 	"rapid": {
 		"level": 1, "way": "guard", "name": "Scharfe Augen",
 		"text": "Wachposten schießen ein Drittel schneller.",
+		"but": "Arme fehlen: Betriebe arbeiten ein Zehntel langsamer.",
 	},
 	"solar": {
 		"level": 1, "way": "star", "name": "Sonnenkraft",
 		"text": "Alle Betriebe arbeiten ein Viertel schneller.",
+		"but": "Den Wachposten fehlt Strom: ein Sechstel langsamer.",
 	},
 	"market": {
 		"level": 2, "way": "craft", "name": "Markttag",
 		"text": "Alle 20 Sekunden kommen eine Platte und ein Stein dazu.",
+		"but": "Träger handeln mit: ein Sechstel langsamer.",
 	},
 	"stout": {
 		"level": 2, "way": "guard", "name": "Dicke Mauern",
 		"text": "Rauscher richten ein Drittel weniger Schaden an.",
+		"but": "Neue Gebäude brauchen ein Drittel länger.",
 	},
 	"lens": {
 		"level": 2, "way": "star", "name": "Sternenlinse",
 		"text": "Die Kapsel schießt so weit und schnell wie ein Wachposten.",
+		"but": "Sie braucht viel Strom: Betriebe arbeiten ein Zehntel langsamer.",
 	},
 	"crew": {
 		"level": 3, "way": "craft", "name": "Größere Schiffe",
 		"text": "In jedem Schiff fliegen vier statt drei Glimmer.",
+		"but": "Volle Schiffe brauchen doppelt so lang für den Flug.",
 	},
 	"helmet": {
 		"level": 3, "way": "guard", "name": "Harte Helme",
 		"text": "Gelandete Glimmer halten doppelt so viel aus.",
+		"but": "Zu schwer zum Rennen: Sie laufen ein Drittel langsamer.",
 	},
 	"comet": {
 		"level": 3, "way": "star", "name": "Kometenkugeln",
 		"text": "Jede Kanonenkugel bricht zwei Schilde statt einem.",
+		"but": "Kanonen laden ein Drittel länger.",
 	},
 }
 const MARKET_TIME := 20.0
@@ -60,31 +70,40 @@ static func offers(level: int) -> Array:
 	return ALL.keys().filter(func(id: String) -> bool: return ALL[id]["level"] == level)
 
 
-## Gives a level what an idea promises.
+## Gives a level what an idea promises, and what it costs.
 static func apply(id: String, lv: Level) -> void:
 	match id:
 		"carry":
 			lv.eco.carrier_speed *= 1.5
 			lv.eco.build_speed *= 1.5
+			lv.eco.softness *= 1.25
+		"rapid":
+			lv.combat.haste *= 4.0 / 3.0
+			lv.eco.work_speed *= 0.9
 		"solar":
 			lv.eco.work_speed *= 1.25
+			lv.combat.haste *= 5.0 / 6.0
 		"market":
 			lv.eco.market_every = MARKET_TIME
 			lv.eco.market_at = lv.eco.time + MARKET_TIME
+			lv.eco.carrier_speed *= 5.0 / 6.0
 		"stout":
 			lv.eco.softness *= 2.0 / 3.0
-		"rapid":
-			lv.combat.haste *= 4.0 / 3.0
+			lv.eco.build_speed *= 0.75
 		"lens":
 			lv.combat.lens = true
+			lv.eco.work_speed *= 0.9
 	if lv.conquest != null:
 		match id:
 			"crew":
 				lv.conquest.crew += 1
+				lv.conquest.ship_time *= 2.0
 			"helmet":
 				lv.conquest.troop_hp *= 2.0
+				lv.conquest.walk_speed *= 2.0 / 3.0
 			"comet":
 				lv.conquest.shell_power += 1.0
+				lv.conquest.shell_wait *= 4.0 / 3.0
 
 
 ## The way most of `ideas` follow, the latest one if it is a draw; "" for none.

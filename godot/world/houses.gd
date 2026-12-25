@@ -53,6 +53,7 @@ static func body(type: String, way := "") -> ArrayMesh:
 	if not _meshes.has(key):
 		var s := Sculpt.new()
 		s.coat = Style.COATS.get(way, {})
+		s.way = way
 		match type:
 			"capsule": _capsule(s)
 			"woodcutter": _woodcutter(s)
@@ -62,6 +63,7 @@ static func body(type: String, way := "") -> ArrayMesh:
 			"wall": _wall(s)
 			"cannon": _cannon(s)
 			"shipyard": _shipyard(s)
+		Ways.finish(s, type)
 		Style.adorn(s, type, way)
 		_meshes[key] = s.done()
 	return _meshes[key]
@@ -162,6 +164,9 @@ static func _turret(s: Sculpt, at: Vector3, radius: float, high: float) -> void:
 		var out := Vector3(cos(TAU * i / 6.0), 0, sin(TAU * i / 6.0)) * radius
 		var top := at + out * 0.96 + Vector3(0, high, 0)
 		s.use(Paint.WOOD_DARK).rod(at + out + Vector3(0, 0.14, 0), top, 0.02, 0.02, 4)
+	if s.way != "":
+		Ways.turret_top(s, at + Vector3(0, high, 0), radius)
+		return
 	var roof := at + Vector3(0, high - 0.02, 0)
 	for ring in [[1.45, 0.0, 1.05, 0.14], [1.1, 0.12, 0.7, 0.28], [0.74, 0.26, 0.0, 0.52]]:
 		s.use(Paint.ROOF if ring[1] != 0.12 else Paint.ROOF.lerp(Paint.ROOF_DARK, 0.45))
@@ -230,7 +235,7 @@ static func _shipyard(s: Sculpt) -> void:
 	s.use(Paint.PLASTER).box(Vector3(0, 0.33, -0.55), Vector3(1.0, 0.44, 0.42), Vector3.ZERO, 0.03)
 	for x in [-0.5, -0.17, 0.17, 0.5]:
 		s.use(Paint.WOOD_DARK).box(Vector3(x, 0.33, -0.33), Vector3(0.05, 0.46, 0.04), Vector3.ZERO, 0.01)
-	s.use(Paint.ROOF).roof(Vector3(0, 0.54, -0.55), Vector3(1.2, 0.34, 0.66), Paint.ROOF_DARK, 4)
+	Ways.roof(s, Vector3(0, 0.54, -0.55), Vector3(1.2, 0.34, 0.66), 4)
 	_window(s, Vector3(-0.33, 0.34, -0.33), 0.1)
 	_window(s, Vector3(0.33, 0.34, -0.33), 0.1)
 	_door(s, Vector3(0, 0.1, -0.33), 0.3)
@@ -341,14 +346,7 @@ static func _woodcutter(s: Sculpt) -> void:
 		Vector2(0.5, 0.0), Vector2(0.44, 0.08), Vector2(0.38, 0.35), Vector2(0.36, 0.6), Vector2(0.4, 0.72)], 16)
 	s.use(Paint.STEM.darkened(0.18)).lathe(Vector3(-0.17, 0, -0.05), [
 		Vector2(0.36, 0.62), Vector2(0.6, 0.66), Vector2(0.7, 0.68)], 18)
-	s.use(Paint.CAPS[0]).lathe(Vector3(-0.17, 0, -0.05), [
-		Vector2(0.68, 0.66), Vector2(0.74, 0.72), Vector2(0.7, 0.86), Vector2(0.55, 1.04), Vector2(0.3, 1.17),
-		Vector2(0.0, 1.21)], 20)
-	for spot in [[0.3, 0.3], [1.5, 0.5], [2.6, 0.3], [3.7, 0.55], [4.9, 0.35], [5.6, 0.62], [0.9, 0.75]]:
-		var a: float = spot[0]
-		var k: float = spot[1]
-		var at := Vector3(cos(a) * 0.72 * k, 1.21 - k * k * 0.42, sin(a) * 0.72 * k)
-		s.use(Paint.STEM).ball(at + Vector3(-0.17, 0, -0.05), Vector3(0.1, 0.05, 0.1), Vector3(sin(a) * k, 0, -cos(a) * k), 8)
+	Ways.cap(s, Vector3(-0.17, 0, -0.05))
 	s.use(Paint.STONE_DARK).rod(Vector3(-0.3, 1.0, -0.15), Vector3(-0.3, 1.27, -0.15), 0.07, 0.08)
 	_door(s, Vector3(-0.17, 0.02, 0.36), 0.32)
 	_window(s, Vector3(-0.17, 0.5, 0.32), 0.12)
@@ -384,7 +382,7 @@ static func _sawmill(s: Sculpt) -> void:
 			s.box(Vector3(x, 0.36, z), Vector3(0.07, 0.54, 0.05), Vector3.ZERO, 0.02)
 	for z in [-0.36, 0.36]:
 		s.box(Vector3(-0.2, 0.6, z), Vector3(0.82, 0.07, 0.06), Vector3.ZERO, 0.02)
-	s.use(Paint.ROOF).roof(Vector3(-0.2, 0.62, 0), Vector3(0.96, 0.42, 1.0), Paint.ROOF_DARK, 4)
+	Ways.roof(s, Vector3(-0.2, 0.62, 0), Vector3(0.96, 0.42, 1.0), 4)
 	s.use(Paint.STONE_DARK).box(Vector3(-0.42, 0.98, -0.15), Vector3(0.15, 0.36, 0.15), Vector3.ZERO, 0.03)
 	_door(s, Vector3(-0.39, 0.1, 0.37), 0.32)
 	_window(s, Vector3(-0.02, 0.38, 0.37), 0.15)
@@ -398,8 +396,9 @@ static func _sawmill(s: Sculpt) -> void:
 	_turret(s, Vector3(-0.56, 0, -0.44), 0.19, 0.98)
 	_barrel(s, Vector3(0.2, 0, 0.52), 0.9)
 	_crate(s, Vector3(0.1, 0, 0.64), 0.14, 0.4)
-	_dome(s, Vector3(0.05, 0.98, -0.02), 0.2, Paint.CRYSTAL)
-	_antenna(s, Vector3(-0.56, 1.46, -0.44), 0.25)
+	if s.way == "":
+		_dome(s, Vector3(0.05, 0.98, -0.02), 0.2, Paint.CRYSTAL)
+		_antenna(s, Vector3(-0.56, 1.46, -0.44), 0.25)
 	_solar(s, Vector3(0.5, 0.5, -0.32), 0.2)
 	s.use(Paint.WOOD_DARK)
 	for z in [-0.42, 0.42]:
@@ -424,7 +423,7 @@ static func _quarry(s: Sculpt) -> void:
 	s.use(Paint.STONE).box(Vector3(-0.42, 0.26, 0.05), Vector3(0.5, 0.52, 0.5), Vector3.ZERO, 0.07)
 	for block in [Vector3(-0.6, 0.12, 0.3), Vector3(-0.2, 0.35, 0.3), Vector3(-0.62, 0.38, 0.3)]:
 		s.use(Paint.STONE_DARK).box(block, Vector3(0.14, 0.09, 0.03), Vector3.ZERO, 0.015)
-	s.use(Paint.ROOF).roof(Vector3(-0.42, 0.5, 0.05), Vector3(0.62, 0.28, 0.68), Paint.ROOF_DARK, 3)
+	Ways.roof(s, Vector3(-0.42, 0.5, 0.05), Vector3(0.62, 0.28, 0.68), 3)
 	_door(s, Vector3(-0.42, 0.0, 0.31), 0.28)
 	for cut in [[Vector3(0.12, 0.08, 0.36), 0.2], [Vector3(0.36, 0.07, 0.44), -0.3], [Vector3(0.2, 0.21, 0.4), 0.5]]:
 		s.use(Paint.STONE).box(cut[0], Vector3(0.2, 0.14, 0.15), Vector3(0, cut[1], 0), 0.02)
@@ -462,8 +461,7 @@ static func _outpost(s: Sculpt) -> void:
 		var a := TAU * (i + 0.5) / 4.0
 		var foot := Vector3(cos(a) * 0.24, 1.12, sin(a) * 0.24)
 		s.use(Paint.WOOD_DARK).rod(foot, foot + Vector3(0, 0.36, 0), 0.035)
-	s.use(Paint.ROOF).lathe(Vector3.ZERO, [
-		Vector2(0.44, 1.42), Vector2(0.48, 1.45), Vector2(0.3, 1.6), Vector2(0.14, 1.74), Vector2(0.1, 1.76)], 14)
+	Ways.lookout(s)
 	s.use(Paint.GOLD).lathe(Vector3.ZERO, [
 		Vector2(0.1, 1.74), Vector2(0.15, 1.78), Vector2(0.12, 1.83), Vector2(0.0, 1.8)], 12)
 	_door(s, Vector3(0, 0.06, 0.38), 0.32)

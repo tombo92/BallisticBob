@@ -10,6 +10,7 @@ static var _cache := {}  ## primitive key -> its arrays
 var paint := Color.WHITE
 var glow := 0.0
 var coat := {}  ## colour -> what is painted instead, see Style.COATS
+var way := ""  ## the way of the village that builds, see world/ways.gd
 var _st := SurfaceTool.new()
 var _base := Transform3D.IDENTITY
 
@@ -238,6 +239,7 @@ func roof(at: Vector3, size: Vector3, dark: Color, rows := 4) -> Sculpt:
 	rod(at + Vector3(-size.x / 2.0, size.y + 0.05, 0), at + Vector3(size.x / 2.0, size.y + 0.05, 0), 0.08)
 	paint = light
 	return self
+
 
 ## A flat plate: a convex outline in the xy plane of `turn`, `thick` along z.
 func plate(outline: Array, thick: float, frame := Transform3D.IDENTITY) -> Sculpt:

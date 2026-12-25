@@ -89,6 +89,12 @@ func waves_beaten() -> int:
 	return next_wave if enemies.is_empty() else next_wave - 1
 
 
+## Bob made the Baron angry: `more` Rauscher in the next wave, or in all that come.
+func anger(more: int, always: bool) -> void:
+	for i in range(next_wave, waves.size() if always else mini(next_wave + 1, waves.size())):
+		waves[i]["count"] += more
+
+
 ## Seconds until the next wave lands, or -1 if none is left.
 func time_to_next_wave() -> float:
 	if next_wave >= waves.size():

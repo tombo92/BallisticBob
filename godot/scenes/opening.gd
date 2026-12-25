@@ -517,8 +517,8 @@ func _shot_ground() -> void:
 	var calm := smoothstep(TOUCH - 0.2, STOP, time)
 	var foot := (up + along * 0.13 + side * lerpf(0.2, 0.4, calm)).normalized()
 	var eye := foot * lerpf(1.2, 1.23, calm)
-	var aim := at + here * lerpf(0.0, 0.05, calm)
-	_camera.fov = 46.0
+	var aim := at + here * lerpf(0.0, 0.08, calm)
+	_camera.fov = lerpf(46.0, 56.0, calm)
 	_camera.h_offset = 0.0
 	_camera.transform = Transform3D(Basis.looking_at(aim - eye, up.rotated(along, 0.05)), eye)
 	_furrow.open(1.0 - _angle(time) / SLIDE)
@@ -577,10 +577,10 @@ func _shot_rest() -> void:
 	if _once("landed", REST):
 		_view.settlement.landed = true
 		_furrow.open(1.0)
-		for i in 30:
-			var out := home.basis.x.normalized().rotated(up, i * 2.4) * randf_range(0.02, 0.22)
+		for i in 20:
+			var out := home.basis.x.normalized().rotated(up, i * 2.4) * randf_range(0.07, 0.24)
 			_blast.add("dirt", home.origin + out + up * randf_range(0.01, 0.06), 0.15, {
-				"v": out * 0.6 + up * 0.03, "to": 0.29, "life": randf_range(0.7, 1.9), "drag": 1.0, "dense": 0.95})
+				"v": out * 0.6 + up * 0.03, "to": 0.24, "life": randf_range(0.6, 1.7), "drag": 1.0, "dense": 0.6})
 	if time < END - 1.2:
 		if randf() < _delta * 13.0:
 			_blast.add("fire", home * Vector3(randf_range(-0.3, 0.3), 1.35, 0), 0.035, {

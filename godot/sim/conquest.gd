@@ -30,6 +30,9 @@ var planet: Planet
 var crew := CREW
 var troop_hp := TROOP_HP
 var shell_power := 1.0  ## points of a shield one shell takes
+var shell_wait := SHELL_COOLDOWN  ## seconds a cannon loads
+var ship_time := SHIP_TIME  ## seconds a ship flies
+var walk_speed := WALK_SPEED
 var forts: Array[Dictionary] = []  ## {id, tile, after, keep, shield, full, guards, own, garrison, wait, hit_at}
 var target := -1  ## the fort the cannons fire at
 var shells: Array[Dictionary] = []  ## {id, from (building, or -1), source (fort, or -1), fort, age}
@@ -150,6 +153,13 @@ func ready_ships() -> int:
 	return n
 
 
+## The Rauscher learn that Bob is coming: `count` more guards for the next fort.
+func warn_next_fort(count: int) -> void:
+	var next := next_fort()
+	for _i in (count if next != -1 else 0):
+		forts[next]["guards"].append(GUARD_HP)
+
+
 func captured() -> int:
 	return forts.filter(func(f: Dictionary) -> bool: return f["own"]).size()
 
@@ -247,7 +257,7 @@ func _update_cannons() -> void:
 	for b in cannons():
 		b["timer"] = maxf(0.0, b["timer"] - Economy.TICK)
 		if b["timer"] == 0.0 and worth_firing() and _use_input(b):
-			b["timer"] = SHELL_COOLDOWN
+			b["timer"] = shell_wait
 			b["produced"] += 1
 			_fire(b["id"], -1, 0.0)
 	for f in forts:
@@ -281,7 +291,7 @@ func _update_shells() -> void:
 func _update_ships() -> void:
 	for s in ships.duplicate():
 		s["age"] += Economy.TICK
-		if s["age"] >= SHIP_TIME:
+		if s["age"] >= ship_time:
 			ships.erase(s)
 			for i in crew:
 				_send(s["pad"], s["fort"], -0.5 * i)
@@ -339,7 +349,7 @@ func _way(a: int, b: int) -> PackedInt32Array:
 func _walk(t: Dictionary) -> void:
 	t["before"] = t["pos"]
 	var last: float = t["path"].size() - 1.75  # they stop in front of the walls
-	t["pos"] = minf(last, t["pos"] + WALK_SPEED * Economy.TICK)
+	t["pos"] = minf(last, t["pos"] + walk_speed * Economy.TICK)
 	t["fighting"] = t["pos"] >= last
 
 
