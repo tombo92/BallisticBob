@@ -55,6 +55,41 @@ static func mesh(name: String) -> ArrayMesh:
 				var tip := foot * 1.8 + Vector3(0, 0.22 + 0.05 * (i % 2), 0)
 				s.use(Color(0.42, 0.62, 0.5)).rod(foot, tip, 0.012, 0.006, 3)
 				s.use(Paint.CRYSTAL, 0.8).ball(tip, Vector3(0.022, 0.035, 0.022), Vector3.ZERO, 4)
+		"clod":
+			s.use(Color(0.42, 0.29, 0.19)).stone(Vector3(0, 0.06, 0), Vector3(0.2, 0.18, 0.17), 4)
+			s.use(Color(0.33, 0.22, 0.16)).stone(Vector3(0.17, 0.03, 0.08), Vector3(0.12, 0.1, 0.1), 9)
+			s.use(Color(0.5, 0.36, 0.23)).stone(Vector3(-0.13, 0.03, 0.12), Vector3(0.1, 0.08, 0.09), 6)
+		"scrap":
+			var lean := Transform3D(Basis.from_euler(Vector3(-0.9, 0.4, 0.3)), Vector3(0, 0.1, 0))
+			s.use(Paint.METAL.darkened(0.42)).plate([Vector2(-0.2, -0.16), Vector2(0.18, -0.2), Vector2(0.24, 0.08),
+				Vector2(-0.05, 0.2)], 0.025, lean)
+			s.use(Paint.RED.darkened(0.25)).plate([Vector2(-0.18, -0.13), Vector2(0.18, -0.17), Vector2(0.2, -0.08),
+				Vector2(-0.16, -0.04)],
+				0.032, lean)
+			s.use(Paint.METAL_DARK).rod(Vector3(-0.22, 0.02, 0.14), Vector3(0.12, 0.09, 0.2), 0.022, 0.018, 6)
+			s.use(Paint.INK).ball(Vector3(0.02, 0.0, 0.02), Vector3(0.26, 0.03, 0.22), Vector3.ZERO, 8)
+		"pipe":
+			s.use(Paint.METAL_DARK.darkened(0.2)).rod(Vector3(-0.2, 0.03, 0), Vector3(0.12, 0.13, 0.05), 0.045, 0.045, 9)
+			s.use(Paint.INK).rod(Vector3(0.118, 0.129, 0.05), Vector3(0.126, 0.132, 0.051), 0.036, 0.036, 9)
+			s.use(Paint.GOLD.darkened(0.2)).rod(Vector3(-0.06, 0.074, 0.02), Vector3(-0.02, 0.086, 0.028), 0.056, 0.056, 9)
+			s.use(Color(0.42, 0.29, 0.19)).stone(Vector3(-0.18, 0.02, 0.02), Vector3(0.15, 0.1, 0.14), 8)
+		"hatch":
+			# Half buried: a round window frame and the blue of the nose.
+			s.use(Paint.BLUE.darkened(0.2)).rod(Vector3(0, 0.08, 0), Vector3(0.02, 0.11, 0.03), 0.19, 0.19, 14)
+			s.use(Paint.GOLD.darkened(0.15)).rod(Vector3(0.018, 0.11, 0.028), Vector3(0.028, 0.125, 0.04), 0.1, 0.1, 14)
+			s.use(Paint.INK).rod(Vector3(0.026, 0.123, 0.038), Vector3(0.03, 0.129, 0.044), 0.075, 0.075, 14)
+			s.use(Color(0.36, 0.25, 0.17)).stone(Vector3(-0.12, 0.03, -0.08), Vector3(0.2, 0.13, 0.18), 3)
+		"ember":
+			s.use(Color(0.2, 0.15, 0.16)).stone(Vector3(0, 0.04, 0), Vector3(0.17, 0.13, 0.15), 7)
+			s.use(Color(1.0, 0.42, 0.12), 1.0).stone(Vector3(0.03, 0.05, 0.05), Vector3(0.09, 0.11, 0.09), 5)
+			s.use(Color(0.16, 0.12, 0.13)).stone(Vector3(-0.12, 0.02, 0.09), Vector3(0.1, 0.08, 0.09), 3)
+		"burnt":
+			var bark := Color(0.17, 0.13, 0.14)
+			s.use(bark).rod(Vector3(0, -0.03, 0), Vector3(0.06, 0.42, 0.02), 0.06, 0.035, 7)
+			s.rod(Vector3(0.06, 0.4, 0.02), Vector3(0.05, 0.62, 0.05), 0.035, 0.004, 6)
+			s.rod(Vector3(0.04, 0.25, 0.01), Vector3(0.22, 0.42, 0.05), 0.022, 0.005, 5)
+			s.rod(Vector3(0.05, 0.33, 0.01), Vector3(-0.12, 0.5, -0.03), 0.02, 0.004, 5)
+			s.use(Color(1.0, 0.4, 0.1), 0.9).ball(Vector3(0.05, 0.4, 0.045), Vector3(0.02, 0.04, 0.014), Vector3.ZERO, 6)
 		"butterfly":
 			for side in [-1.0, 1.0]:
 				s.use(Color.WHITE).box(Vector3(side * 0.45, 0, 0.18), Vector3(0.7, 0.02, 0.6), Vector3(0, side * 0.5, 0), 0.0)

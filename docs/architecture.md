@@ -45,7 +45,7 @@ godot/
             arsenal.gd (cannons and ships at home), effects.gd, style.gd (how a
             village looks that follows a way) and ways.gd (how it builds),
             welcome.gd, friend.gd; for the film rocket.gd, blast.gd (fire,
-            smoke, debris) and furrow.gd (the track of the crash)
+            smoke, debris); wreck.gd (Bob's ship afterwards)
   tests/    headless test runner
   tools/    export_web.sh, shot_level.gd, icon_sheet.gd and
             model_sheet.gd (screenshots)
@@ -149,6 +149,19 @@ No choice may be a wrong one: `test_every_mix_wins_level_three` plays them all.
 A carrier that puts a ware down takes one back along the same road, also at a
 full flag. Without that two full flags block each other for good
 (`test_a_busy_village_never_jams`).
+
+## The crater
+
+A level with `crashed` in its JSON (level 1, also the menu) starts in the crater
+of Bob's ship. Only the view knows: `PlanetGround` lifts and lowers whole rings
+of tiles round the capsule (`CRASH`), so houses still stand level, and writes the
+change into UV2. The film turns it on with the shader value `dug`
+(`PlanetView.show_crater`), `Flora` swaps meadow for debris. The ship is one
+model everywhere: `Rocket` in the film, `Wreck.body` in the crater,
+`Wreck.mended` in later levels.
+
+`contour.gdshader` draws a dark line round everything made with `Sculpt`, as a
+second pass; `Stage` drops it on slow devices together with the insects.
 
 ## Music
 

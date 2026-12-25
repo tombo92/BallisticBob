@@ -13,10 +13,10 @@ extends Tutorial
 const TURN := 0.7  ## radians that count as having looked around
 const ZOOM := 0.3
 const TALKS := {
-	"hello": "Aua! Hallo, ich bin Bob. Meine Kapsel ist hin. Aber die Glimmer hier packen gern mit an!",
+	"hello": "Aua! Hallo, ich bin Bob. Mein Raumschiff ist hin, aber der Krater ist hübsch. Hier fangen wir an!",
 	"turn": "Schau dich erst mal um: Wisch über den Planeten und dreh ihn.",
 	"zoom": "Näher ran geht auch: Zieh zwei Finger auseinander oder dreh am Mausrad.",
-	"stock": "Das ist unser Vorrat aus der Kapsel: Platten, Gestein und Stämme. Jedes Gebäude kostet etwas davon.",
+	"stock": "Mehr war aus dem Wrack nicht zu retten. Das reicht genau für drei Gebäude, also gut überlegen!",
 	"watch": "Schau: Ein Träger bringt das Material, der Bauarbeiter hämmert. Das machen sie ganz allein.",
 	"speed": "Geht dir das zu langsam? Tippe auf 1x, dann läuft die Zeit schneller.",
 	"chain": "So hängt es zusammen: Pilzfäller, Stamm, Säge, Platte, Vorrat. Fehlt ein Glied, steht alles still.",

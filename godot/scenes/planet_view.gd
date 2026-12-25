@@ -13,6 +13,7 @@ const SPEEDS := [1.0, 3.0, 8.0]
 var eco: Economy
 var level: Level  ## set with show_level(); without it the view runs the M0 demo
 var menu_way := ""  ## the look of the village in the menu, see world/style.gd
+var crashed := false  ## the village stands in the crater of Bob's ship
 var speed_index := 0
 var paused := false
 var roads: Roads
@@ -33,7 +34,8 @@ func _ready() -> void:
 	if eco == null:
 		eco = DemoLevel.build()
 	planet = eco.planet
-	ground = PlanetGround.new(planet)
+	crashed = level == null or level.crashed
+	ground = PlanetGround.new(planet, PlanetGround.PAINT, PlanetGround.POOL, eco.capsule()["tile"] if crashed else -1)
 	roads = Roads.new(ground)
 	settlement = Settlement.new(self)
 	flora = Flora.new(eco, ground)
@@ -74,6 +76,12 @@ func _process(delta: float) -> void:
 	var turn := _pivot.basis.inverse()
 	var eye := _camera if film_camera == null else film_camera
 	settlement.show_state(delta, sim_part, turn * eye.position, turn * eye.basis)
+
+
+## The planet before the ship fell on it (0) and after (1), for the film.
+func show_crater(share: float) -> void:
+	Materials.shaded("ground").set_shader_parameter("dug", share)
+	flora.show_crash(share > 0.5)
 
 
 ## A Rauscher ship sets out from their planet.

@@ -39,7 +39,7 @@ func _play(main: Node, number: int, seconds: float, what: String) -> void:
 	var lv: Level = main.current_level
 	var home: int = lv.eco.capsule()["tile"]
 	var openings := [["woodcutter", "quarry", "sawmill"], ["outpost", "wall"], ["cannon", "shipyard", "outpost"]]
-	for type in openings[number - 1]:
+	for type in openings[number - 1] if what != "start" else []:
 		DemoLevel.place_near(lv.eco, type, home)
 	lv.advance(seconds)
 	main.ui.cards.close()
@@ -65,8 +65,12 @@ func _play(main: Node, number: int, seconds: float, what: String) -> void:
 		"foe", "fort", "descent", "fight", "taken":
 			_war(main, lv, what)
 		"close":
+			lv.council = {}
+			lv.meeting = {}
 			view.zoom_to(1.65)
 			view.look_at_tile(home)
+		"start":
+			view.zoom_to(1.8)
 		"site":
 			for t in lv.eco.planet.tiles_within(home, 3):
 				if lv.eco.build_with_road("outpost", t) == "":

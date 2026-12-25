@@ -28,6 +28,7 @@ func test_repair_costs_stones_and_needs_calm() -> void:
 
 func test_demolish_gives_material_back() -> void:
 	var lv := Level.load_level(1)
+	var before := [lv.eco.stored(Economy.Ware.PLANK), lv.eco.stored(Economy.Ware.STONE)]
 	var site := _place(lv, "outpost")
 	var tile: int = site["tile"]
 	lv.advance(1.0)
@@ -35,7 +36,7 @@ func test_demolish_gives_material_back() -> void:
 	check(lv.eco.tile_use(tile) == "", "its tile is free")
 	check(lv.eco.fallen == 0, "that is no loss in battle")
 	lv.advance(60.0)
-	check(lv.eco.stored(Economy.Ware.PLANK) == 8 and lv.eco.stored(Economy.Ware.STONE) == 3,
+	check([lv.eco.stored(Economy.Ware.PLANK), lv.eco.stored(Economy.Ware.STONE)] == before,
 		"a misplaced site costs nothing (%d, %d)" % [lv.eco.stored(1), lv.eco.stored(2)])
 	var done := _place(lv, "woodcutter")
 	Level._finish_now(lv.eco, done["id"])

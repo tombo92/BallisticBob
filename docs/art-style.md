@@ -69,6 +69,12 @@ rules come from the ai-toolchain (`skills/game-art`, design checks of the
 - What you see working you can hear, only near the camera and never in a row at
   the same pitch.
 
+## Contour and depth
+- Houses, figures and wares have a thin dark line (never pure black), glowing
+  parts have none. Walls get darker towards the ground.
+- The crater is the stage of level 1: floor of ash, layers of earth in the wall,
+  rays of burnt soil on the meadow, debris that belongs to the ship.
+
 ## Three ways to look
 - Craft: golden double roofs with dormers, onion towers, striped cloth, flowers.
   Guard: battlements, spikes, armour, palisades, torches. Star: vaults, domes,

@@ -22,23 +22,32 @@ const POOL := Color(0.3, 0.86, 0.95)
 
 static var _cache := {}  ## "frequency:seed:paint" -> mesh, for going back to a level
 
+## A crash site: how much each ring of tiles round it is lifted. The floor is
+## wide enough for the first houses, the third ring is the wall.
+const CRASH := [-0.066, -0.06, -0.022, 0.046, 0.012]
+
 var planet: Planet
+var crash := -1  ## the tile a ship fell on, -1 for none
 var _paint: Array
 var _pool: Color
+var _rings := {}  ## tile -> steps from the crash, only near it
+var _lift := PackedFloat32Array()  ## tile -> what the crash did to it
 var _around: Array[PackedInt32Array] = []  ## tile -> first index of each triangle at it
 
 
 ## `paint` holds a dark and a light colour per terrain, `pool` what glows in
 ## the craters; the Rauscher's planet has its own.
-func _init(p: Planet, paint: Array = PAINT, pool := POOL) -> void:
+func _init(p: Planet, paint: Array = PAINT, pool := POOL, crash_tile := -1) -> void:
 	planet = p
+	crash = crash_tile
+	_dig()
 	_paint = paint
 	_pool = pool
 	for t in p.tile_count():
 		_around.append(PackedInt32Array())
 	for i in p.triangles.size():
 		_around[p.triangles[i]].append(i - i % 3)
-	var key := "%d:%d:%s" % [p.frequency, p.seed_value, pool.to_html()]
+	var key := "%d:%d:%s:%d" % [p.frequency, p.seed_value, pool.to_html(), crash]
 	if not _cache.has(key):
 		_cache[key] = _build()
 	mesh = _cache[key]
@@ -46,8 +55,8 @@ func _init(p: Planet, paint: Array = PAINT, pool := POOL) -> void:
 
 
 ## Distance of the surface from the planet's middle in direction `dir`;
-## `tile` is the tile there.
-func height_at(dir: Vector3, tile: int) -> float:
+## `tile` is the tile there. `whole` is the ground before the crash.
+func height_at(dir: Vector3, tile: int, whole := false) -> float:
 	for first in _around[tile]:
 		var a := planet.centers[planet.triangles[first]]
 		var b := planet.centers[planet.triangles[first + 1]]
@@ -55,8 +64,45 @@ func height_at(dir: Vector3, tile: int) -> float:
 		var w := Vector3(b.cross(c).dot(dir), c.cross(a).dot(dir), a.cross(b).dot(dir))
 		w /= w.x + w.y + w.z
 		if minf(w.x, minf(w.y, w.z)) > -0.001:
-			return 1.0 + _height(dir, _weights(dir, w.clamp(Vector3.ZERO, Vector3.ONE), first), first)
-	return 1.0 + HEIGHT[planet.terrain[tile]]
+			w = _weights(dir, w.clamp(Vector3.ZERO, Vector3.ONE), first)
+			return 1.0 + _height(dir, w, first) + (0.0 if whole else _dug(dir, w, first))
+	return 1.0 + HEIGHT[planet.terrain[tile]] + (0.0 if whole else _lift[tile])
+
+
+## How many steps `tile` is from the crash, 99 if it is out of reach.
+func ring_of(tile: int) -> int:
+	return _rings.get(tile, 99)
+
+
+func _dig() -> void:
+	_lift.resize(planet.tile_count())
+	if crash < 0:
+		return
+	for ring in range(CRASH.size() - 1, -1, -1):
+		for t in planet.tiles_within(crash, ring):
+			_rings[t] = ring
+			_lift[t] = CRASH[ring]
+
+
+func _dug(dir: Vector3, w: Vector3, first: int) -> float:
+	var lift := 0.0
+	for k in 3:
+		lift += _lift[planet.triangles[first + k]] * w[k]
+	if lift == 0.0:
+		return 0.0
+	# The wall is torn, higher here and lower there.
+	return lift * (1.0 + (noise(dir * 11.0 + Vector3.ONE * 3.0) - 0.5) * smoothstep(0.0, 0.04, lift) * 0.9)
+
+
+## Burnt ground: 1 on the floor of the crater, rays of ash over its wall.
+func _scorch(dir: Vector3) -> float:
+	if crash < 0:
+		return 0.0
+	var up := planet.centers[crash]
+	var a := up.angle_to(dir)
+	var side := (dir - up * dir.dot(up)).normalized()
+	var ray := smoothstep(0.42, 0.75, noise(side * 5.5 + up * 9.0))
+	return clampf(1.0 - smoothstep(0.3 + 0.2 * ray, 0.46 + 0.42 * ray, a), 0.0, 1.0)
 
 
 ## Who owns the point: the three tiles' shares, sharpened, with ragged edges.
@@ -114,6 +160,7 @@ func _build() -> ArrayMesh:
 	var index := {}
 	var points := PackedVector3Array()
 	var colors := PackedColorArray()
+	var marks := PackedVector2Array()  # what the crash did: lift, burnt
 	var ids := PackedInt32Array()
 	for first in range(0, planet.triangles.size(), 3):
 		var corner: Array[Vector3] = []
@@ -130,8 +177,10 @@ func _build() -> ArrayMesh:
 					index[key] = points.size()
 					var w := _weights(dir, share, first)
 					var h := _height(dir, w, first)
-					points.append(dir * (1.0 + h))
+					var mark := Vector2(_dug(dir, w, first), _scorch(dir))
+					points.append(dir * (1.0 + h + mark.x))
 					colors.append(_color(dir, w, first, h))
+					marks.append(mark)
 				row.append(index[key])
 			rows.append(row)
 		for i in FINE:
@@ -144,6 +193,8 @@ func _build() -> ArrayMesh:
 	arrays[Mesh.ARRAY_VERTEX] = points
 	arrays[Mesh.ARRAY_NORMAL] = _normals(points, ids)
 	arrays[Mesh.ARRAY_COLOR] = colors
+	if crash >= 0:
+		arrays[Mesh.ARRAY_TEX_UV2] = marks
 	arrays[Mesh.ARRAY_INDEX] = ids
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

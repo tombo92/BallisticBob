@@ -11,12 +11,13 @@ glowing aliens, the Glimmer, who are busy and completely without a plan.
 
 ## Status
 
-**Your own village** (v0.7): three levels with an opening film, music, a guide
+**Your own village** (v0.8): three levels with an opening film, music, a guide
 and decisions that shape the village.
 
 - A start menu over the turning planet; levels unlock one after the other.
   Stars and the best time are kept in a local save (`user://progress.json`).
-- **Level 1, Bruchlandung:** tap a meadow, pick a building and see it as a
+- **Level 1, Bruchlandung:** the village starts in the crater of Bob's ship, with
+  what could be saved from the wreck: enough for three buildings. Tap a meadow, pick a building and see it as a
   ghost before you build; Bob places the flag and the road himself. The stock
   is short, so the watch post needs planks from your own sawmill. Bob leads
   through the level step by step, and a first Rauscher tests the watch post.

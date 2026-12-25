@@ -9,6 +9,8 @@ const HOT := Color(1.0, 0.72, 0.35)
 
 var lines: Array = []  ## [head, along, wide, color] of shots, drawn once by the next update()
 
+var ground := 1.003  ## how far from the planet's middle falling things come to rest
+
 var _crowd := Crowd.new()
 var _bits: Array[Dictionary] = []
 
@@ -129,9 +131,9 @@ func _move(b: Dictionary, delta: float) -> void:
 	if b["pull"] > 0.0:
 		b["v"] -= (b["at"] as Vector3).normalized() * b["pull"] * delta
 	b["at"] += b["v"] * delta
-	if b["pull"] > 0.0 and (b["at"] as Vector3).length() < 1.003:
+	if b["pull"] > 0.0 and (b["at"] as Vector3).length() < ground:
 		var up := (b["at"] as Vector3).normalized()
-		b["at"] = up * 1.003
+		b["at"] = up * ground
 		b["v"] = (b["v"] as Vector3).bounce(up) * 0.35
 	if b["smoke"] > 0.0:
 		b["puff"] -= delta

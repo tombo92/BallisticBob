@@ -33,7 +33,7 @@ const ALL := {
 			},
 			"cargo": {
 				"icon": "stone", "name": "Volle Ladung",
-				"text": "12 Platten und 12 Steine, sofort in deine Kapsel.",
+				"text": "12 Platten und 12 Steine, sofort in dein Lager.",
 				"but": "Der Lärm warnt sie: Im nächsten Turm warten zwei Wächter mehr.",
 			},
 		},

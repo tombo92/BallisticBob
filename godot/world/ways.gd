@@ -279,7 +279,13 @@ static func finish(s: Sculpt, type: String) -> void:
 static func _finish_craft(s: Sculpt, type: String) -> void:
 	match type:
 		"capsule":
-			_tent(s, Vector3(0, 1.36, 0), 0.72, 0.24)
+			_tent(s, Vector3(0, 1.14, 0), 0.74, 0.3)
+		"wreck":
+			for i in 7:
+				var a := 1.9 + i * 0.42
+				s.use([Color(1.0, 0.5, 0.6), Paint.GOLD, Color.WHITE][i % 3])
+				s.ball(Vector3(sin(a) * 1.05, 0.05, cos(a) * 1.05), Vector3(0.09, 0.07, 0.09), Vector3.ZERO, 7)
+				s.use(Paint.LEAF).ball(Vector3(sin(a) * 0.98, 0.02, cos(a) * 0.98), Vector3(0.12, 0.06, 0.12), Vector3.ZERO, 7)
 		"cannon":
 			for i in 10:
 				var a := TAU * i / 10.0
@@ -315,9 +321,11 @@ static func _finish_guard(s: Sculpt, type: String) -> void:
 			for i in 7:
 				var a := 0.62 + i * (TAU - 1.24) / 6.0
 				var out := Vector3(sin(a), 0, cos(a))
-				s.use(Paint.METAL_DARK).box(out * 0.55 + Vector3(0, 0.8, 0), Vector3(0.36, 0.34, 0.05), Vector3(0, a, 0), 0.03)
-				s.use(Paint.GOLD).ball(out * 0.585 + Vector3(0, 0.9, 0), Vector3.ONE * 0.025, Vector3.ZERO, 6)
+				s.use(Paint.METAL_DARK).box(out * 0.47 + Vector3(0, 0.8, 0), Vector3(0.36, 0.34, 0.05), Vector3(0, a, 0), 0.03)
+				s.use(Paint.GOLD).ball(out * 0.505 + Vector3(0, 0.9, 0), Vector3.ONE * 0.025, Vector3.ZERO, 6)
 			_stakes(s, 0.98, 0.75, TAU - 0.75, 22)
+		"wreck":
+			_stakes(s, 1.12, 0.6, TAU - 0.6, 26)
 		"sawmill", "quarry":
 			_stakes(s, 0.86, 2.2, 4.1, 9)
 		"cannon":
@@ -351,6 +359,10 @@ static func _finish_star(s: Sculpt, type: String) -> void:
 				var out := Vector3(cos(a), 0, sin(a))
 				s.use(Paint.METAL).rod(out * 0.5 + Vector3(0, 0.98, 0), out * 0.8 + Vector3(0, 1.0, 0), 0.02, 0.02, 5)
 				s.use(Paint.CRYSTAL, 1.0).ball(out * 0.8 + Vector3(0, 1.0, 0), Vector3.ONE * 0.06, Vector3.ZERO, 8)
+		"wreck":
+			for i in 6:
+				var a := 1.7 + i * 0.6
+				Style.crystal(s, Vector3(sin(a) * 1.06, 0, cos(a) * 1.0), 0.26 + 0.12 * (i % 2))
 		"cannon":
 			_halo(s, Vector3(0, 0.24, 0), 0.66, 0.035)
 			for i in 3:
