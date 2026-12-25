@@ -26,7 +26,16 @@ rules come from the ai-toolchain (`skills/game-art`, design checks of the
   paths, next to glass domes, solar wings, antennas and rockets.
 - The ground is one soft surface; biomes flow into each other. The tile grid
   is never drawn, reachable tiles show as discs instead.
-- Glimmer wear space suits. The colour of the trim and helmet tells the job.
+- In level 1 the Glimmer live as they always did: a sprout on the head, a skirt of
+  leaves, beads in the colour of their job. Whoever has learned a job wears
+  goggles and a tool belt. From level 2 on they wear space suits, and the colour
+  of trim and helmet tells the job.
+- Bob looks as in his own game (PhysicsGame, `bob_3d.gd`): huge cream head, tiny
+  body, arms and legs. Crown and cape come with level 2. He lifts his face
+  towards the player, who looks down on him.
+- Water is the calmest and clearest colour of the planet: sand, shallow turquoise,
+  deep blue, foam at the edge, soft light on the ground, a mirrored sky. Glitter
+  only where the sun is.
 - The Rauscher planet hangs in the sky above the village, and their ships
   start from there. It stays darker than anything the player owns.
 - On the Rauscher planet everything is spiky, violet and lit in red. A

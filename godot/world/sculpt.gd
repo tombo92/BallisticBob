@@ -207,6 +207,15 @@ func leaf(from: Vector3, to: Vector3, wide: float, flat := false) -> Sculpt:
 	return _put(arrays, Transform3D.IDENTITY)
 
 
+## A leaf on something with a dark outline: too thin to have one itself.
+func frond(from: Vector3, to: Vector3, wide: float) -> Sculpt:
+	var before := glow
+	glow = maxf(glow, 0.25)
+	leaf(from, to, wide)
+	glow = before
+	return self
+
+
 ## A flat round spot lying on a surface that faces `out`.
 func dot(at: Vector3, out: Vector3, radius: float) -> Sculpt:
 	var side := out.cross(Vector3.UP if absf(out.y) < 0.9 else Vector3.RIGHT).normalized()

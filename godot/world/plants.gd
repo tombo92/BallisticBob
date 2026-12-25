@@ -48,13 +48,36 @@ static func mesh(name: String) -> ArrayMesh:
 			_fir(s, Color(0.33, 0.52, 0.5), 0.55, true)
 		"pine":
 			_fir(s, Color(0.2, 0.38, 0.2), 1.15, false)
-		"reed":
-			for i in 4:
-				var a := i * 2.1
-				var foot := Vector3(cos(a), 0, sin(a)) * 0.05
-				var tip := foot * 1.8 + Vector3(0, 0.22 + 0.05 * (i % 2), 0)
-				s.use(Color(0.42, 0.62, 0.5)).rod(foot, tip, 0.012, 0.006, 3)
-				s.use(Paint.CRYSTAL, 0.8).ball(tip, Vector3(0.022, 0.035, 0.022), Vector3.ZERO, 4)
+		"cane":
+			for i in 6:
+				var a := i * 2.4
+				var foot := Vector3(cos(a), 0, sin(a)) * (0.03 + 0.012 * i)
+				var tip := foot * 1.7 + Vector3(0, 0.3 + 0.06 * (i % 3), 0)
+				s.use(Color(0.4, 0.6, 0.27).lightened(0.05 * i)).leaf(foot, tip, 0.045)
+				if i % 2 == 0:
+					s.use(Color(0.5, 0.62, 0.3)).rod(foot, tip * Vector3(0.9, 1.1, 0.9), 0.008, 0.006, 3)
+					s.use(Color(0.42, 0.25, 0.13)).rod(tip * Vector3(0.9, 0.95, 0.9), tip * Vector3(0.9, 1.2, 0.9), 0.021, 0.018, 5)
+		"pebble":
+			s.use(Color(0.66, 0.62, 0.6)).stone(Vector3(0, 0.01, 0), Vector3(0.09, 0.05, 0.07), 3)
+			s.use(Color(0.78, 0.72, 0.66)).stone(Vector3(0.1, 0.005, 0.05), Vector3(0.05, 0.035, 0.05), 5)
+			s.use(Color(0.54, 0.52, 0.56)).stone(Vector3(-0.07, 0.005, 0.08), Vector3(0.045, 0.03, 0.04), 8)
+		"lily":
+			for pad in [[Vector3.ZERO, 0.12], [Vector3(0.2, 0, 0.07), 0.085], [Vector3(-0.1, 0, 0.19), 0.1]]:
+				s.use(Color(0.3, 0.56, 0.25).lightened(pad[1])).rod(pad[0], pad[0] + Vector3(0, 0.012, 0), pad[1], pad[1] * 0.94, 9)
+			for ring in [[7, 0.085, 0.035, Color(1.0, 0.72, 0.85)], [5, 0.055, 0.07, Color(1.0, 0.9, 0.95)]]:
+				for i in ring[0]:
+					var a: float = TAU * i / ring[0]
+					var out := Vector3(cos(a) * ring[1], ring[2] + 0.02, sin(a) * ring[1])
+					s.use(ring[3]).leaf(Vector3(0, 0.02, 0) + out * 0.2, out, 0.05, true)
+			s.use(Paint.GOLD).ball(Vector3(0, 0.045, 0), Vector3(0.02, 0.025, 0.02), Vector3.ZERO, 5)
+		"fish":
+			s.use(Color(1.0, 0.56, 0.2)).ball(Vector3.ZERO, Vector3(0.3, 0.42, 0.9), Vector3.ZERO, 9)
+			s.use(Color(1.0, 0.93, 0.82)).ball(Vector3(0, -0.12, 0.1), Vector3(0.24, 0.33, 0.7), Vector3.ZERO, 8)
+			s.use(Color(1.0, 0.42, 0.16)).leaf(Vector3(0, 0, -0.7), Vector3(0, 0.55, -1.35), 0.35)
+			s.leaf(Vector3(0, 0, -0.7), Vector3(0, -0.5, -1.35), 0.35)
+			s.leaf(Vector3(0, 0.3, 0.1), Vector3(0, 0.75, -0.35), 0.5)
+			for side in [-1.0, 1.0]:
+				s.use(Paint.INK).ball(Vector3(side * 0.22, 0.12, 0.55), Vector3.ONE * 0.07, Vector3.ZERO, 5)
 		"clod":
 			s.use(Color(0.42, 0.29, 0.19)).stone(Vector3(0, 0.06, 0), Vector3(0.2, 0.18, 0.17), 4)
 			s.use(Color(0.33, 0.22, 0.16)).stone(Vector3(0.17, 0.03, 0.08), Vector3(0.12, 0.1, 0.1), 9)

@@ -16,7 +16,8 @@ func test_ideas_do_what_they_say() -> void:
 	check(_time_to_build("carry") < _time_to_build("") * 0.8, "faster carriers and builders finish a house sooner")
 	check(_run_economy("solar") > plain, "faster workshops make more planks")
 	check(_run_economy("market") > plain, "the market adds planks")
-	var lv := Level.load_level(2, ["stout", "lens", "rapid"])
+	var lv := Level.load_level(2, ["stout", "lens", "larder"])
+	check(lv.needs.every > Needs.EVERY, "full larders last longer")
 	var saw := lv.eco.buildings[1]
 	var before: float = saw["hp"]
 	lv.eco.damage(saw["id"], 3.0)
@@ -34,14 +35,14 @@ func test_every_choice_has_a_price() -> void:
 		for answer in Meetings.answers(id):
 			check(Meetings.ALL[id]["answers"][answer].get("but", "") != "", "%s tells what it costs" % answer)
 	var eco := Level.load_level(2, ["carry"]).eco
-	check(eco.softness > 1.0, "light houses feel hits more")
+	check(eco.work_speed < 1.0, "fewer hands in the workshops")
 	eco = Level.load_level(2, ["stout"]).eco
 	check(eco.build_speed < 1.0, "thick walls take longer to build")
 	eco = Level.load_level(2, ["market"]).eco
 	check(eco.carrier_speed < Economy.CARRIER_SPEED, "the market keeps the carriers busy")
-	for id in ["rapid", "lens"]:
-		check(Level.load_level(2, [id]).eco.work_speed < 1.0, "%s slows the workshops" % id)
-	check(Level.load_level(2, ["solar"]).combat.haste < 1.0, "the sun power is missing at the watch posts")
+	check(Level.load_level(2, ["larder"]).eco.carrier_speed < Economy.CARRIER_SPEED, "the way to the larder is longer")
+	check(Level.load_level(2, ["lens"]).eco.work_speed < 1.0, "the lens takes power from the workshops")
+	check(Level.load_level(2, ["solar"]).needs.every < Needs.EVERY, "hard work makes hungry")
 	var war := Level.load_level(3, ["crew", "helmet", "comet"]).conquest
 	check(war.ship_time > Conquest.SHIP_TIME, "full ships fly longer")
 	check(war.walk_speed < Conquest.WALK_SPEED, "helmets are heavy")
@@ -68,7 +69,7 @@ func test_answers_have_a_price() -> void:
 
 func _run_economy(id: String) -> int:
 	var lv := Level.load_level(2, [id])
-	lv.eco.advance(240.0)
+	lv.eco.advance(100.0)
 	return lv.eco.stored(Economy.Ware.PLANK)
 
 
@@ -84,14 +85,14 @@ func test_a_choice_is_kept_for_later_levels() -> void:
 	var lv := Level.load_level(1)
 	check(lv.decision() == "", "no council before the sawmill")
 	var guide := FirstGuide.new(lv)
-	for type in ["woodcutter", "quarry", "sawmill"]:
+	for type in ["woodcutter", "sawmill"]:
 		lv.eco.build_with_road(type, guide.suggest(type))
 	lv.advance(60.0)
 	check(lv.decision() == "council", "the sawmill calls it")
 	lv.choose("comet")
 	check(lv.chosen == "", "an idea of another level cannot be chosen")
 	lv.choose("carry")
-	lv.choose("rapid")
+	lv.choose("larder")
 	check(lv.ideas == ["carry"] and lv.way() == "craft" and lv.decision() == "", "one idea per level")
 	var p := Progress.new()
 	p.path = "user://test_ideas.json"
@@ -100,8 +101,8 @@ func test_a_choice_is_kept_for_later_levels() -> void:
 	p = Progress.open(p.path)
 	check(p.perks(1).is_empty(), "level 1 is played without help from later levels")
 	check(p.perks(3) == ["carry", "lens"], "level 3 has both (%s)" % [p.perks(3)])
-	p.record_win(1, 100.0, 3, "rapid")
-	check(Progress.open(p.path).perks(2) == ["rapid"], "playing again changes the choice")
+	p.record_win(1, 100.0, 3, "larder")
+	check(Progress.open(p.path).perks(2) == ["larder"], "playing again changes the choice")
 	DirAccess.remove_absolute(p.path)
 
 

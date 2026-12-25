@@ -1,0 +1,172 @@
+class_name Farmstead
+extends RefCounted
+## The two houses everybody lives on: the pump at the lake and the garden.
+## The first things the glimmers build themselves, so mostly wood, stone,
+## leaves and rope, with a few parts of Bob's ship. Same frame as Houses.
+
+
+## A pump house with a water wheel, a tank from the ship on stilts, a trough.
+static func well(s: Sculpt) -> void:
+	s.use(Paint.STONE).lathe(Vector3(-0.32, 0, -0.32), [Vector2(0.46, 0.0), Vector2(0.42, 0.14), Vector2(0.0, 0.14)], 12)
+	for i in 12:
+		var a := TAU * i / 12.0
+		s.use(Paint.STONE_DARK.lerp(Paint.STONE, 0.5 * (i % 2)))
+		s.box(Vector3(-0.32 + cos(a) * 0.43, 0.09, -0.32 + sin(a) * 0.43), Vector3(0.1, 0.13, 0.2), Vector3(0, -a, 0), 0.025)
+	s.use(Paint.WOOD).lathe(Vector3(-0.32, 0.12, -0.32), [Vector2(0.33, 0.0), Vector2(0.31, 0.5)], 10)
+	for i in 10:
+		var a := TAU * i / 10.0
+		var foot := Vector3(-0.32 + cos(a) * 0.325, 0.12, -0.32 + sin(a) * 0.325)
+		s.use(Paint.WOOD_DARK).rod(foot, foot + Vector3(0, 0.52, 0), 0.026, 0.024, 5)
+	Ways.roof(s, Vector3(-0.32, 0.6, -0.32), Vector3(0.94, 0.42, 0.98), 4)
+	Houses.door(s, Vector3(-0.3, 0.12, 0.02), 0.34)
+	Houses.window(s, Vector3(-0.56, 0.42, -0.02), 0.1)
+	# The tank: a piece of the ship's hull with a glass front.
+	var tank := Vector3(0.2, 0.62, -0.42)
+	for x in [-0.17, 0.17]:
+		for z in [-0.17, 0.17]:
+			s.use(Paint.WOOD_DARK).rod(Vector3(tank.x + x * 1.25, 0, tank.z + z * 1.25), tank + Vector3(x, 0, z), 0.034, 0.03, 6)
+	for side in [-1.0, 1.0]:
+		s.use(Paint.WOOD).rod(tank + Vector3(-0.2, -0.45, side * 0.2), tank + Vector3(0.18, -0.06, side * 0.18), 0.02,
+				0.02, 5)
+	s.use(Paint.WOOD_DARK).box(tank, Vector3(0.52, 0.06, 0.52), Vector3.ZERO, 0.02)
+	s.use(Paint.METAL).lathe(tank, [Vector2(0.24, 0.03), Vector2(0.25, 0.1), Vector2(0.25, 0.46), Vector2(0.2,
+			0.54), Vector2(0.0,
+		0.58)], 16)
+	for h in [0.12, 0.44]:
+		s.use(Paint.BLUE).lathe(tank, [Vector2(0.256, h - 0.025), Vector2(0.262, h), Vector2(0.256, h + 0.025)], 16)
+	s.use(Color(0.3, 0.78, 1.0), 0.6).box(tank + Vector3(0, 0.27, 0.235), Vector3(0.1, 0.24, 0.05), Vector3.ZERO, 0.02)
+	s.inside(Transform3D(Basis.IDENTITY, tank + Vector3(0, 0.0, 0)))
+	s.use(Paint.METAL_DARK).beads(0.5, 0.215, 12, 0.012)
+	s.inside(Transform3D.IDENTITY)
+	# The pump itself with its spout over the trough.
+	s.use(Paint.METAL_DARK).rod(Vector3(-0.1, 0, 0.42), Vector3(-0.1, 0.12, 0.42), 0.12, 0.1, 10)
+	s.use(Paint.RED).rod(Vector3(-0.1, 0.1, 0.42), Vector3(-0.1, 0.62, 0.42), 0.075, 0.065, 10)
+	s.use(Paint.GOLD).ball(Vector3(-0.1, 0.65, 0.42), Vector3(0.085, 0.06, 0.085), Vector3.ZERO, 10)
+	s.use(Paint.RED).rod(Vector3(-0.08, 0.46, 0.44), Vector3(0.2, 0.46, 0.56), 0.042, 0.038, 8)
+	s.rod(Vector3(0.2, 0.47, 0.56), Vector3(0.22, 0.36, 0.565), 0.038, 0.042, 8)
+	s.use(Color(0.5, 0.88, 1.0), 0.55).rod(Vector3(0.22, 0.37, 0.565), Vector3(0.23, 0.18, 0.57), 0.024, 0.032, 7)
+	var trough := Vector3(0.36, 0.11, 0.6)
+	s.use(Paint.WOOD).box(trough, Vector3(0.56, 0.2, 0.26), Vector3.ZERO, 0.03)
+	s.use(Paint.WOOD_DARK)
+	for x in [-0.2, 0.2]:
+		s.box(trough + Vector3(x, 0, 0), Vector3(0.04, 0.215, 0.275), Vector3.ZERO, 0.01)
+	s.use(Color(0.25, 0.75, 0.95), 0.4).box(trough + Vector3(0, 0.095, 0), Vector3(0.48, 0.02, 0.19), Vector3.ZERO, 0.004)
+	# Pipe from the lake to the tank, stones and cane at the foot.
+	s.use(Paint.METAL_DARK).rod(tank + Vector3(0.05, 0.05, -0.24), Vector3(0.28, 0.06, -0.86), 0.04, 0.04, 8)
+	s.use(Paint.GOLD).rod(Vector3(0.27, 0.2, -0.78), Vector3(0.262, 0.27, -0.75), 0.055, 0.055, 8)
+	for spot in [[Vector3(0.84, 0.02, 0.2), 0.12, 4], [Vector3(0.78, 0.02, 0.36), 0.08, 9], [Vector3(-0.8, 0.02,
+			-0.5), 0.13, 2]]:
+		s.use(Paint.STONE).stone(spot[0], Vector3.ONE * spot[1], spot[2])
+	for x in [0.52, 0.72]:
+		s.use(Paint.WOOD_DARK).rod(Vector3(x, 0, -0.34), Vector3(x, 0.4, -0.34), 0.035, 0.03, 6)
+	for i in 2:
+		s.inside(Transform3D(Basis.from_scale(Vector3.ONE * 1.3), Vector3(0.66 - i * 0.2, 0.0, 0.88)))
+		s.use(Paint.WOOD).lathe(Vector3.ZERO, [Vector2(0.06, 0.0), Vector2(0.08, 0.1), Vector2(0.066, 0.1),
+				Vector2(0.0, 0.08)], 10)
+		s.use(Color(0.25, 0.75, 0.95), 0.4).lathe(Vector3.ZERO, [Vector2(0.068, 0.085), Vector2(0.0, 0.088)], 10)
+	s.inside(Transform3D.IDENTITY)
+
+
+## A hut of leaves, beds in rows, a scarecrow with a helmet.
+static func farm(s: Sculpt) -> void:
+	var hut := Vector3(-0.56, 0, -0.42)
+	s.use(Paint.WOOD_PALE).lathe(hut, [Vector2(0.34, 0.0), Vector2(0.32, 0.4)], 12)
+	for i in 12:
+		var a := TAU * i / 12.0
+		var foot := hut + Vector3(cos(a) * 0.335, 0, sin(a) * 0.335)
+		s.use(Paint.WOOD if i % 2 else Paint.WOOD_DARK).rod(foot, foot + Vector3(0, 0.44, 0), 0.03, 0.026, 5)
+	for ring in 4:
+		var many := 16 - ring * 3
+		for i in many:
+			var a := TAU * (i + 0.5 * (ring % 2)) / many
+			var out := Vector3(cos(a), 0, sin(a))
+			var top := hut + out * (0.36 - ring * 0.105) * 0.85 + Vector3(0, 0.56 + ring * 0.12, 0)
+			var end := hut + out * (0.53 - ring * 0.105) + Vector3(0, 0.36 + ring * 0.12, 0)
+			s.use(Paint.LEAF.lerp(Paint.GOLD, 0.15 + 0.12 * ((i + ring) % 3)))
+			s.frond(top, end, 0.17)
+	s.use(Paint.LEAF).rod(hut + Vector3(0, 0.36, 0), hut + Vector3(0, 0.98, 0), 0.44, 0.03, 10)
+	s.use(Paint.WOOD_DARK).rod(hut + Vector3(0, 0.9, 0), hut + Vector3(0.02, 1.12, 0), 0.025, 0.012, 5)
+	s.use(Paint.RED).frond(hut + Vector3(0.02, 1.08, 0), hut + Vector3(0.22, 1.04, 0.05), 0.12)
+	Houses.door(s, hut + Vector3(0.12, 0, 0.32), 0.3)
+	Houses.lantern(s, hut + Vector3(0.38, 0, 0.36))
+	# Four beds of dark earth, edged with wood; a channel brings the water.
+	for i in 4:
+		var z := 0.02 + i * 0.19
+		s.use(Color(0.36, 0.25, 0.17)).box(Vector3(0.16, 0.035, z), Vector3(1.12, 0.07, 0.14), Vector3.ZERO, 0.03)
+		for k in 5:
+			s.use(Color(0.28, 0.19, 0.13)).ball(Vector3(-0.3 + k * 0.23, 0.065, z), Vector3(0.09, 0.02, 0.05), Vector3.ZERO, 7)
+	s.use(Paint.WOOD).box(Vector3(0.79, 0.05, 0.3), Vector3(0.09, 0.08, 0.86), Vector3.ZERO, 0.015)
+	s.use(Color(0.25, 0.75, 0.95), 0.45).box(Vector3(0.79, 0.088, 0.3), Vector3(0.05, 0.016, 0.82), Vector3.ZERO, 0.004)
+	Houses.barrel(s, Vector3(0.82, 0, -0.24), 1.15)
+	s.use(Color(0.25, 0.75, 0.95), 0.4).lathe(Vector3(0.82, 0.215, -0.24), [Vector2(0.075, 0.0), Vector2(0.0, 0.004)], 9)
+	Houses.fence(s, [Vector3(-0.5, 0, 0.98), Vector3(-0.92, 0, 0.7), Vector3(-0.95, 0, 0.1)])
+	Houses.fence(s, [Vector3(0.95, 0, 0.75), Vector3(0.95, 0, -0.42), Vector3(0.3, 0, -0.62)])
+	# The scarecrow wears what was left of Bob's spare suit.
+	var crow := Vector3(0.36, 0, -0.32)
+	s.use(Paint.WOOD_DARK).rod(crow, crow + Vector3(0, 0.62, 0), 0.025, 0.022, 5)
+	s.rod(crow + Vector3(-0.26, 0.44, 0), crow + Vector3(0.26, 0.46, 0), 0.02, 0.02, 5)
+	s.use(Paint.BLUE).rod(crow + Vector3(0, 0.24, 0), crow + Vector3(0, 0.5, 0), 0.13, 0.07, 8)
+	for side in [-1.0, 1.0]:
+		s.use(Paint.BLUE).rod(crow + Vector3(side * 0.05, 0.45, 0), crow + Vector3(side * 0.22, 0.45, 0), 0.045, 0.055, 7)
+		s.use(Paint.GOLD).frond(crow + Vector3(side * 0.22, 0.46, 0), crow + Vector3(side * 0.33, 0.42, 0.02), 0.07)
+	s.use(Paint.STEM).ball(crow + Vector3(0, 0.62, 0), Vector3(0.1, 0.1, 0.095), Vector3.ZERO, 10)
+	s.use(Paint.METAL).lathe(crow + Vector3(0, 0.62, 0), [Vector2(0.125, 0.0), Vector2(0.12, 0.07), Vector2(0.07,
+			0.12), Vector2(0.0,
+		0.135)], 12)
+	for side in [-1.0, 1.0]:
+		s.use(Paint.INK).ball(crow + Vector3(side * 0.035, 0.6, 0.09), Vector3(0.014, 0.02, 0.01), Vector3.ZERO, 6)
+	s.use(Paint.GOLD.darkened(0.25)).lathe(Vector3(-0.34, 0, 0.86), [Vector2(0.1, 0.0), Vector2(0.14, 0.1),
+			Vector2(0.12, 0.1),
+		Vector2(0.0, 0.06)], 10)
+	for i in 5:
+		s.use([Paint.RED, Paint.GOLD, Color(0.72, 0.38, 0.8)][i % 3])
+		s.ball(Vector3(-0.34 + cos(i * 2.4) * 0.06, 0.1, 0.86 + sin(i * 2.4) * 0.06), Vector3.ONE * 0.05, Vector3.ZERO, 7)
+
+
+static func part(s: Sculpt, name: String) -> void:
+	match name:
+		"wheel":
+			# Turns round the x axis.
+			for x in [-0.07, 0.07]:
+				for i in 12:
+					var a := TAU * i / 12.0
+					var b := TAU * (i + 1) / 12.0
+					s.use(Paint.WOOD).rod(Vector3(x, sin(a), cos(a)) * Vector3(1, 0.31, 0.31),
+						Vector3(x, sin(b), cos(b)) * Vector3(1, 0.31, 0.31), 0.022, 0.022, 5)
+				for i in 6:
+					var a := TAU * i / 6.0
+					s.use(Paint.WOOD_DARK).rod(Vector3(x, 0, 0), Vector3(x, sin(a) * 0.31, cos(a) * 0.31), 0.016, 0.016, 4)
+			for i in 12:
+				var a := TAU * i / 12.0
+				s.use(Paint.WOOD_PALE).box(Vector3(0, sin(a) * 0.33, cos(a) * 0.33), Vector3(0.17, 0.09, 0.018),
+					Vector3(-a, 0, 0), 0.004)
+			s.use(Paint.METAL_DARK).rod(Vector3(-0.14, 0, 0), Vector3(0.14, 0, 0), 0.035, 0.035, 8)
+		"lever":
+			s.use(Paint.METAL_DARK).rod(Vector3(0.28, 0.02, 0), Vector3(-0.12, 0.05, 0), 0.022, 0.02, 6)
+			s.use(Paint.WOOD_PALE).rod(Vector3(-0.1, 0.05, 0), Vector3(-0.24, 0.05, 0), 0.032, 0.03, 7)
+		"crop":
+			for row in 4:
+				for k in 7:
+					var at := Vector3(-0.48 + k * 0.16, 0.0, -0.28 + row * 0.19)
+					match row:
+						0:  # tall and yellow
+							for i in 3:
+								var lean := Vector3(cos(i * 2.1 + k), 0, sin(i * 2.1 + k)) * 0.03
+								s.use(Paint.GOLD.lerp(Paint.LEAF_PALE, 0.35)).frond(at, at + lean + Vector3(0, 0.3, 0), 0.03)
+								s.use(Paint.GOLD).ball(at + lean + Vector3(0, 0.28, 0), Vector3(0.018, 0.05, 0.018), Vector3.ZERO, 5)
+						1:  # red fruit on green bushes
+							s.use(Paint.LEAF).ball(at + Vector3(0, 0.08, 0), Vector3(0.062, 0.08, 0.055), Vector3.ZERO, 7)
+							for i in 3:
+								s.use(Paint.RED).ball(at + Vector3(cos(i * 2.1) * 0.05, 0.08 + 0.03 * i, sin(i * 2.1) * 0.05),
+									Vector3.ONE * 0.026, Vector3.ZERO, 6)
+						2:  # round heads of leaves
+							for i in 5:
+								var out := Vector3(cos(i * 1.26), 0, sin(i * 1.26))
+								s.use(Paint.LEAF_PALE.lerp(Paint.LEAF, 0.4 * (i % 2)))
+								s.frond(at + out * 0.01, at + out * 0.085 + Vector3(0, 0.07, 0), 0.075)
+							s.use(Paint.LEAF_PALE.lightened(0.2)).ball(at + Vector3(0, 0.04, 0), Vector3.ONE * 0.045, Vector3.ZERO, 7)
+						3:  # purple glow berries, the glimmers' own
+							s.use(Paint.LEAF).rod(at, at + Vector3(0.01, 0.15, 0), 0.01, 0.007, 4)
+							s.frond(at + Vector3(0, 0.05, 0), at + Vector3(0.06, 0.11, 0.03), 0.045)
+							s.frond(at + Vector3(0, 0.07, 0), at + Vector3(-0.06, 0.12, -0.02), 0.045)
+							s.use(Color(0.78, 0.45, 1.0), 0.45).ball(at + Vector3(0.01, 0.165, 0), Vector3.ONE * 0.03, Vector3.ZERO, 7)

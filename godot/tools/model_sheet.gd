@@ -40,7 +40,7 @@ func _shoot() -> void:
 	_show(world, Houses.part_mesh("scaffold"), Vector3(1.0, 0, 0.5), 1.0)
 	_show(world, Houses.part_mesh("rubble"), Vector3(3.05, 0, 0.5), 1.0)
 	var x := -3.6
-	for group in [["suit", "suit_trim", "face", "boot"], ["foe_tower"], ["bob", "bob_eyes"],
+	for group in [["suit", "suit_trim", "face", "boot"], ["foe_tower"], ["pod"],
 			["rauscher", "rauscher_eye"], ["foe_ship"], ["flag"], ["log"], ["plank"], ["stone"]]:
 		for name in group:
 			_show(world, Creatures.mesh(name), Vector3(x, 0, 2.6), 1.9 if x < 0.2 else 1.6)

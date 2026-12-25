@@ -117,6 +117,7 @@ func _watch() -> void:
 	first.zoomed += absf(ui.view.zoom_goal - _zoom)
 	_zoom = ui.view.zoom_goal
 	first.speed_used = first.speed_used or ui.view.speed_index > 0
+	first.at_ship = ui.panel.visible and ui.panel.tile == ui.level.eco.capsule()["tile"]
 	first.choosing = ui.panel.type if ui.panel.visible else ""
 
 

@@ -7,6 +7,8 @@ func test_first_guide_teaches_one_thing_at_a_time() -> void:
 	var guide := FirstGuide.new(lv)
 	check(guide.step()["id"] == "hello" and guide.step()["hold"], "Bob says hello while the clock waits")
 	guide.read("hello")
+	check(guide.step()["id"] == "natives", "then he meets the glimmers")
+	guide.read("natives")
 	check(guide.step()["hand"] == "turn", "then the planet is turned")
 	guide.turned = 1.0
 	check(guide.step()["id"] == "zoom", "turning it is enough to go on")
@@ -14,7 +16,7 @@ func test_first_guide_teaches_one_thing_at_a_time() -> void:
 	check(guide.step()["point"] == "stock", "then the stock is shown")
 	guide.read("stock")
 	var seen := []
-	for type in ["woodcutter", "quarry", "sawmill", "outpost"]:
+	for type in ["well", "woodcutter", "sawmill", "quarry", "farm"]:
 		var st := guide.step()
 		while st.get("next", false):
 			seen.append(st["id"])
@@ -26,13 +28,19 @@ func test_first_guide_teaches_one_thing_at_a_time() -> void:
 		check(guide.step()["point"] == "build", "in the menu it points at the button")
 		guide.choosing = ""
 		check(lv.eco.build_with_road(type, st["tile"]) == "", "building on the shown tile works")
-	check(seen == ["watch", "speed", "chain"], "in between it explains how things work: %s" % [seen])
+	check(seen == ["watch", "speed", "people", "chain"], "in between it explains how things work: %s" % [seen])
 	var texts := {}
+	guide.read(guide.step()["id"])  # what everybody eats and drinks
 	for _i in 300:
-		texts[guide.step()["id"]] = true
+		var st := guide.step()
+		texts[st["id"]] = true
+		guide.at_ship = st["id"].begins_with("ship")
+		if st.get("point", "") == "ship":
+			check(lv.ship.start() == "", "the lit button works")
 		lv.advance(1.0)
-	check(texts.has("alarm") and texts.has("fight"), "at the end a Rauscher comes: %s" % [texts.keys()])
-	check(lv.result == "won" and lv.eco.fallen == 0, "the watch post stops it and level 1 is won")
+	for i in 3:
+		check(texts.has("ship%d" % i) and texts.has("start%d" % i), "it leads through step %d: %s" % [i, texts.keys()])
+	check(lv.result == "won" and lv.combat.killed == 0, "level 1 is won without a fight")
 	check(lv.star_count() == 3, "whoever follows the guide gets all three stars (%s)" % Names.clock(lv.eco.time))
 	check(guide.step()["done"], "the guide is done")
 
@@ -40,7 +48,7 @@ func test_first_guide_teaches_one_thing_at_a_time() -> void:
 func test_building_ahead_of_the_guide_is_fine() -> void:
 	var lv := Level.load_level(1)
 	var guide := FirstGuide.new(lv)
-	lv.eco.build_with_road("woodcutter", guide.suggest("woodcutter"))
+	lv.eco.build_with_road("well", guide.suggest("well"))
 	check(guide.step()["id"] == "watch", "the first words are skipped")
 
 

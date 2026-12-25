@@ -21,10 +21,17 @@ static func lying() -> Transform3D:
 	return Transform3D(turn, Vector3(0.06, 0.8, -0.28))
 
 
-static func body(s: Sculpt) -> void:
+## With `patched` the holes in the hull are closed.
+static func body(s: Sculpt, patched := false) -> void:
 	var lies := lying()
 	s.inside(lies)
-	Rocket.broken_hull(s)
+	if patched:
+		Rocket.mended_hull(s)
+		for patch in [[-1.1, 0.05, 0.3], [2.6, 0.35, -0.2], [0.5, 0.75, 0.15], [3.9, 0.6, 0.4], [0.3, -0.25, -0.3],
+				[1.5, 0.1, 0.1]]:
+			_patch(s, patch[0], patch[1], patch[2])
+	else:
+		Rocket.broken_hull(s)
 	s.inside(Transform3D.IDENTITY)
 	_earth(s, lies)
 	_props(s, lies)
@@ -180,6 +187,24 @@ static func mended(s: Sculpt) -> void:
 		s.use(Paint.WOOD_DARK).rod(Vector3(side, 0.02, 1.02), Vector3(side, 0.74, 0.46), 0.026, 0.024, 6)
 		s.use(Paint.WOOD_DARK).rod(Vector3(side * 1.1, 0.0, 0.98), Vector3(side * 1.1, 0.34, 0.98), 0.016, 0.016, 5)
 		s.use(Paint.WOOD).rod(Vector3(side * 1.1, 0.34, 0.98), Vector3(side * 1.1, 1.0, 0.5), 0.014, 0.014, 5)
+
+
+## Upright again, but the engine still lies beside it and the crane is up.
+static func raised(s: Sculpt) -> void:
+	mended(s)
+	s.inside(Transform3D(Basis(Vector3.BACK, 1.35) * Basis.from_scale(Vector3.ONE * 0.85), Vector3(-0.95, 0.34, 0.35)))
+	Rocket.engine(s)
+	s.inside(Transform3D.IDENTITY)
+	for x in [-1.15, -0.72]:
+		s.use(Paint.WOOD).box(Vector3(x, 0.05, 0.35), Vector3(0.07, 0.09, 0.62), Vector3.ZERO, 0.02)
+	var mast := Vector3(0.82, 0, -0.5)
+	s.use(Paint.WOOD_DARK).rod(mast, mast + Vector3(0, 2.1, 0), 0.055, 0.045, 7)
+	s.rod(mast + Vector3(0.35, 0, 0.2), mast + Vector3(0, 1.1, 0), 0.035, 0.03, 6)
+	s.rod(mast + Vector3(0.1, 0, -0.38), mast + Vector3(0, 1.1, 0), 0.035, 0.03, 6)
+	s.use(Paint.WOOD).rod(mast + Vector3(0.35, 1.95, -0.1), mast + Vector3(-0.85, 2.25, 0.5), 0.045, 0.032, 6)
+	s.use(Paint.WOOD_PALE).rod(mast + Vector3(0, 1.4, 0), mast + Vector3(-0.42, 2.14, 0.28), 0.022, 0.022, 5)
+	s.rod(mast + Vector3(-0.85, 2.23, 0.5), mast + Vector3(-0.85, 1.62, 0.5), 0.01, 0.01, 4)
+	s.use(Paint.METAL_DARK).ball(mast + Vector3(-0.85, 1.6, 0.5), Vector3.ONE * 0.05, Vector3.ZERO, 7)
 
 
 ## A piece of wood nailed on the hull at angle `a` and height `y`.

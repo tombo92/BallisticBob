@@ -23,6 +23,11 @@ var panel: SidePanel
 var cards: Cards
 
 var _stock := {}  ## ware -> its pill
+var _people: Dictionary  ## the pill with the glimmers who have no job yet
+var _free := 0
+var _supper: HBoxContainer  ## the pills of water and food
+var _hungry := false
+var _taught := {}  ## building types somebody has learned
 var _goal: Dictionary
 var _wave_card: PanelContainer
 var _wave_text: Label
@@ -210,11 +215,17 @@ func _build_left() -> Control:
 	stock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stock.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var row := UiKit.row(6)
-	for w in [Economy.Ware.PLANK, Economy.Ware.STONE, Economy.Ware.LOG]:
+	_supper = UiKit.row(6)
+	row.add_child(_supper)
+	for w in [Economy.Ware.WATER, Economy.Ware.FOOD, Economy.Ware.PLANK, Economy.Ware.STONE]:
 		_stock[w] = UiKit.pill(Names.WARE_ICONS[w], str(level.eco.stored(w)))
 		_stock[w]["label"].custom_minimum_size.x = 24
-		row.add_child(_stock[w]["root"])
-	_goal = UiKit.pill({"build": "hammer", "conquer": "tower"}.get(level.goal["type"], "wave"), "", Palette.ACCENT)
+		(_supper if w in Needs.WARES else row).add_child(_stock[w]["root"])
+	_free = level.eco.people.free
+	_people = UiKit.pill("glimmer", str(_free))
+	row.add_child(_people["root"])
+	_goal = UiKit.pill({"build": "hammer", "ship": "capsule", "conquer": "tower"}.get(level.goal["type"], "wave"),
+			"", Palette.ACCENT)
 	row.add_child(_goal["root"])
 	stock.add_child(row)
 	left.add_child(stock)
@@ -262,6 +273,15 @@ func _update_left() -> void:
 		if now > _stored[w]:
 			Sfx.play("ware", 120)
 		_stored[w] = now
+	for w in Needs.WARES:
+		var l: Label = _stock[w]["label"]
+		var out: bool = w in level.needs.missing
+		l.modulate = Color(Palette.SHORT, 0.65 + 0.35 * sin(level.eco.time * 6.0)) if out else Color.WHITE
+	var free := level.eco.people.free
+	if free != _free:
+		_people["label"].text = str(free)
+		UiKit.bump(_people["root"], 1.16 if free > _free else 0.92)
+		_free = free
 	_goal["label"].text = "%d/%d" % level.progress()
 
 
@@ -385,7 +405,8 @@ func _update_guide(delta: float) -> void:
 
 ## The part of the interface a guide means, null if it is not on the screen.
 func part(name: String) -> Control:
-	var out: Control = {"stock": _stock_card, "speed": _speed, "call": _call}.get(name)
+	var out: Control = {"stock": _stock_card, "supper": _supper, "people": _people["root"], "speed": _speed,
+			"call": _call}.get(name)
 	if panel.visible:
 		out = panel.part(name)
 	return out if out != null and out.is_visible_in_tree() else null
@@ -415,7 +436,18 @@ func _update_events() -> void:
 		_seen_fallen = level.eco.fallen
 		Sfx.play("fall")
 		notify("Ein Gebäude ist gefallen", "wave")
+	var hungry := not level.needs.missing.is_empty()
+	if hungry != _hungry:
+		_hungry = hungry
+		if hungry:
+			Sfx.play("no")
+			notify("%s fehlt! Alle arbeiten halb so schnell" % Names.WARES[level.needs.missing[0]],
+				Names.WARE_ICONS[level.needs.missing[0]], 4.0)
 	for b in level.eco.buildings:
+		if level.natives and b["skill"] >= 1.0 and not _taught.has(b["type"]):
+			_taught[b["type"]] = true
+			Sfx.play("bonus")
+			notify("Gelernt: %s" % People.JOBS[b["type"]], "glimmer", 3.0)
 		if b["state"] == Economy.State.ACTIVE and not _told.has(b["id"]):
 			_told[b["id"]] = true
 			Sfx.play("done")

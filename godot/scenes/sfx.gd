@@ -10,11 +10,12 @@ const VOICES := 10
 ## Quieter (or louder) than the rest, in dB: what the village does all day
 ## must stay below what the player does.
 const LOUD := {
-	"chop": -13.0, "hammer": -12.0, "pick": -13.0, "saw": -20.0, "ware": -9.0, "talk": -7.0, "open": -5.0,
+	"chop": -13.0, "hammer": -12.0, "pick": -13.0, "saw": -20.0, "ware": -9.0, "splash": -16.0, "talk": -7.0, "open": -5.0,
 	"stomp": -14.0, "crash": 5.0, "explosion": 5.0, "missile": -1.0, "whoosh": 2.0, "alarm": -6.0,
 	"title": 3.0, "boom": 2.0, "wave": 1.0,
 }
-const VARIED := ["chop", "hammer", "pick", "saw", "shot", "stomp", "talk", "ware", "zap", "boom", "bite", "cannon"]
+const VARIED := ["chop", "hammer", "pick", "saw", "shot", "stomp", "talk", "ware", "zap", "boom", "bite", "cannon",
+	"splash"]
 
 static var on := true
 static var _self: Sfx
@@ -121,6 +122,9 @@ static func _work() -> Dictionary:
 		"saw": [0.4, func(t: float) -> float:
 			var teeth := 0.6 + 0.4 * signf(sin(TAU * 62.0 * t))
 			return (_noise() * 0.35 + sin(TAU * 880.0 * t) * 0.15) * teeth * sin(PI * t / 0.4)],
+		"splash": [0.34, func(t: float) -> float:
+			var drop := sin(TAU * (520.0 + 900.0 * t) * t) * exp(-t * 16.0) * 0.4
+			return drop + _noise() * exp(-t * 13.0) * smoothstep(0.0, 0.03, t) * 0.22],
 		"fall": [0.6, func(t: float) -> float:
 			return (_noise() * 0.5 + sin(TAU * 70.0 * t) * 0.5) * exp(-t * 6.0) * 0.7],
 	}

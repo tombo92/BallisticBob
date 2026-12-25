@@ -69,13 +69,14 @@ func test_attack_path_leads_to_a_building() -> void:
 	check(lv.combat.reach_of("sawmill", path[-1]).is_empty(), "a sawmill does not shoot")
 
 
-## Two watch posts next to the capsule: enough to win, and calling every wave
+## Two watch posts where the guide wants them: enough to win, and calling every wave
 ## early earns the time star, which waiting for the timetable never does.
 func test_stars_reward_calling_waves() -> void:
 	for early in [false, true]:
 		var lv := Level.load_level(2)
-		_place(lv, "outpost")
-		_place(lv, "outpost")
+		var guide := WaveGuide.new(lv)
+		for _i in 2:
+			lv.eco.build_with_road("outpost", guide.best_post())
 		while lv.result == "" and lv.eco.time < 600.0:
 			lv.tick()
 			if early and lv.eco.time > 45.0:
@@ -92,38 +93,48 @@ func test_level_one_teaches_the_chain() -> void:
 	var lv := Level.load_level(1)
 	var guide := Tutorial.new(lv)
 	check(not lv.only_waiting(), "there is something to do at first")
-	for _i in 4:
+	for _i in 5:
 		var st := guide.step()
-		lv.eco.build_with_road(st["type"], st["tile"])
-		lv.advance(15.0)
-		check(not lv.is_stuck(), "following the guide never gets stuck")
-	check(lv.only_waiting() or lv.result == "won", "then only waiting is left")
-	lv.advance(300.0)
+		while Economy.TYPES[st["type"]]["cost"].keys().any(func(w: int) -> bool: return lv.eco.stored(w) < 2):
+			lv.advance(1.0)
+			check(not lv.is_stuck(), "following the guide never gets stuck")
+		check(lv.eco.build_with_road(st["type"], st["tile"]) == "", "%s fits where the guide says" % st["type"])
+		lv.advance(5.0)
+	check(lv.only_waiting(), "then only waiting is left")
+	_mend(lv, 300.0)
 	check(lv.star_count() == 3, "the guided way earns three stars (%.0f s)" % lv.eco.time)
 	var made := 0
 	for b in lv.eco.buildings:
 		if b["type"] == "sawmill":
 			made = b["produced"]
-	check(made > 0, "the watch post needed planks from the sawmill")
+	check(made > 0, "the ship needed planks from the sawmill")
 
 
-## Any order the player may choose, all placed at once: the sites must not
-## starve each other of the scarce planks.
+## Starts every step of the ship as soon as it can be paid.
+func _mend(lv: Level, seconds: float) -> void:
+	for _i in roundi(seconds):
+		lv.ship.start()
+		lv.advance(1.0)
+
+
+## Any order the player may choose, all placed as soon as the level allows it:
+## the sites must not starve each other of the scarce planks.
 func test_level_one_can_be_won_in_any_order() -> void:
-	var makers := ["woodcutter", "quarry", "sawmill"]
-	for i in 3:
-		for j in 3:
-			if i == j:
-				continue
-			var lv := Level.load_level(1)
-			var home: int = lv.eco.capsule()["tile"]
-			check(lv.build_problem("outpost", home).begins_with("needs"), "the watch post comes last")
-			for type in [makers[i], makers[j], makers[3 - i - j], "outpost"]:
-				_place(lv, type)
-			lv.advance(200.0)
-			check(lv.result == "won", "%s, %s first (%s)" % [makers[i], makers[j], lv.goal_text()])
-	for type in makers:
-		check(Names.PROBLEMS.has("needs %s first" % type) or type == "woodcutter", "%s has a text" % type)
+	var orders := [["well", "woodcutter", "sawmill", "quarry", "farm"], ["woodcutter", "sawmill", "quarry", "well",
+			"farm"],
+		["sawmill", "woodcutter", "well", "farm", "quarry"], ["woodcutter", "well", "sawmill", "farm", "quarry"],
+		["sawmill", "quarry", "woodcutter", "well", "farm"], ["well", "sawmill", "farm", "quarry", "woodcutter"]]
+	for order: Array in orders:
+		var lv := Level.load_level(1)
+		var home: int = lv.eco.capsule()["tile"]
+		check(lv.build_problem("farm", home).begins_with("needs"), "the garden needs water first")
+		for type in order:
+			_place(lv, type)
+		_mend(lv, 300.0)
+		check(lv.result == "won", "%s wins (%s)" % [order, lv.goal_text()])
+		check(lv.combat.waves.is_empty() and lv.eco.fallen == 0, "nobody attacks in level 1")
+	for type in ["well", "sawmill", "quarry"]:
+		check(Names.PROBLEMS.has("needs %s first" % type), "%s has a text" % type)
 
 
 func test_stuck_only_when_material_is_really_gone() -> void:

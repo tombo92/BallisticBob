@@ -8,9 +8,9 @@ extends RefCounted
 ## the surface reads as a hex grid that wraps around the whole sphere.
 ## Plain data, no nodes: the simulation and the tests use it headless.
 
-enum Terrain { MEADOW, FOREST, ROCK, ICE, CRATER }
+enum Terrain { MEADOW, FOREST, ROCK, ICE, LAKE }
 
-const TERRAIN_NAMES := ["meadow", "forest", "rock", "ice", "crater"]
+const TERRAIN_NAMES := ["meadow", "forest", "rock", "ice", "lake"]
 
 var frequency: int
 var seed_value: int
@@ -41,7 +41,14 @@ func is_buildable(tile: int) -> bool:
 
 
 func is_walkable(tile: int) -> bool:
-	return terrain[tile] != Terrain.CRATER
+	return terrain[tile] != Terrain.LAKE
+
+
+## Turns the meadow within one step of `middle` into a lake, except `keep`.
+func dig_lake(middle: int, keep: PackedInt32Array = []) -> void:
+	for t in tiles_within(middle, 1):
+		if terrain[t] == Terrain.MEADOW and not t in keep:
+			terrain[t] = Terrain.LAKE
 
 
 ## Tiles reachable in at most `radius` steps from `tile`, the tile itself included.
@@ -164,7 +171,7 @@ func _build_terrain() -> void:
 	rng.seed = seed_value
 	terrain.resize(centers.size())
 	terrain.fill(Terrain.MEADOW)
-	var patches := [[Terrain.FOREST, 7, 0.36], [Terrain.ROCK, 5, 0.3], [Terrain.CRATER, 3, 0.2]]
+	var patches := [[Terrain.FOREST, 7, 0.36], [Terrain.ROCK, 5, 0.3], [Terrain.LAKE, 3, 0.2]]
 	for patch in patches:
 		for _n in patch[1]:
 			var origin := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.7, 0.7), rng.randf_range(-1, 1))

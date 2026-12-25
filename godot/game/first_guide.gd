@@ -1,10 +1,11 @@
 class_name FirstGuide
 extends Tutorial
-## Bob's guide through level 1, one small thing at a time: look around, what
-## the stock is, the first building with every tap shown, the chain from log
-## to plank, and a first Rauscher to shoot. The interface reports what the
-## player did (`turned`, `zoomed`, read()); everything else is read from the
-## level, so building ahead of the guide is fine and it catches up.
+## Bob's guide through level 1, one small thing at a time: who lives here,
+## look around, what is left in the wreck, the first building with every tap
+## shown, that Bob shows and the glimmers learn, what everybody lives on, and
+## how the ship is rebuilt. The interface reports what the player did
+## (`turned`, `zoomed`, read()); everything else is read from the level, so
+## building ahead of the guide is fine and it catches up.
 ##
 ## More fields of a step: "next" shows a button to go on, "hand" is the
 ## gesture to show ("tap", "turn", "zoom"), "point" the part of the interface
@@ -12,25 +13,36 @@ extends Tutorial
 
 const TURN := 0.7  ## radians that count as having looked around
 const ZOOM := 0.3
+const OPENING := ["hello", "natives", "turn", "zoom", "stock"]
 const TALKS := {
-	"hello": "Aua! Hallo, ich bin Bob. Mein Raumschiff ist hin, aber der Krater ist hübsch. Hier fangen wir an!",
+	"hello": "Aua! Hallo, ich bin Bob. Mein Raumschiff ist hin. Oh, und wer seid ihr?",
+	"natives": "Das sind Glimmer, sie wohnen hier. Technik kennen sie nicht, aber sie sind neugierig und lernen schnell!",
 	"turn": "Schau dich erst mal um: Wisch über den Planeten und dreh ihn.",
 	"zoom": "Näher ran geht auch: Zieh zwei Finger auseinander oder dreh am Mausrad.",
-	"stock": "Mehr war aus dem Wrack nicht zu retten. Das reicht genau für drei Gebäude, also gut überlegen!",
-	"watch": "Schau: Ein Träger bringt das Material, der Bauarbeiter hämmert. Das machen sie ganz allein.",
+	"stock": "Mehr war aus dem Wrack nicht zu retten: Wasser, Nahrung, Platten und Gestein. Erst überleben, "
+			+ "dann reparieren!",
+	"watch": "Ich mache es einmal vor, und alle schauen zu. Danach können sie es selbst, jedes Mal ein "
+			+ "bisschen schneller.",
 	"speed": "Geht dir das zu langsam? Tippe auf 1x, dann läuft die Zeit schneller.",
+	"people": "Freie Glimmer sind kostbar: Jedes Gebäude braucht einen, der dort seinen Beruf lernt. Wer satt "
+			+ "ist, holt Freunde dazu.",
 	"chain": "So hängt es zusammen: Pilzfäller, Stamm, Säge, Platte, Vorrat. Fehlt ein Glied, steht alles still.",
+	"supper": "Aus diesem Vorrat trinken und essen alle. Fehlt etwas, arbeiten wir nur noch halb so schnell.",
 }
 const PLACES := {
-	"woodcutter": "Wir brauchen Holz! Tippe auf die Wiese im Lichtstrahl.",
-	"quarry": "Jetzt Gestein. Der Steinbruch muss nah an die Felsen. Tippe auf den Lichtstrahl.",
+	"well": "Zuerst Wasser! Tippe auf den Lichtstrahl beim See, dort bauen wir eine Pumpe.",
+	"woodcutter": "Jetzt Holz. Tippe auf die Wiese im Lichtstrahl, nah am Pilzwald.",
 	"sawmill": "Stämme allein helfen nicht. Tippe auf den Lichtstrahl und baue eine Säge.",
-	"outpost": "Der Baron weiß jetzt, wo wir sind. Wir brauchen einen Wachposten, er schießt auf Rauscher.",
+	"quarry": "Gestein fehlt noch. Der Steinbruch muss nah an die Felsen. Tippe auf den Lichtstrahl.",
+	"farm": "Und nun Nahrung! Der Garten braucht Wasser von der Pumpe. Tippe auf den Lichtstrahl.",
 }
+## What Bob talks about once a building is placed.
+const AFTER := {"well": ["watch", "speed"], "woodcutter": ["people"], "sawmill": ["chain"], "farm": ["supper"]}
 
 var turned := 0.0  ## radians the player has turned the planet
 var zoomed := 0.0
 var speed_used := false
+var at_ship := false  ## the panel of the ship is open
 var choosing := ""  ## building type picked in the open build menu, "" if it is closed
 
 var _read := {}
@@ -44,19 +56,18 @@ func read(id: String) -> void:
 func step() -> Dictionary:
 	if level.result != "":
 		return _tell("", "", {"done": true})
-	var began := level.eco.buildings.size() > 1
-	if not began:
-		for id in ["hello", "turn", "zoom", "stock"]:
+	if level.eco.buildings.size() == 1:
+		for id in OPENING:
 			if not _passed(id):
 				return _talk(id)
 	var need: Dictionary = level.goal["buildings"]
 	for type: String in need:
 		if level.count_placed(type) < int(need[type]):
 			return _place(type)
-		for id in {"woodcutter": ["watch", "speed"], "sawmill": ["chain"]}.get(type, []):
+		for id in AFTER.get(type, []):
 			if not _passed(id):
 				return _talk(id)
-	return _wait()
+	return _ship()
 
 
 func _passed(id: String) -> bool:
@@ -73,11 +84,11 @@ func _passed(id: String) -> bool:
 
 
 func _talk(id: String) -> Dictionary:
-	var more := {"next": true, "hold": id in ["hello", "turn", "zoom", "stock"]}
+	var more := {"next": true, "hold": id in OPENING}
 	match id:
 		"turn", "zoom":
 			more["hand"] = id
-		"stock", "speed":
+		"stock", "speed", "people", "supper":
 			more["point"] = id
 		"chain":
 			more["chain"] = ["woodcutter", "log", "sawmill", "plank", "capsule"]
@@ -94,28 +105,25 @@ func _place(type: String) -> Dictionary:
 	return _tell("place_" + type, PLACES[type], {"type": type, "tile": tile, "hand": "tap"})
 
 
-## Everything stands or is on its way.
-func _wait() -> Dictionary:
-	var combat := level.combat
-	if not combat.enemies.is_empty():
-		return _tell("fight", "Da ist einer! Keine Angst, der Wachposten passt auf. Dreh den Planeten und schau zu.", {})
-	if combat.time_to_next_wave() >= 0.0:
-		return _tell("alarm", "Alarm! Ein Rauscher ist unterwegs. Die roten Punkte zeigen, wo er laufen wird.", {})
-	var post := {}
-	for b in level.eco.buildings:
-		if b["type"] == "outpost" and b["state"] != Economy.State.DESTROYED:
-			post = b
-	if not post.is_empty():
-		for ware in [Economy.Ware.PLANK, Economy.Ware.STONE]:
-			var missing: int = Economy.TYPES["outpost"]["cost"][ware] - post["delivered"].get(ware, 0)
-			if missing > 0 and post["state"] == Economy.State.CONSTRUCTION:
-				var maker := "Säge" if ware == Economy.Ware.PLANK else "Steinbruch"
-				var text := "Dem Wachposten fehlen noch %s. %s liefert sie." % [
-					Names.count(ware, missing), "Deine Säge" if maker == "Säge" else "Dein Steinbruch"]
-				if missing == 1:
-					text = text.replace("fehlen", "fehlt").replace("liefert sie", "liefert ihn" if maker != "Säge" else "liefert sie")
-				return _tell("material%d%d" % [ware, missing], text, {})
-	return _tell("wait", "Gleich fertig! Schau zu, wie die Glimmer bauen.", {})
+## Everything stands or is on its way: now the ship, step by step.
+func _ship() -> Dictionary:
+	var ship := level.ship
+	if ship.working:
+		return _tell("work%d" % ship.done, "Schau, wie alle mit anpacken!", {})
+	var step_name: String = Names.SHIP[ship.done][1]
+	if ship.problem() == "":
+		if at_ship:
+			return _tell("start%d" % ship.done, "Alles da! Tippe auf „%s“." % step_name, {"point": "ship"})
+		return _tell("ship%d" % ship.done, "Genug Material fürs Raumschiff! Tippe darauf.",
+			{"tile": level.eco.capsule()["tile"], "hand": "tap"})
+	if not ship.allowed:
+		return _tell("almost", "Alles geplant! Wenn alle Häuser stehen, kümmern wir uns ums Raumschiff.", {})
+	var missing := []
+	for w in ship.short():
+		missing.append(Names.WARES[w])
+	var text := "Als Nächstes: %s. Dafür fehlt noch %s. Schau den Glimmern solange zu." % [step_name,
+		" und ".join(missing) if missing.size() < 3 else ", ".join(missing)]
+	return _tell("material%d%s" % [ship.done, ship.short()], text, {})
 
 
 func _tell(id: String, text: String, more: Dictionary) -> Dictionary:

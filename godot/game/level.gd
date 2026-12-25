@@ -6,7 +6,8 @@ extends RefCounted
 
 const COUNT := 3
 const RAID_WARNING := 9.0  ## seconds from the last building to the Rauscher of a build level
-const WARE_KEYS := {"log": Economy.Ware.LOG, "plank": Economy.Ware.PLANK, "stone": Economy.Ware.STONE}
+const WARE_KEYS := {"log": Economy.Ware.LOG, "plank": Economy.Ware.PLANK, "stone": Economy.Ware.STONE,
+		"water": Economy.Ware.WATER, "food": Economy.Ware.FOOD}
 
 var number := 0
 var title := ""
@@ -16,6 +17,9 @@ var goal: Dictionary = {}
 var after: Dictionary = {}  ## type -> types that have to be placed before it
 var eco: Economy
 var combat: Combat
+var needs: Needs
+var ship: Shipwright  ## Bob's ship as a goal, null where it already stands
+var natives := false  ## the glimmers here have never seen a machine, see world/folk.gd
 var conquest: Conquest  ## the war on the other planet, null where there is none
 var guide := ""  ## which guide leads through the level: "", "first", "waves" or "conquest"
 var reward := {}  ## {id, text}: what winning gives in every level from then on
@@ -66,6 +70,7 @@ static func from_data(data: Dictionary) -> Level:
 	lv.meeting = data.get("meeting", {})
 	lv.after = data.get("after", {})
 	lv.crashed = data.get("crashed", false)
+	lv.natives = data.get("natives", false)
 	lv.par = float(data["par"])
 	lv.frugal = int(data.get("frugal", 0))
 	lv.losses = int(data.get("losses", 0))
@@ -74,6 +79,8 @@ static func from_data(data: Dictionary) -> Level:
 	lv.eco = Economy.new(Planet.new(int(pl["frequency"]), int(pl["seed"])))
 	var home := DemoLevel.capsule_site(lv.eco.planet)
 	lv.eco.place_building("capsule", home, lv.eco.flag_for("capsule", home), true)
+	if data.has("lake"):
+		DemoLevel.add_lake(lv.eco.planet, home, int(data["lake"]))
 	var stock: Dictionary = data.get("stock", {})
 	for key in stock:
 		lv.eco.capsule()["stock"][WARE_KEYS[key]] = int(stock[key])
@@ -81,6 +88,21 @@ static func from_data(data: Dictionary) -> Level:
 		var id := DemoLevel.place_near(lv.eco, type, home)
 		if id != -1:
 			_finish_now(lv.eco, id)
+	lv.needs = Needs.new(lv.eco)
+	lv.eco.people = People.new(lv.eco, int(data["people"]))
+	if data.has("ship"):
+		var steps := []
+		for step: Dictionary in data["ship"]:
+			var need := {}
+			for key in step:
+				need[WARE_KEYS[key]] = int(step[key])
+			steps.append(need)
+		lv.ship = Shipwright.new(lv.eco, steps)
+		lv.ship.allowed = false
+	# What the village can do already nobody has to be shown.
+	if not lv.natives:
+		for type in Economy.TYPES:
+			lv.eco.known[type] = 1
 	lv.combat = Combat.new(lv.eco, data.get("waves", []))
 	if data.has("foe"):
 		lv.conquest = Conquest.new(lv.eco, lv.combat, data["foe"])
@@ -92,6 +114,7 @@ static func _finish_now(eco: Economy, id: int) -> void:
 	b["state"] = Economy.State.ACTIVE
 	b["progress"] = 1.0
 	b["builder_here"] = true
+	b["skill"] = 1.0
 	for w in Economy.Ware.values():
 		b["wanted"][w] = 0
 	eco._finish(b)
@@ -144,6 +167,10 @@ func tick() -> void:
 	if result != "":
 		return
 	eco.tick()
+	needs.tick()
+	if ship != null:
+		ship.allowed = ship.done > 0 or _built_enough()
+		ship.tick()
 	combat.tick()
 	if conquest != null:
 		conquest.tick()
@@ -163,6 +190,8 @@ func _check_result() -> void:
 			result = "won"
 		elif combat.waves.is_empty():
 			combat.waves.append({"at": eco.time + RAID_WARNING, "count": raid()})
+	elif goal["type"] == "ship" and ship.is_whole():
+		result = "won"
 	elif goal["type"] == "conquer" and conquest.won():
 		result = "won"
 	elif goal["type"] == "survive" and combat.waves_done():
@@ -213,7 +242,7 @@ func star_count() -> int:
 ## gone for good. Counts generously (everything on the way and every refund),
 ## so it never says so while there is still a way out.
 func is_stuck() -> bool:
-	if result != "" or goal["type"] != "build":
+	if result != "" or not goal["type"] in ["build", "ship"]:
 		return false
 	var have := {}
 	for w in Economy.Ware.values():
@@ -234,6 +263,10 @@ func is_stuck() -> bool:
 		var open := int(goal["buildings"][type]) - count_active(type)
 		for w in Economy.TYPES[type]["cost"]:
 			need[w] += maxi(open, 0) * int(Economy.TYPES[type]["cost"][w])
+	if ship != null:
+		for i in range(ship.done + int(ship.working), ship.steps.size()):
+			for w in need:
+				need[w] += ship.steps[i].get(w, 0)
 	var planks: int = have[Economy.Ware.PLANK]
 	var stones: int = have[Economy.Ware.STONE]
 	# A producer that works or can still be paid for ends the shortage.
@@ -247,7 +280,7 @@ func is_stuck() -> bool:
 ## True when there is nothing useful left to do but wait: everything the goal
 ## asks for is placed. The interface then offers to run faster.
 func only_waiting() -> bool:
-	if result != "" or goal["type"] != "build":
+	if result != "" or not goal["type"] in ["build", "ship"] or (ship != null and ship.problem() == ""):
 		return false
 	for type in goal["buildings"]:
 		if count_placed(type) < int(goal["buildings"][type]):
@@ -276,6 +309,8 @@ func build_problem(type: String, tile: int) -> String:
 func progress() -> Array[int]:
 	if goal["type"] == "conquer":
 		return [conquest.captured(), conquest.forts.size()]
+	if goal["type"] == "ship":
+		return [ship.done, ship.steps.size()]
 	if goal["type"] != "build":
 		return [combat.waves_beaten(), combat.waves.size()]
 	var done := 0
@@ -294,6 +329,8 @@ func goal_text() -> String:
 	var p := progress()
 	if goal["type"] == "build":
 		return "%d von %d Aufgaben geschafft" % p if raid() > 0 else "%d von %d Gebäuden fertig" % p
+	if goal["type"] == "ship":
+		return "%d von %d Schritten am Raumschiff geschafft" % p
 	if goal["type"] == "conquer":
 		return "%d von %d Türmen erobert" % p
 	return "%d von %d Wellen abgewehrt" % p

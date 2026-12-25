@@ -7,15 +7,18 @@ extends RefCounted
 
 const PLANET_FREQUENCY := 7
 const PLANET_SEED := 4
+const LAKE := 5  ## steps from the capsule to the middle of the lake
 const START_STOCK := {Economy.Ware.PLANK: 14, Economy.Ware.STONE: 6}
 ## Order matters: each building is linked by road to the nearest flag that
 ## already exists. The capsule is placed separately.
+const DETOUR := 7  ## no house where the road to it would be longer
 const BUILD_ORDER := ["woodcutter", "quarry", "sawmill", "outpost"]
 
 
 static func build() -> Economy:
 	var eco := Economy.new(Planet.new(PLANET_FREQUENCY, PLANET_SEED))
 	var home := capsule_site(eco.planet)
+	add_lake(eco.planet, home, LAKE)
 	eco.place_building("capsule", home, _flag_tile(eco, "capsule", home), true)
 	for w in START_STOCK:
 		eco.capsule()["stock"][w] = START_STOCK[w]
@@ -53,6 +56,26 @@ static func capsule_site(planet: Planet) -> int:
 	return best
 
 
+## A lake near the capsule, `far` steps away, where it takes the most meadow.
+## Call it before anything but the capsule stands.
+static func add_lake(planet: Planet, home: int, far: int) -> int:
+	var inner := planet.tiles_within(home, far - 1)
+	var best := -1
+	var most := 0
+	for t in planet.tiles_within(home, far):
+		if t in inner or not planet.is_buildable(t):
+			continue
+		var room := 0
+		for n in planet.tiles_within(t, 1):
+			room += int(planet.is_buildable(n))
+		if room > most:
+			most = room
+			best = t
+	if best != -1:
+		planet.dig_lake(best, planet.tiles_within(home, far - 2))
+	return best
+
+
 ## Places `type` on the free tile closest to `near` that works for it and can
 ## be reached by road, and links its flag to the nearest existing flag.
 static func place_near(eco: Economy, type: String, near: int) -> int:
@@ -63,6 +86,9 @@ static func place_near(eco: Economy, type: String, near: int) -> int:
 		for t in ring:
 			var flag := _flag_tile(eco, type, t)
 			if flag == -1:
+				continue
+			var way := Upkeep.way_length(eco, flag)
+			if way == -1 or way > DETOUR:
 				continue
 			var had_flag := eco.flags.has(flag)
 			var id := eco.place_building(type, t, flag)

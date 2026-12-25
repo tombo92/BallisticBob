@@ -9,6 +9,8 @@ uniform float most = 0.0021;  // in planet radii
 void vertex() {
 	float size = length(MODEL_MATRIX[0].xyz);
 	float far = length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+	// No line at all: shrunk to a point, or it would shine through flat leaves.
+	VERTEX *= step(0.76, COLOR.a);
 	VERTEX += NORMAL * min(far * wide, most) * smoothstep(0.75, 1.0, COLOR.a) / max(size, 0.0001);
 }
 

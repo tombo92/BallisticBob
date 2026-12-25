@@ -28,6 +28,7 @@ var _health: Meter
 var _work: Meter
 var _repair: Button
 var _tear: Button
+var _ship: ShipBox  ## in the panel of Bob's ship while it is rebuilt
 var _shown := ""  ## what the detail part shows, to rebuild it only on change
 
 
@@ -58,6 +59,9 @@ func _process(_delta: float) -> void:
 		return
 	if type != "":
 		_refresh_build()
+	elif _ship != null:
+		if _ship.refresh():
+			_card.reset_size()
 	elif _state != null:
 		_refresh_building()
 
@@ -73,6 +77,8 @@ func card_top() -> float:
 
 ## The button a guide points at: "build", or a building type in the menu.
 func part(name: String) -> Control:
+	if name == "ship":
+		return _ship.button() if _ship != null and type == "" else null
 	if name == "build":
 		return _detail.get_node_or_null("Build") if type != "" else null
 	return _tiles.get(name) if type != "" else null
@@ -129,6 +135,7 @@ func _start(icon: String, title: String) -> void:
 	_tiles.clear()
 	_state = null
 	_repair = null
+	_ship = null
 	_shown = ""
 	_title = UiKit.heading(_box, icon, title, close)
 
@@ -167,7 +174,8 @@ func _first_choice() -> String:
 
 ## Many buildings get smaller tiles without names; the heading says the name.
 func _columns() -> int:
-	return 3 if level.allowed.size() <= 6 else 4
+	var many := level.allowed.size()
+	return 3 if many <= 6 else 4 if many <= 8 else 5
 
 
 func _type_button(t: String) -> Button:
@@ -280,6 +288,9 @@ func build() -> void:
 
 func _open_building(b: Dictionary) -> void:
 	_start(b["type"], Names.BUILDINGS[b["type"]])
+	if b["id"] == level.eco.capsule_id and level.ship != null:
+		_open_ship()
+		return
 	_state = UiKit.paragraph("", INNER, 18, Palette.TEXT)
 	_box.add_child(_state)
 	_work = Meter.new("hammer" if b["state"] == Economy.State.CONSTRUCTION else "clock", Palette.ACCENT, INNER)
@@ -297,6 +308,13 @@ func _open_building(b: Dictionary) -> void:
 		_tear.set_meta("sure", false)
 		_box.add_child(_tear)
 	_refresh_building()
+
+
+func _open_ship() -> void:
+	_ship = ShipBox.new(level, INNER)
+	_ship.started.connect(func(text: String) -> void: message.emit(text, "hammer"))
+	_box.add_child(_ship)
+	_ship.refresh()
 
 
 func _refresh_building() -> void:
@@ -335,16 +353,32 @@ func _refresh_building() -> void:
 static func status_text(eco: Economy, b: Dictionary) -> String:
 	if b["state"] == Economy.State.CONSTRUCTION:
 		return _site_text(eco, b)
+	if not Craft.is_manned(eco, b):
+		return _lesson_text(b)
 	var spec: Dictionary = Economy.TYPES[b["type"]]
 	if b["type"] in ["cannon", "shipyard"]:
 		return _arms_text(b, b["stock"][spec["input"]] == 0)
 	if spec["output"] == -1:
 		return Names.BUILDING_INFO[b["type"]]
+	return _maker_text(eco, b, spec)
+
+
+## What a workshop makes, or why it does not.
+static func _maker_text(eco: Economy, b: Dictionary, spec: Dictionary) -> String:
 	if b["timer"] == 0.0 and spec["input"] != -1 and b["stock"][spec["input"]] == 0:
 		return "Wartet auf " + Names.WARE_MANY[spec["input"]]
-	if (eco.flags[b["flag"]] as Array).size() >= Economy.FLAG_CAPACITY:
+	if b["timer"] == 0.0 and Craft.is_idle(eco, b):
+		return "Macht Pause: Das Lager ist voll"
+	if (eco.flags[b["flag"]] as Array).size() >= Economy.FLAG_CAPACITY - Economy.MAKER_LEAVES:
 		return "Die Fahne ist voll, die Träger kommen nicht nach"
 	return "Arbeitet. Bisher " + Names.count(spec["output"], b["produced"])
+
+
+## Nobody works here yet, or somebody is still learning how.
+static func _lesson_text(b: Dictionary) -> String:
+	if b["skill"] < 0.0:
+		return "Wartet auf einen freien Glimmer. Neue kommen, wenn Wasser und Nahrung reichen"
+	return "Ein Glimmer lernt hier den Beruf: " + People.JOBS[b["type"]]
 
 
 ## What a cannon or a shipyard is up to.

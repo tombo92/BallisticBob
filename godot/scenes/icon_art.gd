@@ -9,8 +9,8 @@ extends RefCounted
 ## Contact sheet: tools/icon_sheet.gd. Tests draw each icon at every size.
 
 const NAMES := [
-	"log", "plank", "stone",
-	"capsule", "woodcutter", "sawmill", "quarry", "outpost", "wall", "cannon", "shipyard",
+	"log", "plank", "stone", "water", "food",
+	"capsule", "woodcutter", "sawmill", "quarry", "well", "farm", "outpost", "wall", "cannon", "shipyard",
 	"tower", "keep", "shield", "foe", "ship", "glimmer",
 	"bob", "hand", "film", "home", "pause", "play", "close", "star", "wave", "path", "tap", "flag", "road",
 	"clock", "hammer", "trash", "sound", "mute", "lock", "check", "retry", "heart",
@@ -23,8 +23,10 @@ const SMALL := 12.0
 static func draw(ci: CanvasItem, name: String, c: Vector2, r: float, tint := Color.WHITE) -> void:
 	var pen := Pen.new(ci, c, r, tint)
 	match name:
-		"log", "plank", "stone":
+		"log", "plank", "stone", "water", "food":
 			_ware(pen, name)
+		"well", "farm":
+			_garden(pen, name)
 		"capsule", "woodcutter", "sawmill", "quarry", "outpost", "wall", "cannon", "shipyard":
 			_building(pen, name)
 		"tower", "keep", "shield", "foe", "ship", "glimmer":
@@ -39,6 +41,8 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, r: float, tint := Col
 
 static func _ware(p: Pen, name: String) -> void:
 	match name:
+		"water", "food":
+			_supper(p, name)
 		"log":
 			p.solid(Pen.capsule(Vector2(-0.45, 0.3), Vector2(0.35, -0.2), 0.4), Palette.WARES[0])
 			p.solid(Pen.oval(Vector2(0.4, -0.23), Vector2(0.3, 0.4), 0.5), Palette.MUSHROOM_STEM)
@@ -58,6 +62,46 @@ static func _ware(p: Pen, name: String) -> void:
 			if p.r >= SMALL:
 				p.line([Vector2(-0.2, -0.55), Vector2(0.05, -0.05), Vector2(0.7, 0.08)], 0.07, Palette.WARES[2].darkened(0.3))
 				p.line([Vector2(0.05, -0.05), Vector2(-0.12, 0.5)], 0.07, Palette.WARES[2].darkened(0.3))
+
+
+static func _supper(p: Pen, name: String) -> void:
+	if name == "water":
+		p.solid(_drop(Vector2(0, 0.3), 0.56), Palette.WARES[3])
+		if p.r >= SMALL:
+			p.dot(Vector2(-0.2, 0.25), 0.11, Color.WHITE)
+		return
+	p.solid(Pen.oval(Vector2(-0.3, 0.22), Vector2(0.46, 0.5)), Palette.WARES[4])
+	p.solid(Pen.oval(Vector2(0.32, 0.22), Vector2(0.46, 0.5)), Palette.WARES[4])
+	p.line([Vector2(0.0, -0.15), Vector2(0.1, -0.7)], 0.12, Palette.WOOD)
+	p.solid(Pen.oval(Vector2(0.4, -0.58), Vector2(0.3, 0.15), -0.4), Palette.GRASS)
+
+
+static func _garden(p: Pen, name: String) -> void:
+	match name:
+		"well":
+			p.solid(PackedVector2Array([
+				Vector2(-0.6, 0.85), Vector2(-0.5, 0.1), Vector2(0.3, 0.1), Vector2(0.4, 0.85),
+			]), Palette.WOOD)
+			p.solid(Pen.capsule(Vector2(-0.1, 0.0), Vector2(-0.1, -0.6), 0.2), Palette.METAL)
+			p.line([Vector2(-0.1, -0.55), Vector2(-0.85, -0.8)], 0.15, Palette.WOOD)
+			p.line([Vector2(-0.05, -0.35), Vector2(0.55, -0.35), Vector2(0.55, -0.1)], 0.17, Palette.METAL)
+			p.solid(_drop(Vector2(0.56, 0.35), 0.26), Palette.WARES[3])
+		"farm":
+			p.solid(Pen.capsule(Vector2(-0.62, 0.66), Vector2(0.62, 0.66), 0.22), Palette.WARES[0])
+			for x in [-0.5, 0.0, 0.5]:
+				var high := 0.75 if x == 0.0 else 0.5
+				p.line([Vector2(x, 0.55), Vector2(x, 0.5 - high)], 0.1, Palette.GRASS.darkened(0.2))
+				p.solid(Pen.oval(Vector2(x - 0.15, 0.42 - high * 0.4), Vector2(0.17, 0.09), 0.6), Palette.GRASS)
+				p.solid(Pen.oval(Vector2(x + 0.15, 0.36 - high * 0.5), Vector2(0.17, 0.09), -0.6), Palette.GRASS)
+				p.solid(Pen.oval(Vector2(x, 0.42 - high), Vector2(0.2, 0.2)), Palette.WARES[4])
+
+
+static func _drop(at: Vector2, r: float) -> PackedVector2Array:
+	var out := PackedVector2Array([at + Vector2(0, -1.75 * r)])
+	for i in 13:
+		var a := -0.45 + (PI + 0.9) * i / 12.0
+		out.append(at + Vector2(cos(a), sin(a)) * r)
+	return out
 
 
 static func _building(p: Pen, name: String) -> void:
@@ -177,16 +221,12 @@ static func _war(p: Pen, name: String) -> void:
 static func _guide(p: Pen, name: String) -> void:
 	match name:
 		"bob":
-			for i in 3:
-				var x := (i - 1) * 0.34
-				p.solid(PackedVector2Array([
-					Vector2(x - 0.17, -0.42), Vector2(x * 1.3, -0.98 + absf(x) * 0.35), Vector2(x + 0.17, -0.42),
-				]), Palette.ACCENT)
-			p.solid(Pen.oval(Vector2(0, 0.14), Vector2(0.8, 0.76)), Palette.ACCENT)
-			for x in [-0.27, 0.27]:
-				p.solid(Pen.oval(Vector2(x, 0.0), Vector2(0.17, 0.22)), Color.WHITE)
-				p.dot(Vector2(x + 0.03, 0.03), 0.1, Palette.INK)
-			p.arc(Vector2(0, 0.22), 0.34, 0.35, PI - 0.35, 0.09, Palette.INK)
+			p.solid(Pen.oval(Vector2(0, 0.7), Vector2(0.3, 0.26)), Palette.BOB)
+			p.solid(Pen.oval(Vector2(0, -0.1), Vector2(0.86, 0.8)), Palette.BOB)
+			for x in [-0.32, 0.32]:
+				p.solid(Pen.oval(Vector2(x, -0.08), Vector2(0.13, 0.21)), Palette.INK)
+				p.dot(Vector2(x - 0.04, -0.17), 0.05, Color.WHITE)
+			p.arc(Vector2(0, 0.1), 0.2, 0.35, PI - 0.35, 0.07, Palette.INK)
 		"hand":
 			p.solid(PackedVector2Array([
 				Vector2(-0.38, -0.72), Vector2(-0.24, -0.86), Vector2(-0.08, -0.74), Vector2(0.04, -0.2),

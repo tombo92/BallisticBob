@@ -19,17 +19,17 @@ const ALL := {
 	"carry": {
 		"level": 1, "way": "craft", "name": "Flinke Träger",
 		"text": "Träger und Baumeister sind um die Hälfte schneller.",
-		"but": "Leicht gebaut: Treffer schaden ein Viertel mehr.",
+		"but": "Weniger Hände: Betriebe arbeiten ein Zehntel langsamer.",
 	},
-	"rapid": {
-		"level": 1, "way": "guard", "name": "Scharfe Augen",
-		"text": "Wachposten schießen ein Drittel schneller.",
-		"but": "Arme fehlen: Betriebe arbeiten ein Zehntel langsamer.",
+	"larder": {
+		"level": 1, "way": "guard", "name": "Volle Kammern",
+		"text": "Vorräte einteilen: Wasser und Nahrung reichen um die Hälfte länger.",
+		"but": "Umwege zur Kammer: Träger gehen ein Zehntel langsamer.",
 	},
 	"solar": {
 		"level": 1, "way": "star", "name": "Sonnenkraft",
 		"text": "Alle Betriebe arbeiten ein Viertel schneller.",
-		"but": "Den Wachposten fehlt Strom: ein Sechstel langsamer.",
+		"but": "Harte Arbeit: Alle essen und trinken ein Viertel öfter.",
 	},
 	"market": {
 		"level": 2, "way": "craft", "name": "Markttag",
@@ -76,13 +76,13 @@ static func apply(id: String, lv: Level) -> void:
 		"carry":
 			lv.eco.carrier_speed *= 1.5
 			lv.eco.build_speed *= 1.5
-			lv.eco.softness *= 1.25
-		"rapid":
-			lv.combat.haste *= 4.0 / 3.0
 			lv.eco.work_speed *= 0.9
+		"larder":
+			lv.needs.every *= 1.5
+			lv.eco.carrier_speed *= 0.9
 		"solar":
 			lv.eco.work_speed *= 1.25
-			lv.combat.haste *= 5.0 / 6.0
+			lv.needs.every *= 0.8
 		"market":
 			lv.eco.market_every = MARKET_TIME
 			lv.eco.market_at = lv.eco.time + MARKET_TIME
