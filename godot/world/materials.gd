@@ -5,6 +5,10 @@ extends RefCounted
 
 const CONTOURED := ["solid"]  ## looks that get a dark line round their shapes
 
+## Lie on the ground: drawn before all else that is see-through, or a cloud
+## passing the camera would cut them out.
+const FLAT := ["road", "water"]
+
 static var _made := {}
 
 
@@ -14,6 +18,7 @@ static func shaded(name: String) -> ShaderMaterial:
 		m.shader = load("res://world/%s.gdshader" % name)
 		if name in CONTOURED:
 			m.next_pass = shaded("contour")
+		m.render_priority = -1 if name in FLAT else 0
 		_made[name] = m
 	return _made[name]
 

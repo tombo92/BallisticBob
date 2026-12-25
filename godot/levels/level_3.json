@@ -6,14 +6,19 @@
 		"frequency": 7,
 		"seed": 4
 	},
+	"lake": 4,
 	"stock": {
 		"plank": 14,
-		"stone": 14
+		"stone": 14,
+		"water": 12,
+		"food": 12
 	},
 	"start": [
 		"woodcutter",
 		"quarry",
-		"sawmill"
+		"sawmill",
+		"well",
+		"farm"
 	],
 	"allowed": [
 		"cannon",
@@ -22,7 +27,9 @@
 		"wall",
 		"woodcutter",
 		"quarry",
-		"sawmill"
+		"sawmill",
+		"well",
+		"farm"
 	],
 	"goal": {
 		"type": "conquer"
@@ -113,5 +120,6 @@
 	"meeting": {
 		"id": "trader",
 		"built": "shipyard"
-	}
+	},
+	"people": 8
 }

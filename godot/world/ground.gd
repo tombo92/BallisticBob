@@ -7,20 +7,20 @@ extends MeshInstance3D
 
 const FINE := 5  ## splits per edge of a grid triangle
 ## Height over the unit sphere, and how rough it is, per Planet.Terrain.
-const HEIGHT := [0.0, 0.007, 0.042, 0.014, -0.034]
+const HEIGHT := [0.0, 0.007, 0.042, 0.014, -0.036]
 const ROUGH := [0.004, 0.006, 0.02, 0.008, 0.002]
 const PAINT := [
 	[Color(0.38, 0.55, 0.23), Color(0.57, 0.68, 0.31)],
 	[Color(0.24, 0.41, 0.22), Color(0.37, 0.49, 0.25)],
 	[Color(0.52, 0.49, 0.48), Color(0.67, 0.63, 0.58)],
 	[Color(0.74, 0.86, 0.96), Color(0.93, 0.97, 1.0)],
-	[Color(0.35, 0.29, 0.42), Color(0.42, 0.34, 0.46)],
+	[Color(0.66, 0.57, 0.38), Color(0.76, 0.67, 0.47)],
 ]
 const EARTH := Color(0.62, 0.52, 0.34)
-const SHORE := Color(0.72, 0.62, 0.42)
-const POOL := Color(0.3, 0.86, 0.95)
+const SHORE := Color(0.86, 0.75, 0.52)
+const POOL := Color(0.19, 0.3, 0.3)  ## the ground under a lake
 
-static var _cache := {}  ## "frequency:seed:paint" -> mesh, for going back to a level
+static var _cache := {}  ## "frequency:terrain:paint:crash" -> mesh, for going back to a level
 
 ## A crash site: how much each ring of tiles round it is lifted. The floor is
 ## wide enough for the first houses, the third ring is the wall.
@@ -36,7 +36,7 @@ var _around: Array[PackedInt32Array] = []  ## tile -> first index of each triang
 
 
 ## `paint` holds a dark and a light colour per terrain, `pool` what glows in
-## the craters; the Rauscher's planet has its own.
+## the lakes; the Rauscher's planet has its own.
 func _init(p: Planet, paint: Array = PAINT, pool := POOL, crash_tile := -1) -> void:
 	planet = p
 	crash = crash_tile
@@ -47,11 +47,13 @@ func _init(p: Planet, paint: Array = PAINT, pool := POOL, crash_tile := -1) -> v
 		_around.append(PackedInt32Array())
 	for i in p.triangles.size():
 		_around[p.triangles[i]].append(i - i % 3)
-	var key := "%d:%d:%s:%d" % [p.frequency, p.seed_value, pool.to_html(), crash]
+	var key := "%d:%d:%s:%d" % [p.frequency, hash(p.terrain), pool.to_html(), crash]
 	if not _cache.has(key):
 		_cache[key] = _build()
 	mesh = _cache[key]
 	material_override = Materials.shaded("ground")
+	if pool == POOL:
+		add_child(Lakes.new(self))
 
 
 ## Distance of the surface from the planet's middle in direction `dir`;
@@ -81,7 +83,8 @@ func _dig() -> void:
 	for ring in range(CRASH.size() - 1, -1, -1):
 		for t in planet.tiles_within(crash, ring):
 			_rings[t] = ring
-			_lift[t] = CRASH[ring]
+			# A lake at the wall keeps its level.
+			_lift[t] = CRASH[ring] if planet.terrain[t] != Planet.Terrain.LAKE else 0.0
 
 
 func _dug(dir: Vector3, w: Vector3, first: int) -> float:
@@ -141,15 +144,23 @@ func _color(dir: Vector3, w: Vector3, first: int, h: float) -> Color:
 	for k in 3:
 		var kind := planet.terrain[planet.triangles[first + k]]
 		col += (_paint[kind][0] as Color).lerp(_paint[kind][1], patch) * w[k]
-		if kind == Planet.Terrain.CRATER:
+		if kind == Planet.Terrain.LAKE:
 			crater += w[k]
 	# Bare patches in the green, as if herds had passed.
 	var own := _pool == POOL
 	var bare := noise(dir * 8.0 + Vector3.ONE * 31.0) * 0.65 + noise(dir * 24.0) * 0.35
 	bare = smoothstep(0.6, 0.74, bare) if own else 0.0
 	col = col.lerp(EARTH, 0.6 * bare * (1.0 - clampf(absf(h) * 40.0, 0.0, 1.0)))
+	if own:
+		# Sand that gets darker the deeper it lies; Lakes draws the water.
+		var ragged := crater + 0.1 * (noise(dir * 33.0) - 0.5)
+		col = col.lerp(SHORE, 0.95 * smoothstep(0.03, 0.16, ragged))
+		col = col.darkened(0.24 * smoothstep(-0.005, -0.0105, h) * float(crater > 0.05))
+		col = col.lerp(_pool, 0.8 * smoothstep(-0.013, -0.034, h))
+		col.a = 1.0
+		return col
 	var shore := smoothstep(0.12, 0.45, crater) * (1.0 - smoothstep(0.45, 0.8, crater))
-	col = col.lerp(SHORE if own else _paint[4][0], 0.8 * shore)
+	col = col.lerp(_paint[4][0], 0.8 * shore)
 	var wet := smoothstep(-0.026, -0.0315, h)
 	col = col.lerp(_pool, wet)
 	col.a = 1.0 - wet * 0.8

@@ -1,0 +1,105 @@
+class_name People
+extends RefCounted
+## The glimmers as the most precious thing of a settlement. Whoever lives in
+## the village and has no job yet is `free`. A finished building takes one of
+## them, who learns the job there before the work begins; ships take a whole
+## crew. More glimmers come out of the woods after a good meal, as long as
+## there is water and food for them. A building that goes gives its glimmer
+## back, and what somebody has learned is not forgotten.
+
+const JOBS := {
+	"well": "Pumpenwart", "farm": "Gärtner", "woodcutter": "Pilzfäller", "sawmill": "Säger",
+	"quarry": "Steinmetz", "outpost": "Wächter", "cannon": "Kanonier", "shipyard": "Schiffsbauer",
+}
+const FIRST := ["well", "farm"]  ## if there are too few, the ones everybody lives on
+const LESSON := 6.0  ## seconds until a job is learned
+const FEWEST := 6  ## up to here somebody comes even when the store is empty
+const ROOM := 3  ## free glimmers a village has room for
+const YARD_ROOM := 6  ## and more for every shipyard
+
+var free := 0
+var skilled := {}  ## building type -> free glimmers who know its job already
+var soldiers := 0  ## how many have boarded ships
+
+var _eco: Economy
+
+
+func _init(eco: Economy, count: int) -> void:
+	_eco = eco
+	free = count
+
+
+func tick() -> void:
+	var waiting := _eco.buildings.filter(func(b: Dictionary) -> bool: return needs_somebody(b))
+	waiting.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var first := [int(not a["type"] in FIRST), a["id"]]
+		return first < [int(not b["type"] in FIRST), b["id"]])
+	for b in waiting:
+		if skilled.get(b["type"], 0) > 0:
+			skilled[b["type"]] -= 1
+			free -= 1
+			b["skill"] = 1.0
+		elif free > _skilled():
+			free -= 1
+			b["skill"] = 0.0
+	for b in _eco.buildings:
+		if b["skill"] >= 0.0 and b["skill"] < 1.0 and b["state"] == Economy.State.ACTIVE:
+			b["skill"] = minf(1.0, b["skill"] + Economy.TICK * _eco.vigor / LESSON)
+
+
+## An active building whose job nobody does or learns.
+static func needs_somebody(b: Dictionary) -> bool:
+	return b["state"] == Economy.State.ACTIVE and JOBS.has(b["type"]) and b["skill"] < 0.0
+
+
+## After a meal: who is well fed tells others. Every extra portion in the store
+## brings one more.
+func grow(fed: bool) -> void:
+	var portions := mini(_eco.stored(Economy.Ware.WATER), _eco.stored(Economy.Ware.FOOD))
+	var more := 0
+	if fed and portions >= Needs.LOW:
+		more = 1 + mini(2, (portions - Needs.LOW) / 3)
+	elif count() < FEWEST:
+		more = 1
+	free += clampi(more, 0, maxi(0, room() - free))
+
+
+func room() -> int:
+	var yards := _eco.buildings.filter(func(b: Dictionary) -> bool:
+		return b["type"] == "shipyard" and b["state"] == Economy.State.ACTIVE).size()
+	return ROOM + YARD_ROOM * yards
+
+
+## Everybody in the village, at work or not.
+func count() -> int:
+	return free + _eco.buildings.filter(func(b: Dictionary) -> bool:
+		return b["state"] == Economy.State.ACTIVE and b["skill"] >= 0.0).size()
+
+
+## `crew` free glimmers put on their helmets and board a ship, if there are so many.
+func enlist(crew: int) -> bool:
+	if free < crew:
+		return false
+	free -= crew
+	soldiers += crew
+	# Those who know no other job go first.
+	for type in skilled:
+		skilled[type] = mini(skilled[type], maxi(0, free))
+	return true
+
+
+## The building `b` is gone: whoever worked there is free again.
+func release(b: Dictionary) -> void:
+	if b["skill"] < 0.0:
+		return
+	free += 1
+	if b["skill"] >= 1.0:
+		skilled[b["type"]] = skilled.get(b["type"], 0) + 1
+	b["skill"] = -1.0
+
+
+func _skilled() -> int:
+	var n := 0
+	for type in skilled:
+		n += skilled[type]
+	return n

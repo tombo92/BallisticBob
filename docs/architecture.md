@@ -10,6 +10,10 @@ godot/
                         12 pentagons, the rest hexagons), terrain from a seed
             economy.gd  flags, roads, carriers, builders, construction sites,
                         production, ware routing, damage
+            craft.gd    who can do what: lessons, practice, idle workshops
+            needs.gd    meals of water and food, and what a shortage does
+            people.gd   the glimmers as a resource: free, learning, trained
+            shipwright.gd the steps in which Bob's ship is rebuilt
             upkeep.gd   repair and tear down
             combat.gd   Rauscher waves, their walk, watch posts shooting
             conquest.gd the other planet: towers, shells, ships, landings
@@ -29,7 +33,7 @@ godot/
             quality steps), planet_marks.gd (reach, attack path, ghost, tap ripples),
             backdrop.gd (sky, stars, moons), iris.gd (screen change),
             game_ui.gd (HUD, guide, notices), side_panel.gd (build menu and
-            building info), cards.gd (intro, pause, result), ui_kit.gd and
+            building info), ship_box.gd (rebuilding the ship), cards.gd (intro, pause, result), ui_kit.gd and
             icon_art.gd (look, see art-style.md), sfx.gd (computed sounds),
             opening.gd (the film before level 1), coach.gd (Bob's tips and the
             pointing hand), music.gd (fetches and fades the music)
@@ -37,8 +41,9 @@ godot/
   world/    the 3D world, only reads the simulation:
             sculpt.gd (builds meshes from round shapes), paint.gd,
             materials.gd; ground.gd, plants.gd, flora.gd, roads.gd;
-            houses.gd, creatures.gd, crowd.gd (many figures in one draw),
-            folk.gd (suits, arms, tools), settlement.gd (keeps it all in step
+            lakes.gd (the water); houses.gd, farmstead.gd, creatures.gd, crowd.gd (many figures in one draw),
+            folk.gd (natives, suits, arms, tools), bob.gd (Bob and his body),
+            teacher.gd (Bob in the village and his lessons), settlement.gd (keeps it all in step
             with the economy), village.gd (gardens and solar fields),
             sky_planet.gd (a planet seen in the sky) with foe_planet.gd and
             home_planet.gd; battlefield.gd (towers, shells, ships, soldiers),
@@ -65,6 +70,8 @@ input, so a run is repeatable (`test_runs_are_deterministic`).
 - **Wares.** A ware knows the building it is for. At each flag it takes the
   first road of the shortest route (Dijkstra over the flag graph, road
   length in tiles).
+- **Long roads** get a flag every two tiles (`LEG`), so several carriers share
+  them. A new flag is linked to the flag that is the fewest steps away.
 - **Requests.** A building lists the wares it still wants. New products go
   to the nearest building that wants them: sites of producers first, then
   other sites, then working buildings, else
@@ -72,6 +79,28 @@ input, so a run is repeatable (`test_runs_are_deterministic`).
 - **Construction.** A builder walks from the capsule along the roads to the
   site. Once he is there and every material has arrived, the building grows
   over its build time and then starts working.
+
+- **First things first.** Until a woodcutter and a sawmill stand, planks go there
+  before anywhere else. A carrier takes what a building waits for before what
+  goes to the store. A workshop rests while the store is full of its ware
+  (`FULL`), so nobody blocks the roads with things that are not needed.
+
+## Water, food and glimmers (v0.9)
+
+- **Lakes** are a terrain (`Planet.Terrain.LAKE`). A level's `lake` says how many
+  steps away from the capsule it is dug (`DemoLevel.add_lake`).
+- **Needs** takes one water and one food from the store every 24 s. If one of them
+  is missing, `Economy.vigor` drops to a half, which slows everything that walks
+  or works. Nothing dies, and the last two of each are kept from the workshops.
+- **People** counts the glimmers without a job. A finished building takes one, who
+  learns for 6 s (`skill` of the building, 0 to 1) before it works. Ships take a
+  whole crew. After a good meal new ones come, as long as there is room.
+- **Lessons.** `Economy.known` counts how often each type was finished. The first
+  one in a level with `natives` is built by Bob (`Teacher` in the view), each
+  later one goes up faster (`Craft.practice`).
+- **Shipwright** is the goal of level 1 (`"type": "ship"`): each entry of `ship`
+  is one step with its material. It opens once the buildings of the goal stand, so
+  nobody can spend the planks that the sawmill needs.
 
 ## Combat (M1)
 
@@ -84,7 +113,7 @@ deterministic (`test_combat_is_deterministic`).
   are not) to the nearest tile next to a standing building, then hit it
   (1 damage per second). A building in the way makes them think again, so
   a crater wall either sends them round or is attacked itself.
-- **Shooting.** A finished watch post hits the nearest Rauscher within
+- **Shooting.** A finished watch post with a trained guard hits the nearest Rauscher within
   3 tiles every 1.2 s; the capsule does the same, weaker (2 tiles, 2 s). A
   Rauscher takes 3 hits.
 - **Falling.** At 0 hit points a building is destroyed: its tile is free
@@ -106,7 +135,7 @@ deterministic (`test_combat_is_deterministic`).
 - **Cannons** at home fire by themselves at the target the player tapped, one
   stone per shell. A shell flies 2.4 s and takes one point off the shield. A
   captured tower fires along, without stone.
-- **Ships.** A shipyard turns three planks into a ship with three Glimmer and
+- **Ships.** A shipyard turns three planks into a ship with three free Glimmer and
   keeps two ready. Landing needs a broken shield; all ready ships go at once.
 - **The fight** is decided by numbers on both sides over time. Survivors stay
   as the garrison.

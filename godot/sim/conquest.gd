@@ -223,7 +223,7 @@ func tick() -> void:
 
 func _active(type: String) -> Array:
 	return eco.buildings.filter(func(b: Dictionary) -> bool:
-		return b["type"] == type and b["state"] == Economy.State.ACTIVE)
+		return b["type"] == type and b["state"] == Economy.State.ACTIVE and Craft.is_manned(eco, b))
 
 
 func _yards() -> Array:
@@ -238,6 +238,10 @@ func _update_yards() -> void:
 			continue
 		b["timer"] += Economy.TICK
 		if b["timer"] >= PLANK_TIME - 1e-6:
+			var last: bool = b["produced"] % SHIP_PLANKS == SHIP_PLANKS - 1
+			if last and eco.people != null and not eco.people.enlist(crew):
+				b["timer"] = PLANK_TIME  # finished, but nobody is there to fly it
+				continue
 			b["timer"] = 0.0
 			b["produced"] += 1
 			if b["produced"] % SHIP_PLANKS == 0:

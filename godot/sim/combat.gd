@@ -273,7 +273,7 @@ func _walk_path(from: int) -> PackedInt32Array:
 
 func _update_shooters() -> void:
 	for b in eco.buildings:
-		if b["state"] != Economy.State.ACTIVE or not SHOOTERS.has(b["type"]):
+		if b["state"] != Economy.State.ACTIVE or not SHOOTERS.has(b["type"]) or not Craft.is_manned(eco, b):
 			continue
 		var spec: Dictionary = SHOOTERS[_as(b["type"])]
 		var cd: float = _cooldowns.get(b["id"], 0.0) - Economy.TICK

@@ -23,6 +23,7 @@ var look := 0.0  ## where Bob looks, angle from straight ahead
 var hop := 0.0
 var power := 1.0  ## of the engines
 
+var bob: BobBody
 var _crowd: Crowd
 
 
@@ -31,8 +32,8 @@ func _init(crowd: Crowd) -> void:
 	for name in ["hull", "tail", "wreck", "pod_engine", "scrap", "scrap_long", "foe_fighter",
 		"missile", "gasp", "rock"]:
 		crowd.add_kind(name, mesh(name), Materials.shaded("solid"), true, false)
-	for name in ["bob", "bob_eyes"]:
-		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true, false)
+	bob = BobBody.new(crowd)
+	bob.crowned = false
 	var jet := Sculpt.new()
 	jet.lathe(Vector3.ZERO, [Vector2(0.0, -1.0), Vector2(0.55, -0.62), Vector2(0.9, -0.25), Vector2(1.0, 0.0)], 16)
 	crowd.add_kind("jet", jet.done(), Materials.shaded("jet"), true, false)
@@ -78,16 +79,14 @@ func draw_pilot(pose: Transform3D, clock: float) -> void:
 	var sits := Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP)
 	var nod := Basis(Vector3.UP, look) * Basis(Vector3.BACK, sin(clock * 3.1) * 0.07 * (1.0 - fear))
 	nod = nod * Basis(Vector3.RIGHT, fear * 0.1 * sin(clock * 47.0))
-	var bob := pose * Transform3D(sits * nod * Basis.from_scale(Vector3.ONE * 0.74), SEAT + Vector3(0, 0, hop * 0.1))
+	var head := pose * Transform3D(sits * nod * Basis.from_scale(Vector3.ONE * 0.74), SEAT + Vector3(0, 0,
+			0.25 + hop * 0.1))
 	var light := Color(1.0, 1.0, 1.0).lerp(Color(1.3, 0.66, 0.6), alarm)
-	_crowd.put("bob", bob, light)
 	var shut := 0.1 if fposmod(clock, 2.7) < 0.12 and fear < 0.3 else 1.0
 	var wide := 1.0 + 0.4 * fear
-	_crowd.put("bob_eyes", bob * Transform3D(Basis.from_scale(Vector3(1.0 + 0.12 * fear, shut * wide,
-		1.0 + 0.04 * fear)),
-		Vector3(0, 0.36 * (1.0 - shut * wide), 0)))
+	bob.put_head(head, Vector3(1.0 + 0.12 * fear, shut * wide, 1.0 + 0.04 * fear), light)
 	if fear > 0.05:
-		_crowd.put("gasp", bob * Transform3D(Basis.from_scale(Vector3(1.0, fear, 1.0)), Vector3(0, 0.235, 0.243)))
+		_crowd.put("gasp", head * Transform3D(Basis.from_scale(Vector3(1.0, fear, 1.0)), Vector3(0, -0.088, 0.249)))
 	_crowd.put("glass", pose)
 
 

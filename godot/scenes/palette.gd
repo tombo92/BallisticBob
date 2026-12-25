@@ -26,9 +26,11 @@ const ROOF := Color(0.42, 0.55, 0.85)
 const STONE := Color(0.75, 0.73, 0.72)
 const METAL := Color(0.85, 0.88, 0.92)
 const SCAFFOLD := Color(0.9, 0.78, 0.5)
+const BOB := Color(1.0, 0.973, 0.925)
 const GLIMMER := Color(1.0, 0.86, 0.45)
 const BUILDER_HAT := Color(1.0, 0.55, 0.2)
-const WARES := [Color(0.62, 0.42, 0.3), Color(0.92, 0.8, 0.55), Color(0.7, 0.7, 0.72)]
+const WARES := [Color(0.62, 0.42, 0.3), Color(0.92, 0.8, 0.55), Color(0.7, 0.7, 0.72),
+	Color(0.36, 0.76, 0.98), Color(0.95, 0.42, 0.36)]
 const CRYSTAL := Color(0.55, 0.9, 1.0)
 const WALL := Color(0.62, 0.58, 0.6)
 const RUBBLE := Color(0.5, 0.46, 0.44)

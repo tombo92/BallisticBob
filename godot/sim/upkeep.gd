@@ -57,3 +57,12 @@ static func repair(eco: Economy, b: Dictionary) -> String:
 ## Whether a builder is on his way to the construction site `b`.
 static func builder_coming(eco: Economy, b: Dictionary) -> bool:
 	return eco.builders.any(func(w: Dictionary) -> bool: return w["building"] == b["id"])
+
+
+## Steps of the road that a flag on `tile` would get, 0 if one stands there
+## already, -1 if there is no way.
+static func way_length(eco: Economy, tile: int) -> int:
+	if eco.flags.has(tile):
+		return 0
+	var to := eco._nearest_flag(tile)
+	return eco._free_path(tile, to).size() - 1 if to != -1 else -1

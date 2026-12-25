@@ -6,21 +6,28 @@
 		"frequency": 7,
 		"seed": 11
 	},
+	"lake": 4,
 	"stock": {
 		"plank": 12,
-		"stone": 12
+		"stone": 12,
+		"water": 8,
+		"food": 8
 	},
 	"start": [
 		"woodcutter",
 		"quarry",
-		"sawmill"
+		"sawmill",
+		"well",
+		"farm"
 	],
 	"allowed": [
 		"outpost",
 		"wall",
 		"woodcutter",
 		"quarry",
-		"sawmill"
+		"sawmill",
+		"well",
+		"farm"
 	],
 	"goal": {
 		"type": "survive"
@@ -62,5 +69,6 @@
 	"meeting": {
 		"id": "deserter",
 		"waves": 2
-	}
+	},
+	"people": 5
 }

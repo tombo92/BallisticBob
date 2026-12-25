@@ -36,7 +36,8 @@ const WORDS := [
 	[0.8, 3.8, "Bob wollte nur kurz Milch holen."],
 	[7.2, 9.5, "Leider führt der Weg an Baron Entropie vorbei."],
 	[16.4, 18.6, "Der Baron mag keinen Besuch."],
-	[24.5, 26.6, "Landen kann Bob. Irgendwie."],
+	[24.3, 26.1, "Landen kann Bob. Irgendwie."],
+	[26.4, 28.6, "Und allein ist er auch nicht."],
 ]
 const START := Vector3(-6.0, 3.0, 3.0)
 const COURSE := Vector3(0.988, 0.02, -0.15)
@@ -125,6 +126,8 @@ func _build_ui() -> void:
 		root.add_child(bar)
 		_bars.append(bar)
 	_word = UiKit.label("", 25, Palette.TEXT, 550)
+	_word.add_theme_constant_override("outline_size", 8)
+	_word.add_theme_color_override("font_outline_color", Color(Palette.INK, 0.8))
 	_word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_word.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_word.grow_vertical = Control.GROW_DIRECTION_BEGIN

@@ -11,7 +11,8 @@ const BOB := 0.85 * U
 const RUBBLE_TIME := 25.0
 const BOLT_TIME := 0.2  ## seconds a shot flies
 const STROLLERS := 10  ## most villagers who are just out for a walk
-const WARES := ["log", "plank", "stone"]
+const WARES := ["log", "plank", "stone", "water", "food"]
+const HEARTS := ["wreck", "wreck_patched", "raised"]  ## Bob's ship after each step of its repair
 const SMOKE := Color(1.0, 0.98, 1.0, 0.85)
 const DUST := Color(0.86, 0.78, 0.62, 0.7)
 const GLOOM := Color(0.42, 0.3, 0.6, 0.8)
@@ -19,7 +20,7 @@ const SOOT := Color(0.25, 0.22, 0.3, 0.75)
 
 var effects := Effects.new()
 var dusk := 0.5  ## how strongly lamps and crystals shine
-var looks := {}  ## building id -> what the view remembers about it, see _look_of()
+var looks := {}  ## building id -> what the view remembers about it, see look_of()
 var crowd := Crowd.new()
 
 var landed := true  ## false while the capsule is still on its way down, see scenes/opening.gd
@@ -31,7 +32,8 @@ var style := ""  ## the way the village follows, see restyle()
 
 var _friend: Friend
 var _view: PlanetView
-var _folk: Folk
+var folk: Folk
+var teacher: Teacher
 var _village: Village
 var _welcome: Welcome  ## the first glimmers who come to look, null in later levels
 var _arsenal: Arsenal  ## cannons and ships at work, null without a war
@@ -46,9 +48,9 @@ var _screen := Basis.IDENTITY  ## its axes, for bars that face the player
 var _rauscher := {}  ## enemy id -> {phase, at, hurt, hp}
 var _bolts: Array[Dictionary] = []  ## {shot, landed}: which shots have been seen
 var _wrecks: Array[Dictionary] = []  ## landed pods, {at: Transform3D, age}
-var _cheer := 0.0
+var cheer := 0.0
 var _next_firework := 0.0
-var _scare := 0.0
+var _absent := false  ## nobody works in the building that is being drawn
 
 
 func _init(view: PlanetView) -> void:
@@ -57,8 +59,10 @@ func _init(view: PlanetView) -> void:
 	heart = "wreck" if view.crashed else "capsule"
 	add_child(crowd)
 	add_child(effects)
-	_folk = Folk.new(crowd)
-	for name in ["bob", "bob_eyes", "rauscher", "rauscher_eye", "pod", "log", "plank", "stone", "flag"]:
+	folk = Folk.new(crowd)
+	folk.native = view.level != null and view.level.natives
+	teacher = Teacher.new(self, view)
+	for name in ["rauscher", "rauscher_eye", "pod", "log", "plank", "stone", "water", "food", "flag"]:
 		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true)
 	for name in ["flame", "bolt"]:
 		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true, false)
@@ -72,10 +76,10 @@ func _init(view: PlanetView) -> void:
 	patch.size = Vector2.ONE * 2.7
 	crowd.add_kind("yard", patch, Materials.shaded("yard"), false, false)
 	_village = Village.new(view, crowd)
-	_friend = Friend.new(view, crowd, _folk)
+	_friend = Friend.new(view, crowd, folk)
 	crowd.add_signs()
 	if view.level != null and view.level.number == 1:
-		_welcome = Welcome.new(view, _folk)
+		_welcome = Welcome.new(view, folk)
 	if view.level != null and view.level.conquest != null:
 		_arsenal = Arsenal.new(view, self)
 	restyle(view.level.way() if view.level != null else view.menu_way, false)
@@ -94,13 +98,48 @@ func restyle(way: String, party := true) -> void:
 	_village.restyle(way)
 	if not party:
 		return
-	_cheer = 3.0
+	cheer = 3.0
 	for b in _eco.buildings:
 		if b["state"] == Economy.State.ACTIVE:
-			var look := _look_of(b)
+			var look := look_of(b)
 			look["pop"] = 0.0
 			effects.confetti(look["home"] * Vector3(0, 1.0, 0))
 			effects.dust(look["home"].origin, DUST, 8, 0.03, 0.12)
+
+
+## Where the player looks from, in the planet's frame.
+func eye() -> Vector3:
+	return _eye
+
+
+## The ship as far as it is rebuilt, and glimmers at work on the next step.
+func _mend_ship() -> void:
+	var ship := _view.level.ship if _view.level != null else null
+	if ship == null:
+		return
+	var now: String = "capsule" if ship.is_whole() else HEARTS[ship.done]
+	var at: Transform3D = look_of(_eco.capsule())["home"]
+	if now != heart:
+		heart = now
+		crowd.dress("capsule", Houses.body(heart, style))
+		look_of(_eco.capsule())["pop"] = 0.0
+		cheer = 3.0
+		for i in 3:
+			effects.confetti(at * Vector3(i * 0.6 - 0.6, 1.4, 0.2))
+			effects.dust(at * Vector3(i * 0.8 - 0.8, 0.1, 0.4), DUST, 9, 0.035, 0.14)
+		effects.flash(at * Vector3(0, 1.0, 0), Color(1.0, 0.9, 0.6), 0.5, 0.5)
+	if not ship.working:
+		return
+	var tall := Basis.from_scale(Vector3(1.75, 1.5, 1.5))
+	crowd.put("scaffold", at * Transform3D(tall, Vector3(0, 0, -0.1)))
+	for i in 4:
+		var side: float = [-1.0, 1.0][i % 2]
+		var blow := _blow({"home": at.translated(Vector3(i * 0.37, 0, 0))}, 0.66 + 0.05 * i, true)
+		var spot := Vector3(side * (0.95 - 0.35 * (i / 2)), 0.98 * (i / 2), 0.78)
+		_worker(at * _spot(spot, PI), "builder", i, 0.0, 0.1, Folk.HANG, blow)
+		if blow < 0.05 and randf() < 0.12:
+			effects.burst("spark", at * (spot + Vector3(0, 0.35, -0.3)), Color(1.0, 0.8, 0.4), 3, 0.014, 0.16, 0.35)
+			hear("hammer")
 
 
 func _look_name(type: String) -> String:
@@ -123,12 +162,14 @@ func remember() -> void:
 func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 	_delta = delta
 	_clock += delta
-	_folk.clock = _clock
+	folk.clock = _clock
 	_part = part
 	_eye = eye
 	_screen = screen
-	_cheer = maxf(0.0, _cheer - delta)
+	cheer = maxf(0.0, cheer - delta)
 	crowd.begin()
+	_mend_ship()
+	teacher.look_around()
 	for b in _eco.buildings:
 		if landed or b["id"] != _eco.capsule_id:
 			_building(b)
@@ -139,7 +180,8 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 		_welcome.show_all(delta, _clock, eye, landed)
 	for i in _eco.roads.size():
 		_carrier(i)
-	for i in mini(STROLLERS, _eco.roads.size()):
+	var idle := _eco.people.free if _eco.people != null else STROLLERS
+	for i in mini(mini(STROLLERS, idle), _eco.roads.size() * 2):
 		_stroller(i)
 	for w in _eco.builders:
 		_builder_on_the_way(w)
@@ -155,7 +197,8 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 		_village.show_plots(delta, _clock)
 	if _arsenal != null:
 		_arsenal.show_flights(delta, part)
-	_bob()
+	if bob_out and _eco.capsule_id >= 0 and not _eco.lost:
+		teacher.draw(delta, _clock, eye)
 	_celebrate()
 	crowd.finish()
 	effects.update(delta)
@@ -164,8 +207,8 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 ## Bob climbs out and is glad to be alive.
 func let_bob_out() -> void:
 	bob_out = true
-	_cheer = 2.4
-	effects.dust(_look_of(_eco.capsule())["home"] * Vector3(-0.34, 0.1, 0.98), DUST, 7, 0.02, 0.08)
+	cheer = 2.4
+	effects.dust(look_of(_eco.capsule())["home"] * Vector3(-0.34, 0.1, 0.98), DUST, 7, 0.02, 0.08)
 
 
 # --- Buildings --------------------------------------------------------------------
@@ -177,7 +220,7 @@ func home(tile: int, flag: int) -> Transform3D:
 	return Flora.stand(up, _view.ground.height_at(up, tile), _eco.planet.centers[flag] - up, U)
 
 
-func _look_of(b: Dictionary) -> Dictionary:
+func look_of(b: Dictionary) -> Dictionary:
 	if not looks.has(b["id"]):
 		var done: bool = b["state"] == Economy.State.ACTIVE
 		looks[b["id"]] = {
@@ -189,7 +232,7 @@ func _look_of(b: Dictionary) -> Dictionary:
 
 
 func _building(b: Dictionary) -> void:
-	var look := _look_of(b)
+	var look := look_of(b)
 	var at: Transform3D = look["home"]
 	if b["state"] == Economy.State.DESTROYED:
 		_ruin(b, look, at)
@@ -201,7 +244,7 @@ func _building(b: Dictionary) -> void:
 	if look["site"] != null:
 		look["site"].queue_free()
 		look["site"] = null
-		_cheer = 2.2
+		cheer = 2.2
 		var top := at * Vector3(0, 1.1, 0)
 		effects.confetti(top)
 		effects.dust(at.origin, DUST, 9, 0.03, 0.12)
@@ -229,9 +272,13 @@ func _building(b: Dictionary) -> void:
 func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 	var busy := is_working(b)
 	var spin: float = _clock * (7.0 if busy else 0.6)
+	folk.skilled = true
+	if not Craft.is_manned(_eco, b):
+		_learner(b, at)
+		busy = false
 	match b["type"]:
 		"capsule":
-			var mast := Vector3(-0.7, 0.86, 0.74) if heart == "wreck" else Houses.PARTS["capsule"][0]["at"] as Vector3
+			var mast := Vector3(-0.7, 0.86, 0.74) if heart.begins_with("wreck") else Houses.PARTS["capsule"][0]["at"] as Vector3
 			crowd.put("dish", at * Transform3D(Basis(Vector3.UP, sin(_clock * 0.5) * 1.4), mast))
 			if heart == "wreck":
 				_smoulder(look, at)
@@ -242,7 +289,7 @@ func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 			crowd.put("axe", at * grip * Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.32)))
 			_worker(at * _spot(Vector3(0.62, 0.0, 0.8), PI), "woodcutter", b["id"], 0.0, 0.2 - blow * 0.25, -0.9 - blow)
 			if _struck(look, blow, busy):
-				_hear("chop")
+				hear("chop")
 				effects.burst("chip", at * stump, Color(0.93, 0.78, 0.55), 5, 0.007, 0.2)
 		"sawmill":
 			var saw := Vector3(0.6, 0.3, 0.05)
@@ -251,7 +298,7 @@ func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 			if busy:
 				crowd.put("trunk", at * Transform3D(Basis.IDENTITY, saw + Vector3(0, 0, 0.36 - 0.6 * fed)))
 				if fposmod(b["timer"], 1.3) < _delta:
-					_hear("saw", 900)
+					hear("saw", 900)
 				if randf() < _delta * 14.0:
 					effects.burst("chip", at * (saw + Vector3(0, 0.05, 0.08)), Color(0.97, 0.85, 0.6), 1, 0.005, 0.14, 0.5)
 			_worker(at * _spot(Vector3(0.62, 0.0, 0.92 - 0.25 * (fed if busy else 0.0)), PI), "sawyer", b["id"],
@@ -263,9 +310,29 @@ func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 			var smith := at * _spot(Vector3(0.24, 0.0, 0.72), PI)
 			_worker(smith, "mason", b["id"], 0.0, 0.1, Folk.HANG, blow)
 			if _struck(look, blow, busy):
-				_hear("pick")
+				hear("pick")
 				effects.burst("chip", at * Vector3(0.24, 0.2, 0.5), Color(0.85, 0.82, 0.86), 4, 0.007, 0.18)
 				effects.flash(at * Vector3(0.24, 0.24, 0.5), Color(1.0, 0.85, 0.5), 0.05, 0.12)
+		"well":
+			var turn: float = _clock * (2.2 if busy else 0.25)
+			crowd.put("wheel", at * Transform3D(Basis(Vector3.RIGHT, -turn), Houses.PARTS["well"][0]["at"]))
+			var pull := sin(_clock * 4.4) * (1.0 if busy else 0.0)
+			crowd.put("lever", at * Transform3D(Basis(Vector3.BACK, pull * 0.3), Houses.PARTS["well"][1]["at"]))
+			_worker(at * _spot(Vector3(-0.72, 0.0, 0.42), PI / 2.0), "pumper", b["id"], 0.0, 0.08 + 0.1 * pull,
+					-1.35 + 0.35 * pull)
+			if busy and randf() < _delta * 9.0:
+				effects.burst("chip", at * Vector3(0.36, 0.3, 0.62), Color(0.55, 0.85, 1.0), 2, 0.006, 0.12, 0.45)
+				if fposmod(_clock, 1.42) < 0.3:
+					hear("splash", 1300)
+		"farm":
+			var grown: float = b["timer"] / Economy.TYPES["farm"]["cycle"] if busy else 0.25
+			var size := Vector3(1.0, 0.35 + 0.65 * smoothstep(0.0, 0.9, grown), 1.0)
+			crowd.put("crop", at * Transform3D(Basis.from_scale(size), Houses.PARTS["farm"][0]["at"]))
+			var stroll := sin(_clock * 0.5 + b["id"]) * 0.42
+			var hoe := _blow(look, 1.3, busy)
+			_worker(at * _spot(Vector3(0.18 + stroll, 0.02, 0.86), PI), "gardener", b["id"], 0.0, 0.1, Folk.HANG, hoe)
+			if _struck(look, hoe, busy):
+				effects.burst("chip", at * Vector3(0.2 + stroll, 0.08, 0.6), Color(0.45, 0.32, 0.2), 3, 0.006, 0.12)
 		"outpost":
 			var hover := Vector3(0, 2.02 + sin(_clock * 2.0) * 0.05, 0)
 			crowd.put("crystal", at * Transform3D(Basis(Vector3.UP, _clock * 1.3), hover))
@@ -280,11 +347,23 @@ func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 			var beside := Vector3(0.66, 0.0, 0.5) if b["type"] == "cannon" else Vector3(0.0, 0.0, 0.82)
 			_worker(at * _spot(beside, PI * 0.8), "gunner" if b["type"] == "cannon" else "builder", b["id"],
 				absf(sin(_clock * 4.0 + b["id"])) * 0.015, 0.0, Folk.HANG)
-	if busy:
+	_absent = false
+	folk.skilled = false
+	if busy and b["type"] != "well":
 		look["smoke"] -= _delta
 		if look["smoke"] <= 0.0:
 			look["smoke"] = randf_range(0.35, 0.6)
 			effects.smoke(at * Houses.chimney(b["type"]), SMOKE, 0.016)
+
+
+## Whoever has just got this job tries it out; a bar shows how far.
+func _learner(b: Dictionary, at: Transform3D) -> void:
+	_absent = true
+	if b["skill"] < 0.0:
+		return
+	_absent = false
+	folk.skilled = false
+	crowd.bar(at * Vector3(0, 1.65, 0), b["skill"], 0.06, _screen, Color(1.0, 0.82, 0.35))
 
 
 ## The engine of the wreck still smokes, and the fire crackles.
@@ -299,7 +378,7 @@ func _smoulder(look: Dictionary, at: Transform3D) -> void:
 
 
 ## Work is only heard near by: far out in space it is quiet.
-func _hear(sound: String, gap_ms := 170) -> void:
+func hear(sound: String, gap_ms := 170) -> void:
 	if _eye.length() < 2.9:
 		Sfx.play(sound, gap_ms)
 
@@ -377,7 +456,7 @@ func _site(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 			var spot := Vector3(-0.72 + 0.1 * (pile % 2), 0.05 + 0.1 * (pile / 2), 0.5 - 0.12 * (pile % 2))
 			crowd.put(WARES[ware], at * Transform3D(Basis(Vector3.UP, 0.4 + pile), spot))
 			pile += 1
-	if not b["builder_here"]:
+	if not b["builder_here"] or teacher.shows(b["id"]):
 		return
 	var busy: bool = b["progress"] > 0.0
 	var blow := _blow(look, 0.62, busy)
@@ -386,7 +465,7 @@ func _site(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 	var stand := Transform3D(Basis(Vector3.UP, side), Vector3.ZERO) * _spot(Vector3(0.1, 0.03, 0.86), PI)
 	_worker(at * stand, "builder", b["id"], 0.0, 0.1, Folk.HANG, blow)
 	if _struck(look, blow, busy):
-		_hear("hammer")
+		hear("hammer")
 		var nail := at * (Transform3D(Basis(Vector3.UP, side), Vector3.ZERO) * Vector3(0.05, 0.3, 0.6))
 		effects.flash(nail, Color(1.0, 0.9, 0.6), 0.06, 0.14)
 		effects.burst("spark", nail, Color(1.0, 0.8, 0.4), 3, 0.014, 0.16, 0.35)
@@ -424,18 +503,20 @@ static func _spot(at: Vector3, turn: float) -> Transform3D:
 ## `arms`; with a `blow` of 0..1 the right one swings a hammer instead.
 func _worker(at: Transform3D, job: String, own: float, hop: float, lean: float, arms: float, blow := -1.0,
 		size := 0.72) -> void:
+	if _absent:
+		return
 	var breath := 1.0 + sin(_clock * 2.6 + own * 1.3) * 0.02
 	var pose := at * Transform3D(Basis(Vector3.RIGHT, lean)
 		* Basis.from_scale(Vector3(size / breath, size * breath, size)), Vector3(0, hop, 0))
 	if blow < 0.0:
-		_folk.put(pose, job, own, arms, arms)
+		folk.put(pose, job, own, arms, arms)
 	else:
-		_folk.put(pose, job, own, arms, Folk.hammer_arm(blow))
-		_folk.put_hammer(pose, blow)
+		folk.put(pose, job, own, arms, Folk.hammer_arm(blow))
+		folk.put_hammer(pose, blow)
 
 
 ## Turns `who` softly towards `ahead`, so nobody snaps round.
-func _face(who: String, up: Vector3, ahead: Vector3) -> Vector3:
+func face(who: String, up: Vector3, ahead: Vector3) -> Vector3:
 	var want := (ahead - up * ahead.dot(up)).normalized()
 	var now: Vector3 = _faces.get(who, want)
 	now = now.lerp(want, 1.0 - exp(-_delta * 11.0))
@@ -459,7 +540,7 @@ func _walk(who: String, path: PackedInt32Array, before: float, now: float, own: 
 	var ahead := _eye - at
 	if walking:
 		ahead = (_view.roads.at(path, pos + 0.1) - _view.roads.at(path, pos - 0.1)) * signf(now - before)
-	var frame := Flora.stand(up, at.length() + 0.002, _face(who, up, ahead), FOLK)
+	var frame := Flora.stand(up, at.length() + 0.002, face(who, up, ahead), FOLK)
 	var step := _clock * 13.0 + own * 2.0
 	var hop := absf(sin(step)) * 0.05
 	var pose := Transform3D(Basis(Vector3.BACK, sin(step) * 0.09) * Basis(Vector3.RIGHT, 0.1), Vector3(0, hop, 0))
@@ -480,7 +561,7 @@ func _walk(who: String, path: PackedInt32Array, before: float, now: float, own: 
 	if loaded:
 		left = Folk.CARRY
 		right = Folk.CARRY
-	_folk.put(frame * pose, job, own, left, right, step)
+	folk.put(frame * pose, job, own, left, right, step)
 	return frame * pose
 
 
@@ -508,6 +589,8 @@ func _stroller(i: int) -> void:
 
 
 func _builder_on_the_way(w: Dictionary) -> void:
+	if teacher.shows(w["building"]):
+		return  # Bob goes himself
 	var who := "w%d" % w["building"]
 	_walk(who, w["route"], _was.get(who, w["pos"]), w["pos"], w["building"], "builder")
 
@@ -528,34 +611,6 @@ func _flag(tile: int) -> void:
 			continue
 		var spot := Vector3(0.3 if i % 4 < 2 else -0.28, 0.02 + 0.1 * (i / 4), 0.2 if i % 2 == 0 else -0.2)
 		crowd.put(WARES[_eco.wares[waiting[i]]["type"]], at * Transform3D(Basis(Vector3.UP, i * 1.1), spot))
-
-
-## Bob stands beside his capsule: he looks at the player, cheers when a house
-## is finished and trembles while Rauscher are about.
-func _bob() -> void:
-	if _eco.capsule_id < 0 or _eco.lost or not bob_out:
-		return
-	var b := _eco.capsule()
-	var at: Transform3D = _look_of(b)["home"]
-	var foot := at * Vector3(-0.34, 0.02, 0.98)
-	var up := foot.normalized()
-	var danger := 0.0
-	if _view.level != null and not _view.level.combat.enemies.is_empty():
-		danger = 1.0
-	_scare = lerpf(_scare, danger, 1.0 - exp(-_delta * 3.0))
-	var won: bool = _view.level != null and _view.level.result == "won"
-	var glee := 1.0 if won else clampf(_cheer, 0.0, 1.0)
-	var jump := absf(sin(_clock * 7.0)) * 0.32 * glee
-	var land := 1.0 - 0.14 * glee * (1.0 - absf(sin(_clock * 7.0)))
-	var breath := (1.0 + sin(_clock * 2.0) * 0.02) * land
-	var look_round := (_eye - foot).rotated(up, sin(_clock * 0.6) * 0.35 * (1.0 - glee))
-	var frame := Flora.stand(up, foot.length(), _face("bob", up, look_round), BOB)
-	var shiver := sin(_clock * 48.0) * 0.025 * _scare
-	var turn := Basis(Vector3.UP, TAU * smoothstep(0.0, 1.0, fposmod(_clock * 0.55, 1.0))) if won else Basis.IDENTITY
-	var pose := Transform3D(turn * Basis(Vector3.BACK, sin(_clock * 1.3) * 0.04 + sin(_clock * 7.0) * 0.12 * glee)
-		* Basis.from_scale(Vector3(2.0 - breath, breath, 2.0 - breath)), Vector3(shiver, jump, 0))
-	crowd.put("bob", frame * pose)
-	crowd.put("bob_eyes", frame * pose * _folk.blink(0.0, 0.36))
 
 
 func _celebrate() -> void:
@@ -647,7 +702,7 @@ func _stomp(e: Dictionary, mind: Dictionary, at: Vector3, up: Vector3, moved: Ve
 		ahead = _eco.planet.centers[_eco.buildings[e["target"]]["tile"]] - up
 	if ahead.length_squared() < 1e-9:
 		ahead = _faces.get("e%d" % e["id"], _eye - at)
-	var face := _face("e%d" % e["id"], up, ahead)
+	var face := face("e%d" % e["id"], up, ahead)
 	var frame := Flora.stand(up, at.length() + 0.002, face, U * (0.4 + 0.6 * smoothstep(0.0, 1.0, mind["out"])))
 	var beat := _clock * 7.5 + own * 1.9
 	var hop := absf(sin(beat))
@@ -662,10 +717,10 @@ func _stomp(e: Dictionary, mind: Dictionary, at: Vector3, up: Vector3, moved: Ve
 		hop = 0.2 * smoothstep(0.5, 0.62, k) * (1.0 - smoothstep(0.62, 0.75, k))
 		flat = 1.0
 		if k > 0.66 and k - _delta * 1.4 <= 0.66:
-			_hear("bite")
+			hear("bite")
 			effects.burst("spark", frame * Vector3(0, 0.3, 0.7), Color(1.0, 0.6, 0.35), 5, 0.02, 0.2, 0.35)
 	elif hop < 0.12 and randf() < 0.25:
-		_hear("stomp", 260)
+		hear("stomp", 260)
 		effects.dust(at, DUST, 2, 0.013, 0.05)
 	var pose := Transform3D(Basis(Vector3.BACK, sin(beat) * 0.1) * Basis(Vector3.RIGHT, lean)
 		* Basis.from_scale(Vector3(2.0 - flat, flat, 2.0 - flat)), Vector3(0, hop * 0.14, push))
@@ -674,7 +729,7 @@ func _stomp(e: Dictionary, mind: Dictionary, at: Vector3, up: Vector3, moved: Ve
 		glare += mind["hurt"] * 6.0
 	mind["pose"] = frame * pose
 	crowd.put("rauscher", frame * pose, Color(glare, glare, glare))
-	crowd.put("rauscher_eye", frame * pose * _folk.blink(own * 1.9, 0.25))
+	crowd.put("rauscher_eye", frame * pose * folk.blink(own * 1.9, 0.25))
 	_halo(frame * pose * Vector3(0, 0.25, 0.2), Paint.EYE, 0.055, 0.55 + 0.2 * sin(_clock * 5.0 + own))
 	if e["hp"] < Combat.ENEMY_HP:
 		_bar(frame * Vector3(0, 0.85, 0), e["hp"] / Combat.ENEMY_HP, 0.05)

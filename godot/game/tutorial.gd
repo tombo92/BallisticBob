@@ -5,6 +5,8 @@ extends RefCounted
 ## (the free tile nearest to the capsule) and a sentence on why.
 
 const WHY := {
+	"well": "Sie holt Trinkwasser aus dem See.",
+	"farm": "Hier wächst Nahrung, wenn Wasser da ist.",
 	"woodcutter": "Er fällt Riesenpilze am Waldrand.",
 	"quarry": "Er bricht Gestein aus den Felsen.",
 	"sawmill": "Sie macht aus Stämmen neue Platten.",
@@ -59,7 +61,7 @@ func suggest(type: String) -> int:
 	while head < queue.size():
 		var t: int = queue[head]
 		head += 1
-		if eco.site_problem(type, t) == "":
+		if eco.site_problem(type, t) == "" and Upkeep.way_length(eco, eco.flag_for(type, t)) in range(DemoLevel.DETOUR + 1):
 			_cache_tile = t
 			break
 		var ns := Array(eco.planet.neighbours[t])

@@ -11,16 +11,22 @@ glowing aliens, the Glimmer, who are busy and completely without a plan.
 
 ## Status
 
-**Your own village** (v0.8): three levels with an opening film, music, a guide
-and decisions that shape the village.
+**A new civilisation** (v0.9): three levels with an opening film, music, a
+guide and decisions that shape the village.
 
 - A start menu over the turning planet; levels unlock one after the other.
   Stars and the best time are kept in a local save (`user://progress.json`).
-- **Level 1, Bruchlandung:** the village starts in the crater of Bob's ship, with
-  what could be saved from the wreck: enough for three buildings. Tap a meadow, pick a building and see it as a
-  ghost before you build; Bob places the flag and the road himself. The stock
-  is short, so the watch post needs planks from your own sawmill. Bob leads
-  through the level step by step, and a first Rauscher tests the watch post.
+- **Level 1, Bruchlandung:** Bob's ship lies in its crater, and the Glimmer of
+  the planet have never seen a machine. No attacks and no military: it is about
+  surviving and rebuilding the ship. A pump at the lake and a garden bring water
+  and food, a woodcutter, a sawmill and a quarry the material for three steps:
+  mend the hull, set it upright, start the engine. Bob builds the first house of
+  every kind himself, the Glimmer watch, and from then on they can do it and get
+  faster each time. Tap a meadow, pick a building and see it as a ghost before
+  you build; the flag and the road are placed for you.
+- **Glimmer are a resource:** every building needs a free one who learns its job.
+  New ones come when there is enough water and food. If something is missing,
+  everybody works at half speed until it is there, but no level is lost by it.
 - **Level 2, Graue Funken:** three waves of Rauscher. Red dots show the way
   they will take, the build menu says how much of it a watch post covers. Call
   a wave early for bonus material, repair what was hit, tear down what stands

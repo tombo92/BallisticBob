@@ -27,13 +27,29 @@ static func mesh(name: String) -> ArrayMesh:
 			s.use(Color.WHITE).ball(Vector3(0, -0.145, 0), Vector3.ONE * 0.04, Vector3.ZERO, 8)
 		"boot":
 			s.use(Paint.METAL_DARK).ball(Vector3(0, 0.03, 0.02), Vector3(0.05, 0.035, 0.066), Vector3.ZERO, 8)
+		"native":
+			_native(s)
+		"native_trim":
+			_native_trim(s)
+		"gear":
+			_gear(s)
+		"paw":
+			s.use(Paint.GLIMMER, 0.12).rod(Vector3.ZERO, Vector3(0, -0.13, 0), 0.03, 0.028, 8)
+			s.ball(Vector3.ZERO, Vector3.ONE * 0.032, Vector3.ZERO, 8)
+			s.ball(Vector3(0, -0.145, 0), Vector3.ONE * 0.036, Vector3.ZERO, 8)
+		"foot":
+			s.use(Paint.GLIMMER.darkened(0.12), 0.05).ball(Vector3(0, 0.025, 0.02), Vector3(0.043, 0.03, 0.062), Vector3.ZERO, 8)
+		"bulb":
+			s.use(Color(1.0, 0.88, 0.4), 1.0).ball(Vector3(0, 0.06, 0), Vector3(0.07, 0.078, 0.07), Vector3.ZERO, 12)
+			s.use(Paint.METAL_DARK).rod(Vector3(0, -0.045, 0), Vector3(0, -0.005, 0), 0.03, 0.036, 8)
+			for i in 6:
+				var a := TAU * i / 6.0
+				var out := Vector3(cos(a), sin(a), 0)
+				s.use(Color(1.0, 0.88, 0.4), 1.0).rod(Vector3(0, 0.06, 0) + out * 0.1, Vector3(0, 0.06, 0) + out * 0.135,
+						0.01, 0.006, 5)
 		"hammer":
 			s.use(Paint.WOOD_PALE).rod(Vector3(0, 0, 0), Vector3(0, 0.0, 0.2), 0.016)
 			s.use(Paint.METAL_DARK).box(Vector3(0, 0, 0.2), Vector3(0.06, 0.13, 0.06), Vector3.ZERO, 0.015)
-		"bob":
-			_bob(s)
-		"bob_eyes":
-			_eyes(s, 0.1, 0.36, 0.245, Vector3(0.034, 0.062, 0.02))
 		"rauscher":
 			_rauscher(s)
 		"friend":
@@ -67,6 +83,30 @@ static func mesh(name: String) -> ArrayMesh:
 				s.box(Vector3(0.008 * (i % 2), 0.018 + i * 0.034, 0), Vector3(0.27, 0.03, 0.11), Vector3.ZERO, 0.008)
 		"stone":
 			s.use(Paint.STONE).stone(Vector3(0, 0.05, 0), Vector3(0.1, 0.075, 0.085), 4)
+		"water":
+			s.use(Paint.WOOD).lathe(Vector3.ZERO, [Vector2(0.0, 0.004), Vector2(0.075, 0.004), Vector2(0.098, 0.12),
+					Vector2(0.084,
+				0.12), Vector2(0.08, 0.1)], 12)
+			for h in [0.03, 0.09]:
+				s.use(Paint.METAL_DARK).lathe(Vector3.ZERO, [Vector2(0.081 + h * 0.18, h - 0.008), Vector2(0.084 + h * 0.18,
+					h + 0.008)], 12)
+			s.use(Color(0.25, 0.72, 0.95), 0.35).lathe(Vector3.ZERO, [Vector2(0.082, 0.102), Vector2(0.0, 0.108)], 12)
+			for i in 6:
+				var a := PI * i / 6.0
+				var b := PI * (i + 1) / 6.0
+				s.use(Paint.METAL_DARK).rod(Vector3(cos(a) * 0.092, 0.11 + sin(a) * 0.075, 0), Vector3(cos(b) * 0.092,
+					0.11 + sin(b) * 0.075, 0), 0.007, 0.007, 4)
+		"food":
+			s.use(Paint.GOLD.darkened(0.25)).lathe(Vector3.ZERO, [Vector2(0.0, 0.004), Vector2(0.09, 0.004),
+					Vector2(0.125, 0.075),
+				Vector2(0.108, 0.075), Vector2(0.09, 0.05)], 12)
+			for i in 7:
+				var a := i * 2.4
+				var out := Vector3(cos(a), 0, sin(a)) * (0.065 if i > 0 else 0.0)
+				s.use([Paint.RED, Paint.GOLD, Paint.LEAF_PALE, Color(0.72, 0.38, 0.8)][i % 4])
+				s.ball(out + Vector3(0, 0.09 + 0.02 * float(i == 0), 0), Vector3.ONE * 0.042, Vector3.ZERO, 7)
+			s.use(Paint.LEAF).frond(Vector3(0.02, 0.12, 0), Vector3(0.09, 0.17, 0.03), 0.04)
+			s.frond(Vector3(-0.02, 0.12, 0), Vector3(-0.07, 0.18, -0.03), 0.04)
 		"flag":
 			s.use(Paint.WOOD_DARK).rod(Vector3.ZERO, Vector3(0, 0.62, 0), 0.025, 0.018)
 			s.use(Paint.GOLD).ball(Vector3(0, 0.64, 0), Vector3.ONE * 0.035, Vector3.ZERO, 8)
@@ -101,6 +141,52 @@ static func _eyes(s: Sculpt, apart: float, high: float, front: float, size: Vect
 		s.use(Paint.INK).ball(at, size, Vector3(0, side * 0.35, 0), 10)
 		s.use(Color.WHITE, 0.9).ball(at + Vector3(-size.x * 0.3, size.y * 0.4, size.z * 0.85),
 			size * 0.36, Vector3.ZERO, 6)
+
+
+## A glimmer as Bob first met them: the same round head, a sprout on top, a
+## skirt of leaves.
+static func _native(s: Sculpt) -> void:
+	s.use(Paint.GLIMMER, 0.12).lathe(Vector3.ZERO, [
+		Vector2(0.0, 0.03), Vector2(0.08, 0.035), Vector2(0.105, 0.09), Vector2(0.092, 0.17), Vector2(0.05, 0.24)], 12)
+	s.use(Paint.GLIMMER.lightened(0.45), 0.12).ball(Vector3(0, 0.14, 0.052), Vector3(0.062, 0.07, 0.05), Vector3.ZERO, 10)
+	s.use(Paint.GLIMMER, 0.2).ball(Vector3(0, 0.32, 0), Vector3(0.122, 0.115, 0.115), Vector3.ZERO, 16)
+	for side in [-1.0, 1.0]:
+		s.use(Paint.GLIMMER.darkened(0.08), 0.12).ball(Vector3(side * 0.118, 0.35, -0.01), Vector3(0.03, 0.045, 0.02),
+			Vector3(0, 0, -side * 0.5), 8)
+		s.use(Color(1.0, 0.55, 0.4), 0.1).ball(Vector3(side * 0.075, 0.295, 0.092), Vector3(0.018, 0.011, 0.008),
+			Vector3(0, side * 0.6, 0), 6)
+	s.use(Paint.INK).ball(Vector3(0, 0.287, 0.112), Vector3(0.016, 0.011, 0.006), Vector3.ZERO, 6)
+	s.use(Paint.LEAF).rod(Vector3(0, 0.42, 0), Vector3(0.012, 0.49, 0), 0.01, 0.007, 5)
+	s.use(Paint.LEAF_PALE).frond(Vector3(0.012, 0.485, 0), Vector3(0.1, 0.54, 0.02), 0.06)
+	s.use(Paint.LEAF).frond(Vector3(0.012, 0.485, 0), Vector3(-0.075, 0.535, 0.01), 0.055)
+	for i in 11:
+		var a := TAU * i / 11.0
+		var out := Vector3(cos(a), 0, sin(a))
+		s.use(Paint.LEAF.lerp(Paint.LEAF_PALE, 0.5 * (i % 3)))
+		s.frond(out * 0.095 + Vector3(0, 0.13, 0), out * 0.15 + Vector3(0, 0.035 + 0.01 * (i % 2), 0), 0.075)
+
+
+## What they put on as soon as they have learned a job: goggles made from
+## the wreck's glass and a belt with tools.
+static func _gear(s: Sculpt) -> void:
+	for side in [-1.0, 1.0]:
+		s.use(Paint.GOLD).rod(Vector3(side * 0.045, 0.39, 0.075), Vector3(side * 0.047, 0.397, 0.112), 0.038, 0.036, 10)
+		s.use(Color(0.45, 0.88, 1.0), 0.45).ball(Vector3(side * 0.047, 0.397, 0.112), Vector3(0.028, 0.028, 0.012),
+			Vector3.ZERO, 8)
+	s.use(Paint.WOOD_DARK).lathe(Vector3.ZERO, [Vector2(0.12, 0.36), Vector2(0.126, 0.374), Vector2(0.119, 0.388)], 14)
+	s.lathe(Vector3.ZERO, [Vector2(0.106, 0.118), Vector2(0.114, 0.13), Vector2(0.106, 0.145)], 12)
+	s.use(Paint.GOLD).box(Vector3(0, 0.131, 0.112), Vector3(0.036, 0.03, 0.012), Vector3.ZERO, 0.004)
+	s.use(Paint.WOOD).box(Vector3(0.098, 0.11, 0.05), Vector3(0.035, 0.05, 0.045), Vector3.ZERO, 0.01)
+	s.use(Paint.METAL).rod(Vector3(0.1, 0.12, 0.05), Vector3(0.105, 0.175, 0.052), 0.008, 0.008, 5)
+
+
+## White here is painted in the colour of the job: beads and a feather.
+static func _native_trim(s: Sculpt) -> void:
+	for i in 10:
+		var a := TAU * i / 10.0
+		s.use(Color.WHITE).ball(Vector3(cos(a) * 0.075, 0.212, sin(a) * 0.075), Vector3.ONE * 0.017, Vector3.ZERO, 6)
+	s.lathe(Vector3.ZERO, [Vector2(0.112, 0.375), Vector2(0.118, 0.385), Vector2(0.11, 0.398)], 14)
+	s.frond(Vector3(-0.1, 0.38, -0.03), Vector3(-0.17, 0.52, -0.06), 0.05)
 
 
 ## A glimmer in its suit; the helmet round the face belongs to the trim.
@@ -164,31 +250,6 @@ static func _banner(s: Sculpt) -> void:
 ## A stone from a cannon, glowing hot.
 static func _shell(s: Sculpt) -> void:
 	s.use(Color(0.62, 0.46, 0.42), 0.15).stone(Vector3(0, -0.16, 0), Vector3.ONE * 0.36, 3)
-
-
-## Bob: one big warm head, as in his own game, here with the conqueror's
-## crown and cape.
-static func _bob(s: Sculpt) -> void:
-	for side in [-1.0, 1.0]:
-		s.use(Paint.BOB.darkened(0.3)).ball(Vector3(side * 0.1, 0.03, 0.04), Vector3(0.07, 0.035, 0.1), Vector3.ZERO, 10)
-	s.use(Paint.RED).lathe(Vector3(0, 0.03, -0.07), [
-		Vector2(0.27, 0.0), Vector2(0.22, 0.12), Vector2(0.2, 0.22)], 14)
-	s.use(Paint.BOB, 0.2).ball(Vector3(0, 0.33, 0), Vector3(0.27, 0.265, 0.26), Vector3.ZERO, 22)
-	for side in [-1.0, 1.0]:
-		s.use(Color(1.0, 0.52, 0.36), 0.1).ball(Vector3(side * 0.17, 0.27, 0.19), Vector3(0.04, 0.024, 0.02),
-			Vector3(0, side * 0.7, 0), 8)
-	for i in 5:
-		var a := (i - 2) * 0.24
-		s.use(Paint.INK).ball(Vector3(sin(a) * 0.12, 0.265 - cos(a) * 0.035 + 0.02, 0.252 - absf(a) * 0.02),
-			Vector3(0.014, 0.011, 0.01), Vector3.ZERO, 6)
-	var top := Vector3(0, 0.55, -0.01)
-	var band := [Vector2(0.135, 0.0), Vector2(0.15, 0.01), Vector2(0.15, 0.06), Vector2(0.13, 0.065)]
-	s.use(Paint.GOLD, 0.15).lathe(top, band, 14)
-	for i in 5:
-		var a := TAU * i / 5.0 + PI / 2.0
-		var foot := top + Vector3(cos(a) * 0.14, 0.05, sin(a) * 0.14)
-		s.use(Paint.GOLD, 0.15).rod(foot, foot + Vector3(cos(a) * 0.02, 0.1, sin(a) * 0.02), 0.042, 0.004, 6)
-		s.use(Paint.RED, 0.4).ball(foot + Vector3(cos(a) * 0.022, 0.1, sin(a) * 0.022), Vector3.ONE * 0.016, Vector3.ZERO, 6)
 
 
 ## A knot of noise: spikes, one eye, too many teeth.

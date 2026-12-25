@@ -191,7 +191,9 @@ func show_result() -> void:
 	var v := _card("%s geschafft!" % level.title if won else "Bobs Raumschiff ist gefallen")
 	if won:
 		_stars(v)
-		if not level.reward.is_empty():
+		if level.ship != null:
+			_text(v, "Bobs Raumschiff steht wieder, und die Glimmer können jetzt bauen. Der Anfang ist gemacht!")
+		elif not level.reward.is_empty():
 			_text(v, level.reward["text"])
 		elif level.way() != "":
 			var way: Dictionary = Ideas.WAYS[level.way()]

@@ -20,7 +20,7 @@ const GROWTH := [
 	],
 	[[2, ["boulder0", "boulder1", "boulder1", "crystal"], 0.7, 1.35, 0.5]],
 	[[2, ["ice", "fir", "ice", "fir", "fir"], 0.7, 1.4, 0.6]],
-	[[2, ["reed"], 0.8, 1.3, 0.8]],
+	[[1, ["lily"], 0.8, 1.5, 0.75]],
 ]
 ## What lies in the crater of a crash instead, for each ring of tiles round it.
 const DEBRIS := [
@@ -30,8 +30,10 @@ const DEBRIS := [
 	[[3, ["clod", "clod", "burnt", "tuft"], 0.8, 1.7, 0.85], [1, ["burnt", "clod", "scrap", "hatch"], 0.8, 1.3, 0.7]],
 ]
 const WINGS := [Color(1.0, 0.75, 0.35), Color(0.6, 0.8, 1.0), Color(1.0, 0.6, 0.75), Color(1.0, 0.98, 0.85)]
-const STILL := ["ice", "crystal", "clod", "scrap", "pipe", "hatch", "ember", "burnt"]  ## no wind moves them
-const NO_SHADOW := ["tuft", "flower0", "flower1", "flower2", "reed"]
+const STILL := ["ice", "crystal", "clod", "scrap", "pipe", "hatch", "ember", "burnt", "lily",
+		"pebble"]  ## no wind moves them
+const NO_SHADOW := ["tuft", "flower0", "flower1", "flower2", "lily", "pebble"]
+const SHORE := [-0.0125, -0.003]  ## height of the ground where cane and pebbles are
 
 var _eco: Economy
 var _ground: PlanetGround
@@ -53,6 +55,7 @@ func _init(eco: Economy, ground: PlanetGround) -> void:
 	for kind in spots:
 		_fields[kind] = _field(kind, spots[kind])
 	_add_butterflies()
+	_add_fish()
 	_add_clouds()
 
 
@@ -99,6 +102,24 @@ func _plant(t: int, spots: Dictionary) -> void:
 		_grow(t, DEBRIS[ring], spots, rng, 1)
 	else:
 		_grow(t, GROWTH[_eco.planet.terrain[t]], spots, rng, 0)
+	if _eco.planet.terrain[t] == Planet.Terrain.LAKE:
+		_grow_shore(t, spots, rng)
+
+
+## Cane in clumps and pebbles along the water of lake tile `t`.
+func _grow_shore(t: int, spots: Dictionary, rng: RandomNumberGenerator) -> void:
+	var up := _eco.planet.centers[t]
+	for i in 70:
+		var side := tangent(up).rotated(up, rng.randf() * TAU)
+		var dir := (up + side * rng.randf_range(0.05, 0.13)).normalized()
+		var h := _ground.height_at(dir, t) - 1.0
+		if h < SHORE[0] or h > SHORE[1]:
+			continue
+		var kind := "cane" if PlanetGround.noise(dir * 17.0) > 0.52 else "pebble"
+		if kind == "pebble" and i % 3 > 0:
+			continue
+		var xf := stand(dir, 1.0 + h - 0.001, side.rotated(up, rng.randf() * TAU), rng.randf_range(0.7, 1.25) * SCALE)
+		spots.get_or_add(kind, []).append(xf)
 
 
 ## `when` says when it is there: -1 only before the crash, 1 only after it, 0 always.
@@ -116,7 +137,10 @@ func _grow(t: int, rows: Array, spots: Dictionary, rng: RandomNumberGenerator, w
 			# The first one is the big one, the others its company.
 			var share := rng.randf() * (1.0 if i == 0 else 0.55)
 			var size: float = lerpf(row[2], row[3], share) * SCALE
-			var xf := stand(dir, _ground.height_at(dir, t, when < 0) - 0.001, side.rotated(up, rng.randf() * TAU), size)
+			var high := _ground.height_at(dir, t, when < 0) - 0.001
+			if kind == "lily":
+				high = Lakes.LEVEL + 0.001
+			var xf := stand(dir, high, side.rotated(up, rng.randf() * TAU), size)
 			if not spots.has(kind):
 				spots[kind] = []
 			var gone := Transform3D(xf.basis.scaled(Vector3.ONE * 0.001), xf.origin)
@@ -171,6 +195,25 @@ func _add_butterflies() -> void:
 		mm.set_instance_transform(i, stand(places[i], 1.0, tangent(places[i]), 0.0085))
 		mm.set_instance_color(i, Color(WINGS[i % WINGS.size()], fposmod(i * 0.618, 1.0)))
 	_extra(mm, "flutter", self)
+
+
+func _add_fish() -> void:
+	var places := []
+	for t in _eco.planet.tile_count():
+		if _eco.planet.terrain[t] == Planet.Terrain.LAKE and t % 2 == 0:
+			var up := _eco.planet.centers[t]
+			places.append(stand(up, Lakes.LEVEL, tangent(up).rotated(up, t * 1.3), 0.011))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	mm.mesh = Plants.mesh("fish")
+	mm.instance_count = places.size()
+	for i in places.size():
+		mm.set_instance_transform(i, places[i])
+		mm.set_instance_color(i, Color.WHITE)
+		mm.set_instance_custom_data(i, Color(fposmod(i * 0.618, 1.0), fposmod(i * 0.414, 1.0), 0))
+	_extra(mm, "leap", self)
 
 
 func _add_clouds() -> void:

@@ -23,7 +23,7 @@ func step() -> Dictionary:
 	if combat.next_wave == 0 and posts < 2:
 		out["text"] = "Die roten Punkte zeigen, wo die Rauscher laufen. Stell einen Wachposten daneben."
 		if posts == 1:
-			out["text"] = "Gut! Ein zweiter Wachposten daneben, dann schießen beide zugleich."
+			out["text"] = "Gut! Ein freier Glimmer wird dort Wächter. Ein zweiter Posten daneben, dann schießen beide zugleich."
 		out.merge({"id": "post%d" % posts, "type": "outpost", "tile": best_post(), "hand": "tap", "done": false}, true)
 	elif not _called and level.count_active("outpost") >= 2 and not _read.has("call"):
 		out.merge({"id": "call", "point": "call", "next": true, "done": false,
