@@ -10,56 +10,56 @@ extends RefCounted
 ## What is chosen in a level can be chosen differently by playing it again.
 
 const WAYS := {
-	"craft": {"name": "Handwerk", "icon": "hammer", "look": "Doppeldächer und Märkte"},
-	"guard": {"name": "Wacht", "icon": "shield", "look": "Zinnen, Pfähle und Fackeln"},
-	"star": {"name": "Sterne", "icon": "star", "look": "Kuppeln, Ringe und Kristalle"},
+	"craft": {"name": "Craft", "icon": "hammer", "look": "Double roofs and markets"},
+	"guard": {"name": "Watch", "icon": "shield", "look": "Battlements, stakes and torches"},
+	"star": {"name": "Stars", "icon": "star", "look": "Domes, rings and crystals"},
 }
 ## id -> the level it belongs to, its way, and what the player reads.
 const ALL := {
 	"carry": {
-		"level": 1, "way": "craft", "name": "Flinke Träger",
-		"text": "Träger und Baumeister sind um die Hälfte schneller.",
-		"but": "Weniger Hände: Betriebe arbeiten ein Zehntel langsamer.",
+		"level": 1, "way": "craft", "name": "Swift Carriers",
+		"text": "Carriers and builders are half as fast again.",
+		"but": "Fewer hands: workshops run a tenth slower.",
 	},
 	"larder": {
-		"level": 1, "way": "guard", "name": "Volle Kammern",
-		"text": "Vorräte einteilen: Wasser und Nahrung reichen um die Hälfte länger.",
-		"but": "Umwege zur Kammer: Träger gehen ein Zehntel langsamer.",
+		"level": 1, "way": "guard", "name": "Full Larders",
+		"text": "Careful rations: water and food last half as long again.",
+		"but": "Detours to the larder: carriers walk a tenth slower.",
 	},
 	"solar": {
-		"level": 1, "way": "star", "name": "Sonnenkraft",
-		"text": "Alle Betriebe arbeiten ein Viertel schneller.",
-		"but": "Harte Arbeit: Alle essen und trinken ein Viertel öfter.",
+		"level": 1, "way": "star", "name": "Solar Power",
+		"text": "All workshops run a quarter faster.",
+		"but": "Hard work: everyone eats and drinks a quarter more often.",
 	},
 	"market": {
-		"level": 2, "way": "craft", "name": "Markttag",
-		"text": "Alle 20 Sekunden kommen eine Platte und ein Stein dazu.",
-		"but": "Träger handeln mit: ein Sechstel langsamer.",
+		"level": 2, "way": "craft", "name": "Market Day",
+		"text": "One plank and one stone arrive every 20 seconds.",
+		"but": "Carriers trade too: a sixth slower.",
 	},
 	"stout": {
-		"level": 2, "way": "guard", "name": "Dicke Mauern",
-		"text": "Rauscher richten ein Drittel weniger Schaden an.",
-		"but": "Neue Gebäude brauchen ein Drittel länger.",
+		"level": 2, "way": "guard", "name": "Thick Walls",
+		"text": "Fizzers do a third less damage.",
+		"but": "New buildings take a third longer.",
 	},
 	"lens": {
-		"level": 2, "way": "star", "name": "Sternenlinse",
-		"text": "Bobs Schiff schießt so weit und schnell wie ein Wachposten.",
-		"but": "Sie braucht viel Strom: Betriebe arbeiten ein Zehntel langsamer.",
+		"level": 2, "way": "star", "name": "Star Lens",
+		"text": "Bob's ship shoots as far and fast as a watch post.",
+		"but": "It needs a lot of power: workshops run a tenth slower.",
 	},
 	"crew": {
-		"level": 3, "way": "craft", "name": "Größere Schiffe",
-		"text": "In jedem Schiff fliegen vier statt drei Glimmer.",
-		"but": "Volle Schiffe brauchen doppelt so lang für den Flug.",
+		"level": 3, "way": "craft", "name": "Bigger Ships",
+		"text": "Every ship carries four Glimmers instead of three.",
+		"but": "Full ships take twice as long to fly.",
 	},
 	"helmet": {
-		"level": 3, "way": "guard", "name": "Harte Helme",
-		"text": "Gelandete Glimmer halten doppelt so viel aus.",
-		"but": "Zu schwer zum Rennen: Sie laufen ein Drittel langsamer.",
+		"level": 3, "way": "guard", "name": "Hard Helmets",
+		"text": "Landed Glimmers are twice as tough.",
+		"but": "Too heavy to run: they walk a third slower.",
 	},
 	"comet": {
-		"level": 3, "way": "star", "name": "Kometenkugeln",
-		"text": "Jede Kanonenkugel bricht zwei Schilde statt einem.",
-		"but": "Kanonen laden ein Drittel länger.",
+		"level": 3, "way": "star", "name": "Comet Shells",
+		"text": "Every shell breaks two shields instead of one.",
+		"but": "Cannons take a third longer to load.",
 	},
 }
 const MARKET_TIME := 20.0

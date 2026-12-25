@@ -104,7 +104,7 @@ func show_intro() -> void:
 	var v := _card(level.title)
 	_text(v, level.intro)
 	_briefing(v)
-	_buttons(v, [["Los geht's", close]])
+	_buttons(v, [[Lang.t("Let's go"), close]])
 
 
 ## The council of the glimmers: three ideas, each a big button that says what
@@ -116,7 +116,7 @@ func show_council() -> void:
 		var way: Dictionary = Ideas.WAYS[idea["way"]]
 		options.append({"id": id, "icon": way["icon"], "way": way["name"], "name": idea["name"],
 			"text": idea["text"], "but": idea["but"], "look": way["look"]})
-	_choice("Rat der Glimmer", "Welche Idee prägt unser Dorf? Sie gilt ab jetzt immer.", options)
+	_choice(Lang.t("Council of the Glimmers"), Lang.t("Which idea shapes our village? It counts from now on."), options)
 
 
 func show_meeting() -> void:
@@ -157,7 +157,7 @@ func _option(option: Dictionary, wide: float) -> Button:
 	for line in [["way", "", 14, Palette.ACCENT], ["name", "", 20, Palette.TEXT], ["text", "+ ", 15, Palette.GOOD],
 			["but", "− ", 15, Palette.SHORT], ["look", "", 13, Palette.TEXT_DIM]]:
 		if option.has(line[0]):
-			var l := UiKit.paragraph(line[1] + option[line[0]], wide - 20.0, line[2], line[3])
+			var l := UiKit.paragraph(line[1] + Lang.t(option[line[0]]), wide - 20.0, line[2], line[3])
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			c.add_child(l)
 	b.add_child(c)
@@ -175,39 +175,39 @@ func show_pause() -> void:
 		sound_toggled.emit()
 		show_pause()
 	_buttons(v, [
-		["Menü", _leave], ["Neu starten", _restart],
-		["Ton aus" if Sfx.on else "Ton an", sound], ["Weiter", close],
+		[Lang.t("Menu"), _leave], [Lang.t("Restart"), _restart],
+		[Lang.t("Sound off") if Sfx.on else Lang.t("Sound on"), sound], [Lang.t("Continue"), close],
 	])
 
 
 func show_stuck() -> void:
-	var v := _card("Das Material ist aufgebraucht")
-	_text(v, "Für die fehlenden Gebäude reicht es nicht mehr, und nichts stellt Nachschub her. Fang einfach neu an.")
-	_buttons(v, [["Weiter ansehen", close], ["Nochmal", _restart]])
+	var v := _card(Lang.t("Out of material"))
+	_text(v, Lang.t("There is not enough left for the missing buildings, and nothing makes more. Just start again."))
+	_buttons(v, [[Lang.t("Keep watching"), close], [Lang.t("Again"), _restart]])
 
 
 func show_result() -> void:
 	var won := level.result == "won"
-	var v := _card("%s geschafft!" % level.title if won else "Bobs Raumschiff ist gefallen")
+	var v := _card(Lang.t("%s complete!") % Lang.t(level.title) if won else Lang.t("Bob's ship has fallen"))
 	if won:
 		_stars(v)
 		if level.ship != null:
-			_text(v, "Bobs Raumschiff steht wieder, und die Glimmer können jetzt bauen. Der Anfang ist gemacht!")
+			_text(v, Lang.t("Bob's ship stands again, and the Glimmers know how to build. It's a beginning!"))
 		elif not level.reward.is_empty():
 			_text(v, level.reward["text"])
 		elif level.way() != "":
 			var way: Dictionary = Ideas.WAYS[level.way()]
-			_text(v, "Dein Dorf geht den Weg %s: %s." % [way["name"], way["look"]])
+			_text(v, Lang.t("Your village follows the way of %s: %s.") % [Lang.t(way["name"]), Lang.t(way["look"])])
 		_buttons(v, _after_win())
 	else:
-		_text(v, level.goal_text() + ". Stell Wachposten an die roten Punkte, dort laufen die Rauscher lang.")
-		_buttons(v, [["Menü", _leave], ["Nochmal", _restart]])
+		_text(v, level.goal_text() + Lang.t(". Put watch posts by the red dots, that's where the Fizzers walk."))
+		_buttons(v, [[Lang.t("Menu"), _leave], [Lang.t("Again"), _restart]])
 
 
 func _after_win() -> Array:
-	var items := [["Menü", _leave], ["Nochmal", _restart]]
+	var items := [[Lang.t("Menu"), _leave], [Lang.t("Again"), _restart]]
 	if level.number < Level.COUNT:
-		items.append(["Nächstes Level", func() -> void: level_requested.emit(level.number + 1)])
+		items.append([Lang.t("Next level"), func() -> void: level_requested.emit(level.number + 1)])
 	return items
 
 
@@ -233,4 +233,4 @@ func _stars(v: VBoxContainer) -> void:
 			tw.tween_interval((4 + i * 4) * UiKit.STAGGER)
 			tw.tween_callback(Sfx.play.bind("star"))
 	v.add_child(row)
-	_text(v, "Deine Zeit: %s" % Names.clock(level.eco.time))
+	_text(v, Lang.t("Your time: %s") % Names.clock(level.eco.time))

@@ -118,15 +118,15 @@ func open(at: int) -> void:
 			"building":
 				_open_building(eco.building_at(at))
 			"flag":
-				_start("flag", "Fahne")
-				_box.add_child(UiKit.paragraph("Hier geben Träger Waren weiter.", INNER))
-				_box.add_child(UiKit.action("Straße von hier", "road", func() -> void: road_wanted.emit(at), true))
+				_start("flag", Lang.t("Flag"))
+				_box.add_child(UiKit.paragraph(Lang.t("Carriers hand goods on here."), INNER))
+				_box.add_child(UiKit.action(Lang.t("Road from here"), "road", func() -> void: road_wanted.emit(at), true))
 			"road":
-				_start("road", "Straße")
-				_box.add_child(UiKit.paragraph("Ein Träger bringt hier Waren von Fahne zu Fahne.", INNER))
+				_start("road", Lang.t("Road"))
+				_box.add_child(UiKit.paragraph(Lang.t("A carrier brings goods from flag to flag here."), INNER))
 			_:
 				_start("close", Names.TERRAIN[eco.planet.terrain[at]])
-				_box.add_child(UiKit.paragraph("Hier kann nichts gebaut werden. Tippe auf eine Wiese.", INNER))
+				_box.add_child(UiKit.paragraph(Lang.t("Nothing can be built here. Tap a meadow."), INNER))
 	visible = true
 	_card.reset_size()
 	if not was_open:
@@ -155,7 +155,7 @@ func _open_build_menu() -> void:
 	if type == "":
 		type = _first_choice()
 	if _tiles.is_empty():
-		_start("hammer", "Bauen")
+		_start("hammer", Lang.t("Build"))
 		var row: HBoxContainer
 		for i in level.allowed.size():
 			if i % _columns() == 0:
@@ -231,7 +231,7 @@ func _refresh_build() -> void:
 	if key == _shown:
 		return
 	_shown = key
-	_title.text = "Bauen" if _columns() == 3 else Names.BUILDINGS[type]
+	_title.text = Lang.t("Build") if _columns() == 3 else Names.BUILDINGS[type]
 	for t in _tiles:
 		var b: Button = _tiles[t]
 		var works := level.build_problem(t, tile) == ""
@@ -254,7 +254,7 @@ func _fill_detail(problem: String, cost: Dictionary, short: Array, reach: Packed
 	for w in cost:
 		var p := UiKit.pill(Names.WARE_ICONS[w], str(cost[w]), Palette.SHORT if w in short else Palette.TEXT)
 		costs.add_child(p["root"])
-	var ready := "liegt bereit" if short.is_empty() else "Rot fehlt noch"
+	var ready := Lang.t("ready in store") if short.is_empty() else Lang.t("red is missing")
 	costs.add_child(UiKit.label(ready, 16, Palette.TEXT_DIM))
 	_detail.add_child(costs)
 	var text := _info(type)
@@ -267,10 +267,10 @@ func _fill_detail(problem: String, cost: Dictionary, short: Array, reach: Packed
 		for t in path:
 			if t in reach:
 				hit += 1
-		text = "Deckt %d Felder des Angriffswegs" % hit if hit > 0 else "Der Angriffsweg liegt außer Reichweite"
+		text = Lang.t("Covers %d tiles of the attack path") % hit if hit > 0 else Lang.t("The attack path is out of reach")
 		color = Palette.GOOD if hit > 0 else Palette.SHORT
 	_detail.add_child(UiKit.paragraph(text, INNER, 17, color))
-	var go := UiKit.action("Bauen", "hammer", build, true)
+	var go := UiKit.action(Lang.t("Build"), "hammer", build, true)
 	go.name = "Build"
 	go.disabled = problem != ""
 	_detail.add_child(go)
@@ -279,7 +279,7 @@ func _fill_detail(problem: String, cost: Dictionary, short: Array, reach: Packed
 
 func _info(t: String) -> String:
 	if t == "outpost" and level.combat.more_reach > 0:
-		return "Schießt vier Felder weit auf Rauscher"
+		return Lang.t("Shoots at Fizzers up to four tiles away")
 	return Names.BUILDING_INFO[t]
 
 
@@ -288,7 +288,8 @@ func build() -> void:
 	var problem := level.eco.build_with_road(name, tile)
 	if problem == "" or problem == "no road":
 		Sfx.play("build")
-		message.emit("%s: Baustelle steht" % Names.BUILDINGS[name] if problem == "" else Names.problem(problem), name)
+		var done := Lang.t("%s: site is ready") % Lang.t(Names.BUILDINGS[name])
+		message.emit(done if problem == "" else Names.problem(problem), name)
 		close()
 	else:
 		message.emit(Names.problem(problem), "close")
@@ -332,7 +333,7 @@ func _add_choice(b: Dictionary) -> void:
 			b["use"] = id
 			_choice.light(id)
 			Sfx.play("power")
-			message.emit("Strom für: %s" % Names.POWER[id]["name"], Names.POWER[id]["icon"])
+			message.emit(Lang.t("Power for: %s") % Lang.t(Names.POWER[id]["name"]), Names.POWER[id]["icon"])
 			_card.reset_size())
 		_box.add_child(_choice)
 		_choice.light(Power.use_of(b))
@@ -363,7 +364,7 @@ func _on_fit() -> void:
 		message.emit(Names.problem(problem), "close")
 		return
 	Sfx.play("forge")
-	message.emit("%s eingebaut" % Names.FITTINGS[b["fitting"]]["name"], b["fitting"])
+	message.emit(Lang.t("%s fitted") % Lang.t(Names.FITTINGS[b["fitting"]]["name"]), b["fitting"])
 	open(tile)
 
 
@@ -390,7 +391,7 @@ func _refresh_building() -> void:
 	if _fit != null:
 		var lack := Forge.problem(eco, b)
 		_fit.disabled = lack != ""
-		_fit.text = "Einbauen (%d Metall)" % Forge.COST if lack == "" else Names.problem(lack)
+		_fit.text = Lang.t("Fit it (%d metal)") % Forge.COST if lack == "" else Names.problem(lack)
 		_fit.add_theme_font_size_override("font_size", 20 if lack == "" else 16)
 	var stones := Upkeep.repair_cost(b)
 	var why := Upkeep.repair_problem(eco, b)
@@ -399,18 +400,18 @@ func _refresh_building() -> void:
 		_make_room(_repair.visible)
 		_card.reset_size()
 	_repair.disabled = why != ""
-	_repair.text = "Reparieren (%d Gestein)" % stones if why == "" else Names.problem(why)
+	_repair.text = Lang.t("Repair (%d stone)") % stones if why == "" else Names.problem(why)
 	_repair.add_theme_font_size_override("font_size", 20 if why == "" else 16)
 	if _tear != null:
 		var back := []
 		var refund := Upkeep.refund(b)
 		for w in refund:
-			back.append("+%d %s" % [refund[w], Names.WARES[w]])
+			back.append("+%d %s" % [refund[w], Lang.t(Names.WARES[w])])
 		if _tear.get_meta("sure"):
-			_tear.text = "Wirklich? " + (", ".join(back) if not back.is_empty() else "Nichts zurück")
+			_tear.text = Lang.t("Really? ") + (", ".join(back) if not back.is_empty() else Lang.t("Nothing back"))
 			_tear.add_theme_font_size_override("font_size", 16)
 		else:
-			_tear.text = "Abreißen"
+			_tear.text = Lang.t("Tear down")
 
 
 ## One line on what a building is doing or waiting for.
@@ -428,39 +429,40 @@ static func status_text(eco: Economy, b: Dictionary) -> String:
 ## What stands there and makes no wares.
 static func _calm_text(b: Dictionary) -> String:
 	if b["type"] == "reactor":
-		return "Macht Strom" if Power.is_burning(b) else "Wartet auf Brennstäbe"
+		return Lang.t("Makes power") if Power.is_burning(b) else Lang.t("Waiting for fuel rods")
 	if b["fitting"] != "":
-		return "Verstärkt: " + Names.FITTINGS[b["fitting"]]["name"]
+		return Lang.t("Fitted with: ") + Lang.t(Names.FITTINGS[b["fitting"]]["name"])
 	return Names.BUILDING_INFO[b["type"]]
 
 
 ## What a workshop makes, or why it does not.
 static func _maker_text(eco: Economy, b: Dictionary, spec: Dictionary) -> String:
 	if b["timer"] == 0.0 and spec["input"] != -1 and b["stock"][spec["input"]] == 0:
-		return "Wartet auf " + Names.WARE_MANY[spec["input"]]
+		return Lang.t("Waiting for ") + Lang.t(Names.WARE_MANY[spec["input"]])
 	if b["timer"] == 0.0 and Craft.is_idle(eco, b):
-		return "Macht Pause: Das Lager ist voll"
+		return Lang.t("On a break: the store is full")
 	if (eco.flags[b["flag"]] as Array).size() >= Economy.FLAG_CAPACITY - Economy.MAKER_LEAVES:
-		return "Die Fahne ist voll, die Träger kommen nicht nach"
-	return "Arbeitet. Bisher " + Names.count(spec["output"], b["produced"])
+		return Lang.t("The flag is full, the carriers can't keep up")
+	return Lang.t("Working. So far ") + Names.count(spec["output"], b["produced"])
 
 
 ## Nobody works here yet, or somebody is still learning how.
 static func _lesson_text(b: Dictionary) -> String:
 	if b["skill"] < 0.0:
-		return "Wartet auf einen freien Glimmer. Neue kommen, wenn Wasser und Nahrung reichen"
-	return "Ein Glimmer lernt hier den Beruf: " + People.JOBS[b["type"]]
+		return Lang.t("Waiting for a free Glimmer. New ones come when there is enough water and food")
+	return Lang.t("A Glimmer is learning this job: ") + Lang.t(People.JOBS[b["type"]])
 
 
 ## What a cannon or a shipyard is up to.
 static func _arms_text(b: Dictionary, empty: bool) -> String:
 	if b["type"] == "cannon":
-		return "Wartet auf Steine" if empty else "Geladen. Ziele wählst du drüben beim Gegner"
+		return Lang.t("Waiting for stones") if empty else Lang.t("Loaded. Pick targets on the enemy planet")
 	var ready: int = b.get("ships", 0)
 	if ready == Conquest.SHIPS_PER_YARD:
-		return "Zwei Schiffe stehen bereit"
+		return Lang.t("Two ships are ready")
 	var waits: bool = b["timer"] == 0.0 and empty
-	return "%d von 2 Schiffen bereit. %s" % [ready, "Wartet auf Platten" if waits else "Baut das nächste"]
+	return Lang.t("%d of 2 ships ready. %s") % [ready,
+		Lang.t("Waiting for planks") if waits else Lang.t("Building the next one")]
 
 
 static func _site_text(eco: Economy, b: Dictionary) -> String:
@@ -470,17 +472,17 @@ static func _site_text(eco: Economy, b: Dictionary) -> String:
 		if cost[w] > b["delivered"][w]:
 			missing.append(Names.count(w, cost[w] - b["delivered"][w]))
 	if not missing.is_empty():
-		return "Wartet auf " + " und ".join(missing)
+		return Lang.t("Waiting for ") + Lang.t(" and ").join(missing)
 	if b["builder_here"]:
-		return "Wird gebaut"
-	return "Der Bauarbeiter ist unterwegs" if Upkeep.builder_coming(eco, b) else "Braucht eine Straße"
+		return Lang.t("Being built")
+	return Lang.t("The builder is on the way") if Upkeep.builder_coming(eco, b) else Lang.t("Needs a road")
 
 
 func _on_repair() -> void:
 	var problem := Upkeep.repair(level.eco, level.eco.building_at(tile))
 	if problem == "":
 		Sfx.play("build")
-	message.emit("Wieder ganz" if problem == "" else Names.problem(problem), "hammer")
+	message.emit(Lang.t("Good as new") if problem == "" else Names.problem(problem), "hammer")
 
 
 ## The first tap asks, the second one does it.
@@ -490,7 +492,7 @@ func _on_tear() -> void:
 		return
 	Upkeep.demolish(level.eco, level.eco.building_at(tile))
 	Sfx.play("fall")
-	message.emit("Abgerissen", "trash")
+	message.emit(Lang.t("Torn down"), "trash")
 	close()
 
 

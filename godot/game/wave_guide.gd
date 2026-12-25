@@ -20,18 +20,18 @@ func step() -> Dictionary:
 		return out
 	var posts := level.count_placed("outpost")
 	if combat.next_wave == 0 and posts < 2:
-		out["text"] = "Die roten Punkte zeigen, wo die Rauscher laufen. Stell einen Wachposten daneben."
+		out["text"] = Lang.t("The red dots show where the Fizzers walk. Put a watch post next to them.")
 		if posts == 1:
-			out["text"] = "Gut! Ein freier Glimmer wird dort Wächter. Ein zweiter Posten daneben, dann schießen beide zugleich."
+			out["text"] = Lang.t("Good! A free Glimmer becomes a guard there. A second post beside it and both shoot at once.")
 		out.merge({"id": "post%d" % posts, "type": "outpost", "tile": best_post(), "hand": "tap", "done": false}, true)
 	elif combat.enemies.is_empty() and _metal_step() != "":
 		_lead_to_metal(out, _metal_step())
 	elif combat.call_bonus() > 0 and level.count_active("outpost") >= 2 and not _read.has("call"):
 		out.merge({"id": "call", "point": "call", "next": true, "done": false,
-			"text": "Bist du bereit? Hol die Welle früher, dann bekommst du Material geschenkt."}, true)
+			"text": Lang.t("Are you ready? Call the wave early and you get free material.")}, true)
 	elif combat.enemies.is_empty() and not _read.has("repair") and _hurt() != -1:
 		out.merge({"id": "repair", "tile": _hurt(), "hand": "tap", "next": true, "done": false,
-			"text": "Hier ist etwas kaputt. Tippe darauf, mit Gestein wird es wieder ganz."}, true)
+			"text": Lang.t("Something is broken here. Tap it, stone makes it whole again.")}, true)
 	return out
 
 
@@ -45,11 +45,11 @@ func _metal_step() -> String:
 
 
 func _lead_to_metal(out: Dictionary, what: String) -> void:
-	var text := "Tippe auf den Wachposten: Mit Metall durchschlägt er jeden Panzer. Du entscheidest, womit."
+	var text := Lang.t("Tap the watch post: with metal it pierces any armour. You decide how.")
 	if what == "mine":
-		text = "Bald kommen Rauscher mit Panzern, daran prallt vieles ab. Wir brauchen Metall! Zuerst eine Erzmine."
+		text = Lang.t("Armoured Fizzers are coming, and most shots bounce off. We need metal! An ore mine first.")
 	elif what == "smelter":
-		text = "Jetzt die Schmelze: Sie macht aus Erz Metall."
+		text = Lang.t("Now the smelter: it turns ore into metal.")
 	out.merge({"id": what, "type": "" if what == "fit" else what, "tile": _post() if what == "fit" else suggest(what),
 		"hand": "tap", "point": what, "text": text, "done": false}, true)
 

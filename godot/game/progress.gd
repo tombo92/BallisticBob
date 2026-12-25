@@ -2,7 +2,7 @@ class_name Progress
 extends RefCounted
 ## Local save (decision 001): a small versioned JSON file in user://, no
 ## account and no server. Holds the highest unlocked level, best times, stars
-## and whether sound is on.
+## sound and language.
 
 const VERSION := 1
 const DEFAULT_PATH := "user://progress.json"
@@ -12,6 +12,7 @@ var unlocked := 1
 var best := {}  ## "level number" -> seconds
 var stars := {}  ## "level number" -> most stars in one run
 var sound := true
+var language := "en"  ## see game/lang.gd
 var ideas := {}  ## "level number" -> idea chosen there (game/ideas.gd)
 var answers := {}  ## "level number" -> answer given there (game/meetings.gd)
 var film_seen := false  ## the opening film has run once
@@ -47,6 +48,7 @@ static func open(file_path := DEFAULT_PATH) -> Progress:
 		if given is Dictionary:
 			for level: String in given:
 				p.answers[level] = str(given[level])
+		p.language = "de" if data.get("language") == "de" else "en"
 		p.film_seen = bool(data.get("film_seen", false))
 	return p
 
@@ -93,5 +95,5 @@ func save() -> void:
 		return
 	f.store_string(JSON.stringify({
 		"version": VERSION, "unlocked": unlocked, "best": best, "stars": stars, "sound": sound,
-		"film_seen": film_seen, "ideas": ideas, "answers": answers,
+		"film_seen": film_seen, "language": language, "ideas": ideas, "answers": answers,
 	}))

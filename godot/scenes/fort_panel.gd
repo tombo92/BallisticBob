@@ -47,7 +47,7 @@ func open(id: int) -> void:
 	var box := UiKit.column(10)
 	_card.add_child(box)
 	var keep: bool = war.forts[id]["keep"]
-	UiKit.heading(box, "keep" if keep else "tower", "Festung" if keep else "Turm %d" % (id + 1), close)
+	UiKit.heading(box, "keep" if keep else "tower", Lang.t("Fortress") if keep else Lang.t("Tower %d") % (id + 1), close)
 	_shield = SidePanel.Meter.new("shield", Color(1.0, 0.45, 0.52), INNER)
 	box.add_child(_shield)
 	var row := UiKit.row(8)
@@ -100,42 +100,42 @@ func _refresh() -> void:
 	_shown = key
 	_shield.visible = f["shield"] > 0.0 and not f["own"]
 	_guards["root"].visible = not f["own"]
-	_guards["label"].text = "%d Wachen" % f["guards"].size() if f["guards"].size() != 1 else "1 Wache"
+	_guards["label"].text = Lang.t("%d guards") % f["guards"].size() if f["guards"].size() != 1 else Lang.t("1 guard")
 	_force["root"].visible = not f["own"]
 	_force["label"].text = "%d bereit" % force
 	_state.text = text
 	_go.visible = not f["own"]
 	_go.disabled = problem != ""
-	_go.text = "Landen (%d Glimmer)" % force if problem == "" else Names.problem(problem)
+	_go.text = Lang.t("Land (%d Glimmers)") % force if problem == "" else Names.problem(problem)
 	_go.add_theme_font_size_override("font_size", 20 if problem == "" else 16)
 	_card.reset_size()
 
 
 func _state_text(f: Dictionary, coming: int) -> String:
-	var text := "Der Schild ist weg!"
+	var text := Lang.t("The shield is gone!")
 	if f["own"]:
-		text = "Gehört dir. Er schießt mit auf den nächsten Turm."
+		text = Lang.t("It's yours. It helps to shoot at the next tower.")
 	elif war.attack_problem(fort) != "":
-		text = "Noch zu weit weg."
+		text = Lang.t("Still too far away.")
 	elif coming > 0:
-		text = "%d Glimmer greifen an!" % coming
+		text = Lang.t("%d Glimmers are attacking!") % coming
 	elif f["shield"] > 0.0:
 		text = _guns_text()
 	elif war.force_for(fort) > 0 and war.force_for(fort) <= f["guards"].size():
-		text = "Der Schild ist weg. Mit mehr Schiffen ist es sicherer."
+		text = Lang.t("The shield is gone. More ships make it safer.")
 	return text
 
 
 func _guns_text() -> String:
 	if war.needs_power(fort) and war.charge <= 1.0:
-		return "Ein harter Schild: Nur Kanonen mit Strom vom Reaktor brechen ihn."
+		return Lang.t("A hard shield: only cannons powered by the reactor can break it.")
 	var guns := war.cannons()
 	if guns.is_empty():
-		return "Zu Hause fehlt eine Kanone, die den Schild bricht."
+		return Lang.t("You need a cannon at home to break the shield.")
 	var empty := guns.all(func(b: Dictionary) -> bool: return b["stock"][Economy.Ware.STONE] == 0)
 	if empty and war.shells.is_empty():
-		return "Deine Kanonen warten auf Steine."
-	return "Deine Kanonen feuern auf den Schild."
+		return Lang.t("Your cannons are waiting for stones.")
+	return Lang.t("Your cannons are firing at the shield.")
 
 
 func _land() -> void:
@@ -143,6 +143,6 @@ func _land() -> void:
 	var problem := war.land(fort)
 	if problem == "":
 		Sfx.play("fly")
-		message.emit("%d Glimmer sind unterwegs" % force, "ship")
+		message.emit(Lang.t("%d Glimmers are on their way") % force, "ship")
 	else:
 		message.emit(Names.problem(problem), "close")

@@ -55,7 +55,7 @@ func test_without_glimmers_nothing_works() -> void:
 	post["skill"] = -1.0
 	lv.advance(20.0)
 	check(not Craft.is_manned(lv.eco, post), "an empty watch post does not shoot")
-	check(SidePanel.status_text(lv.eco, post).contains("freien Glimmer"), "and says why")
+	check(SidePanel.status_text(lv.eco, post).contains("free Glimmer"), "and says why")
 	lv.eco.people.free = 1
 	lv.advance(People.LESSON + 0.3)
 	check(Craft.is_manned(lv.eco, post) and lv.eco.people.free == 0, "a free glimmer becomes its guard")

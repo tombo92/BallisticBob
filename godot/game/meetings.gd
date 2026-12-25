@@ -7,34 +7,34 @@ extends RefCounted
 
 const ALL := {
 	"deserter": {
-		"title": "Ein Rauscher gibt auf",
-		"text": "Er will nicht mehr zum Baron zurück und zittert vor deiner Tür. Was tun wir?",
+		"title": "A Fizzer Gives Up",
+		"text": "It never wants to go back to the Baron and is shivering at your door. What do we do?",
 		"answers": {
 			"friend": {
-				"icon": "heart", "name": "Aufnehmen",
-				"text": "Er bleibt im Dorf und verteidigt es, auch in späteren Leveln.",
-				"but": "Der Baron ist wütend: Jede Welle bringt einen Rauscher mehr.",
+				"icon": "heart", "name": "Take it in",
+				"text": "It stays and defends the village, in later levels too.",
+				"but": "The Baron is furious: every wave brings one more Fizzer.",
 			},
 			"thanks": {
-				"icon": "plank", "name": "Laufen lassen",
-				"text": "Zum Dank verrät er sein Versteck: 8 Platten und 8 Steine.",
-				"but": "Er plaudert: Die nächste Welle bringt zwei Rauscher mehr.",
+				"icon": "plank", "name": "Let it go",
+				"text": "It thanks you with its hidden stash: 8 planks and 8 stones.",
+				"but": "It talks: the next wave brings two more Fizzers.",
 			},
 		},
 	},
 	"trader": {
-		"title": "Ein Händler landet",
-		"text": "Er kennt den Planeten der Rauscher und hat nur noch Platz für ein Geschäft.",
+		"title": "A Trader Lands",
+		"text": "The trader knows the Fizzers' planet and has room for just one deal.",
 		"answers": {
 			"map": {
-				"icon": "path", "name": "Geheimer Plan",
-				"text": "Hintertüren! In jedem Turm wartet ein Wächter weniger.",
-				"but": "Er nimmt bis zu 6 Platten und 6 Steine.",
+				"icon": "path", "name": "Secret Map",
+				"text": "Back doors! One guard less in every tower.",
+				"but": "It costs up to 6 planks and 6 stones.",
 			},
 			"cargo": {
-				"icon": "stone", "name": "Volle Ladung",
-				"text": "12 Platten und 12 Steine, sofort in dein Lager.",
-				"but": "Der Lärm warnt sie: Im nächsten Turm warten zwei Wächter mehr.",
+				"icon": "stone", "name": "Full Load",
+				"text": "12 planks and 12 stones, straight into your store.",
+				"but": "The noise warns them: two more guards in the next tower.",
 			},
 		},
 	},

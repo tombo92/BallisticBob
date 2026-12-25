@@ -2,12 +2,14 @@ class_name Stage
 extends Node3D
 ## Light and air around the planet, in the mood of the level (Palette.LOOKS),
 ## and how much of it this device can afford: Stage measures the frame time
-## and gives up shadows first, then insects and clouds, then sharpness.
+## and gives up shadows and some grass first, then bumps, insects and clouds,
+## then sharpness.
 
 const SLOW := 1.0 / 40.0  ## a mean frame time above this steps the quality down
 const SETTLE := 2.5  ## seconds after a change that are not measured
 const FRAMES := 80  ## measured frames per verdict
 const SHARPNESS := [1.0, 1.0, 0.8, 0.62]
+const GRASS := [1.0, 0.6, 0.4, 0.25]  ## how much of it grows
 
 static var quality := 0  ## 0 is everything; it stays when the level changes
 static var fixed := false  ## tools and tests that must not adapt set this
@@ -31,9 +33,9 @@ func _init(look: Dictionary, flora: Flora, other: SkyPlanet = null) -> void:
 	env.background_color = Palette.SPACE
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = look["shade"]
-	env.ambient_light_energy = 0.5
+	env.ambient_light_energy = 0.68
 	_sun.light_color = look["sun"]
-	_sun.light_energy = 0.78
+	_sun.light_energy = 0.92
 	_sun.rotation = Vector3(deg_to_rad(-44), deg_to_rad(-38), 0)
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	_sun.shadow_opacity = 0.85
@@ -52,7 +54,7 @@ func _init(look: Dictionary, flora: Flora, other: SkyPlanet = null) -> void:
 ## This planet is the one that is shown now.
 func enter(camera: Camera3D) -> void:
 	camera.environment = _environment
-	for name in ["solid", "plant", "ground", "water"]:
+	for name in ["solid", "plant", "leafy", "ground", "water"]:
 		Materials.shaded(name).set_shader_parameter("sky", _air)
 	_wait = SETTLE
 	if is_inside_tree():
@@ -104,6 +106,7 @@ func _process(delta: float) -> void:
 func _apply() -> void:
 	_sun.shadow_enabled = quality < 1
 	Materials.draw_contours(quality < 2)
-	if quality >= 2 and _flora != null:
-		_flora.plain()
+	Materials.draw_bumps(quality < 2)
+	if _flora != null:
+		_flora.thin(GRASS[quality])
 	get_viewport().scaling_3d_scale = SHARPNESS[quality]

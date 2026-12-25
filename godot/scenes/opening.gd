@@ -7,7 +7,7 @@ extends Node3D
 ## Everything follows `time`; `music_opening` is composed to the same seconds
 ## (tools/music/compose.py). Every shot has a function of its own that places
 ## actors and camera, so a cut may move the stage as it likes. A tap on
-## "Überspringen" ends the film at any moment.
+## "Skip" ends the film at any moment.
 
 signal finished
 
@@ -33,11 +33,11 @@ const TOUCH := 22.3  ## the ship meets the ground
 const STOP := 23.6  ## its tail comes down
 const STEEP := 1.15  ## radians its nose points down when it hits
 const WORDS := [
-	[0.8, 3.8, "Bob wollte nur kurz Milch holen."],
-	[7.2, 9.5, "Leider führt der Weg an Baron Entropie vorbei."],
-	[16.4, 18.6, "Der Baron mag keinen Besuch."],
-	[24.3, 26.1, "Landen kann Bob. Irgendwie."],
-	[26.4, 28.6, "Und allein ist er auch nicht."],
+	[0.8, 3.8, "Bob only wanted to get some milk."],
+	[7.2, 9.5, "Sadly, the way leads past Baron Entropy."],
+	[16.4, 18.6, "The Baron doesn't like visitors."],
+	[24.3, 26.1, "Bob can land. Sort of."],
+	[26.4, 28.6, "And he is not alone, either."],
 ]
 const START := Vector3(-6.0, 3.0, 3.0)
 const COURSE := Vector3(0.988, 0.02, -0.15)
@@ -133,7 +133,7 @@ func _build_ui() -> void:
 	_word.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_word.offset_bottom = -14
 	root.add_child(_word)
-	var skip := UiKit.button("Überspringen")
+	var skip := UiKit.button(Lang.t("Skip"))
 	skip.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	skip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	skip.offset_right = -12

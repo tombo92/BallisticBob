@@ -10,8 +10,9 @@ func step() -> Dictionary:
 	var war := level.conquest
 	for type in ["cannon", "shipyard"]:
 		if level.count_placed(type) == 0:
-			var why := "Sie bricht drüben die Schilde." if type == "cannon" else "Sie baut Landungsschiffe."
-			return _say("Tippe auf den Lichtstrahl und baue: %s. %s" % [Names.BUILDINGS[type], why], type, suggest(type))
+			var why := Lang.t("It breaks the shields over there.") if type == "cannon" else Lang.t("It builds landing ships.")
+			return _say(Lang.t("Tap the beam of light and build: %s. %s") % [Lang.t(Names.BUILDINGS[type]), why],
+				type, suggest(type))
 	if level.result != "":
 		return _say("", "", -1, false, true)
 	return _lead_to_power(war) if war.captured() > 0 else _lead(war)
@@ -20,9 +21,9 @@ func step() -> Dictionary:
 ## The keep's shield breaks only with power: from the uranium to the reactor.
 func _lead_to_power(war: Conquest) -> Dictionary:
 	var why := {
-		"pit": "Den harten Schild der Festung brechen nur Kanonen mit Strom. Baue die Uranmine am leuchtenden Felsen.",
-		"enricher": "Jetzt die Zentrifuge: Sie macht aus Uran Brennstäbe.",
-		"reactor": "Nun der Reaktor. Stell ihn geschützt auf: Fällt er, platzt er.",
+		"pit": Lang.t("Only powered cannons break the fortress's hard shield. Build the uranium mine at the glowing rock."),
+		"enricher": Lang.t("Now the centrifuge: it turns uranium into fuel rods."),
+		"reactor": Lang.t("Now the reactor. Put it somewhere safe: if it falls, it blows up."),
 	}
 	for type in why:
 		if level.count_placed(type) == 0:
@@ -31,7 +32,7 @@ func _lead_to_power(war: Conquest) -> Dictionary:
 	if level.power.is_on() and war.charge <= 1.0 and next != -1 and war.needs_power(next):
 		for b in level.eco.buildings:
 			if Power.is_burning(b):
-				var text := "Jetzt die Festung: Tippe auf den Reaktor und leite den Strom zu den Kanonen."
+				var text := Lang.t("Now the fortress: tap the reactor and send its power to the cannons.")
 				return _say(text, "", b["tile"]).merged({"hand": "tap", "point": "cannons"})
 	return _say("", "", -1, false, true)
 
@@ -39,25 +40,25 @@ func _lead_to_power(war: Conquest) -> Dictionary:
 ## Everything is placed: over to the first tower.
 func _lead(war: Conquest) -> Dictionary:
 	var first := war.forts[0]
-	var text := "Schiffe sind bereit: Tippe auf den Turm und dann auf „Landen“."
+	var text := Lang.t("Ships are ready: tap the tower and then “Land”.")
 	if not over_there:
-		text = "Schiffe sind bereit: Fliege hinüber und lande beim Turm."
+		text = Lang.t("Ships are ready: fly over and land at the tower.")
 	var over := true  # shows the way to the tower
 	if level.count_active("cannon") == 0:
-		text = "Die Träger bringen das Material. Danach ist die Kanone bereit."
+		text = Lang.t("The carriers bring the material. Then the cannon is ready.")
 		over = false
 	elif war.target == -1:
-		text = "Fliege hinüber: Tippe oben auf den Planeten der Rauscher."
+		text = Lang.t("Fly over: tap the Fizzers' planet at the top.")
 		if over_there:
-			text = "Tippe auf den Turm im Lichtstrahl. Dann feuert deine Kanone auf ihn."
+			text = Lang.t("Tap the tower in the beam of light. Then your cannon fires at it.")
 	elif first["shield"] > 0.0:
-		text = "Deine Kanone feuert. Sie braucht Steine, bis der Schild bricht."
+		text = Lang.t("Your cannon is firing. It needs stones until the shield breaks.")
 		over = false
 	elif war.on_the_way(0) > 0:
-		text = "Sie kommen! Schau zu, wie deine Glimmer den Turm stürmen."
+		text = Lang.t("Here they come! Watch your Glimmers storm the tower.")
 		over = false
 	elif war.force_for(0) == 0:
-		text = "Der Schild ist weg. Jetzt braucht die Werft drei Platten für ein Schiff."
+		text = Lang.t("The shield is gone. Now the shipyard needs three planks for a ship.")
 		over = false
 	return _say(text, "", first["tile"] if over else -1, over)
 

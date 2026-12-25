@@ -8,10 +8,10 @@ extends RefCounted
 ## back, and what somebody has learned is not forgotten.
 
 const JOBS := {
-	"well": "Pumpenwart", "farm": "Gärtner", "woodcutter": "Pilzfäller", "sawmill": "Säger",
-	"mine": "Bergmann", "smelter": "Schmelzer", "pit": "Uranschürfer", "enricher": "Laborant",
-	"reactor": "Reaktorwart", "quarry": "Steinmetz", "outpost": "Wächter", "cannon": "Kanonier",
-	"shipyard": "Schiffsbauer",
+	"well": "Pump Keeper", "farm": "Gardener", "woodcutter": "Mushroom Cutter", "sawmill": "Sawyer",
+	"mine": "Miner", "smelter": "Metalworker", "pit": "Uranium Miner", "enricher": "Lab Worker",
+	"reactor": "Reactor Keeper", "quarry": "Stonemason", "outpost": "Guard", "cannon": "Gunner",
+	"shipyard": "Shipwright",
 }
 const FIRST := ["well", "farm"]  ## if there are too few, the ones everybody lives on
 const LESSON := 6.0  ## seconds until a job is learned

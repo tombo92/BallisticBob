@@ -179,7 +179,8 @@ func _on_choice(id: String) -> void:
 		fly_home()
 	view.focus_tile(level.eco.capsule()["tile"])
 	view.settlement.restyle(level.way())
-	notify("%s: %s" % [Ideas.WAYS[idea["way"]]["name"], idea["name"]], Ideas.WAYS[idea["way"]]["icon"], 4.0)
+	var way: Dictionary = Ideas.WAYS[idea["way"]]
+	notify("%s: %s" % [Lang.t(way["name"]), Lang.t(idea["name"])], way["icon"], 4.0)
 
 
 ## The end of a level. After a win the fireworks over Bob's capsule come
@@ -305,14 +306,14 @@ func _update_left() -> void:
 func _update_power() -> void:
 	_power["root"].visible = level.count_active("reactor") > 0
 	var on := level.power.is_on()
-	_power["label"].text = "an" if on else "aus"
+	_power["label"].text = Lang.t("on") if on else Lang.t("off")
 	_power["label"].modulate = Color.WHITE if on else Palette.SHORT
 	if on != _powered:
 		_powered = on
 		UiKit.bump(_power["root"], 1.16)
 		Sfx.play("power" if on else "no")
 		if not on and level.count_active("reactor") > 0:
-			notify("Kein Strom mehr: Dem Reaktor fehlen Brennstäbe", "power", 4.0)
+			notify(Lang.t("No more power: the reactor is out of fuel rods"), "power", 4.0)
 
 
 func _update_wave() -> void:
@@ -321,15 +322,15 @@ func _update_wave() -> void:
 	var here := combat.enemies.size()
 	_wave_card.visible = next >= 0.0 or here > 0
 	if here > 0:
-		_wave_text.text = "Noch %d Rauscher" % here
+		_wave_text.text = Lang.t("%d Fizzers left") % here
 	elif next >= 0.0:
-		_wave_text.text = "%d Rauscher in %s" % [combat.wave_size(combat.next_wave), Names.clock(next)]
+		_wave_text.text = Lang.t("%d Fizzers in %s") % [combat.wave_size(combat.next_wave), Names.clock(next)]
 		var heavy := combat.heavies(combat.next_wave)
 		if heavy > 0:
-			_wave_text.text += ", %d mit Panzer" % heavy
+			_wave_text.text += Lang.t(", %d armoured") % heavy
 	var bonus := combat.call_bonus()
 	_call.visible = bonus > 0 and level.raid() == 0 and not (foe_view != null and foe_view.active)
-	_call_text.text = "Vorziehen +%d" % bonus
+	_call_text.text = Lang.t("Call now +%d") % bonus
 	view.mark_warning(combat.landing_tile if here > 0 or (next >= 0.0 and next < WARN_BEFORE) else -1)
 	# The way changes only when buildings come or go.
 	var key := "%d:%d:%s" % [level.eco.buildings.size(), level.eco.fallen, next >= 0.0]
@@ -344,7 +345,7 @@ func _call_wave() -> void:
 	var bonus := level.combat.call_next_wave()
 	if bonus > 0:
 		Sfx.play("bonus")
-		notify("Bonus: %d Platten, %d Gestein" % [bonus, bonus], "plank")
+		notify(Lang.t("Bonus: %d planks, %d stone") % [bonus, bonus], "plank")
 
 
 # --- System buttons (top right) -------------------------------------------------------------
@@ -477,29 +478,29 @@ func _update_events() -> void:
 		_seen_waves = combat.next_wave
 		set_speed(0)  # nobody should miss a landing in fast motion
 		Sfx.play("wave")
-		notify("Welle %d von %d landet" % [_seen_waves, combat.waves.size()], "wave", 4.0)
+		notify(Lang.t("Wave %d of %d is landing") % [_seen_waves, combat.waves.size()], "wave", 4.0)
 	if not combat.shots.is_empty() and combat.shots[-1]["age"] < Economy.TICK * 1.5:
 		Sfx.play("shot", 180)
 	if level.eco.fallen > _seen_fallen:
 		_seen_fallen = level.eco.fallen
 		Sfx.play("fall")
-		notify("Ein Gebäude ist gefallen", "wave")
+		notify(Lang.t("A building has fallen"), "wave")
 	var hungry := not level.needs.missing.is_empty()
 	if hungry != _hungry:
 		_hungry = hungry
 		if hungry:
 			Sfx.play("no")
-			notify("%s fehlt! Alle arbeiten halb so schnell" % Names.WARES[level.needs.missing[0]],
+			notify(Lang.t("%s has run out! Everyone works at half speed") % Lang.t(Names.WARES[level.needs.missing[0]]),
 				Names.WARE_ICONS[level.needs.missing[0]], 4.0)
 	for b in level.eco.buildings:
 		if level.natives and b["skill"] >= 1.0 and not _taught.has(b["type"]):
 			_taught[b["type"]] = true
 			Sfx.play("bonus")
-			notify("Gelernt: %s" % People.JOBS[b["type"]], "glimmer", 3.0)
+			notify(Lang.t("Learned: %s") % Lang.t(People.JOBS[b["type"]]), "glimmer", 3.0)
 		if b["state"] == Economy.State.ACTIVE and not _told.has(b["id"]):
 			_told[b["id"]] = true
 			Sfx.play("done")
-			notify("%s fertig" % Names.BUILDINGS[b["type"]], b["type"])
+			notify(Lang.t("%s finished") % Lang.t(Names.BUILDINGS[b["type"]]), b["type"])
 
 
 # --- Taps and roads ------------------------------------------------------------------------------
@@ -511,7 +512,7 @@ func on_tile(tile: int) -> void:
 	if road_from != -1:
 		var problem := level.eco.road_to(road_from, tile)
 		Sfx.play("build" if problem == "" else "no")
-		notify("Straße gebaut" if problem == "" else Names.problem(problem), "road")
+		notify(Lang.t("Road built") if problem == "" else Names.problem(problem), "road")
 		if problem == "":
 			_end_road()  # after a mistake the next tap simply tries again
 		return
@@ -529,7 +530,7 @@ func _build_road_bar() -> Control:
 	_road_bar.offset_bottom = -10
 	var row := UiKit.row(12)
 	row.add_child(Icon.new("road", 30.0))
-	row.add_child(UiKit.label("Tippe auf eine Fahne oder ein freies Feld", 18))
+	row.add_child(UiKit.label(Lang.t("Tap a flag or a free tile"), 18))
 	var stop := UiKit.icon_button("close", 50.0)
 	stop.pressed.connect(_end_road)
 	row.add_child(stop)
@@ -615,7 +616,7 @@ func _update_war(delta: float) -> void:
 	var war := level.conquest
 	if war.captured() > _seen_forts:
 		_seen_forts = war.captured()
-		notify("Turm erobert! Die Angriffe werden schwächer", "tower", 4.0)
+		notify(Lang.t("Tower captured! The attacks get weaker"), "tower", 4.0)
 	_travel.visible = not foe_view.active
 	var hit := -INF
 	for b in level.eco.buildings:
@@ -625,7 +626,7 @@ func _update_war(delta: float) -> void:
 		_hit_seen = hit
 		if foe_view.active and _alarm <= 0.0:
 			Sfx.play("wave")
-			notify("Dein Dorf wird angegriffen!", "wave", 4.0)
+			notify(Lang.t("Your village is under attack!"), "wave", 4.0)
 		_alarm = 4.0
 	_alarm -= delta
 	_point_out(_home_button, foe_view.active and _alarm > 0.0)
