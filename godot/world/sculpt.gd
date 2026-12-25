@@ -5,13 +5,21 @@ extends RefCounted
 ## settlement. Paint goes into the vertex colours; `glow` (0..1) into their
 ## alpha, where solid.gdshader reads it.
 
+const LEAFY := 10  ## from here on UV2.x is a layer of Grain.GREEN
+
+const COVER := {Grain.Kind.PLASTER: 0.4, Grain.Kind.CLOTH: 0.7}
+
+static var _kinds := {}  ## colour -> Grain.Kind
 static var _cache := {}  ## primitive key -> its arrays
 
 var paint := Color.WHITE
 var glow := 0.0
+var kind := Grain.Kind.PLASTER  ## what the paint is on
+var cover := 0.5  ## how much of that one sees
 var coat := {}  ## colour -> what is painted instead, see Style.COATS
 var way := ""  ## the way of the village that builds, see world/ways.gd
 var shade := 0.0  ## how much darker it gets towards the ground, as in a corner
+var plain := Grain.Kind.PLASTER  ## what paint is on that says nothing by itself
 var _st := SurfaceTool.new()
 var _base := Transform3D.IDENTITY
 
@@ -27,6 +35,15 @@ func done() -> ArrayMesh:
 func use(color: Color, shine := 0.0) -> Sculpt:
 	paint = coat.get(color, color)
 	glow = shine
+	if not _kinds.has(color):
+		_kinds[color] = Grain.kind_of(color)
+	return of(_kinds[color] if _kinds[color] != Grain.Kind.PLASTER else plain)
+
+
+## What everything from here on is made of, if the paint does not say it.
+func of(what: Grain.Kind, much := -1.0) -> Sculpt:
+	kind = what
+	cover = much if much >= 0.0 else COVER.get(what, 1.0)
 	return self
 
 
@@ -36,20 +53,56 @@ func inside(frame: Transform3D) -> Sculpt:
 	return self
 
 
-func _put(arrays: Array, xf: Transform3D) -> Sculpt:
+## Adds a shape. `grain` is the axis along which wood would grow in it, `girth`
+## the radius of a round one: its picture is wrapped instead of laid on six sides.
+func _put(arrays: Array, xf: Transform3D, grain := 0, girth := 0.0) -> Sculpt:
 	var vs: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var ns: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var ids: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	var full := _base * xf
 	var normals := full.basis.inverse().transposed()
 	_st.set_color(Color(paint, 1.0 - glow))
-	for i in ids:
+	_st.set_uv2(Vector2(kind, cover))
+	var long := xf.basis.get_scale()
+	var repeat: float = 1.0 / Grain.SIZE[kind]
+	var own := fposmod(xf.origin.dot(Vector3(3.7, 5.3, 7.1)), 1.0)  # no two planks alike
+	var round_it := maxf(1.0, roundf(TAU * girth * repeat)) / repeat / TAU  # the picture meets itself again
+	var flat := Vector3.UP
+	var turn := 0.0
+	for n in ids.size():
+		var i := ids[n]
 		var at := full * vs[i]
+		var here := vs[i] * long
+		if n % 3 == 0:
+			flat = (ns[i] + ns[ids[n + 1]] + ns[ids[n + 2]]).abs()
+			turn = atan2(vs[i].z, vs[i].x)
+		var uv := _wrapped(here, vs[i], turn, round_it) if girth > 0.0 else _laid(here, flat, grain)
+		_st.set_uv(uv * repeat + Vector2(own, own))
 		if shade > 0.0 and glow == 0.0:
 			_st.set_color(paint.darkened(shade * (1.0 - smoothstep(0.0, 0.4, at.y))))
 		_st.set_normal((normals * ns[i]).normalized())
 		_st.add_vertex(at)
 	return self
+
+
+## Round a rod, without a jump in a face: planks run along it, rows of stones
+## and tiles go round it.
+func _wrapped(here: Vector3, raw: Vector3, turn: float, girth: float) -> Vector2:
+	var a := turn + angle_difference(turn, atan2(raw.z, raw.x)) if absf(raw.x) + absf(raw.z) > 1e-5 else turn
+	var round_it := a * girth
+	return Vector2(here.y, round_it) if kind == Grain.Kind.WOOD else Vector2(round_it, here.y)
+
+
+## On the side of a box the point lies on: planks along `grain`, rows level.
+func _laid(here: Vector3, flat: Vector3, grain: int) -> Vector2:
+	var side := flat.max_axis_index()
+	if kind != Grain.Kind.WOOD:
+		if side == 1:
+			return Vector2(here[grain], here[2 - grain]) if grain != 1 else Vector2(here.x, here.z)
+		return Vector2(here[2 - side], here.y)
+	if side == grain:
+		return Vector2(here[(grain + 1) % 3], here[(grain + 2) % 3])
+	return Vector2(here[grain], here[3 - grain - side])
 
 
 static func _at(at: Vector3, turn: Vector3) -> Transform3D:
@@ -62,7 +115,14 @@ func box(at: Vector3, size: Vector3, turn := Vector3.ZERO, bevel := 0.12) -> Scu
 	var key := "b%s%.3f" % [size, r]
 	if not _cache.has(key):
 		_cache[key] = _rounded_box(size / 2.0, r)
-	return _put(_cache[key], _at(at, turn))
+	return _put(_cache[key], _at(at, turn), _grain_of(size))
+
+
+## Wood grows along the longest side, stones and tiles lie level.
+func _grain_of(size: Vector3) -> int:
+	if kind == Grain.Kind.WOOD or kind == Grain.Kind.BARK:
+		return size.max_axis_index()
+	return 0 if size.x >= size.z else 2
 
 
 static func _rounded_box(half: Vector3, r: float) -> Array:
@@ -127,7 +187,7 @@ func rod(from: Vector3, to: Vector3, r0: float, r1 := -1.0, sides := 8) -> Sculp
 	var up := to - from
 	var y := up.normalized()
 	var x := (Vector3.RIGHT if absf(y.x) < 0.9 else Vector3.FORWARD).cross(y).normalized()
-	return _put(_cache[key], Transform3D(Basis(x * r0, up, x.cross(y) * r0), (from + to) / 2.0))
+	return _put(_cache[key], Transform3D(Basis(x * r0, up, x.cross(y) * r0), (from + to) / 2.0), 1, maxf(r0, top))
 
 
 ## A turned shape: `profile` lists (radius, height) from bottom to top.
@@ -135,8 +195,10 @@ func lathe(at: Vector3, profile: Array, sides := 14) -> Sculpt:
 	var vs := PackedVector3Array()
 	var ns := PackedVector3Array()
 	var ids := PackedInt32Array()
+	var wide := 0.001
 	for i in profile.size():
 		var here: Vector2 = profile[i]
+		wide = maxf(wide, here.x)
 		var before: Vector2 = profile[maxi(i - 1, 0)]
 		var after: Vector2 = profile[mini(i + 1, profile.size() - 1)]
 		var along := after - before
@@ -155,7 +217,7 @@ func lathe(at: Vector3, profile: Array, sides := 14) -> Sculpt:
 	arrays[Mesh.ARRAY_VERTEX] = vs
 	arrays[Mesh.ARRAY_NORMAL] = ns
 	arrays[Mesh.ARRAY_INDEX] = ids
-	return _put(arrays, Transform3D(Basis.IDENTITY, at))
+	return _put(arrays, Transform3D(Basis.IDENTITY, at), 1, wide)
 
 
 ## A flat-sided stone with `sides` corners, a little irregular by `seed_value`.
@@ -191,6 +253,67 @@ func stone(at: Vector3, size: Vector3, seed_value: int) -> Sculpt:
 	arrays[Mesh.ARRAY_NORMAL] = ns
 	arrays[Mesh.ARRAY_INDEX] = order
 	return _put(arrays, Transform3D(Basis.IDENTITY, at))
+
+
+## A picture of Grain.GREEN with holes in it, standing on `at`: `up` is how high
+## and `side` half as wide as it is. It is lit as part of a crown that bulges
+## towards `out`, not like a sheet of paper.
+func card(at: Vector3, side: Vector3, up: Vector3, picture: String, out: Vector3) -> Sculpt:
+	_st.set_uv2(Vector2(LEAFY + Grain.GREEN.find(picture), 1.0))
+	var swell := side.normalized() * 0.5
+	for corner in [Vector2(-1, 0), Vector2(1, 0), Vector2(1, 1), Vector2(-1, 0), Vector2(1, 1), Vector2(-1, 1)]:
+		_st.set_color(Color(paint * lerpf(1.0 - shade, 1.0, corner.y), 1.0 - glow))
+		_st.set_uv(Vector2(corner.x * 0.5 + 0.5, 1.0 - corner.y))
+		_st.set_normal((out + swell * corner.x + up.normalized() * (corner.y - 0.4) * 0.6).normalized())
+		_st.add_vertex(_base * (at + side * corner.x + up * corner.y))
+	return self
+
+
+## A weathered rock: a ball cut by planes and worn by noise, flat on its foot.
+func rock(at: Vector3, size: Vector3, seed_value: int, fine := 9) -> Sculpt:
+	var cuts := []
+	for i in 11:
+		var a := i * 2.4 + seed_value
+		var y := 1.0 - 2.0 * fposmod(sin(i * 12.99 + seed_value * 7.23) * 437.5, 1.0) * 0.8
+		var r := sqrt(maxf(0.0, 1.0 - y * y))
+		cuts.append([Vector3(cos(a) * r, y, sin(a) * r), 0.62 + 0.3 * fposmod(sin(i * 78.2 + seed_value) * 437.5, 1.0)])
+	var points := []
+	var rows := maxi(4, fine * 2 / 3)
+	for row in rows + 1:
+		var line := []
+		var lean := PI * row / rows
+		for k in fine + 1:
+			var a := TAU * (k % fine) / fine + 0.3 * (row % 2)
+			var d := Vector3(sin(lean) * cos(a), cos(lean), sin(lean) * sin(a))
+			var far := 1.0
+			for cut in cuts:
+				var ahead: float = d.dot(cut[0])
+				if ahead > 0.05:
+					far = minf(far, cut[1] / ahead)
+			far *= 0.93 + 0.14 * PlanetGround.noise(d * 3.1 + Vector3.ONE * seed_value)
+			line.append(d * far)
+		points.append(line)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	var vs := PackedVector3Array()
+	var ns := PackedVector3Array()
+	var ids := PackedInt32Array()
+	for row in rows:
+		for k in fine:
+			for tri in [[points[row][k], points[row + 1][k], points[row][k + 1]],
+					[points[row][k + 1], points[row + 1][k], points[row + 1][k + 1]]]:
+				var n: Vector3 = (tri[2] - tri[0]).cross(tri[1] - tri[0])
+				if n.length_squared() < 1e-10:
+					continue
+				n = n.normalized()
+				for p: Vector3 in tri:
+					ids.append(vs.size())
+					vs.append(p)
+					ns.append((n * 1.4 + p.normalized() * 0.6).normalized())  # edges, but worn ones
+	arrays[Mesh.ARRAY_VERTEX] = vs
+	arrays[Mesh.ARRAY_NORMAL] = ns
+	arrays[Mesh.ARRAY_INDEX] = ids
+	return of(Grain.Kind.ROCK)._put(arrays, Transform3D(Basis.from_scale(size), at))
 
 
 ## A leaf or petal: one thin triangle from `from` to `to`, seen from both sides.

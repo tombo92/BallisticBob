@@ -10,13 +10,13 @@ const CLOUDS := 9
 ## size, and how far from the middle of the tile they may stand.
 const GROWTH := [
 	[
-		[6, ["tuft", "tuft", "flower0", "tuft", "flower1", "tuft", "tuft", "flower2"], 0.75, 1.35, 0.78],
-		[1, ["tuft", "bush", "flower1", "tuft", "bush", "flower0"], 0.9, 1.6, 0.8],
+		[11, ["tuft", "tuft", "flower0", "meadow", "tuft", "tuft", "flower1", "tuft", "tuft", "flower2"], 0.7, 1.3, 0.92],
+		[1, ["tuft", "bush", "flower1", "meadow", "bush", "flower0", "oak"], 0.8, 1.35, 0.8],
 	],
 	[
-		[4, ["pine"], 0.65, 1.25, 0.8],
+		[4, ["pine", "pine", "oak", "pine"], 0.65, 1.25, 0.8],
 		[3, ["mushroom0", "mushroom1", "mushroom0", "mushroom2"], 0.42, 1.2, 0.72],
-		[3, ["tuft", "tuft", "bush", "flower0"], 0.8, 1.2, 0.8],
+		[5, ["fern", "tuft", "bush", "fern", "flower0"], 0.8, 1.2, 0.88],
 	],
 	[[2, ["boulder0", "boulder1", "boulder1", "crystal"], 0.7, 1.35, 0.5]],
 	[[2, ["ice", "fir", "ice", "fir", "fir"], 0.7, 1.4, 0.6]],
@@ -33,7 +33,10 @@ const DEBRIS := [
 const WINGS := [Color(1.0, 0.75, 0.35), Color(0.6, 0.8, 1.0), Color(1.0, 0.6, 0.75), Color(1.0, 0.98, 0.85)]
 const STILL := ["ice", "crystal", "clod", "scrap", "pipe", "hatch", "ember", "burnt", "lily",
 		"pebble", "glow_rock"]  ## no wind moves them
-const NO_SHADOW := ["tuft", "flower0", "flower1", "flower2", "lily", "pebble"]
+## Have leaves cut out of a picture.
+const LEAFY := ["tuft", "meadow", "fern", "bush", "fir", "pine", "oak"]
+const NO_SHADOW := ["tuft", "meadow", "fern", "flower0", "flower1", "flower2", "lily", "pebble"]
+const ROAD_ROOM := 0.042  ## that much is trodden at each side of a road
 const SHORE := [-0.0125, -0.003]  ## height of the ground where cane and pebbles are
 
 var _eco: Economy
@@ -64,7 +67,7 @@ func _process(delta: float) -> void:
 	_sky.rotate_y(delta * 0.012)
 	for t in _standing.keys():
 		if _eco.tile_use(t) != "":
-			clear(t)
+			clear(t, _eco.tile_use(t) in ["road", "flag"])
 	for plant in _leaving.duplicate():
 		plant[3] += delta * 2.5
 		var xf: Transform3D = plant[2]
@@ -74,11 +77,25 @@ func _process(delta: float) -> void:
 			_leaving.erase(plant)
 
 
-## Lets everything on `tile` shrink away.
-func clear(tile: int) -> void:
+## Lets everything on `tile` shrink away. What is small stays beside a road.
+func clear(tile: int, road := false) -> void:
 	for plant in _standing.get(tile, []):
+		if road and plant[0] in NO_SHADOW and _beside_road(tile, plant[2].origin.normalized()):
+			continue
 		_leaving.append([plant[0], plant[1], plant[2], 0.0])
 	_standing.erase(tile)
+
+
+func _beside_road(tile: int, dir: Vector3) -> bool:
+	var here := _eco.planet.centers[tile]
+	if here.distance_to(dir) < ROAD_ROOM * 1.5:
+		return false
+	for other in _eco.planet.neighbours[tile]:
+		if _eco.tile_use(other) == "":
+			continue
+		if Geometry3D.get_closest_point_to_segment(dir, here, _eco.planet.centers[other]).distance_to(dir) < ROAD_ROOM:
+			return false
+	return true
 
 
 ## The plants as they stood before the ship fell, or what is left of them.
@@ -87,10 +104,15 @@ func show_crash(fallen: bool) -> void:
 		(_fields[plant[0]] as MultiMesh).set_instance_transform(plant[1], plant[3 if fallen else 2])
 
 
-## For slow phones: without the insects and clouds.
-func plain() -> void:
+## For slow phones: `share` of the grass and flowers, and at half of them the
+## insects and clouds go too.
+func thin(share: float) -> void:
+	for kind: String in _fields:
+		if kind in NO_SHADOW:
+			var mm: MultiMesh = _fields[kind]
+			mm.visible_instance_count = -1 if share >= 1.0 else int(mm.instance_count * share)
 	for node in _extras:
-		node.visible = false
+		node.visible = share > 0.5
 
 
 func _plant(t: int, spots: Dictionary) -> void:
@@ -175,7 +197,7 @@ func _field(kind: String, places: Array) -> MultiMesh:
 		mm.set_instance_custom_data(i, Color(fposmod(i * 0.618, 1.0), fposmod(i * 0.414, 1.0), 0.0 if still else 1.0))
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
-	node.material_override = Materials.shaded("plant")
+	node.material_override = Materials.shaded("leafy" if kind in LEAFY else "plant")
 	if kind in NO_SHADOW:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)

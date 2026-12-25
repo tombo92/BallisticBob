@@ -4,6 +4,12 @@ render_mode diffuse_lambert, specular_disabled, depth_draw_never;
 // tiles. The edges are ragged, and `laid` rolls it out.
 uniform float laid = 1000.0;
 
+#include "res://world/bump.gdshaderinc"
+uniform sampler2DArray grain : filter_linear_mipmap, repeat_enable, hint_default_white;
+uniform sampler2DArray bumps : filter_linear_mipmap, repeat_enable, hint_normal;
+uniform bool bumpy = true;  // slow phones go without (Stage)
+uniform vec3 mean[5];
+
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
@@ -23,13 +29,17 @@ void fragment() {
 	// Two ruts where most feet go, and dark earth towards the grass.
 	earth *= 1.0 - 0.1 * (1.0 - smoothstep(0.05, 0.2, abs(abs(UV.x) - 0.3)));
 	earth = mix(earth, vec3(0.55, 0.44, 0.28), 0.6 * smoothstep(0.35, 0.75, edge));
-	float pebble = smoothstep(0.88, 0.94, noise(vec2(UV.x * 7.0 + 9.0, UV.y * 26.0)));
-	ALBEDO = mix(earth, vec3(0.86, 0.82, 0.75), pebble * 0.7);
+	vec3 where = vec3(vec2(UV.x * 0.19, UV.y * 0.83), 4.0);
+	ALBEDO = earth * texture(grain, where).rgb / mean[4];
+	if (bumpy) {
+		NORMAL = bump(NORMAL, VERTEX, where.xy, texture(bumps, where).xyz * 2.0 - 1.0);
+	}
+	AO = 0.4 + 0.6 * open_sky(NORMAL, VERTEX, VIEW_MATRIX);
 	ROUGHNESS = 1.0;
 	ALPHA = (1.0 - smoothstep(0.55, 0.85, edge)) * step(UV.y, laid);
 }
 
 void light() {
 	float soft = smoothstep(-0.35, 1.0, dot(NORMAL, LIGHT));
-	DIFFUSE_LIGHT += soft * mix(0.4, 1.0, ATTENUATION) * LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += soft * mix(0.3, 1.0, ATTENUATION) * LIGHT_COLOR / PI;
 }

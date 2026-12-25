@@ -25,21 +25,26 @@ func _ready() -> void:
 	for f in war.forts:
 		taken.append(f["tile"])
 		taken.append_array(planet.neighbours[f["tile"]])
-	var thorns := MultiMesh.new()
-	thorns.transform_format = MultiMesh.TRANSFORM_3D
-	thorns.mesh = Creatures.mesh("foe_thorn")
-	var places := FoePlanet.thorns(planet, ground, taken)
-	thorns.instance_count = places.size()
-	for i in places.size():
-		thorns.set_instance_transform(i, places[i])
-	var bushes := MultiMeshInstance3D.new()
-	bushes.multimesh = thorns
-	bushes.material_override = Materials.shaded("solid")
+	var bushes := _strewn("foe_thorn", FoePlanet.thorns(planet, ground, taken))
+	var rocks := _strewn("foe_rock", FoePlanet.thorns(planet, ground, taken, 2))
 	_home_planet = HomePlanet.new(_home.eco, Palette.FOE_LOOK["foe"])
-	_set_up([ground, bushes, field], Stage.new(Palette.FOE_LOOK, null, _home_planet))
+	_set_up([ground, bushes, rocks, field], Stage.new(Palette.FOE_LOOK, null, _home_planet))
 	var first := war.next_fort()
 	look_at_tile(war.forts[maxi(first, 0)]["tile"])
 	_place_camera()
+
+
+static func _strewn(kind: String, places: Array) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = Creatures.mesh(kind)
+	mm.instance_count = places.size()
+	for i in places.size():
+		mm.set_instance_transform(i, places[i])
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = mm
+	node.material_override = Materials.shaded("solid")
+	return node
 
 
 ## The camera arrives from the other planet, over `fort`.

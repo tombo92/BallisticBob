@@ -1,7 +1,7 @@
 {
 	"id": 1,
-	"title": "Bruchlandung",
-	"intro": "Bobs Raumschiff steckt im Krater. Auf dem Planeten leben Glimmer: Sie kennen keine Technik, wollen aber alles wissen.",
+	"title": "Crash Landing",
+	"intro": "Bob's ship is stuck in its crater. Glimmers live on this planet: they know no technology, but want to know everything.",
 	"guide": "first",
 	"planet": {
 		"frequency": 7,
@@ -39,15 +39,15 @@
 	"briefing": [
 		{
 			"icon": "water",
-			"text": "Sichere Wasser und Nahrung"
+			"text": "Secure water and food"
 		},
 		{
 			"icon": "glimmer",
-			"text": "Mach es vor: Die Glimmer schauen zu und lernen"
+			"text": "Show them how: the Glimmers watch and learn"
 		},
 		{
 			"icon": "capsule",
-			"text": "Ziel: Bobs Raumschiff wieder aufbauen"
+			"text": "Goal: rebuild Bob's ship"
 		}
 	],
 	"after": {

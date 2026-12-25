@@ -25,7 +25,7 @@ func _init(eco: Economy, place: Vector3) -> void:
 		for i in TREES:
 			var up := (eco.planet.centers[t] + side * (0.04 if i == 0 else -0.04)).normalized()
 			pines.append(Flora.stand(up, _ground.height_at(up, t), side, 0.1))
-	_field(Plants.mesh("pine"), pines)
+	_field(Plants.mesh("pine"), pines, "leafy")
 	for type in Economy.TYPES:
 		_houses[type] = _field(Houses.body(type), [])
 	_ball.add_child(Stage.air(Color(0.45, 0.7, 1.0), 1.12))

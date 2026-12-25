@@ -1,7 +1,8 @@
 # Art style and interface rules
 
 Everything is drawn in code: 3D from sculpted meshes and small shaders, icons
-with `draw_*` calls, sounds computed at start. No textures, no audio files. The
+with `draw_*` calls, sounds computed at start. The pictures on surfaces are
+painted by a script of ours (`godot/tools/textures/make.py`), never downloaded. The
 rules come from the ai-toolchain (`skills/game-art`, design checks of the
 `game-designer` agent) and are the same as in PhysicsGame.
 
@@ -20,6 +21,28 @@ rules come from the ai-toolchain (`skills/game-art`, design checks of the
 - One polygon per shape. Below 12 px radius the fine parts are left out.
 - Look at all of them: `xvfb-run godot --path godot --resolution 1400x720 -s
   tools/icon_sheet.gd -- icons.png`. A test draws each one in three sizes.
+
+## What things are made of
+- Everything has a surface: planks with grain, single tiles, masonry with joints,
+  riveted plates, woven cloth, bark, straw, cracked rock. `Paint` decides it: a
+  colour belongs to a material (`Grain.KINDS`), so a new model gets it for free.
+- The ground is grass, forest floor, rock, snow and trodden earth, blended where
+  they meet. The pictures are bright and grey enough that the paint sets the hue.
+- Leaves, needles, blades and ferns are cards with a cut-out picture. Many small
+  plants stand close together, and the small ones stay beside a road.
+- Light comes from the sky side: what faces the ground or a corner is darker.
+  Moss and snow lie on top of stones.
+- Texts and colours come first: a surface never gets so busy that a figure or a
+  mark gets lost on it.
+- `Stage` steps down on slow phones: shadows and some grass, then bumps, insects
+  and clouds, then sharpness. The pictures themselves always stay.
+
+## Language
+- English is the language of the game: written in the code and level files, and
+  what every new player sees. German is an option in the menu.
+- Every new text gets its German line in `game/german.json`; `test_lang.gd` says
+  which one is missing. Panels must fit a phone in both.
+- Names: Glimmers, Fizzers (German: Rauscher), Baron Entropy (Baron Entropie).
 
 ## Planet and backdrop
 - The look is **settlers in space**: red tile roofs, timber frames and sandy

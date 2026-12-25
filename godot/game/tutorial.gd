@@ -5,15 +5,15 @@ extends RefCounted
 ## (the free tile nearest to the capsule) and a sentence on why.
 
 const WHY := {
-	"well": "Sie holt Trinkwasser aus dem See.",
-	"farm": "Hier wächst Nahrung, wenn Wasser da ist.",
-	"woodcutter": "Er fällt Riesenpilze am Waldrand.",
-	"quarry": "Er bricht Gestein aus den Felsen.",
-	"sawmill": "Sie macht aus Stämmen neue Platten.",
-	"mine": "Sie holt Erz aus den Felsen.",
-	"smelter": "Sie macht aus Erz Metall.",
-	"outpost": "Er schießt auf Rauscher.",
-	"wall": "Er hält Rauscher auf.",
+	"well": "It brings drinking water from the lake.",
+	"farm": "Food grows here as long as there is water.",
+	"woodcutter": "It fells giant mushrooms at the forest's edge.",
+	"quarry": "It breaks stone from the rocks.",
+	"sawmill": "It turns logs into new planks.",
+	"mine": "It digs ore from the rocks.",
+	"smelter": "It turns ore into metal.",
+	"outpost": "It shoots at Fizzers.",
+	"wall": "It holds Fizzers up.",
 }
 
 var level: Level
@@ -38,13 +38,14 @@ func step() -> Dictionary:
 	for i in types.size():
 		var type: String = types[i]
 		if level.count_placed(type) < int(need[type]):
-			var text := "Tippe auf den Lichtstrahl und baue: %s. %s" % [Names.BUILDINGS[type], WHY.get(type, "")]
+			var text := Lang.t("Tap the beam of light and build: %s. %s") % [Lang.t(Names.BUILDINGS[type]),
+				Lang.t(WHY.get(type, ""))]
 			return {"index": i, "count": types.size(), "type": type, "tile": suggest(type), "text": text, "done": false}
 	if level.result == "won":
 		return {"index": types.size(), "count": types.size(), "type": "", "tile": -1, "text": "", "done": true}
 	return {
 		"index": types.size(), "count": types.size(), "type": "", "tile": -1, "done": false,
-		"text": "Alles geplant! Dem Wachposten fehlt noch Material: Deine Säge und dein Steinbruch liefern es.",
+		"text": Lang.t("All planned! The watch post still needs material: your sawmill and your quarry supply it."),
 	}
 
 

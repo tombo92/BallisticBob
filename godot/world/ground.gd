@@ -13,7 +13,7 @@ const PAINT := [
 	[Color(0.38, 0.55, 0.23), Color(0.57, 0.68, 0.31)],
 	[Color(0.24, 0.41, 0.22), Color(0.37, 0.49, 0.25)],
 	[Color(0.52, 0.49, 0.48), Color(0.67, 0.63, 0.58)],
-	[Color(0.74, 0.86, 0.96), Color(0.93, 0.97, 1.0)],
+	[Color(0.5, 0.61, 0.74), Color(0.61, 0.68, 0.77)],
 	[Color(0.66, 0.57, 0.38), Color(0.76, 0.67, 0.47)],
 	[Color(0.36, 0.46, 0.36), Color(0.52, 0.68, 0.44)],
 ]
@@ -22,6 +22,9 @@ const SHORE := Color(0.86, 0.75, 0.52)
 const POOL := Color(0.19, 0.3, 0.3)  ## the ground under a lake
 
 static var _cache := {}  ## "frequency:terrain:paint:crash" -> mesh, for going back to a level
+
+## Planet.Terrain -> its layer of Grain.GROUND; 4 is earth, which is what is left.
+const LAYER := [0, 1, 2, 3, 4, 2]
 
 ## A crash site: how much each ring of tiles round it is lifted. The floor is
 ## wide enough for the first houses, the third ring is the wall.
@@ -138,13 +141,15 @@ func _height(dir: Vector3, w: Vector3, first: int) -> float:
 	return h + rough * (noise(dir * 7.0) + noise(dir * 15.0) * 0.6 - 0.8) * (1.25 - top)
 
 
-func _color(dir: Vector3, w: Vector3, first: int, h: float) -> Color:
+func _color(dir: Vector3, w: Vector3, first: int, h: float, cover: PackedFloat32Array) -> Color:
+	var kinds := [0.0, 0.0, 0.0, 0.0, 0.0]
 	var col := Color(0, 0, 0, 0)
 	var crater := 0.0
 	var patch := smoothstep(0.25, 0.75, noise(dir * 5.0 + Vector3.ONE * 7.0) * 0.7 + noise(dir * 19.0) * 0.3)
 	for k in 3:
 		var kind := planet.terrain[planet.triangles[first + k]]
 		col += (_paint[kind][0] as Color).lerp(_paint[kind][1], patch) * w[k]
+		kinds[LAYER[kind]] += w[k]
 		if kind == Planet.Terrain.LAKE:
 			crater += w[k]
 	# Bare patches in the green, as if herds had passed.
@@ -152,6 +157,11 @@ func _color(dir: Vector3, w: Vector3, first: int, h: float) -> Color:
 	var bare := noise(dir * 8.0 + Vector3.ONE * 31.0) * 0.65 + noise(dir * 24.0) * 0.35
 	bare = smoothstep(0.6, 0.74, bare) if own else 0.0
 	col = col.lerp(EARTH, 0.6 * bare * (1.0 - clampf(absf(h) * 40.0, 0.0, 1.0)))
+	var left := 1.0 - 0.85 * bare
+	if own:
+		left *= 1.0 - smoothstep(0.03, 0.16, crater + 0.1 * (noise(dir * 33.0) - 0.5))
+	for i in 4:
+		cover.append(kinds[i] * left)
 	if own:
 		# Sand that gets darker the deeper it lies; Lakes draws the water.
 		var ragged := crater + 0.1 * (noise(dir * 33.0) - 0.5)
@@ -172,6 +182,7 @@ func _build() -> ArrayMesh:
 	var index := {}
 	var points := PackedVector3Array()
 	var colors := PackedColorArray()
+	var cover := PackedFloat32Array()  # four per point, see ground.gdshader
 	var marks := PackedVector2Array()  # what the crash did: lift, burnt
 	var ids := PackedInt32Array()
 	for first in range(0, planet.triangles.size(), 3):
@@ -191,7 +202,7 @@ func _build() -> ArrayMesh:
 					var h := _height(dir, w, first)
 					var mark := Vector2(_dug(dir, w, first), _scorch(dir))
 					points.append(dir * (1.0 + h + mark.x))
-					colors.append(_color(dir, w, first, h))
+					colors.append(_color(dir, w, first, h, cover))
 					marks.append(mark)
 				row.append(index[key])
 			rows.append(row)
@@ -205,11 +216,13 @@ func _build() -> ArrayMesh:
 	arrays[Mesh.ARRAY_VERTEX] = points
 	arrays[Mesh.ARRAY_NORMAL] = _normals(points, ids)
 	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_CUSTOM0] = cover
 	if crash >= 0:
 		arrays[Mesh.ARRAY_TEX_UV2] = marks
 	arrays[Mesh.ARRAY_INDEX] = ids
 	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+		Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	return out
 
 

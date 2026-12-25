@@ -1,7 +1,7 @@
 {
 	"id": 3,
-	"title": "Turm für Turm",
-	"intro": "Jetzt fliegen wir zu ihnen! Der Planet der Rauscher hängt über deinem Dorf.",
+	"title": "Tower by Tower",
+	"intro": "Now we fly to them! The Fizzers' planet hangs above your village.",
 	"planet": {
 		"frequency": 7,
 		"seed": 4
@@ -111,20 +111,20 @@
 	"guide": "conquest",
 	"reward": {
 		"id": "reach",
-		"text": "Beute: Rauscher-Linsen. Deine Wachposten schießen ab jetzt in jedem Level vier Felder weit."
+		"text": "Loot: Fizzer lenses. From now on your watch posts shoot four tiles far in every level."
 	},
 	"briefing": [
 		{
 			"icon": "cannon",
-			"text": "Kanonen brechen Schilde, Schiffe bringen Glimmer hinüber"
+			"text": "Cannons break shields, ships carry Glimmers over"
 		},
 		{
 			"icon": "reactor",
-			"text": "Uran bringt Strom, der den Schirm der Festung bricht"
+			"text": "Uranium gives the power to break the fortress's shield"
 		},
 		{
 			"icon": "keep",
-			"text": "Ziel: die Festung erobern"
+			"text": "Goal: capture the fortress"
 		}
 	],
 	"council": {

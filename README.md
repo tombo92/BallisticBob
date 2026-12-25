@@ -11,12 +11,13 @@ glowing aliens, the Glimmer, who are busy and completely without a plan.
 
 ## Status
 
-**Metal and energy** (v0.10): three levels with an opening film, music, a
-guide and decisions that shape the village.
+**A world with surfaces, in English** (v0.11): three levels with an opening
+film, music, a guide and decisions that shape the village. The game speaks
+English; a button in the menu switches to German.
 
 - A start menu over the turning planet; levels unlock one after the other.
   Stars and the best time are kept in a local save (`user://progress.json`).
-- **Level 1, Bruchlandung:** Bob's ship lies in its crater, and the Glimmer of
+- **Level 1, Crash Landing:** Bob's ship lies in its crater, and the Glimmer of
   the planet have never seen a machine. No attacks and no military: it is about
   surviving and rebuilding the ship. A pump at the lake and a garden bring water
   and food, a woodcutter, a sawmill and a quarry the material for three steps:
@@ -27,14 +28,14 @@ guide and decisions that shape the village.
 - **Glimmer are a resource:** every building needs a free one who learns its job.
   New ones come when there is enough water and food. If something is missing,
   everybody works at half speed until it is there, but no level is lost by it.
-- **Level 2, Graue Funken:** four waves of Rauscher, the last ones in armour. A
+- **Level 2, Grey Sparks:** four waves of Fizzers, the last ones in armour. A
   mine and a smelter make metal, and with metal a watch post gets a steel coat
   (holds twice as much, shoots slower) or a twin barrel (twice as fast, breaks
   sooner); only such posts pierce armour. Red dots show the way
   they will take, the build menu says how much of it a watch post covers. Call
   a wave early for bonus material, repair what was hit, tear down what stands
   in the wrong place. The level is lost if the capsule falls.
-- **Level 3, Turm für Turm:** the Rauscher planet hangs above the village. Tap
+- **Level 3, Tower by Tower:** the Fizzers' planet hangs above the village. Tap
   it to fly over, tap a tower and your cannons break its shield, then land
   Glimmer by ship and take it. Captured towers fire along; the keep is the
   last, and its hard shield breaks only for cannons with power. So the village
@@ -43,7 +44,7 @@ guide and decisions that shape the village.
   is lasting: watch posts reach four tiles in every level.
 - **Decisions:** once per level the Glimmer hold a council and you follow one of
   three ideas: craft, guard or star. Each has an advantage and a price, works in
-  all later levels and changes how the village builds. A Rauscher who gives up and a trader ask for more.
+  all later levels and changes how the village builds. A Fizzer who gives up and a trader ask for more.
 - **Three stars** per level: goal reached, played well, under the par time.
 - Text scales up on phones (`UiKit.scale_for`), and turning the planet
   works like grabbing a globe, so it never spins away.

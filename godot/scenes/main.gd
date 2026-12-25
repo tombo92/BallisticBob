@@ -16,6 +16,7 @@ var _menu_sound: Button
 func _ready() -> void:
 	if progress == null:
 		progress = Progress.open()
+	Lang.use(progress.language)
 	Sfx.on = progress.sound
 	add_child(Sfx.new())
 	add_child(Music.new())
@@ -68,6 +69,13 @@ func toggle_sound() -> void:
 		_menu_sound.get_node("Icon").icon = "sound" if Sfx.on else "mute"
 
 
+func switch_language() -> void:
+	progress.language = Lang.other()
+	Lang.use(progress.language)
+	progress.save()
+	show_menu()
+
+
 func show_menu() -> void:
 	_clear()
 	Music.play("menu")
@@ -89,7 +97,7 @@ func show_menu() -> void:
 	title.add_child(UiKit.label("Bob", 64, Palette.ACCENT, 700))
 	title.add_child(UiKit.label("The Conqueror", 40, Palette.TEXT, 600))
 	box.add_child(title)
-	box.add_child(UiKit.paragraph("Besiedle kleine Planeten und erobere die der Rauscher.", 340, 18))
+	box.add_child(UiKit.paragraph(Lang.t("Settle little planets and conquer those of the Fizzers."), 340, 18))
 	UiKit.arrive(title)
 	var newest := mini(progress.unlocked, Level.COUNT)
 	for n in Level.COUNT:
@@ -108,6 +116,10 @@ func show_menu() -> void:
 		var again := UiKit.icon_button("film")
 		again.pressed.connect(func() -> void: _through_iris(play_opening))
 		corner.add_child(again)
+	var language := UiKit.button(Lang.NAMES[Lang.other()], false, 110.0)
+	language.name = "Language"
+	language.pressed.connect(switch_language)
+	corner.add_child(language)
 	corner.add_child(_menu_sound)
 	root.add_child(corner)
 
@@ -132,7 +144,7 @@ func _level_button(number: int, primary: bool) -> Button:
 	v.add_child(UiKit.label(_level_title(number), 21, ink, 600))
 	var best: Variant = progress.best.get(str(number))
 	if best != null:
-		v.add_child(UiKit.label("Bestzeit %s" % Names.clock(best), 15, Color(ink, 0.8)))
+		v.add_child(UiKit.label(Lang.t("Best time %s") % Names.clock(best), 15, Color(ink, 0.8)))
 	row.add_child(v)
 	var idea: String = progress.ideas.get(str(number), "")
 	if idea != "" and not b.disabled:

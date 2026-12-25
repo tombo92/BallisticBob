@@ -13,6 +13,7 @@ static func mesh(name: String) -> ArrayMesh:
 	if _meshes.has(name):
 		return _meshes[name]
 	var s := Sculpt.new()
+	s.plain = Grain.Kind.CLOTH
 	match name:
 		"suit":
 			_suit(s)
@@ -118,9 +119,17 @@ static func mesh(name: String) -> ArrayMesh:
 		"foe_tower":
 			_foe_tower(s)
 		"foe_thorn":
-			s.use(Paint.RAUSCHER_DARK).rod(Vector3.ZERO, Vector3(0.12, 0.8, 0), 0.11, 0.004, 5)
-			s.rod(Vector3(0.1, 0, 0.1), Vector3(0.4, 0.45, 0.15), 0.08, 0.004, 5)
-			s.rod(Vector3(-0.1, 0, 0.0), Vector3(-0.35, 0.5, -0.1), 0.07, 0.004, 5)
+			_thorns(s, 6, 0.06, 0.3, 0.62, 0.08, -0.03)
+			s.use(Paint.RAUSCHER_DARK).rod(Vector3.ZERO, Vector3(0.06, 0.45, 0), 0.11, 0.06, 7)
+			s.rod(Vector3(0.06, 0.45, 0), Vector3(0.02, 0.95, 0.04), 0.06, 0.004, 7)
+			_rubble(s, 3, 0.26, 0.1)
+		"foe_rock":
+			s.use(Paint.RAUSCHER.lerp(Paint.RAUSCHER_DARK, 0.4))
+			s.rock(Vector3(0, 0.15, 0), Vector3(0.34, 0.55, 0.3), 4, 11).rock(Vector3(0.28, 0.05, 0.14),
+				Vector3(0.2, 0.22, 0.18), 9)
+			for i in 3:
+				var out := Vector3(cos(i * 2.2), 0, sin(i * 2.2)) * 0.27
+				s.use(LAVA, 0.75).rod(out, out * 1.5 + Vector3(0, 0.3 - 0.07 * i, 0), 0.045, 0.004, 5)
 		"keep":
 			_keep(s)
 		"banner":
@@ -219,26 +228,78 @@ static func _suit_trim(s: Sculpt) -> void:
 
 static func _foe_tower(s: Sculpt) -> void:
 	s.use(Paint.RAUSCHER_DARK).lathe(Vector3.ZERO, [
-		Vector2(0.5, 0.0), Vector2(0.3, 0.4), Vector2(0.24, 1.1), Vector2(0.37, 1.35), Vector2(0.0, 2.0)], 8)
+		Vector2(0.52, -0.05), Vector2(0.42, 0.1), Vector2(0.3, 0.34), Vector2(0.24, 0.7), Vector2(0.23, 1.08),
+		Vector2(0.36, 1.32), Vector2(0.37, 1.4), Vector2(0.26, 1.48), Vector2(0.15, 1.75), Vector2(0.0, 2.15)], 12)
+	_ribs(s, 6, 0.27, 1.3, 0.05)
 	for side in 3:
-		var out := Vector3(cos(side * 2.1), 0, sin(side * 2.1))
-		s.use(Paint.EYE, 1.0).ball(out * 0.24 + Vector3(0, 1.12, 0), Vector3.ONE * 0.11, Vector3.ZERO, 8)
-	for i in 6:
-		var out := Vector3(cos(i * 1.05), 0, sin(i * 1.05))
-		s.use(Paint.RAUSCHER).rod(out * 0.35 + Vector3(0, 0.1, 0), out * 0.75 + Vector3(0, 0.55, 0), 0.09, 0.005, 5)
+		var a := side * 2.1
+		var out := Vector3(cos(a), 0, sin(a))
+		s.use(Paint.RAUSCHER).ball(out * 0.23 + Vector3(0, 1.12, 0), Vector3(0.15, 0.17, 0.15), Vector3.ZERO, 10)
+		s.use(Paint.EYE, 1.0).ball(out * 0.3 + Vector3(0, 1.12, 0), Vector3.ONE * 0.1, Vector3.ZERO, 10)
+		s.use(Paint.INK).ball(out * 0.385 + Vector3(0, 1.12, 0), Vector3(0.025, 0.06, 0.025), Vector3.ZERO, 6)
+		var gap := Vector3(cos(a + 1.05), 0, sin(a + 1.05))
+		s.use(LAVA, 0.9).box(gap * 0.25 + Vector3(0, 0.72, 0), Vector3(0.05, 0.2, 0.05), Vector3(0, -a - 1.05, 0), 0.02)
+	_thorns(s, 9, 0.36, 0.42, 0.55, 0.075)
+	_thorns(s, 8, 0.34, 0.17, 0.3, 0.045, 1.36)
+	_rubble(s, 7, 0.55, 0.11)
+
+
+## Ribs like roots that climb a tower, with lava between them.
+static func _ribs(s: Sculpt, count: int, wide: float, high: float, thick: float) -> void:
+	for i in count:
+		var out := Vector3(cos(TAU * i / count), 0, sin(TAU * i / count))
+		s.use(Paint.RAUSCHER)
+		s.rod(out * wide * 2.1 - Vector3(0, 0.05, 0), out * wide * 1.25 + Vector3(0, high * 0.28, 0), thick * 1.4, thick, 6)
+		s.rod(out * wide * 1.25 + Vector3(0, high * 0.28, 0), out * wide * 0.88 + Vector3(0, high * 0.8, 0),
+			thick, thick * 0.8, 6)
+		s.rod(out * wide * 0.88 + Vector3(0, high * 0.8, 0), out * wide * 1.4 + Vector3(0, high * 1.05, 0),
+			thick * 0.8, thick * 0.6, 6)
+
+
+## A ring of bent thorns that lean `far` outwards and rise by `high`.
+static func _thorns(s: Sculpt, count: int, wide: float, far: float, high: float, thick: float, at := 0.05) -> void:
+	for i in count:
+		var a := TAU * (i + 0.3) / count
+		var out := Vector3(cos(a), 0, sin(a))
+		var long := 0.75 + 0.35 * fposmod(i * 0.618, 1.0)
+		var foot := out * wide + Vector3(0, at, 0)
+		var knee := foot + (out * far * 0.7 + Vector3(0, high * 0.35, 0)) * long
+		s.use(Paint.RAUSCHER_DARK.lightened(0.08 * (i % 2))).rod(foot, knee, thick, thick * 0.65, 6)
+		s.rod(knee, knee + (out * far * 0.25 + Vector3(0, high * 0.75, 0)) * long, thick * 0.65, 0.004, 6)
+
+
+## Broken rock and embers round the foot.
+static func _rubble(s: Sculpt, count: int, wide: float, size: float) -> void:
+	for i in count:
+		var a := i * 2.4
+		var at := Vector3(cos(a), 0, sin(a)) * wide * (0.9 + 0.3 * fposmod(i * 0.618, 1.0))
+		var big := size * (0.6 + 0.7 * fposmod(i * 0.414, 1.0))
+		s.use(Paint.RAUSCHER.lerp(Paint.RAUSCHER_DARK, 0.5)).rock(at, Vector3(big, big * 0.8, big), i + 3, 7)
+		if i % 3 == 0:
+			s.use(LAVA, 0.9).ball(at * 1.12, Vector3(0.05, 0.03, 0.05), Vector3.ZERO, 6)
 
 
 ## The Rauscher's keep: a crown of thorns round one huge eye.
 static func _keep(s: Sculpt) -> void:
 	s.use(Paint.RAUSCHER_DARK).lathe(Vector3.ZERO, [
-		Vector2(1.0, 0.0), Vector2(0.8, 0.35), Vector2(0.62, 0.9), Vector2(0.75, 1.3), Vector2(0.45, 1.75),
-		Vector2(0.0, 2.3)], 10)
-	s.use(Paint.EYE, 1.0).ball(Vector3(0, 1.15, 0.6), Vector3(0.28, 0.28, 0.16), Vector3.ZERO, 14)
-	s.use(Paint.INK).ball(Vector3(0, 1.15, 0.74), Vector3(0.08, 0.2, 0.05), Vector3.ZERO, 10)
-	for i in 7:
-		var out := Vector3(cos(i * 0.9), 0, sin(i * 0.9))
-		s.use(Paint.RAUSCHER).rod(out * 0.8, out * 1.25 + Vector3(0, 0.9 + 0.3 * (i % 2), 0), 0.16, 0.005, 6)
-		s.use(LAVA, 0.9).box(out * 0.78 + Vector3(0, 0.45, 0), Vector3(0.08, 0.16, 0.08), Vector3(0, -i * 0.9, 0), 0.02)
+		Vector2(1.05, -0.05), Vector2(0.92, 0.18), Vector2(0.78, 0.4), Vector2(0.62, 0.85), Vector2(0.62, 1.02),
+		Vector2(0.76, 1.3), Vector2(0.77, 1.4), Vector2(0.58, 1.5), Vector2(0.44, 1.8), Vector2(0.26, 2.05),
+		Vector2(0.0, 2.55)], 16)
+	_ribs(s, 9, 0.7, 1.35, 0.09)
+	# The eye with its lids, and what glows behind the slits.
+	s.use(Paint.RAUSCHER).ball(Vector3(0, 1.15, 0.56), Vector3(0.36, 0.38, 0.18), Vector3.ZERO, 16)
+	s.use(Paint.EYE, 1.0).ball(Vector3(0, 1.15, 0.63), Vector3(0.28, 0.28, 0.16), Vector3.ZERO, 16)
+	s.use(Paint.INK).ball(Vector3(0, 1.15, 0.77), Vector3(0.07, 0.2, 0.05), Vector3.ZERO, 10)
+	s.use(Paint.RAUSCHER_DARK).box(Vector3(0, 1.45, 0.68), Vector3(0.62, 0.13, 0.2), Vector3(0.35, 0, 0.1), 0.05)
+	for i in 9:
+		var out := Vector3(cos(i * 0.7 + 0.35), 0, sin(i * 0.7 + 0.35))
+		if out.z > 0.8:
+			continue
+		s.use(LAVA, 0.9).box(out * 0.66 + Vector3(0, 0.95, 0), Vector3(0.07, 0.22, 0.07), Vector3(0, -i * 0.7, 0), 0.02)
+		s.use(LAVA, 0.9).box(out * 0.86 + Vector3(0, 0.32, 0), Vector3(0.07, 0.13, 0.07), Vector3(0, -i * 0.7, 0), 0.02)
+	_thorns(s, 11, 0.85, 0.45, 0.95, 0.13)
+	_thorns(s, 12, 0.7, 0.24, 0.45, 0.07, 1.38)
+	_rubble(s, 11, 1.15, 0.17)
 
 
 ## Bob's flag on a captured fort.

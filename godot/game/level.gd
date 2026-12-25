@@ -228,14 +228,14 @@ func count_active(type: String) -> int:
 ## being quick. Meant for the result card, but true at any time.
 func stars() -> Array[Dictionary]:
 	var won := result == "won"
-	var lost_text := "Kein Gebäude verloren" if losses == 0 else "Höchstens %d Gebäude verloren" % losses
+	var lost_text := Lang.t("No building lost") if losses == 0 else Lang.t("At most %d lost") % losses
 	var tidy := {"text": lost_text, "earned": won and eco.fallen <= losses}
 	if frugal > 0:
-		tidy = {"text": "Höchstens %d Gebäude gebaut" % frugal, "earned": won and eco.buildings.size() - 1 <= frugal}
+		tidy = {"text": Lang.t("At most %d buildings built") % frugal, "earned": won and eco.buildings.size() - 1 <= frugal}
 	return [
-		{"text": "Ziel erreicht", "earned": won},
+		{"text": Lang.t("Goal reached"), "earned": won},
 		tidy,
-		{"text": "Unter %s geschafft" % Names.clock(par), "earned": won and eco.time <= par},
+		{"text": Lang.t("Done in under %s") % Names.clock(par), "earned": won and eco.time <= par},
 	]
 
 
@@ -333,9 +333,9 @@ func progress() -> Array[int]:
 func goal_text() -> String:
 	var p := progress()
 	if goal["type"] == "build":
-		return "%d von %d Aufgaben geschafft" % p if raid() > 0 else "%d von %d Gebäuden fertig" % p
+		return Lang.t("%d of %d tasks done") % p if raid() > 0 else Lang.t("%d of %d buildings finished") % p
 	if goal["type"] == "ship":
-		return "%d von %d Schritten am Raumschiff geschafft" % p
+		return Lang.t("%d of %d steps on the ship done") % p
 	if goal["type"] == "conquer":
-		return "%d von %d Türmen erobert" % p
-	return "%d von %d Wellen abgewehrt" % p
+		return Lang.t("%d of %d towers captured") % p
+	return Lang.t("%d of %d waves beaten") % p

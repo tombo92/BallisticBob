@@ -24,7 +24,8 @@ godot/
   game/     level.gd (loads a level, runs Economy, Combat
             and Conquest, win/loss),
             demo_level.gd (the M0 demo, also the menu background),
-            names.gd (German names), progress.gd (local save),
+            names.gd (names and problems), lang.gd and german.json (the
+            German option), progress.gd (local save),
             ideas.gd and meetings.gd (the decisions that shape a village),
             tutorial.gd (what the guides share), first_guide.gd (level 1),
             wave_guide.gd (level 2), war_guide.gd (level 3)
@@ -43,7 +44,8 @@ godot/
   music/    the pieces as .ogg, written by tools/music/compose.py
   world/    the 3D world, only reads the simulation:
             sculpt.gd (builds meshes from round shapes), paint.gd,
-            materials.gd; ground.gd, plants.gd, flora.gd, roads.gd;
+            materials.gd, grain.gd and grain/*.png (surfaces, written by
+            tools/textures/make.py); ground.gd, plants.gd, flora.gd, roads.gd;
             lakes.gd (the water); houses.gd, farmstead.gd, creatures.gd, crowd.gd (many figures in one draw),
             folk.gd (natives, suits, arms, tools), bob.gd (Bob and his body),
             teacher.gd (Bob in the village and his lessons), settlement.gd (keeps it all in step

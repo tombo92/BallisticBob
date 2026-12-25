@@ -38,20 +38,22 @@ func _init(place: Vector3, war: Conquest = null) -> void:
 		_ball.basis = Basis(Quaternion(planet.centers[war.forts[0]["tile"]], Vector3(-0.1, -0.2, 1.0).normalized()))
 	else:
 		for t in planet.tile_count():
-			if planet.terrain[t] == Planet.Terrain.MEADOW and t % 6 == 0:
+			if planet.terrain[t] == Planet.Terrain.MEADOW and t % 9 == 0:
 				var up := planet.centers[t]
 				var ahead := Flora.tangent(up).rotated(up, t * 1.7)
 				towers.append(Flora.stand(up, ground.height_at(up, t), ahead, 0.11 + 0.025 * (t % 3)))
 	_field(Creatures.mesh("foe_tower"), towers)
 	_field(Creatures.mesh("foe_thorn"), thorns(planet, ground, taken))
+	_field(Creatures.mesh("foe_rock"), thorns(planet, ground, taken, 2))
 	_ball.add_child(Stage.air(Color(1.0, 0.32, 0.4), 1.12))
 
 
-## Where thorn bushes grow, for this planet and for FoeView.
-static func thorns(planet: Planet, ground: PlanetGround, taken: Array) -> Array:
+## Where thorn bushes grow (0) and rocks lie (2), for this planet and for FoeView.
+static func thorns(planet: Planet, ground: PlanetGround, taken: Array, kind := 0) -> Array:
 	var out := []
 	for t in planet.tile_count():
-		if t in taken or (planet.terrain[t] != Planet.Terrain.FOREST and t % 5 != 0):
+		var home := Planet.Terrain.FOREST if kind == 0 else Planet.Terrain.ROCK
+		if t in taken or (planet.terrain[t] != home and t % 5 != kind):
 			continue
 		var up := planet.centers[t]
 		out.append(Flora.stand(up, ground.height_at(up, t), Flora.tangent(up).rotated(up, t * 1.7), 0.075 + 0.025 * (t % 3)))

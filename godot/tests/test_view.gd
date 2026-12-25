@@ -78,6 +78,13 @@ func _free_tile(lv: Level, type: String) -> int:
 
 ## Every panel and card at phone size: nothing may stick out of the screen.
 func test_cards_and_panel_fit_a_phone() -> void:
+	for code: String in Lang.ALL:
+		Lang.use(code)
+		await _cards_and_panel_fit_a_phone()
+	Lang.use("en")
+
+
+func _cards_and_panel_fit_a_phone() -> void:
 	var host := SubViewport.new()
 	host.size = Vector2i(741, 417)  # 667x375 points with the phone text scale
 	tree.root.add_child(host)
@@ -124,6 +131,13 @@ func test_cards_and_panel_fit_a_phone() -> void:
 
 ## The stock, wave card and guide share a phone with the buttons and a panel.
 func test_the_stock_leaves_room_on_a_phone() -> void:
+	for code: String in Lang.ALL:
+		Lang.use(code)
+		await _the_stock_leaves_room_on_a_phone()
+	Lang.use("en")
+
+
+func _the_stock_leaves_room_on_a_phone() -> void:
 	var host := SubViewport.new()
 	host.size = Vector2i(741, 417)
 	tree.root.add_child(host)
@@ -329,6 +343,13 @@ func _until(done: Callable) -> void:
 
 
 func test_the_fort_panel_fits_a_phone() -> void:
+	for code: String in Lang.ALL:
+		Lang.use(code)
+		await _the_fort_panel_fits_a_phone()
+	Lang.use("en")
+
+
+func _the_fort_panel_fits_a_phone() -> void:
 	var host := SubViewport.new()
 	host.size = Vector2i(741, 417)
 	tree.root.add_child(host)

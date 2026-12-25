@@ -20,10 +20,11 @@ func follow(camera: Camera3D, delta: float) -> void:
 
 
 ## Many still copies of one mesh in one draw call.
-func _field(mesh: Mesh, places: Array) -> MultiMesh:
+func _field(mesh: Mesh, places: Array, look := "solid") -> MultiMesh:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
+	mm.use_custom_data = look == "leafy"
 	mm.mesh = mesh
 	mm.instance_count = places.size()
 	for i in places.size():
@@ -31,7 +32,7 @@ func _field(mesh: Mesh, places: Array) -> MultiMesh:
 		mm.set_instance_color(i, Color.WHITE)
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
-	node.material_override = Materials.shaded("solid")
+	node.material_override = Materials.shaded(look)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ball.add_child(node)
 	return mm

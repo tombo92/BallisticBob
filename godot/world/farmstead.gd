@@ -75,16 +75,20 @@ static func farm(s: Sculpt) -> void:
 		var a := TAU * i / 12.0
 		var foot := hut + Vector3(cos(a) * 0.335, 0, sin(a) * 0.335)
 		s.use(Paint.WOOD if i % 2 else Paint.WOOD_DARK).rod(foot, foot + Vector3(0, 0.44, 0), 0.03, 0.026, 5)
+	# Four skirts of straw, the ends hang loose.
 	for ring in 4:
-		var many := 16 - ring * 3
-		for i in many:
-			var a := TAU * (i + 0.5 * (ring % 2)) / many
+		var wide := 0.53 - ring * 0.12
+		var foot := hut + Vector3(0, 0.36 + ring * 0.14, 0)
+		s.use(Color(0.83, 0.68, 0.36).darkened(0.05 * (ring % 2))).of(Grain.Kind.STRAW)
+		s.lathe(foot, [Vector2(wide - 0.05, -0.01), Vector2(wide, 0.0), Vector2(wide - 0.03, 0.06),
+			Vector2(wide * 0.42, 0.25)], 16)
+		for i in 22 - ring * 4:
+			var a := TAU * i / (22.0 - ring * 4)
 			var out := Vector3(cos(a), 0, sin(a))
-			var top := hut + out * (0.36 - ring * 0.105) * 0.85 + Vector3(0, 0.56 + ring * 0.12, 0)
-			var end := hut + out * (0.53 - ring * 0.105) + Vector3(0, 0.36 + ring * 0.12, 0)
-			s.use(Paint.LEAF.lerp(Paint.GOLD, 0.15 + 0.12 * ((i + ring) % 3)))
-			s.frond(top, end, 0.17)
-	s.use(Paint.LEAF).rod(hut + Vector3(0, 0.36, 0), hut + Vector3(0, 0.98, 0), 0.44, 0.03, 10)
+			var tip := foot + out * (wide + 0.01) - Vector3(0, 0.045 + 0.02 * (i % 3), 0)
+			s.rod(foot + out * (wide - 0.05) + Vector3(0, 0.03, 0), tip, 0.03, 0.008, 4)
+	s.use(Paint.WOOD_DARK).lathe(hut + Vector3(0, 0.93, 0), [Vector2(0.11, 0.0), Vector2(0.08, 0.05),
+		Vector2(0.0, 0.06)], 9)
 	s.use(Paint.WOOD_DARK).rod(hut + Vector3(0, 0.9, 0), hut + Vector3(0.02, 1.12, 0), 0.025, 0.012, 5)
 	s.use(Paint.RED).frond(hut + Vector3(0.02, 1.08, 0), hut + Vector3(0.22, 1.04, 0.05), 0.12)
 	Houses.door(s, hut + Vector3(0.12, 0, 0.32), 0.3)

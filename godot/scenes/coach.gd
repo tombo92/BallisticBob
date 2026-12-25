@@ -51,7 +51,7 @@ func _ready() -> void:
 	_chain = UiKit.row(3)
 	_chain.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(_chain)
-	_next = UiKit.button("Weiter", true, 130.0)
+	_next = UiKit.button(Lang.t("Continue"), true, 130.0)
 	_next.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_next.pressed.connect(_go_on)
 	box.add_child(_next)

@@ -42,7 +42,7 @@ func refresh() -> bool:
 		c.queue_free()
 	add_child(_steps())
 	if _ship.is_whole():
-		add_child(UiKit.paragraph("Es steht wieder!", _width, 18, Palette.GOOD))
+		add_child(UiKit.paragraph(Lang.t("It stands again!"), _width, 18, Palette.GOOD))
 		return true
 	var step: Array = Names.SHIP[_ship.done]
 	add_child(UiKit.paragraph(step[2], _width, 17))
@@ -71,11 +71,11 @@ func _steps() -> Control:
 		var color := Palette.TEXT_DIM
 		if i <= _ship.done:
 			color = Palette.GOOD if i < _ship.done else Palette.ACCENT
-		row.add_child(UiKit.label(("✓ " if i < _ship.done else "%d " % (i + 1)) + Names.SHIP[i][0], 15, color, 550))
+		row.add_child(UiKit.label(("✓ " if i < _ship.done else "%d " % (i + 1)) + Lang.t(Names.SHIP[i][0]), 15, color, 550))
 	return row
 
 
 func _start() -> void:
 	if _ship.start() == "":
 		Sfx.play("build")
-		started.emit(Names.SHIP[_ship.done][0] + ": Alle packen mit an")
+		started.emit(Lang.t(Names.SHIP[_ship.done][0]) + Lang.t(": everyone lends a hand"))

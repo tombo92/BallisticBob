@@ -45,8 +45,8 @@ func light(id: String) -> void:
 		UiKit.style(_tiles[t], t == id)
 		_tiles[t].get_node("Column/Name").add_theme_color_override("font_color",
 			Palette.INK if t == id else Palette.TEXT)
-	_good.text = "+ " + _options[id]["text"]
-	_but.text = "− " + _options[id]["but"]
+	_good.text = "+ " + Lang.t(_options[id]["text"])
+	_but.text = "− " + Lang.t(_options[id]["but"])
 
 
 static func _tile(option: Dictionary, width: float) -> Button:

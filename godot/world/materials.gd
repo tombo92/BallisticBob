@@ -9,6 +9,12 @@ const CONTOURED := ["solid"]  ## looks that get a dark line round their shapes
 ## passing the camera would cut them out.
 const FLAT := ["road", "water"]
 
+## Look -> the pictures on it, see world/grain.gd.
+const GRAINED := {
+	"solid": Grain.BUILT, "plant": Grain.BUILT, "cloud": Grain.BUILT, "leafy": Grain.BUILT,
+	"ground": Grain.GROUND, "road": Grain.GROUND, "yard": Grain.GROUND,
+}
+
 static var _made := {}
 
 
@@ -18,6 +24,13 @@ static func shaded(name: String) -> ShaderMaterial:
 		m.shader = load("res://world/%s.gdshader" % name)
 		if name in CONTOURED:
 			m.next_pass = shaded("contour")
+		if name in GRAINED:
+			var names: Array = GRAINED[name]
+			m.set_shader_parameter("grain", Grain.layers(names))
+			m.set_shader_parameter("bumps", Grain.layers(names, true))
+			m.set_shader_parameter("mean", Grain.means(names))
+		if name == "leafy":
+			m.set_shader_parameter("green", Grain.layers(Grain.GREEN))
 		m.render_priority = -1 if name in FLAT else 0
 		_made[name] = m
 	return _made[name]
@@ -28,6 +41,12 @@ static func shaded(name: String) -> ShaderMaterial:
 static func draw_contours(on: bool) -> void:
 	for name in CONTOURED:
 		shaded(name).next_pass = shaded("contour") if on else null
+
+
+## So do the bumps of all surfaces: they double what is read per pixel.
+static func draw_bumps(on: bool) -> void:
+	for name in GRAINED:
+		shaded(name).set_shader_parameter("bumpy", on)
 
 
 ## The part of `mesh` as a node; glowing and matt paint share one material.

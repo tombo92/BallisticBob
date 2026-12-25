@@ -1,133 +1,134 @@
 class_name Names
 extends RefCounted
-## German names shown in the game. Code and saves use the English ids.
+## Names shown in the game (German ones: game/german.json). Code and saves
+## use the ids.
 
 const BUILDINGS := {
-	"capsule": "Bobs Raumschiff",
-	"woodcutter": "Pilzfäller",
-	"sawmill": "Plattensäge",
-	"quarry": "Steinbruch",
-	"well": "Wasserpumpe",
-	"farm": "Garten",
-	"mine": "Erzmine",
-	"smelter": "Schmelze",
-	"pit": "Uranmine",
-	"enricher": "Zentrifuge",
-	"reactor": "Reaktor",
-	"outpost": "Wachposten",
-	"wall": "Kraterwall",
-	"cannon": "Kanone",
-	"shipyard": "Werft",
+	"capsule": "Bob's Ship",
+	"woodcutter": "Mushroom Cutter",
+	"sawmill": "Sawmill",
+	"quarry": "Quarry",
+	"well": "Water Pump",
+	"farm": "Garden",
+	"mine": "Ore Mine",
+	"smelter": "Smelter",
+	"pit": "Uranium Mine",
+	"enricher": "Centrifuge",
+	"reactor": "Reactor",
+	"outpost": "Watch Post",
+	"wall": "Crater Wall",
+	"cannon": "Cannon",
+	"shipyard": "Shipyard",
 }
 
 const BUILDING_INFO := {
-	"capsule": "Bobs Zuhause und Lager. Fällt es, ist das Level verloren.",
-	"woodcutter": "Fällt Riesenpilze am Waldrand",
-	"sawmill": "Sägt Platten aus Pilzstämmen",
-	"quarry": "Bricht Gestein aus den Felsen",
-	"well": "Pumpt Trinkwasser aus dem See",
-	"farm": "Zieht mit Wasser Obst und Gemüse",
-	"mine": "Holt Erz aus den Felsen",
-	"smelter": "Schmilzt Erz zu Metall",
-	"pit": "Holt Uran aus dem leuchtenden Felsen",
-	"enricher": "Schleudert Uran, bis Brennstäbe daraus werden",
-	"reactor": "Macht aus Brennstäben Strom. Fällt er, platzt er",
-	"outpost": "Schießt drei Felder weit auf Rauscher",
-	"wall": "Hält Rauscher lange auf, damit Wachposten treffen",
-	"cannon": "Verschießt Gestein auf den Planeten der Rauscher",
-	"shipyard": "Baut aus drei Platten ein Schiff mit drei Glimmern",
+	"capsule": "Bob's home and store. If it falls, the level is lost.",
+	"woodcutter": "Fells giant mushrooms at the forest's edge",
+	"sawmill": "Saws mushroom logs into planks",
+	"quarry": "Breaks stone from the rocks",
+	"well": "Pumps drinking water from the lake",
+	"farm": "Grows fruit and vegetables with water",
+	"mine": "Digs ore from the rocks",
+	"smelter": "Melts ore into metal",
+	"pit": "Digs uranium from the glowing rock",
+	"enricher": "Spins uranium until it becomes fuel rods",
+	"reactor": "Turns fuel rods into power. If it falls, it blows up",
+	"outpost": "Shoots at Fizzers up to three tiles away",
+	"wall": "Holds Fizzers up so that watch posts can hit them",
+	"cannon": "Fires stone at the Fizzers' planet",
+	"shipyard": "Builds a ship for three Glimmers from three planks",
 }
 
 const WARE_ICONS := ["log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel"]
 const WARES := [
-	"Pilzstämme", "Pilzplatten", "Gestein", "Wasser", "Nahrung", "Erz", "Metall", "Uran", "Brennstäbe",
+	"Mushroom logs", "Mushroom planks", "Stone", "Water", "Food", "Ore", "Metal", "Uranium", "Fuel rods",
 ]
-const WARE_ONE := ["Stamm", "Platte", "Stein", "Eimer Wasser", "Korb Nahrung", "Erz", "Metall", "Uran", "Brennstab"]
+const WARE_ONE := ["log", "plank", "stone", "bucket of water", "basket of food", "ore", "metal", "uranium", "fuel rod"]
 const WARE_MANY := [
-	"Stämme", "Platten", "Steine", "Eimer Wasser", "Körbe Nahrung", "Erz", "Metall", "Uran", "Brennstäbe",
+	"logs", "planks", "stones", "buckets of water", "baskets of food", "ore", "metal", "uranium", "fuel rods",
 ]
 
-const TERRAIN := ["Wiese", "Pilzwald", "Fels", "Eis", "See", "Uranfelsen"]
+const TERRAIN := ["Meadow", "Mushroom forest", "Rock", "Ice", "Lake", "Uranium rock"]
 
 ## Economy problem strings -> what the player reads.
 const PROBLEMS := {
-	"unknown building": "Unbekanntes Gebäude",
-	"tile taken": "Hier steht schon etwas",
-	"not buildable": "Hier ist kein Bauplatz",
-	"flag must be next to the building": "Kein Platz für die Fahne",
-	"no room for its flag": "Kein Platz für die Fahne",
-	"needs forest nearby": "Zu weit weg vom Pilzwald",
-	"needs rock nearby": "Zu weit weg von den Felsen",
-	"needs lake nearby": "Zu weit weg vom See",
-	"needs vein nearby": "Zu weit weg vom leuchtenden Felsen",
-	"needs mine first": "Baue zuerst die Erzmine",
-	"needs pit first": "Baue zuerst die Uranmine",
-	"needs enricher first": "Baue zuerst die Zentrifuge",
-	"no fitting": "Hier lässt sich nichts einbauen",
-	"no metal": "Dafür fehlt Metall im Lager",
-	"needs well first": "Baue zuerst die Wasserpumpe",
-	"needs sawmill first": "Baue zuerst die Plattensäge",
-	"needs quarry first": "Baue zuerst den Steinbruch",
-	"no road": "Steht, braucht aber noch eine Straße",
-	"no flag": "Hier ist keine Fahne",
-	"same flag": "Tippe auf ein anderes Feld",
-	"no room for a flag": "Dort passt keine Fahne hin",
-	"no free way": "Kein freier Weg dorthin",
-	"not hurt": "Hier ist nichts kaputt",
-	"under attack": "Erst wenn der Angriff vorbei ist",
-	"no stone": "Dafür fehlt Gestein im Lager",
-	"cannot demolish": "Das bleibt stehen",
-	"ship whole": "Das Schiff ist fertig",
-	"ship in work": "Daran wird schon gearbeitet",
-	"ship later": "Erst müssen Pumpe, Säge und Garten laufen",
-	"ship material": "Dafür fehlt noch Material",
-	"already yours": "Gehört schon dir",
-	"fort before it": "Erobere zuerst den Turm davor",
-	"shield up": "Erst muss der Schild weg",
-	"no ship": "Noch kein Schiff bereit",
+	"unknown building": "Unknown building",
+	"tile taken": "Something already stands here",
+	"not buildable": "You can't build here",
+	"flag must be next to the building": "No room for its flag",
+	"no room for its flag": "No room for its flag",
+	"needs forest nearby": "Too far from the mushroom forest",
+	"needs rock nearby": "Too far from the rocks",
+	"needs lake nearby": "Too far from the lake",
+	"needs vein nearby": "Too far from the glowing rock",
+	"needs mine first": "Build the ore mine first",
+	"needs pit first": "Build the uranium mine first",
+	"needs enricher first": "Build the centrifuge first",
+	"no fitting": "Nothing can be fitted here",
+	"no metal": "Not enough metal in store",
+	"needs well first": "Build the water pump first",
+	"needs sawmill first": "Build the sawmill first",
+	"needs quarry first": "Build the quarry first",
+	"no road": "Placed, but it still needs a road",
+	"no flag": "There is no flag here",
+	"same flag": "Tap another tile",
+	"no room for a flag": "No room for a flag there",
+	"no free way": "No free way to get there",
+	"not hurt": "Nothing is broken here",
+	"under attack": "Only once the attack is over",
+	"no stone": "Not enough stone in store",
+	"cannot demolish": "This one stays",
+	"ship whole": "The ship is finished",
+	"ship in work": "Already being worked on",
+	"ship later": "Pump, sawmill and garden have to run first",
+	"ship material": "Material is still missing",
+	"already yours": "Already yours",
+	"fort before it": "Capture the tower before it first",
+	"shield up": "The shield has to go first",
+	"no ship": "No ship ready yet",
 }
 
 
 ## What a watch post can be fitted with (sim/forge.gd).
 const FITTINGS := {
 	"plate": {
-		"icon": "plate", "name": "Stahlmantel",
-		"text": "Hält doppelt so viel aus und durchschlägt Panzer", "but": "Schießt ein Viertel langsamer",
+		"icon": "plate", "name": "Steel Coat",
+		"text": "Twice as tough and pierces armour", "but": "Shoots a quarter slower",
 	},
 	"twin": {
-		"icon": "twin", "name": "Doppelrohr",
-		"text": "Schießt doppelt so schnell und durchschlägt Panzer", "but": "Hält viel weniger aus",
+		"icon": "twin", "name": "Twin Barrel",
+		"text": "Shoots twice as fast and pierces armour", "but": "Much less tough",
 	},
 }
 
 ## Where the power of a reactor can go (sim/power.gd).
 const POWER := {
 	"works": {
-		"icon": "hammer", "name": "Betriebe",
-		"text": "Alle Betriebe arbeiten um die Hälfte schneller", "but": "Kanonen und Dorf gehen leer aus",
+		"icon": "hammer", "name": "Workshops",
+		"text": "All workshops run half as fast again", "but": "Nothing for cannons and village",
 	},
 	"cannons": {
-		"icon": "cannon", "name": "Kanonen",
-		"text": "Laden doppelt so schnell und brechen harte Schilde", "but": "Sie verbrauchen doppelt so viel Gestein",
+		"icon": "cannon", "name": "Cannons",
+		"text": "Load twice as fast and break hard shields", "but": "They use twice as much stone",
 	},
 	"field": {
-		"icon": "field", "name": "Kraftfeld",
-		"text": "Das ganze Dorf spürt weniger als halb so viel", "but": "Betriebe und Kanonen gehen leer aus",
+		"icon": "field", "name": "Force Field",
+		"text": "The whole village takes less than half the damage", "but": "Nothing for workshops and cannons",
 	},
 }
 
 
 ## The steps in which Bob's ship is rebuilt: name, button, what it is for.
 const SHIP := [
-	["Rumpf", "Rumpf flicken", "Die Löcher müssen zu, sonst regnet es herein."],
-	["Gestell", "Schiff aufrichten", "Auf starken Beinen steht es wieder gerade."],
-	["Triebwerk", "Triebwerk anwerfen", "Wasser wird zu Treibstoff, Obst zu Proviant."],
+	["Hull", "Patch the hull", "The holes must be closed, or the rain gets in."],
+	["Legs", "Raise the ship", "On strong legs it stands upright again."],
+	["Engine", "Fire up the engine", "Water becomes fuel, fruit becomes provisions."],
 ]
 
 
-## "1 Platte", "3 Platten".
+## "1 plank", "3 planks".
 static func count(ware: int, n: int) -> String:
-	return "%d %s" % [n, WARE_ONE[ware] if n == 1 else WARE_MANY[ware]]
+	return "%d %s" % [n, Lang.t(WARE_ONE[ware] if n == 1 else WARE_MANY[ware])]
 
 
 ## Seconds as m:ss.
@@ -136,7 +137,7 @@ static func clock(seconds: float) -> String:
 
 
 static func problem(code: String) -> String:
-	return PROBLEMS.get(code, code)
+	return Lang.t(PROBLEMS.get(code, code))
 
 
 static func cost_text(type: String) -> String:
@@ -144,4 +145,4 @@ static func cost_text(type: String) -> String:
 	var parts := []
 	for w in cost:
 		parts.append(count(w, cost[w]))
-	return ", ".join(parts) if not parts.is_empty() else "kostenlos"
+	return ", ".join(parts) if not parts.is_empty() else Lang.t("free")

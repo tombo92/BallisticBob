@@ -86,11 +86,11 @@ func test_progress_saves_and_loads() -> void:
 
 func test_names_cover_every_building() -> void:
 	for ware in Economy.Ware.values():
-		check(ware < Names.WARES.size() and Names.WARES[ware] != "", "ware %d has a German name" % ware)
+		check(ware < Names.WARES.size() and Names.WARES[ware] != "", "ware %d has a name" % ware)
 	for type in Economy.TYPES:
-		check(Names.BUILDINGS.has(type), "%s has a German name" % type)
-	check(Names.cost_text("sawmill") == "2 Platten, 2 Steine", "cost text: %s" % Names.cost_text("sawmill"))
-	check(Names.cost_text("capsule") == "kostenlos", "free capsule")
+		check(Names.BUILDINGS.has(type), "%s has a name" % type)
+	check(Names.cost_text("sawmill") == "2 planks, 2 stones", "cost text: %s" % Names.cost_text("sawmill"))
+	check(Names.cost_text("capsule") == "free", "free capsule")
 
 
 func test_a_new_level_opens_for_an_old_save() -> void:

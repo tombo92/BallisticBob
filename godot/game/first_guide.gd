@@ -15,26 +15,23 @@ const TURN := 0.7  ## radians that count as having looked around
 const ZOOM := 0.3
 const OPENING := ["hello", "natives", "turn", "zoom", "stock"]
 const TALKS := {
-	"hello": "Aua! Hallo, ich bin Bob. Mein Raumschiff ist hin. Oh, und wer seid ihr?",
-	"natives": "Das sind Glimmer, sie wohnen hier. Technik kennen sie nicht, aber sie sind neugierig und lernen schnell!",
-	"turn": "Schau dich erst mal um: Wisch über den Planeten und dreh ihn.",
-	"zoom": "Näher ran geht auch: Zieh zwei Finger auseinander oder dreh am Mausrad.",
-	"stock": "Mehr war aus dem Wrack nicht zu retten: Wasser, Nahrung, Platten und Gestein. Erst überleben, "
-			+ "dann reparieren!",
-	"watch": "Ich mache es einmal vor, und alle schauen zu. Danach können sie es selbst, jedes Mal ein "
-			+ "bisschen schneller.",
-	"speed": "Geht dir das zu langsam? Tippe auf 1x, dann läuft die Zeit schneller.",
-	"people": "Freie Glimmer sind kostbar: Jedes Gebäude braucht einen, der dort seinen Beruf lernt. Wer satt "
-			+ "ist, holt Freunde dazu.",
-	"chain": "So hängt es zusammen: Pilzfäller, Stamm, Säge, Platte, Vorrat. Fehlt ein Glied, steht alles still.",
-	"supper": "Aus diesem Vorrat trinken und essen alle. Fehlt etwas, arbeiten wir nur noch halb so schnell.",
+	"hello": "Ouch! Hi, I'm Bob. My ship is a wreck. Oh, and who are you?",
+	"natives": "These are Glimmers, they live here. They know no technology, but they are curious and learn fast!",
+	"turn": "Have a look around first: swipe across the planet to turn it.",
+	"zoom": "You can get closer too: spread two fingers or turn the mouse wheel.",
+	"stock": "This is all I could save from the wreck: water, food, planks and stone. Survive first, repair later!",
+	"watch": "I show it once and everyone watches. After that they can do it themselves, a little faster every time.",
+	"speed": "Too slow for you? Tap 1x and time runs faster.",
+	"people": "Free Glimmers are precious: every building needs one who learns the job there. The well fed bring friends.",
+	"chain": "This is the chain: cutter, log, sawmill, plank, store. If one link is missing, everything stops.",
+	"supper": "Everyone eats and drinks from this store. If something runs out, we work only half as fast.",
 }
 const PLACES := {
-	"well": "Zuerst Wasser! Tippe auf den Lichtstrahl beim See, dort bauen wir eine Pumpe.",
-	"woodcutter": "Jetzt Holz. Tippe auf die Wiese im Lichtstrahl, nah am Pilzwald.",
-	"sawmill": "Stämme allein helfen nicht. Tippe auf den Lichtstrahl und baue eine Säge.",
-	"quarry": "Gestein fehlt noch. Der Steinbruch muss nah an die Felsen. Tippe auf den Lichtstrahl.",
-	"farm": "Und nun Nahrung! Der Garten braucht Wasser von der Pumpe. Tippe auf den Lichtstrahl.",
+	"well": "Water first! Tap the beam of light by the lake, that's where we build a pump.",
+	"woodcutter": "Now wood. Tap the meadow in the beam of light, close to the mushroom forest.",
+	"sawmill": "Logs alone won't help. Tap the beam of light and build a sawmill.",
+	"quarry": "We still need stone. The quarry has to be close to the rocks. Tap the beam of light.",
+	"farm": "And now food! The garden needs water from the pump. Tap the beam of light.",
 }
 ## What Bob talks about once a building is placed.
 const AFTER := {"well": ["watch", "speed"], "woodcutter": ["people"], "sawmill": ["chain"], "farm": ["supper"]}
@@ -48,7 +45,7 @@ var choosing := ""  ## building type picked in the open build menu, "" if it is 
 var _read := {}
 
 
-## The player has tapped "Weiter".
+## The player has tapped "Continue".
 func read(id: String) -> void:
 	_read[id] = true
 
@@ -98,9 +95,9 @@ func _talk(id: String) -> Dictionary:
 func _place(type: String) -> Dictionary:
 	var tile := suggest(type)
 	if choosing != "":
-		var text := "Das kostet %s. Tippe auf „Bauen“." % Names.cost_text(type)
+		var text := Lang.t("That costs %s. Tap “Build”.") % Names.cost_text(type)
 		if choosing != type:
-			text = "Wähle zuerst: %s." % Names.BUILDINGS[type]
+			text = Lang.t("First choose: %s.") % Lang.t(Names.BUILDINGS[type])
 		return _tell("choose_" + type, text, {"type": type, "tile": tile, "point": "build" if choosing == type else type})
 	return _tell("place_" + type, PLACES[type], {"type": type, "tile": tile, "hand": "tap"})
 
@@ -109,20 +106,20 @@ func _place(type: String) -> Dictionary:
 func _ship() -> Dictionary:
 	var ship := level.ship
 	if ship.working:
-		return _tell("work%d" % ship.done, "Schau, wie alle mit anpacken!", {})
-	var step_name: String = Names.SHIP[ship.done][1]
+		return _tell("work%d" % ship.done, Lang.t("Look how everyone lends a hand!"), {})
+	var step_name: String = Lang.t(Names.SHIP[ship.done][1])
 	if ship.problem() == "":
 		if at_ship:
-			return _tell("start%d" % ship.done, "Alles da! Tippe auf „%s“." % step_name, {"point": "ship"})
-		return _tell("ship%d" % ship.done, "Genug Material fürs Raumschiff! Tippe darauf.",
+			return _tell("start%d" % ship.done, Lang.t("It's all here! Tap “%s”.") % step_name, {"point": "ship"})
+		return _tell("ship%d" % ship.done, Lang.t("Enough material for the ship! Tap it."),
 			{"tile": level.eco.capsule()["tile"], "hand": "tap"})
 	if not ship.allowed:
-		return _tell("almost", "Alles geplant! Wenn alle Häuser stehen, kümmern wir uns ums Raumschiff.", {})
+		return _tell("almost", Lang.t("All planned! Once every house stands, we'll see to the ship."), {})
 	var missing := []
 	for w in ship.short():
-		missing.append(Names.WARES[w])
-	var text := "Als Nächstes: %s. Dafür fehlt noch %s. Schau den Glimmern solange zu." % [step_name,
-		" und ".join(missing) if missing.size() < 3 else ", ".join(missing)]
+		missing.append(Lang.t(Names.WARES[w]))
+	var text := Lang.t("Next: %s. Still missing: %s. Watch the Glimmers in the meantime.") % [step_name,
+		Lang.t(" and ").join(missing) if missing.size() < 3 else ", ".join(missing)]
 	return _tell("material%d%s" % [ship.done, ship.short()], text, {})
 
 
