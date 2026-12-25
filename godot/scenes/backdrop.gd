@@ -104,7 +104,13 @@ static func _rings(radius: float, color: Color) -> Node3D:
 	return out
 
 
-static func _stars(count: int, distance: float, size: float, color: Color, seed_value: int) -> MultiMeshInstance3D:
+## Stars in every direction, for a camera that looks round (Opening).
+static func stars_all_round() -> MultiMeshInstance3D:
+	return _stars(420, 25.0, 0.17, Color(0.75, 0.83, 1.0), 23, true)
+
+
+static func _stars(count: int, distance: float, size: float, color: Color, seed_value: int,
+		all_round := false) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -116,6 +122,8 @@ static func _stars(count: int, distance: float, size: float, color: Color, seed_
 		# Only where the camera can look: ahead, and up to the sky when it leans.
 		var high := rng.randf_range(-0.55, 1.25)
 		var at := Vector3(rng.randf_range(-1.2, 1.2) * cos(high), sin(high), -cos(high)).normalized() * distance
+		if all_round:
+			at = Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized() * distance
 		var big := size * (0.4 + 1.5 * pow(rng.randf(), 3.0))
 		mm.set_instance_transform(i, Transform3D(Basis.looking_at(-at) * Basis.from_scale(Vector3.ONE * big), at))
 		mm.set_instance_color(i, Color(color.lerp(Color(1.0, 0.75, 0.6), rng.randf() * 0.5), rng.randf()))

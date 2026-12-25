@@ -9,11 +9,9 @@ static var _cache := {}  ## primitive key -> its arrays
 
 var paint := Color.WHITE
 var glow := 0.0
+var coat := {}  ## colour -> what is painted instead, see Style.COATS
 var _st := SurfaceTool.new()
 var _base := Transform3D.IDENTITY
-
-
-var coat := {}  ## colour -> what is painted instead, see Style.COATS
 
 
 func _init() -> void:
@@ -239,4 +237,51 @@ func roof(at: Vector3, size: Vector3, dark: Color, rows := 4) -> Sculpt:
 	paint = dark
 	rod(at + Vector3(-size.x / 2.0, size.y + 0.05, 0), at + Vector3(size.x / 2.0, size.y + 0.05, 0), 0.08)
 	paint = light
+	return self
+
+## A flat plate: a convex outline in the xy plane of `turn`, `thick` along z.
+func plate(outline: Array, thick: float, frame := Transform3D.IDENTITY) -> Sculpt:
+	var vs := PackedVector3Array()
+	var ns := PackedVector3Array()
+	var ids := PackedInt32Array()
+	var count := outline.size()
+	var area := 0.0
+	for i in count:
+		area += (outline[i] as Vector2).cross(outline[(i + 1) % count])
+	for side in [1.0, -1.0]:
+		var first := vs.size()
+		for p: Vector2 in outline:
+			vs.append(Vector3(p.x, p.y, side * thick / 2.0))
+			ns.append(Vector3(0, 0, side))
+		for i in range(1, count - 1):
+			var tri := [first, first + i + 1, first + i]
+			if (side > 0.0) != (area > 0.0):
+				tri = [first, first + i, first + i + 1]
+			ids.append_array(PackedInt32Array(tri))
+	for i in count:
+		var a: Vector2 = outline[i]
+		var b: Vector2 = outline[(i + 1) % count]
+		var out := Vector2(b.y - a.y, a.x - b.x).normalized() * signf(area)
+		var first := vs.size()
+		for p in [a, b]:
+			for side in [1.0, -1.0]:
+				vs.append(Vector3(p.x, p.y, side * thick / 2.0))
+				ns.append(Vector3(out.x, out.y, 0))
+		var quad := [first, first + 2, first + 1, first + 1, first + 2, first + 3]
+		if area < 0.0:
+			quad.reverse()
+		ids.append_array(PackedInt32Array(quad))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vs
+	arrays[Mesh.ARRAY_NORMAL] = ns
+	arrays[Mesh.ARRAY_INDEX] = ids
+	return _put(arrays, frame)
+
+
+## A ring of `count` small balls round the y axis: rivets, lamps.
+func beads(high: float, radius: float, count: int, size: float) -> Sculpt:
+	for i in count:
+		var a := TAU * i / count
+		ball(Vector3(cos(a) * radius, high, sin(a) * radius), Vector3.ONE * size, Vector3.ZERO, 6)
 	return self

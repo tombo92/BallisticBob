@@ -154,21 +154,6 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 	effects.update(delta)
 
 
-## The capsule has come down: it springs, and dirt flies.
-func crash() -> void:
-	landed = true
-	var look := _look_of(_eco.capsule())
-	look["pop"] = 0.0
-	var at: Vector3 = look["home"].origin
-	var up := at.normalized()
-	for ring in 3:
-		effects.dust(at + up * 0.02 * ring, Color(0.95, 0.88, 0.74, 0.95), 16, 0.075 + ring * 0.03, 0.18 + ring * 0.15)
-	effects.flash(at + up * 0.05, Color(1.0, 0.85, 0.6), 0.9, 0.4)
-	effects.burst("chip", at, Color(0.45, 0.62, 0.34), 16, 0.014, 0.5, 1.2)
-	effects.burst("chip", at, Color(0.5, 0.4, 0.32), 16, 0.013, 0.42, 1.2)
-	effects.burst("spark", at + up * 0.03, Color(1.0, 0.65, 0.3), 14, 0.04, 0.45, 0.7)
-
-
 ## Bob climbs out and is glad to be alive.
 func let_bob_out() -> void:
 	bob_out = true

@@ -183,6 +183,16 @@ func in_world(at: Transform3D) -> Transform3D:
 	return _pivot.transform * at
 
 
+## The other way round: a point of the world as the planet sees it.
+func on_planet(point: Vector3) -> Vector3:
+	return _pivot.transform.affine_inverse() * point
+
+
+## Something that turns with the planet.
+func add_to_planet(node: Node3D) -> void:
+	_pivot.add_child(node)
+
+
 ## Something heavy hit the ground.
 func shake(strength: float) -> void:
 	_shake = maxf(_shake, strength)

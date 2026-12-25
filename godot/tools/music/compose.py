@@ -410,52 +410,72 @@ def track_foe():
 
 
 def track_opening():
-    """The film of scenes/opening.gd, 27 s, on its seconds: a lazy trip (0),
-    the dark planet (5.4), shots at 8.3, 9.0 and 9.7, the fall (10.6), the
-    crash (17), Bob climbs out (19.6), the title (20.5)."""
+    """The film of scenes/opening.gd, 34 s, on its seconds: a lazy trip (0),
+    the alarm (5.7), the dark planet (7), the chase (9.6) with bangs at 10.6,
+    11.5, 13.0 and 13.9, the last hit (15.6), the fall, the ground (22.3), the
+    wreck stops (23.6), Bob climbs out (26.4), the title (27.4)."""
     ev = []
+    low = midi("D2")
     b = 0.45
-    ev += tune("-:1 D5:1 A5:1.5 B5:.5 A5:1 F#5:1 G5:1.5 E5:.5 F#5:1 D5:1 A4:1", "flute", 0, b, 0.42, 0, 0.8)
+    ev += tune("-:1 D5:1 A5:1.5 B5:.5 A5:1 F#5:1 G5:1.5 E5:.5 F#5:1 D5:1 A4:1 B4:.5", "flute", 0, b, 0.42, 0, 0.8)
     ev += picked([D, D, "G2 D3 G3 B3"], [0, 2, 1, 3, 0, 2, 1, 3], "lute", 0, b, 0.5)
+    ev += [(5.7, 0, low, "timpani", 1.0)] + [(5.7, 1.2, midi(n), "strings", 0.6) for n in ("D4", "Eb4")]
     # The dark planet: a low drone and horns that climb.
     for name in ("D2", "D3", "A3", "Eb4"):
-        ev.append((5.3, 4.4, midi(name), "choir", 0.55))
-        ev.append((5.3, 4.4, midi(name), "strings", 0.4))
-    for at, long, name in ((5.4, 1.2, "D3"), (6.6, 1.2, "Eb3"), (7.8, 1.8, "Ab3")):
-        ev.append((at, long, midi(name), "brass", 0.65))
-    for i in range(16):
-        ev.append((5.4 + i * 0.27, 0, midi("D2") + (1 if i > 7 else 0), "timpani", 0.25 + 0.035 * i))
-    for at in (8.3, 9.0, 9.7):
-        ev += [(at, 0, midi("D2"), "timpani", 1.0), (at, 0.3, midi("Ab3"), "brass", 0.5)]
-    ev += [(9.7, 0, 0, "crash", 1.0), (9.7, 0.7, midi("D2"), "brass", 0.7)]
-    # The fall: strings race down, faster and higher until the ground is there.
-    t, i = 10.6, 0
+        ev += [(6.8, 3.0, midi(name), "choir", 0.6), (6.8, 3.0, midi(name), "strings", 0.42)]
+    for at, long, name in ((7.0, 0.8, "D3"), (7.8, 0.8, "Eb3"), (8.6, 1.0, "Ab3")):
+        ev += [(at, long, midi(name), "brass", 0.7), (at, long, midi(name) - 12, "brass", 0.5)]
+    for i in range(12):
+        ev.append((7.0 + i * 0.217, 0, low + (1 if i > 6 else 0), "timpani", 0.3 + 0.05 * i))
+    # The chase: 150 beats a minute, strings that run and horns in between.
+    run = [0, 0, 3, 0, 5, 0, 6, 5, 0, 0, 3, 0, 7, 6, 5, 3]
+    for i in range(60):
+        t = 9.6 + i * 0.1
+        up = 0 if t < 11.5 else (1 if t < 13.0 else 3)
+        loud = 0.62 if i % 4 == 0 else 0.42
+        ev += [(t, 0.1, low + 12 + up + run[i % 16], "spicc", loud), (t, 0.1, low + 24 + up + run[i % 16], "spicc", loud * 0.7)]
+        ev.append((t, 0, 0, "hat", 0.2 if i % 2 else 0.12))
+        if i % 8 in (0, 3, 6):
+            ev.append((t, 0, low + up, "timpani", 0.75))
+        if i % 4 == 2:
+            ev.append((t, 0, 0, "tom", 0.4))
+    ev += tune("D4:2 F4:1 E4:1 D4:2 Ab4:2", "brass", 9.6, 0.3, 0.6)
+    ev += tune("Eb4:2 Gb4:1 F4:1 A4:2", "brass", 12.0, 0.3, 0.6) + tune("F4:1 Ab4:1 B4:3", "brass", 14.0, 0.3, 0.68)
+    for at in (10.6, 11.5, 13.0, 13.9):
+        ev += [(at, 0, low, "timpani", 1.2), (at, 0, 0, "crash", 0.45)]
+    ev += [(15.6, 0, 0, "crash", 1.2), (15.6, 0, low, "timpani", 1.5), (15.6, 1.0, low, "brass", 0.8),
+           (15.6, 1.4, midi("Ab2"), "brass", 0.6)]
+    # The fall: a breath, then strings race on until the ground is there.
+    ev += [(16.0, 2.4, midi(n), "strings", 0.4) for n in ("D4", "Ab4", "D5")]
+    t, i = 17.4, 0
     run = [0, 3, 7, 12, 10, 7, 3, 2]
-    while t < 16.9:
-        k = (t - 10.6) / 6.3
+    while t < 22.2:
+        k = (t - 17.4) / 4.8
         base = midi("D4") + int(k * 7)
         ev += [(t, 0.13, base + run[i % 8], "spicc", 0.5 + 0.4 * k), (t, 0.13, base - 12 + run[i % 8], "spicc", 0.5)]
         if i % 4 == 0:
-            ev.append((t, 0, midi("D2") + int(k * 7), "timpani", 0.5 + 0.4 * k))
-        t += 0.15 - 0.045 * k
+            ev.append((t, 0, low + int(k * 7), "timpani", 0.5 + 0.5 * k))
+        t += 0.14 - 0.045 * k
         i += 1
-    ev += tune("D4:1 F4:1 A4:1 Bb4:1 C#5:1.2", "brass", 11.2, 1.05, 0.6)
-    ev += [(15.0, 1.9, midi(n), "strings", 0.6) for n in ("A3", "C#4", "G4", "Bb4")]
-    ev += [(17.0, 0, 0, "crash", 1.3), (17.0, 0, midi("D2"), "timpani", 1.5), (17.0, 0, 0, "kick", 1.4)]
+    ev += tune("D4:1 F4:1 A4:1 Bb4:1 C#5:1.1", "brass", 17.6, 0.9, 0.62)
+    ev += [(20.8, 1.4, midi(n), "strings", 0.6) for n in ("A3", "C#4", "G4", "Bb4")]
+    for at, v in ((22.3, 1.4), (23.55, 1.1)):
+        ev += [(at, 0, 0, "crash", v * 0.9), (at, 0, low, "timpani", v), (at, 0, 0, "kick", v)]
+    ev += [(22.3 + 0.13 * i, 0, low, "timpani", 0.9 - 0.07 * i) for i in range(1, 9)]
     # Silence, then somebody tiptoes.
-    ev += tune("D4:1 -:1 F#4:1 -:1 A4:1 F#4:1 D4:1", "pluck", 18.3, 0.17, 0.5, 0, 0.5)
-    ev.append((19.6, 0.3, midi("D6"), "pluck", 0.6))
+    ev += tune("D4:1 -:1 F#4:1 -:1 A4:1 F#4:1 D4:1", "pluck", 25.0, 0.18, 0.5, 0, 0.5)
+    ev.append((26.4, 0.3, midi("D6"), "pluck", 0.6))
     # The title: the theme, as big as it gets.
     b = 0.3
-    ev += tune("D4:1 A4:1.5 B4:.5 A4:1 F#4:1 G4:1 A4:1 D5:6", "brass", 20.5, b, 0.62)
-    ev += tune("D5:1 A5:1.5 B5:.5 A5:1 F#5:1 G5:1 A5:1 D6:6", "flute", 20.5, b, 0.3)
-    for at, names, long in ((20.5, D, 1.2), (21.7, G, 0.6), (22.3, A, 0.3), (22.6, D, 1.9)):
+    ev += tune("D4:1 A4:1.5 B4:.5 A4:1 F#4:1 G4:1 A4:1 D5:6", "brass", 27.4, b, 0.62)
+    ev += tune("D5:1 A5:1.5 B5:.5 A5:1 F#5:1 G5:1 A5:1 D6:6", "flute", 27.4, b, 0.3)
+    for at, names, long in ((27.4, D, 1.2), (28.6, G, 0.6), (29.2, A, 0.3), (29.5, D, 1.9)):
         for m in chord(names):
             ev += [(at, long, m, "strings", 0.5), (at, long, m, "lute", 0.45)]
         ev.append((at, 0, chord(names)[0] - 12, "timpani", 0.9))
-    ev += [(20.5, 0, 0, "crash", 0.8), (22.6, 0, 0, "crash", 0.7)]
-    return ev, 27.0, {"flute": 0.5, "brass": 0.45, "strings": 0.5, "choir": 0.6, "timpani": 0.3, "lute": 0.3,
-                      "pluck": 0.4, "crash": 0.35}, 2.2
+    ev += [(27.4, 0, 0, "crash", 0.8), (29.5, 0, 0, "crash", 0.7)]
+    return ev, 34.0, {"flute": 0.5, "brass": 0.45, "strings": 0.5, "choir": 0.6, "timpani": 0.3, "lute": 0.3,
+                      "pluck": 0.4, "crash": 0.35, "spicc": 0.15}, 2.2
 
 
 TRACKS = {"opening": track_opening, "menu": track_menu, "village": track_village, "battle": track_battle,
