@@ -17,6 +17,9 @@ const ENEMY_SPEED := 0.7  ## tiles per second
 const ENEMY_HP := 3.0
 const ENEMY_DPS := 1.0  ## damage per second to a building
 const SHOT_LIFE := 0.35
+const CALL_SECONDS_PER_WARE := 15.0  ## waiting time skipped per bonus ware
+const CALL_BONUS_MAX := 4  ## planks and stones each, per wave called early
+const CALL_MIN_LEFT := 5.0  ## no calling when the wave is about to land anyway
 
 ## Building type -> {reach (tiles), cooldown (s), damage}.
 const SHOOTERS := {
@@ -31,6 +34,8 @@ var landing_tile := -1
 var enemies: Array[Dictionary] = []  ## {id, tile, next, step, hp, phase, timer, target}
 var shots: Array[Dictionary] = []  ## {from, to (Vector3 unit dirs), age}, for the view
 var killed := 0
+var weaker := 0  ## Rauscher missing from every wave (forts lost on their own planet)
+var more_reach := 0  ## tiles watch posts reach further, a reward (Level.rewards)
 
 var _next_enemy := 0
 var _cooldowns := {}  ## building id -> seconds until it may shoot again
@@ -70,6 +75,11 @@ func waves_done() -> bool:
 	return next_wave >= waves.size() and enemies.is_empty()
 
 
+## Waves that landed and were stopped completely.
+func waves_beaten() -> int:
+	return next_wave if enemies.is_empty() else next_wave - 1
+
+
 ## Seconds until the next wave lands, or -1 if none is left.
 func time_to_next_wave() -> float:
 	if next_wave >= waves.size():
@@ -77,12 +87,58 @@ func time_to_next_wave() -> float:
 	return maxf(0.0, waves[next_wave]["at"] - eco.time)
 
 
+## Planks and stones (each) the player would get for calling the next wave
+## now, 0 while that is not possible: none left, the last one still here, or
+## it lands in a moment anyway.
+func call_bonus() -> int:
+	var left := time_to_next_wave()
+	if left < CALL_MIN_LEFT or not enemies.is_empty() or eco.lost:
+		return 0
+	return clampi(ceili(left / CALL_SECONDS_PER_WARE), 1, CALL_BONUS_MAX)
+
+
+## For the player: the next wave lands at once, the later ones move up by the
+## same time, and the capsule gets the bonus. Returns the bonus.
+func call_next_wave() -> int:
+	var bonus := call_bonus()
+	if bonus == 0:
+		return 0
+	var skipped := time_to_next_wave()
+	for i in range(next_wave, waves.size()):
+		waves[i]["at"] -= skipped
+	for w in [Economy.Ware.PLANK, Economy.Ware.STONE]:
+		eco.capsule()["stock"][w] += bonus
+	return bonus
+
+
+## The way the next wave would take right now: tiles from the landing site to
+## the first building it reaches.
+func attack_path() -> PackedInt32Array:
+	return _walk_path(landing_tile)
+
+
+## Tiles a building of `type` on `tile` can shoot at (empty for non-shooters).
+func reach_of(type: String, tile: int) -> PackedInt32Array:
+	if not SHOOTERS.has(type):
+		return PackedInt32Array()
+	return eco.planet.tiles_within(tile, _reach(type))
+
+
+func _reach(type: String) -> int:
+	return SHOOTERS[type]["reach"] + (more_reach if type == "outpost" else 0)
+
+
+## How many Rauscher wave `i` brings.
+func wave_size(i: int) -> int:
+	return maxi(1, waves[i]["count"] - weaker)
+
+
 ## Call right after Economy.tick().
 func tick() -> void:
 	if eco.lost:
 		return
 	while next_wave < waves.size() and eco.time >= waves[next_wave]["at"] - 1e-6:
-		_land(waves[next_wave]["count"])
+		_land(wave_size(next_wave))
 		next_wave += 1
 	_update_enemies()
 	_update_shooters()
@@ -165,6 +221,12 @@ func _adjacent_building(tile: int) -> int:
 
 ## First tile on the shortest free walk to any tile next to a standing building.
 func _first_step(from: int) -> int:
+	var path := _walk_path(from)
+	return path[1] if path.size() > 1 else -1
+
+
+## That whole walk, `from` included; empty if there is nowhere to go.
+func _walk_path(from: int) -> PackedInt32Array:
 	var prev := {from: -1}
 	var queue := [from]
 	var head := 0
@@ -172,10 +234,13 @@ func _first_step(from: int) -> int:
 		var t: int = queue[head]
 		head += 1
 		if t != from and _adjacent_building(t) != -1:
+			var path := PackedInt32Array()
 			var cur := t
-			while prev[cur] != from:
+			while cur != -1:
+				path.append(cur)
 				cur = prev[cur]
-			return cur
+			path.reverse()
+			return path
 		var ns := Array(eco.planet.neighbours[t])
 		ns.sort()
 		for n in ns:
@@ -183,7 +248,7 @@ func _first_step(from: int) -> int:
 				continue
 			prev[n] = t
 			queue.append(n)
-	return -1
+	return PackedInt32Array()
 
 
 func _update_shooters() -> void:
@@ -195,7 +260,7 @@ func _update_shooters() -> void:
 		_cooldowns[b["id"]] = cd
 		if cd > 0.0:
 			continue
-		var target := _nearest_enemy(b["tile"], spec["reach"])
+		var target := _nearest_enemy(b["tile"], _reach(b["type"]))
 		if target.is_empty():
 			continue
 		_cooldowns[b["id"]] = spec["cooldown"]

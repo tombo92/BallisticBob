@@ -1,0 +1,82 @@
+class_name Crowd
+extends Node3D
+## Draws many moving copies of a few meshes, one MultiMesh per kind. Whoever
+## has something to show calls put() every frame between begin() and finish();
+## what is not put any more is gone. So nobody has to create, find and free
+## nodes for carriers, wares, sparks or enemies.
+
+const BAR_BACK := Color(0.1, 0.1, 0.18)
+const ROOM := 32  ## copies a kind has room for at first; it doubles when full
+
+var _kinds := {}  ## kind -> {mm, list, tints}
+
+
+func add_kind(kind: String, mesh: Mesh, material: Material, tinted := false, shadow := true) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = tinted
+	mm.mesh = mesh
+	mm.instance_count = ROOM
+	mm.visible_instance_count = 0
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = mm
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow \
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Everything moves all the time, so the box around the planet never changes.
+	node.custom_aabb = AABB(Vector3.ONE * -3.0, Vector3.ONE * 6.0)
+	add_child(node)
+	_kinds[kind] = {"mm": mm, "list": [], "tints": []}
+
+
+## Glows and bars, which other kinds do not need: see halo() and bar().
+func add_signs() -> void:
+	add_kind("halo", QuadMesh.new(), Materials.shaded("halo"), true, false)
+	var plain := StandardMaterial3D.new()
+	plain.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	plain.vertex_color_use_as_albedo = true
+	add_kind("bar", QuadMesh.new(), plain, true, false)
+
+
+## A soft light, a little towards the camera at `eye`, or the wall behind it
+## would cut the glow in half.
+func halo(at: Vector3, color: Color, size: float, strength: float, eye: Vector3) -> void:
+	var out := (eye - at).normalized() * size * 0.4
+	put("halo", Transform3D(Basis.from_scale(Vector3.ONE * size * 1.6), at + out), Color(color, strength))
+
+
+## A bar filled to `share`, facing a camera with the axes `screen`.
+func bar(at: Vector3, share: float, wide: float, screen: Basis, color: Color) -> void:
+	var lift := screen.z * 0.02
+	put("bar", Transform3D(Basis(screen.x * wide * 1.08, screen.y * 0.0125, screen.z), at + lift), BAR_BACK)
+	var fill := Basis(screen.x * wide * maxf(share, 0.02), screen.y * 0.0075, screen.z)
+	put("bar", Transform3D(fill, at + lift * 1.1 - screen.x * wide * (1.0 - share) / 2.0), color)
+
+
+func begin() -> void:
+	for kind in _kinds:
+		_kinds[kind]["list"].clear()
+		_kinds[kind]["tints"].clear()
+
+
+func put(kind: String, at: Transform3D, tint := Color.WHITE) -> void:
+	_kinds[kind]["list"].append(at)
+	_kinds[kind]["tints"].append(tint)
+
+
+func finish() -> void:
+	for kind in _kinds:
+		var k: Dictionary = _kinds[kind]
+		var mm: MultiMesh = k["mm"]
+		var list: Array = k["list"]
+		if list.size() > mm.instance_count:
+			mm.instance_count = nearest_po2(list.size())
+		mm.visible_instance_count = list.size()
+		for i in list.size():
+			mm.set_instance_transform(i, list[i])
+			if mm.use_colors:
+				mm.set_instance_color(i, k["tints"][i])
+
+
+func count(kind: String) -> int:
+	return _kinds[kind]["list"].size()

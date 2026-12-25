@@ -1,0 +1,37 @@
+{
+	"id": 3,
+	"title": "Turm für Turm",
+	"intro": "Jetzt fliegen wir zu ihnen! Der Planet der Rauscher hängt über deinem Dorf.",
+	"planet": {"frequency": 7, "seed": 4},
+	"stock": {"plank": 14, "stone": 14},
+	"start": ["woodcutter", "quarry", "sawmill"],
+	"allowed": ["cannon", "shipyard", "outpost", "wall", "woodcutter", "quarry", "sawmill"],
+	"goal": {"type": "conquer"},
+	"foe": {
+		"frequency": 7,
+		"seed": 5,
+		"forts": [
+			{"shield": 4, "guards": 2},
+			{"shield": 8, "guards": 4, "after": [0]},
+			{"shield": 8, "guards": 4, "after": [0]},
+			{"shield": 18, "guards": 8, "after": [1, 2], "keep": true}
+		]
+	},
+	"waves": [
+		{"at": 90, "count": 3},
+		{"at": 150, "count": 5},
+		{"at": 215, "count": 7},
+		{"at": 280, "count": 9},
+		{"at": 345, "count": 11},
+		{"at": 410, "count": 13}
+	],
+	"par": 270,
+	"losses": 1,
+	"guide": "conquest",
+	"reward": {"id": "reach", "text": "Beute: Rauscher-Linsen. Deine Wachposten schießen ab jetzt in jedem Level vier Felder weit."},
+	"briefing": [
+		{"icon": "cannon", "text": "Kanonen brechen die Schilde"},
+		{"icon": "shipyard", "text": "Schiffe bringen Glimmer hinüber"},
+		{"icon": "keep", "text": "Ziel: die Festung erobern"}
+	]
+}

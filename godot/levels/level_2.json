@@ -1,7 +1,7 @@
 {
 	"id": 2,
 	"title": "Graue Funken",
-	"intro": "Die Rauscher von Baron Entropie greifen an! Sie landen mit Kapseln auf der anderen Seite des Planeten und laufen zum nächsten Gebäude. Ein roter Ring zeigt die Landestelle. Wachposten schießen drei Felder weit, Kraterwälle versperren den Weg. Halte drei Wellen auf.",
+	"intro": "Baron Entropie schickt seine Rauscher. Sie landen hinter dem Planeten und laufen zum nächsten Gebäude.",
 	"planet": {
 		"frequency": 7,
 		"seed": 11
@@ -16,11 +16,11 @@
 		"sawmill"
 	],
 	"allowed": [
+		"outpost",
+		"wall",
 		"woodcutter",
 		"quarry",
-		"sawmill",
-		"outpost",
-		"wall"
+		"sawmill"
 	],
 	"goal": {
 		"type": "survive"
@@ -38,5 +38,21 @@
 			"at": 240,
 			"count": 5
 		}
-	]
+	],
+	"par": 230,
+	"briefing": [
+		{
+			"icon": "path",
+			"text": "Rote Punkte zeigen ihren Weg"
+		},
+		{
+			"icon": "outpost",
+			"text": "Wachposten schießen drei Felder weit"
+		},
+		{
+			"icon": "wave",
+			"text": "Ziel: drei Wellen abwehren"
+		}
+	],
+	"losses": 1
 }

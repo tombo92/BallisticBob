@@ -1,7 +1,8 @@
 class_name Progress
 extends RefCounted
 ## Local save (decision 001): a small versioned JSON file in user://, no
-## account and no server. Holds the highest unlocked level and best times.
+## account and no server. Holds the highest unlocked level, best times, stars
+## and whether sound is on.
 
 const VERSION := 1
 const DEFAULT_PATH := "user://progress.json"
@@ -9,6 +10,8 @@ const DEFAULT_PATH := "user://progress.json"
 var path := DEFAULT_PATH
 var unlocked := 1
 var best := {}  ## "level number" -> seconds
+var stars := {}  ## "level number" -> most stars in one run
+var sound := true
 
 
 static func open(file_path := DEFAULT_PATH) -> Progress:
@@ -25,14 +28,33 @@ static func open(file_path := DEFAULT_PATH) -> Progress:
 		var b = data.get("best", {})
 		if b is Dictionary:
 			p.best = b
+			# A save from before a new level existed: the last win opens it.
+			for level: String in b:
+				p.unlocked = clampi(maxi(p.unlocked, int(level) + 1), 1, Level.COUNT)
+		var st = data.get("stars", {})
+		if st is Dictionary:
+			p.stars = st
+		p.sound = bool(data.get("sound", true))
 	return p
 
 
-func record_win(level: int, seconds: float) -> void:
+## Ids of the rewards of all levels that were won, for Level.load_level().
+func perks() -> Array:
+	var out := []
+	for n in Level.COUNT:
+		if best.has(str(n + 1)):
+			var json: JSON = load(Level.path_for(n + 1))
+			if json.data.has("reward"):
+				out.append(json.data["reward"]["id"])
+	return out
+
+
+func record_win(level: int, seconds: float, star_count := 1) -> void:
 	unlocked = clampi(maxi(unlocked, level + 1), 1, Level.COUNT)
 	var key := str(level)
 	if not best.has(key) or seconds < float(best[key]):
 		best[key] = snappedf(seconds, 0.1)
+	stars[key] = maxi(int(stars.get(key, 0)), star_count)
 	save()
 
 
@@ -41,4 +63,6 @@ func save() -> void:
 	if f == null:
 		push_warning("Progress: cannot write %s" % path)
 		return
-	f.store_string(JSON.stringify({"version": VERSION, "unlocked": unlocked, "best": best}))
+	f.store_string(JSON.stringify({
+		"version": VERSION, "unlocked": unlocked, "best": best, "stars": stars, "sound": sound,
+	}))

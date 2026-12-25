@@ -1,0 +1,140 @@
+extends TestCase
+## Repairing, tearing down, calling waves early, stars and the way out when
+## the material is gone.
+
+
+func _place(lv: Level, type: String) -> Dictionary:
+	return lv.eco.buildings[DemoLevel.place_near(lv.eco, type, lv.eco.capsule()["tile"])]
+
+
+func test_repair_costs_stones_and_needs_calm() -> void:
+	var lv := Level.load_level(2)
+	var mill: Dictionary = lv.eco.buildings[1]
+	var full: float = mill["hp"]
+	check(Upkeep.repair_problem(lv.eco, mill) == "not hurt", "nothing to repair")
+	lv.eco.damage(mill["id"], full * 0.5)
+	check(Upkeep.repair_cost(mill) == 2, "half gone costs 2 (%d)" % Upkeep.repair_cost(mill))
+	check(Upkeep.repair(lv.eco, mill) == "under attack", "not while it is being hit")
+	lv.advance(Upkeep.REPAIR_CALM + 0.1)
+	var stones := lv.eco.stored(Economy.Ware.STONE)
+	check(Upkeep.repair(lv.eco, mill) == "", "repaired")
+	near(mill["hp"], full, 0.001, "whole again")
+	check(lv.eco.stored(Economy.Ware.STONE) == stones - 2, "paid from the capsule")
+	lv.eco.damage(mill["id"], 1.0)
+	lv.advance(Upkeep.REPAIR_CALM + 0.1)
+	lv.eco.capsule()["stock"][Economy.Ware.STONE] = 0
+	check(Upkeep.repair(lv.eco, mill) == "no stone", "no stones, no repair")
+
+
+func test_demolish_gives_material_back() -> void:
+	var lv := Level.load_level(1)
+	var site := _place(lv, "outpost")
+	var tile: int = site["tile"]
+	lv.advance(1.0)
+	check(Upkeep.demolish(lv.eco, site) == "", "a site can go")
+	check(lv.eco.tile_use(tile) == "", "its tile is free")
+	check(lv.eco.fallen == 0, "that is no loss in battle")
+	lv.advance(60.0)
+	check(lv.eco.stored(Economy.Ware.PLANK) == 8 and lv.eco.stored(Economy.Ware.STONE) == 3,
+		"a misplaced site costs nothing (%d, %d)" % [lv.eco.stored(1), lv.eco.stored(2)])
+	var done := _place(lv, "woodcutter")
+	Level._finish_now(lv.eco, done["id"])
+	check(Upkeep.refund(done) == {Economy.Ware.PLANK: 1}, "a finished building gives half back")
+	check(Upkeep.demolish(lv.eco, lv.eco.capsule()) != "", "the capsule stays")
+
+
+func test_calling_a_wave_moves_all_waves_and_pays() -> void:
+	var lv := Level.load_level(2)
+	lv.advance(20.0)
+	var gap: float = lv.combat.waves[1]["at"] - lv.combat.waves[0]["at"]
+	var planks := lv.eco.stored(Economy.Ware.PLANK)
+	var bonus := lv.combat.call_next_wave()
+	check(bonus == 4, "60 s early pays 4 (%d)" % bonus)
+	check(lv.eco.stored(Economy.Ware.PLANK) == planks + bonus, "into the capsule")
+	lv.advance(0.2)
+	check(lv.combat.enemies.size() == 2, "the wave lands")
+	near(lv.combat.waves[1]["at"] - lv.combat.waves[0]["at"], gap, 0.001, "the gaps stay the same")
+	check(lv.combat.call_next_wave() == 0, "not while Rauscher are here")
+
+
+func test_attack_path_leads_to_a_building() -> void:
+	var lv := Level.load_level(2)
+	var path := lv.combat.attack_path()
+	check(path[0] == lv.combat.landing_tile, "starts at the landing site")
+	check(lv.combat._adjacent_building(path[-1]) != -1, "ends next to a building")
+	for i in range(1, path.size()):
+		check(lv.eco.planet.are_neighbours(path[i - 1], path[i]), "step %d is one tile" % i)
+	check(lv.combat.reach_of("outpost", path[-1]).size() > 7, "a watch post reaches tiles around it")
+	check(lv.combat.reach_of("sawmill", path[-1]).is_empty(), "a sawmill does not shoot")
+
+
+## Two watch posts next to the capsule: enough to win, and calling every wave
+## early earns the time star, which waiting for the timetable never does.
+func test_stars_reward_calling_waves() -> void:
+	for early in [false, true]:
+		var lv := Level.load_level(2)
+		_place(lv, "outpost")
+		_place(lv, "outpost")
+		while lv.result == "" and lv.eco.time < 600.0:
+			lv.tick()
+			if early and lv.eco.time > 45.0:
+				lv.combat.call_next_wave()
+		check(lv.result == "won", "won (early %s)" % early)
+		check(lv.stars()[2]["earned"] == early, "time star only when waves are called (%.0f s)" % lv.eco.time)
+		check(lv.stars()[1]["earned"], "only one building lost (%d)" % lv.eco.fallen)
+	var lost := Level.load_level(2)
+	lost.advance(400.0)
+	check(lost.star_count() == 0, "no stars for a loss")
+
+
+func test_level_one_teaches_the_chain() -> void:
+	var lv := Level.load_level(1)
+	var guide := Tutorial.new(lv)
+	check(not lv.only_waiting(), "there is something to do at first")
+	for _i in 4:
+		var st := guide.step()
+		lv.eco.build_with_road(st["type"], st["tile"])
+		lv.advance(15.0)
+		check(not lv.is_stuck(), "following the guide never gets stuck")
+	check(lv.only_waiting() or lv.result == "won", "then only waiting is left")
+	lv.advance(300.0)
+	check(lv.star_count() == 3, "the guided way earns three stars (%.0f s)" % lv.eco.time)
+	var made := 0
+	for b in lv.eco.buildings:
+		if b["type"] == "sawmill":
+			made = b["produced"]
+	check(made > 0, "the watch post needed planks from the sawmill")
+
+
+## Any order the player may choose, all placed at once: the sites must not
+## starve each other of the scarce planks.
+func test_level_one_can_be_won_in_any_order() -> void:
+	var makers := ["woodcutter", "quarry", "sawmill"]
+	for i in 3:
+		for j in 3:
+			if i == j:
+				continue
+			var lv := Level.load_level(1)
+			var home: int = lv.eco.capsule()["tile"]
+			check(lv.build_problem("outpost", home).begins_with("needs"), "the watch post comes last")
+			for type in [makers[i], makers[j], makers[3 - i - j], "outpost"]:
+				_place(lv, type)
+			lv.advance(200.0)
+			check(lv.result == "won", "%s, %s first (%s)" % [makers[i], makers[j], lv.goal_text()])
+	for type in makers:
+		check(Names.PROBLEMS.has("needs %s first" % type) or type == "woodcutter", "%s has a text" % type)
+
+
+func test_stuck_only_when_material_is_really_gone() -> void:
+	var lv := Level.load_level(1)
+	check(not lv.is_stuck(), "not at the start")
+	lv.eco.capsule()["stock"][Economy.Ware.PLANK] = 3
+	check(lv.is_stuck(), "3 planks cannot pay for a sawmill and a woodcutter")
+	lv.eco.capsule()["stock"][Economy.Ware.PLANK] = 4
+	lv.eco.capsule()["stock"][Economy.Ware.STONE] = 2
+	check(not lv.is_stuck(), "4 planks and 2 stones start the chain")
+	lv.eco.capsule()["stock"][Economy.Ware.PLANK] = 0
+	check(lv.is_stuck(), "nothing left")
+	var fight := Level.load_level(2)
+	fight.eco.capsule()["stock"][Economy.Ware.PLANK] = 0
+	check(not fight.is_stuck(), "a survival level goes on")

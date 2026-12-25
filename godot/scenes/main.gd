@@ -1,16 +1,26 @@
 extends Node
 ## Entry scene: the start menu over the slowly turning demo planet, and the
-## levels. Keeps the local save (game/progress.gd).
+## levels. Keeps the local save (game/progress.gd) and changes screens
+## through the iris.
 
 var progress: Progress
 var view: PlanetView
 var ui: CanvasLayer
 var current_level: Level
+var iris := Iris.new()
+
+var _menu_sound: Button
 
 
 func _ready() -> void:
 	if progress == null:
 		progress = Progress.open()
+	Sfx.on = progress.sound
+	add_child(Sfx.new())
+	var top := CanvasLayer.new()
+	top.layer = 20
+	top.add_child(iris)
+	add_child(top)
 	get_tree().root.size_changed.connect(_fit_ui)
 	_fit_ui()
 	show_menu()
@@ -29,38 +39,95 @@ func _clear() -> void:
 	current_level = null
 
 
+## Runs `change` (which swaps the screen) behind the closed iris.
+func _through_iris(change: Callable) -> void:
+	iris.close_on(_bob_on_screen()).tween_callback(func() -> void:
+		change.call()
+		iris.open_from(_bob_on_screen()))
+
+
+## Where Bob's capsule is right now, or the middle if it is out of sight.
+func _bob_on_screen() -> Vector2:
+	var home: int = view.eco.capsule()["tile"]
+	if view.facing(home) < 0.4:
+		return get_viewport().get_visible_rect().size / 2.0
+	return view.tile_screen_pos(home)
+
+
+func toggle_sound() -> void:
+	progress.sound = not progress.sound
+	Sfx.on = progress.sound
+	progress.save()
+	if is_instance_valid(_menu_sound):
+		_menu_sound.get_node("Icon").icon = "sound" if Sfx.on else "mute"
+
+
 func show_menu() -> void:
 	_clear()
 	view = PlanetView.new()
-	view.show_hud = false
-	view.frame_offset = -0.95
+	view.side_shift = -get_viewport().get_visible_rect().size.x * 0.21
+	view.zoom_to(3.1)
+	view.settle_shift()
 	add_child(view)
 	ui = CanvasLayer.new()
 	add_child(ui)
 	var root := UiKit.layer_root()
 	ui.add_child(root)
-	var box := VBoxContainer.new()
+	var box := UiKit.column(10)
 	box.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	box.offset_left = 56
-	box.offset_top = -170
-	box.add_theme_constant_override("separation", 12)
-	box.add_child(UiKit.label("Bob The Conqueror", 54, UiKit.BUTTON))
-	box.add_child(UiKit.label("Besiedle kleine Planeten, halte die Rauscher auf.", 22, UiKit.SOFT))
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 12)
-	box.add_child(gap)
+	box.grow_vertical = Control.GROW_DIRECTION_BOTH
+	box.offset_left = 36
+	var title := UiKit.column(-10)
+	title.add_child(UiKit.label("Bob", 64, Palette.ACCENT, 700))
+	title.add_child(UiKit.label("The Conqueror", 40, Palette.TEXT, 600))
+	box.add_child(title)
+	box.add_child(UiKit.paragraph("Besiedle kleine Planeten und erobere die der Rauscher.", 340, 18))
+	UiKit.arrive(title)
+	var newest := mini(progress.unlocked, Level.COUNT)
 	for n in Level.COUNT:
-		var number := n + 1
-		var title := _level_title(number)
-		var b := UiKit.button("Level %d · %s" % [number, title], 24, 360)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.disabled = number > progress.unlocked
-		var best: Variant = progress.best.get(str(number))
-		if best != null:
-			b.text += "   Bestzeit %d:%02d" % [int(best) / 60, int(best) % 60]
-		b.pressed.connect(start_level.bind(number))
+		var b := _level_button(n + 1, n + 1 == newest)
 		box.add_child(b)
+		UiKit.arrive(b, n + 2)
 	root.add_child(box)
+	_menu_sound = UiKit.icon_button("sound" if Sfx.on else "mute")
+	_menu_sound.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
+	_menu_sound.pressed.connect(toggle_sound)
+	root.add_child(_menu_sound)
+
+
+## A level in the menu: number, title, the stars earned and the best time.
+func _level_button(number: int, primary: bool) -> Button:
+	var b := UiKit.button("", primary, 340)
+	b.custom_minimum_size.y = 66
+	b.disabled = number > progress.unlocked
+	var ink := Palette.INK if primary else Palette.TEXT
+	if b.disabled:
+		ink = Color(Palette.TEXT_DIM, 0.7)
+	var row := UiKit.row(12)
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 18
+	row.offset_right = -14
+	row.offset_bottom = -5
+	row.add_child(UiKit.label(str(number), 32, ink, 700))
+	var v := UiKit.column(-2)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(UiKit.label(_level_title(number), 21, ink, 600))
+	var best: Variant = progress.best.get(str(number))
+	if best != null:
+		v.add_child(UiKit.label("Bestzeit %s" % Names.clock(best), 15, Color(ink, 0.8)))
+	row.add_child(v)
+	if b.disabled:
+		row.add_child(Icon.new("lock", 26.0, ink))
+	else:
+		for i in 3:
+			var got := i < int(progress.stars.get(str(number), 0))
+			var off := Palette.ACCENT_LIP if primary else Palette.KEY_LIP
+			var on := Color.WHITE if primary else Palette.ACCENT
+			row.add_child(Icon.new("star", 26.0, on if got else off))
+	b.add_child(row)
+	b.pressed.connect(func() -> void: _through_iris(start_level.bind(number)))
+	return b
 
 
 func _level_title(number: int) -> String:
@@ -70,16 +137,19 @@ func _level_title(number: int) -> String:
 
 func start_level(number: int) -> void:
 	_clear()
-	current_level = Level.load_level(number)
+	current_level = Level.load_level(number, progress.perks())
 	if current_level == null:
 		show_menu()
 		return
 	view = PlanetView.new()
+	view.auto_spin = false
 	view.show_level(current_level)
+	view.fly_in()
 	add_child(view)
 	var game_ui := GameUI.new(current_level, view)
-	game_ui.leave_requested.connect(show_menu)
-	game_ui.level_requested.connect(start_level)
+	game_ui.leave_requested.connect(func() -> void: _through_iris(show_menu))
+	game_ui.level_requested.connect(func(n: int) -> void: _through_iris(start_level.bind(n)))
+	game_ui.sound_toggled.connect(toggle_sound)
 	ui = game_ui
 	add_child(ui)
 
@@ -87,4 +157,4 @@ func start_level(number: int) -> void:
 func _process(_delta: float) -> void:
 	if current_level != null and current_level.result == "won" and not current_level.get_meta("saved", false):
 		current_level.set_meta("saved", true)
-		progress.record_win(current_level.number, current_level.eco.time)
+		progress.record_win(current_level.number, current_level.eco.time, current_level.star_count())

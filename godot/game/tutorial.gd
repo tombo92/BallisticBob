@@ -1,14 +1,14 @@
 class_name Tutorial
 extends RefCounted
-## Step-by-step guide for a level whose JSON says "tutorial": true. Walks the
+## Step-by-step guide for a level whose JSON says "guide": "build". Walks the
 ## build goal in its order: which building comes next, where it fits best
 ## (the free tile nearest to the capsule) and a sentence on why.
 
 const WHY := {
-	"woodcutter": "Er fällt Riesenpilze im Pilzwald.",
+	"woodcutter": "Er fällt Riesenpilze am Waldrand.",
 	"quarry": "Er bricht Gestein aus den Felsen.",
-	"sawmill": "Sie macht aus Stämmen Baumaterial.",
-	"outpost": "Er schützt vor den Rauschern.",
+	"sawmill": "Sie macht aus Stämmen neue Platten.",
+	"outpost": "Er schießt auf Rauscher.",
 	"wall": "Er hält Rauscher auf.",
 }
 
@@ -28,24 +28,15 @@ func step() -> Dictionary:
 	var types := need.keys()
 	for i in types.size():
 		var type: String = types[i]
-		if _placed(type) < int(need[type]):
-			var text := "Schritt %d/%d: Tippe auf den Lichtstrahl und baue: %s.\n%s" % [
-				i + 1, types.size(), Names.BUILDINGS[type], WHY.get(type, "")]
+		if level.count_placed(type) < int(need[type]):
+			var text := "Tippe auf den Lichtstrahl und baue: %s. %s" % [Names.BUILDINGS[type], WHY.get(type, "")]
 			return {"index": i, "count": types.size(), "type": type, "tile": suggest(type), "text": text, "done": false}
 	if level.result == "won":
 		return {"index": types.size(), "count": types.size(), "type": "", "tile": -1, "text": "", "done": true}
 	return {
 		"index": types.size(), "count": types.size(), "type": "", "tile": -1, "done": false,
-		"text": "Alles geplant! Träger bringen das Material,\nBauarbeiter bauen. Mit 3x geht es schneller.",
+		"text": "Alles geplant! Dem Wachposten fehlt noch Material: Deine Säge und dein Steinbruch liefern es.",
 	}
-
-
-func _placed(type: String) -> int:
-	var n := 0
-	for b in level.eco.buildings:
-		if b["type"] == type and b["state"] != Economy.State.DESTROYED:
-			n += 1
-	return n
 
 
 ## The free tile closest to the capsule (in steps) where `type` fits, or -1.
