@@ -11,7 +11,8 @@ const VOICES := 10
 ## must stay below what the player does.
 const LOUD := {
 	"chop": -13.0, "hammer": -12.0, "pick": -13.0, "saw": -20.0, "ware": -9.0, "talk": -7.0, "open": -5.0,
-	"stomp": -14.0, "crash": 5.0, "title": 3.0, "boom": 2.0, "wave": 1.0,
+	"stomp": -14.0, "crash": 5.0, "explosion": 5.0, "missile": -1.0, "whoosh": 2.0, "alarm": -6.0,
+	"title": 3.0, "boom": 2.0, "wave": 1.0,
 }
 const VARIED := ["chop", "hammer", "pick", "saw", "shot", "stomp", "talk", "ware", "zap", "boom", "bite", "cannon"]
 
@@ -143,10 +144,31 @@ static func _war() -> Dictionary:
 			return (sin(TAU * (120.0 - 130.0 * t) * t) * 0.8 + crack) * exp(-t * 9.0) * 0.6],
 		"boom": [0.5, func(t: float) -> float:
 			return (sin(TAU * 62.0 * t) * 0.6 + _noise() * 0.4) * exp(-t * 8.0) * 0.6],
+		"explosion": [2.2, func(t: float) -> float:
+			var body := _rumble(0.06) * exp(-t * 2.1) * 3.4 + _noise() * exp(-t * 14.0) * 0.5
+			return body + sin(TAU * (62.0 - 14.0 * t) * t) * exp(-t * 3.2) * 0.7],
+		"missile": [1.1, func(t: float) -> float:
+			var whistle := sin(TAU * (900.0 - 420.0 * t) * t) * exp(-t * 5.0) * 0.08
+			return _rumble(0.35) * minf(1.0, t * 9.0) * exp(-t * 2.4) * 1.3 + whistle],
+		"whoosh": [1.5, func(t: float) -> float:
+			var near := exp(-pow((t - 0.65) * 3.6, 2.0))
+			return _rumble(0.09 + 0.2 * near) * near * 2.0 + sin(TAU * (150.0 - 45.0 * t) * t) * near * 0.25],
+		"alarm": [1.2, func(t: float) -> float:
+			var pitch := 880.0 if fposmod(t, 0.4) < 0.2 else 660.0
+			return (sin(TAU * pitch * t) + 0.4 * sin(TAU * pitch * 2.0 * t)) * 0.3 * minf(1.0, (1.2 - t) * 8.0)],
 		"crash": [1.5, func(t: float) -> float:
 			var bits := _noise() * (exp(-t * 5.0) * 0.5 + 0.12 * exp(-t * 2.0) * absf(sin(t * 41.0)))
 			return sin(TAU * (74.0 - 20.0 * t) * t) * exp(-t * 4.0) * 0.8 + bits],
 	}
+
+
+static var _low := 0.0  ## what _rumble() remembers of the sample before
+
+
+## Noise without its hiss; `open` (0..1) lets more of the high notes through.
+static func _rumble(open: float) -> float:
+	_low += (randf_range(-1.0, 1.0) - _low) * open
+	return _low
 
 
 static func _noise() -> float:

@@ -43,7 +43,9 @@ godot/
             sky_planet.gd (a planet seen in the sky) with foe_planet.gd and
             home_planet.gd; battlefield.gd (towers, shells, ships, soldiers),
             arsenal.gd (cannons and ships at home), effects.gd, style.gd (how a
-            village looks that follows a way), welcome.gd, friend.gd
+            village looks that follows a way) and ways.gd (how it builds),
+            welcome.gd, friend.gd; for the film rocket.gd, blast.gd (fire,
+            smoke, debris) and furrow.gd (the track of the crash)
   tests/    headless test runner
   tools/    export_web.sh, shot_level.gd, icon_sheet.gd and
             model_sheet.gd (screenshots)
@@ -124,7 +126,7 @@ another) and `briefing` (picture cards of the intro). `Level.is_stuck()` tells
 when a build goal is out of reach for good; it counts everything on the way
 and every refund, so it never says so while there is a way out.
 
-## Decisions (v0.6)
+## Decisions
 
 Once per level, when its JSON's `council` says so (`built`, `waves` or `forts`),
 the glimmers hold a council: three ideas, one for each way (craft, guard, star).
@@ -136,7 +138,11 @@ a `meeting` with two answers (`meetings.gd`).
 `Progress` keeps the choice of every level that was won. A level starts with the
 choices of the levels before it, so playing one again changes the village. The
 way with the most votes (`Ideas.main_way`) decides the look: `Style.COATS` swaps
-colours while `Sculpt` builds a mesh, `Style.adorn` and `Style.plot` add things.
+colours while `Sculpt` builds a mesh, `Style.adorn` and `Style.plot` add things,
+and `Ways` (world/ways.gd) builds the roofs, turrets and tops of each way.
+
+Every idea and answer has a price next to its advantage (`text` and `but`), and
+both are applied in the same place, `Ideas.apply()` and `Meetings.apply()`.
 
 No choice may be a wrong one: `test_every_mix_wins_level_three` plays them all.
 

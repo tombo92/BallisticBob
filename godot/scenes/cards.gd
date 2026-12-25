@@ -115,8 +115,8 @@ func show_council() -> void:
 		var idea: Dictionary = Ideas.ALL[id]
 		var way: Dictionary = Ideas.WAYS[idea["way"]]
 		options.append({"id": id, "icon": way["icon"], "way": way["name"], "name": idea["name"],
-			"text": idea["text"], "look": way["look"]})
-	_choice("Rat der Glimmer", "Welche Idee soll unser Dorf prägen? Sie gilt ab jetzt immer.", options)
+			"text": idea["text"], "but": idea["but"], "look": way["look"]})
+	_choice("Rat der Glimmer", "Welche Idee prägt unser Dorf? Sie gilt ab jetzt immer.", options)
 
 
 func show_meeting() -> void:
@@ -132,7 +132,7 @@ func _choice(title: String, text: String, options: Array) -> void:
 	_text(v, text)
 	var row := UiKit.row(10)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	var wide := 184.0 if options.size() > 2 else 270.0
+	var wide := 206.0 if options.size() > 2 else 270.0
 	for i in options.size():
 		var b := _option(options[i], wide)
 		row.add_child(b)
@@ -143,20 +143,21 @@ func _choice(title: String, text: String, options: Array) -> void:
 func _option(option: Dictionary, wide: float) -> Button:
 	var b := UiKit.button("")
 	b.name = option["id"]
-	b.custom_minimum_size = Vector2(wide, 240 if option.has("way") else 180)
-	var c := UiKit.column(4)
+	b.custom_minimum_size = Vector2(wide, 266 if option.has("way") else 190)
+	var c := UiKit.column(5)
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	c.offset_left = 10
 	c.offset_right = -10
 	c.offset_top = 10
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var pic := Icon.new(option["icon"], 42.0, Palette.ACCENT)
+	var pic := Icon.new(option["icon"], 34.0, Palette.ACCENT)
 	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	c.add_child(pic)
-	for line in [["way", 15, Palette.ACCENT], ["name", 20, Palette.TEXT], ["text", 16, Palette.TEXT],
-			["look", 15, Palette.TEXT_DIM]]:
+	# What is good about it in green, what it costs in red.
+	for line in [["way", "", 14, Palette.ACCENT], ["name", "", 20, Palette.TEXT], ["text", "+ ", 15, Palette.GOOD],
+			["but", "− ", 15, Palette.SHORT], ["look", "", 13, Palette.TEXT_DIM]]:
 		if option.has(line[0]):
-			var l := UiKit.paragraph(option[line[0]], wide - 20.0, line[1], line[2])
+			var l := UiKit.paragraph(line[1] + option[line[0]], wide - 20.0, line[2], line[3])
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			c.add_child(l)
 	b.add_child(c)

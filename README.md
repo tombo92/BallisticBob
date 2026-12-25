@@ -11,7 +11,7 @@ glowing aliens, the Glimmer, who are busy and completely without a plan.
 
 ## Status
 
-**Your own village** (v0.6): three levels with an opening film, music, a guide
+**Your own village** (v0.7): three levels with an opening film, music, a guide
 and decisions that shape the village.
 
 - A start menu over the turning planet; levels unlock one after the other.
@@ -30,8 +30,8 @@ and decisions that shape the village.
   last. The village goes on working and can be attacked meanwhile. The reward
   is lasting: watch posts reach four tiles in every level.
 - **Decisions:** once per level the Glimmer hold a council and you follow one of
-  three ideas: craft, guard or star. It works in all later levels and changes how
-  the village looks. A Rauscher who gives up and a trader ask for more.
+  three ideas: craft, guard or star. Each has an advantage and a price, works in
+  all later levels and changes how the village builds. A Rauscher who gives up and a trader ask for more.
 - **Three stars** per level: goal reached, played well, under the par time.
 - Text scales up on phones (`UiKit.scale_for`), and turning the planet
   works like grabbing a globe, so it never spins away.

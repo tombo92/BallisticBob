@@ -1,6 +1,7 @@
 extends TestCase
 ## The council's ideas: each one works, is kept for later levels, and every
-## mix of them can win. No choice may be the wrong one.
+## mix of them can win. Each one
+## has a price too, but no choice may be the wrong one.
 
 
 func test_every_level_offers_one_idea_per_way() -> void:
@@ -24,6 +25,45 @@ func test_ideas_do_what_they_say() -> void:
 	check(lv.combat.reach_of("capsule", home).size() == lv.combat.reach_of("outpost", home).size(), "the lens reaches far")
 	var war := Level.load_level(3, ["crew", "helmet", "comet"]).conquest
 	check(war.crew == 4 and war.troop_hp == 6.0 and war.shell_power == 2.0, "ships, helmets and shells are better")
+
+
+func test_every_choice_has_a_price() -> void:
+	for id in Ideas.ALL:
+		check(Ideas.ALL[id].get("but", "") != "", "%s tells what it costs" % id)
+	for id in Meetings.ALL:
+		for answer in Meetings.answers(id):
+			check(Meetings.ALL[id]["answers"][answer].get("but", "") != "", "%s tells what it costs" % answer)
+	var eco := Level.load_level(2, ["carry"]).eco
+	check(eco.softness > 1.0, "light houses feel hits more")
+	eco = Level.load_level(2, ["stout"]).eco
+	check(eco.build_speed < 1.0, "thick walls take longer to build")
+	eco = Level.load_level(2, ["market"]).eco
+	check(eco.carrier_speed < Economy.CARRIER_SPEED, "the market keeps the carriers busy")
+	for id in ["rapid", "lens"]:
+		check(Level.load_level(2, [id]).eco.work_speed < 1.0, "%s slows the workshops" % id)
+	check(Level.load_level(2, ["solar"]).combat.haste < 1.0, "the sun power is missing at the watch posts")
+	var war := Level.load_level(3, ["crew", "helmet", "comet"]).conquest
+	check(war.ship_time > Conquest.SHIP_TIME, "full ships fly longer")
+	check(war.walk_speed < Conquest.WALK_SPEED, "helmets are heavy")
+	check(war.shell_wait > Conquest.SHELL_COOLDOWN, "big shells load longer")
+
+
+func test_answers_have_a_price() -> void:
+	var lv := Level.load_level(2)
+	var sizes := range(3).map(func(i: int) -> int: return lv.combat.wave_size(i))
+	Meetings.apply("friend", lv)
+	check(range(3).map(func(i: int) -> int: return lv.combat.wave_size(i) - sizes[i]) == [1, 1, 1], "all waves grow")
+	Meetings.apply("thanks", lv)
+	check(range(3).map(func(i: int) -> int: return lv.combat.wave_size(i) - sizes[i]) == [3, 1, 1], "the next one more")
+	lv.combat.next_wave = 3
+	Meetings.apply("thanks", lv)  # nobody left to come
+	lv = Level.load_level(3)
+	var guards: int = lv.conquest.forts[0]["guards"].size()
+	Meetings.apply("cargo", lv)
+	check(lv.conquest.forts[0]["guards"].size() == guards + 2, "the noise warns the next fort")
+	lv.eco.capsule()["stock"][Economy.Ware.STONE] = 4
+	Meetings.apply("map", lv)
+	check(lv.eco.capsule()["stock"][Economy.Ware.STONE] == 0, "the trader takes only what is there")
 
 
 func _run_economy(id: String) -> int:
