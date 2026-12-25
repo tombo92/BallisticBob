@@ -10,18 +10,37 @@ godot/
                         12 pentagons, the rest hexagons), terrain from a seed
             economy.gd  flags, roads, carriers, builders, construction sites,
                         production, ware routing, damage
+            upkeep.gd   repair and tear down
             combat.gd   Rauscher waves, their walk, watch posts shooting
+            conquest.gd the other planet: towers, shells, ships, landings
   levels/   level_<n>.json: planet, start stock and buildings, allowed
             buildings, goal, wave timetable
-  game/     level.gd (loads a level, runs Economy + Combat, win/loss),
+  game/     level.gd (loads a level, runs Economy, Combat
+            and Conquest, win/loss),
             demo_level.gd (the M0 demo, also the menu background),
             names.gd (German names), progress.gd (local save),
-            tutorial.gd (level 1's step-by-step guide)
+            tutorial.gd (level 1's step-by-step guide), war_guide.gd (level 3's)
   scenes/   what you can see: main.gd (menu and level switch),
-            planet_view.gd (3D planet and settlement from primitive meshes),
-            game_ui.gd (HUD, build menu, intro and result), ui_kit.gd
+            globe.gd (input, camera and the flight between planets) with its
+            two kinds planet_view.gd (home, runs the clock) and foe_view.gd
+            (the other planet), fort_panel.gd; stage.gd (light, shadows,
+            quality steps), planet_marks.gd (reach, attack path, ghost, tap ripples),
+            backdrop.gd (sky, stars, moons), iris.gd (screen change),
+            game_ui.gd (HUD, guide, notices), side_panel.gd (build menu and
+            building info), cards.gd (intro, pause, result), ui_kit.gd and
+            icon_art.gd (look, see art-style.md), sfx.gd (computed sounds)
+  world/    the 3D world, only reads the simulation:
+            sculpt.gd (builds meshes from round shapes), paint.gd,
+            materials.gd; ground.gd, plants.gd, flora.gd, roads.gd;
+            houses.gd, creatures.gd, crowd.gd (many figures in one draw),
+            folk.gd (suits, arms, tools), settlement.gd (keeps it all in step
+            with the economy), village.gd (gardens and solar fields),
+            sky_planet.gd (a planet seen in the sky) with foe_planet.gd and
+            home_planet.gd; battlefield.gd (towers, shells, ships, soldiers),
+            arsenal.gd (cannons and ships at home), effects.gd
   tests/    headless test runner
-  tools/    export_web.sh, shot_level.gd (screenshots)
+  tools/    export_web.sh, shot_level.gd, icon_sheet.gd and
+            model_sheet.gd (screenshots)
 ```
 
 ## Simulation
@@ -39,7 +58,8 @@ input, so a run is repeatable (`test_runs_are_deterministic`).
   first road of the shortest route (Dijkstra over the flag graph, road
   length in tiles).
 - **Requests.** A building lists the wares it still wants. New products go
-  to the nearest building that wants them, construction sites first, else
+  to the nearest building that wants them: sites of producers first, then
+  other sites, then working buildings, else
   to the capsule (the store). The capsule sends stock to whoever asks.
 - **Construction.** A builder walks from the capsule along the roads to the
   site. Once he is there and every material has arrived, the building grows
@@ -63,19 +83,66 @@ deterministic (`test_combat_is_deterministic`).
   again and wares on their way go to the capsule. If the capsule falls the
   level is lost.
 
+- **Calling a wave** (`call_next_wave`) lands it at once, moves the later
+  ones up by the same time and pays one plank and one stone per 15 s skipped
+  (at most 4 each). Only while no Rauscher are on the planet.
+- `attack_path()` is the walk the next wave would take right now.
+
+## Conquest (v0.5)
+
+`Conquest` exists in levels that have a `conquest` block and runs after
+`Combat` in the same tick, just as repeatable.
+
+- **Towers** form a tree (`after`): a tower can be attacked once one it
+  depends on is captured. The keep is the last one; capturing it wins.
+- **Cannons** at home fire by themselves at the target the player tapped, one
+  stone per shell. A shell flies 2.4 s and takes one point off the shield. A
+  captured tower fires along, without stone.
+- **Ships.** A shipyard turns three planks into a ship with three Glimmer and
+  keeps two ready. Landing needs a broken shield; all ready ships go at once.
+- **The fight** is decided by numbers on both sides over time. Survivors stay
+  as the garrison.
+- **Home goes on** all the while: waves land and buildings fall as usual.
+- **Rewards.** A won level can name a `reward`. `Progress.perks()` collects
+  them and `Level.load_level(n, perks)` applies them, so every level stays
+  playable on its own.
+
+Only one of the two views is active. The other one is hidden and does not
+draw; the simulation belongs to the level, not to a view.
+
+## Levels, stars and dead ends
+
+A level's JSON also holds `par` (seconds for the third star), `frugal` or
+`losses` (the second star), `after` (which types have to be placed before
+another) and `briefing` (picture cards of the intro). `Level.is_stuck()` tells
+when a build goal is out of reach for good; it counts everything on the way
+and every refund, so it never says so while there is a way out.
+
 ## Player commands
 
 `Economy.build_with_road(type, tile)` picks the building's flag (an
 existing flag next to it first) and links a new flag to the nearest flag
 by road; `site_problem()` says why a tile does not work, in words the
 build menu shows. `road_to(flag, tile)` draws a road from a flag to another
-flag or to a free tile, which then gets a new flag.
+flag or to a free tile, which then gets a new flag. `Upkeep.repair` heals a
+building for up to 3 stones once it has not been hit for 3 s;
+`Upkeep.demolish` gives a site's full material back, half of a finished one's.
 
 ## View
 
-`planet_view.gd` draws one flat polygon per tile (the dual of the triangle
-grid) in one mesh, scatters mushrooms and boulders with `MultiMesh`, and
-keeps one small node per building, flag, carrier and builder. Drag turns
+The view only reads the simulation and never changes it. `Settlement`
+remembers the last two ticks and draws figures in between, so they walk
+smoothly although the simulation runs at 10 Hz. Figures, plants and parts of
+one kind share a `MultiMesh`, which keeps the number of draw calls low.
+`PlanetGround` is one mesh finer than the tile grid; height and colour blend
+between tiles, and `height_at()` puts everything on it. `Village` places
+decoration on free tiles and clears a tile as soon as it is chosen or used,
+so it never blocks building.
+
+`Stage` measures the frame time and takes the quality down in steps (sun shadows
+first, then sharpness) when a device is too slow.
+
+Drag turns
 the planet like a grabbed globe: the point under the finger follows it,
 measured with camera rays so pixel density does not change the speed, at
 most 0.12 rad per event, and not at all after a pinch until every finger

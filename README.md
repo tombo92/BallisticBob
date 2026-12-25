@@ -11,19 +11,25 @@ glowing aliens, the Glimmer, who are busy and completely without a plan.
 
 ## Status
 
-**Milestone M1, build and defend** (v0.2): the first two levels are playable.
+**Build, defend and conquer** (v0.5): three levels are playable, in the 3D
+world of v0.4 (settlers in space). Level 3 is the first planet to conquer.
 
-- A start menu over the turning planet; levels unlock one after the other
-  and the best time is kept in a local save (`user://progress.json`).
-- **Level 1, Bruchlandung:** tap a meadow to open the build menu, Bob places
-  the flag and the road himself; tap a flag to draw your own road. Build a
-  mushroom cutter, a quarry, a sawmill and a watch post. A step-by-step
-  guide with a light beam on a good spot leads through the level.
-- **Level 2, Graue Funken:** three waves of Rauscher land in pods on the far
-  side of the planet and walk to the nearest building. Watch posts shoot
-  them, crater walls block their way, buildings can fall, and the level is
-  lost if the landing capsule falls. A red ring warns of the landing site;
-  "Zeigen" and "Kapsel" turn the planet there.
+- A start menu over the turning planet; levels unlock one after the other.
+  Stars and the best time are kept in a local save (`user://progress.json`).
+- **Level 1, Bruchlandung:** tap a meadow, pick a building and see it as a
+  ghost before you build; Bob places the flag and the road himself. The stock
+  is short, so the watch post needs planks from your own sawmill. A guide with
+  a light beam leads through the level.
+- **Level 2, Graue Funken:** three waves of Rauscher. Red dots show the way
+  they will take, the build menu says how much of it a watch post covers. Call
+  a wave early for bonus material, repair what was hit, tear down what stands
+  in the wrong place. The level is lost if the capsule falls.
+- **Level 3, Turm für Turm:** the Rauscher planet hangs above the village. Tap
+  it to fly over, tap a tower and your cannons break its shield, then land
+  Glimmer by ship and take it. Captured towers fire along; the keep is the
+  last. The village goes on working and can be attacked meanwhile. The reward
+  is lasting: watch posts reach four tiles in every level.
+- **Three stars** per level: goal reached, played well, under the par time.
 - Text scales up on phones (`UiKit.scale_for`), and turning the planet
   works like grabbing a globe, so it never spins away.
 - Earlier (M0): a planet of 492 tiles you turn with a finger or the mouse;
@@ -31,7 +37,8 @@ glowing aliens, the Glimmer, who are busy and completely without a plan.
   a deterministic, headless-tested simulation (`godot/sim/`).
 
 Design and plan: the concept document (Claude Docs, shared in the project).
-Architecture: [docs/architecture.md](docs/architecture.md). Platform
+Architecture: [docs/architecture.md](docs/architecture.md). Look and
+interface: [docs/art-style.md](docs/art-style.md). Platform
 decisions (web now, iOS possible): [docs/decisions/](docs/decisions).
 
 ## Playing and testing
@@ -44,7 +51,7 @@ cd godot && gdlint $(git ls-files '*.gd')             # lint (pip install gdtool
 ```
 
 Screenshot of a level after a scripted opening (`menu` instead of the
-last argument shows the start menu, `landing` looks at the landing site):
+last argument shows the start menu; see the tool for the others):
 `xvfb-run godot --path godot --resolution 1280x720 -s tools/shot_level.gd -- out.png 2 245`
 
 ## Web build

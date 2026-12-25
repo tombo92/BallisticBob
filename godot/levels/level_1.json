@@ -1,15 +1,15 @@
 {
 	"id": 1,
 	"title": "Bruchlandung",
-	"intro": "Bobs Landekapsel ist auf einem kleinen Planeten gelandet. Die Glimmer wollen eine Siedlung bauen, aber sie brauchen einen Plan. Baue vier Gebäude: Pilzfäller, Steinbruch, Plattensäge und Wachposten. Ein leuchtender Strahl zeigt dir jeweils einen guten Platz.",
-	"tutorial": true,
+	"intro": "Bobs Kapsel ist gelandet. Die Glimmer packen gern mit an, aber einen Plan haben sie nicht.",
+	"guide": "build",
 	"planet": {
 		"frequency": 7,
 		"seed": 4
 	},
 	"stock": {
-		"plank": 14,
-		"stone": 6
+		"plank": 8,
+		"stone": 3
 	},
 	"start": [],
 	"allowed": [
@@ -27,5 +27,27 @@
 			"outpost": 1
 		}
 	},
-	"waves": []
+	"waves": [],
+	"par": 150,
+	"frugal": 4,
+	"briefing": [
+		{
+			"icon": "tap",
+			"text": "Tippe auf eine Wiese und baue"
+		},
+		{
+			"icon": "plank",
+			"text": "Dein Vorrat ist knapp: stelle Platten selbst her"
+		},
+		{
+			"icon": "outpost",
+			"text": "Ziel: vier Gebäude, zuletzt der Wachposten"
+		}
+	],
+	"after": {
+		"outpost": [
+			"quarry",
+			"sawmill"
+		]
+	}
 }

@@ -1,6 +1,8 @@
 extends TestCase
 ## The scenes load, build their meshes and follow the simulation.
 
+const MAIN := preload("res://scenes/main.tscn")
+
 
 func test_demo_view_shows_the_settlement() -> void:
 	var view := PlanetView.new()
@@ -8,18 +10,18 @@ func test_demo_view_shows_the_settlement() -> void:
 	for _i in 30:
 		await tree.process_frame
 	check(view.eco != null, "the view owns a simulation")
-	check(view._building_nodes.size() == view.eco.buildings.size(), "a mesh per building")
-	check(view._carriers.size() == view.eco.roads.size(), "a carrier per road")
-	check(view._flags_root.get_child_count() == view.eco.flags.size(), "a pole per flag")
+	var crowd := view.settlement.crowd
+	check(view.settlement.looks.size() == view.eco.buildings.size(), "every building is shown")
+	check(crowd.count("suit") >= view.eco.roads.size(), "a carrier per road")
+	check(crowd.count("flag") == view.eco.flags.size(), "a pole per flag")
+	check(crowd.count("bob") == 1, "Bob stands beside his capsule")
 	check(view.eco.time > 0.0, "the simulation runs while the scene is shown")
-	view._next_speed()
-	check(view.speed_index == 1, "speed button cycles")
 	view.queue_free()
 	await tree.process_frame
 
 
 func test_menu_starts_a_level_and_taps_open_the_build_menu() -> void:
-	var main: Node = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	var main: Node = MAIN.instantiate()
 	main.progress = Progress.open("user://test_view_progress.json")
 	tree.root.add_child(main)
 	await tree.process_frame
@@ -30,33 +32,278 @@ func test_menu_starts_a_level_and_taps_open_the_build_menu() -> void:
 	var ui: GameUI = main.ui
 	check(lv != null and lv.number == 1, "level 1 runs")
 	check(main.view.paused, "the intro holds the clock")
-	ui._close_overlay()
-	var home: int = lv.eco.capsule()["tile"]
-	var tile := -1
-	for t in lv.eco.planet.tiles_within(home, 4):
-		if lv.eco.site_problem("sawmill", t) == "":
-			tile = t
-			break
+	ui.cards.close()
+	check(not main.view.paused, "closing it starts the clock")
+	ui.set_speed(1)
+	check(main.view.speed_index == 1, "speed button works")
+	var tile := _free_tile(lv, "sawmill")
 	# A real tap: press and release at the tile's spot on screen.
 	main.view.look_at_tile(tile)
-	main.view.auto_spin = false
 	await tree.process_frame
 	var pos: Vector2 = main.view.tile_screen_pos(tile)
 	check(main.view.tile_at(pos) == tile, "picking finds the tile under the finger")
-	ui._on_tile(tile)
-	check(ui._sheet.visible, "tapping a meadow opens the build menu")
-	ui._build("sawmill", tile)
+	ui.on_tile(tile)
+	check(ui.panel.visible, "tapping a meadow opens the build menu")
+	ui.panel.pick("sawmill")
+	check(main.view.marks._ghost != null, "the ghost shows what would stand there")
+	for _i in 40:
+		await tree.process_frame
+	pos = main.view.tile_screen_pos(tile)
+	check(main.view.tile_at(pos) == tile, "picking still works while the planet has moved aside")
+	ui.panel.build()
 	check(lv.eco.building_at(tile).get("type", "") == "sawmill", "the build button places a sawmill")
+	check(not ui.panel.visible and main.view.marks._ghost == null, "then the panel is gone")
 	for _i in 20:
 		await tree.process_frame
 	check(lv.eco.time > 0.0, "the clock runs after the intro")
 	main.start_level(2)
 	await tree.process_frame
-	main.ui._close_overlay()
+	main.ui.cards.close()
 	main.current_level.advance(100.0)
 	for _i in 20:
 		await tree.process_frame
-	check(main.view._enemy_nodes.size() == main.current_level.combat.enemies.size(), "a mesh per Rauscher")
+	check(main.view.marks._path.multimesh.instance_count > 0, "the attack path is shown")
+	check(main.view.settlement._rauscher.size() == main.current_level.combat.enemies.size(), "every Rauscher is shown")
 	main.queue_free()
 	await tree.process_frame
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_view_progress.json"))
+
+
+func _free_tile(lv: Level, type: String) -> int:
+	for t in lv.eco.planet.tiles_within(lv.eco.capsule()["tile"], 4):
+		if lv.eco.site_problem(type, t) == "":
+			return t
+	return -1
+
+
+## Every panel and card at phone size: nothing may stick out of the screen.
+func test_cards_and_panel_fit_a_phone() -> void:
+	var host := SubViewport.new()
+	host.size = Vector2i(741, 417)  # 667x375 points with the phone text scale
+	tree.root.add_child(host)
+	for n in Level.COUNT:
+		var lv := Level.load_level(n + 1)
+		var view := PlanetView.new()
+		view.show_level(lv)
+		host.add_child(view)
+		var ui := GameUI.new(lv, view)
+		host.add_child(ui)
+		await _check_fits(ui.cards, "intro %d" % (n + 1))
+		ui.cards.show_pause()
+		await _check_fits(ui.cards, "pause %d" % (n + 1))
+		ui.cards.show_stuck()
+		await _check_fits(ui.cards, "stuck %d" % (n + 1))
+		for result in ["won", "lost"]:
+			lv.result = result
+			ui.cards.show_result()
+			await _check_fits(ui.cards, "%s %d" % [result, n + 1])
+		lv.result = ""
+		ui.cards.close()
+		for type in lv.allowed:
+			ui.on_tile(_free_tile(lv, "sawmill"))
+			ui.panel.pick(type)
+			await _check_fits(ui.panel, "build menu %d %s" % [n + 1, type])
+		ui.on_tile(lv.eco.capsule()["tile"])
+		lv.eco.damage(lv.eco.capsule_id, 5.0)
+		await _check_fits(ui.panel, "building %d" % (n + 1))
+		for node in [ui, view]:
+			node.queue_free()
+		await tree.process_frame
+	host.queue_free()
+	await tree.process_frame
+
+
+func _check_fits(parent: Control, what: String) -> void:
+	for _i in 4:
+		await tree.process_frame
+	var screen := parent.get_viewport_rect()
+	for c in parent.find_children("*", "PanelContainer", true, false):
+		if c.is_visible_in_tree():
+			# Without the arrival animation's scale.
+			var box := Rect2(c.global_position, c.size)
+			check(box.size.y <= screen.size.y and box.size.x <= screen.size.x,
+				"%s is %s, the screen %s" % [what, box.size, screen.size])
+
+
+## Every icon at every level of detail. A polygon that crosses itself is
+## silently not drawn, so the engine's error is what this looks for.
+func test_every_icon_draws() -> void:
+	for name in IconArt.NAMES:
+		for side in [96.0, 40.0, 18.0]:
+			var icon := Icon.new(name, side)
+			icon.size = Vector2(side, side)
+			tree.root.add_child(icon)
+			await tree.process_frame
+			icon.queue_free()
+	for type in Economy.TYPES:
+		check(type in IconArt.NAMES, "%s has an icon" % type)
+	for n in Level.COUNT:
+		for part in Level.load_level(n + 1).briefing:
+			check(part["icon"] in IconArt.NAMES, "briefing icon %s exists" % part["icon"])
+
+
+func test_only_a_press_on_the_planet_is_a_tap() -> void:
+	var view := PlanetView.new()
+	tree.root.add_child(view)
+	await tree.process_frame
+	var taps := []
+	view.tile_tapped.connect(func(t: int) -> void: taps.append(t))
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = view.tile_screen_pos(view.eco.capsule()["tile"])
+	view._unhandled_input(event)
+	check(taps.is_empty(), "the release of a button that closed itself is no tap")
+	event.pressed = true
+	view._unhandled_input(event)
+	event.pressed = false
+	view._unhandled_input(event)
+	check(taps == [view.eco.capsule()["tile"]], "press and release is one (%s)" % [taps])
+	view.queue_free()
+	await tree.process_frame
+
+
+## Houses stand on the middle of a tile, so the ground has to be level there,
+## and feet must neither sink in nor float.
+func test_the_ground_is_level_where_houses_stand() -> void:
+	var p := Planet.new(7, 3)
+	var ground := PlanetGround.new(p)
+	for t in range(0, p.tile_count(), 5):
+		var up := p.centers[t]
+		var side := Flora.tangent(up)
+		var middle := ground.height_at(up, t)
+		check(absf(middle - 1.0 - PlanetGround.HEIGHT[p.terrain[t]]) < 0.02, "tile %d has its terrain's height" % t)
+		if p.terrain[t] != Planet.Terrain.MEADOW:
+			continue
+		for i in 6:
+			var near := (up + side.rotated(up, i) * 0.05).normalized()
+			check(absf(ground.height_at(near, t) - middle) < 0.012, "tile %d is level" % t)
+	ground.free()
+
+
+func test_walkers_stay_on_their_road_between_two_steps() -> void:
+	var view := PlanetView.new()
+	tree.root.add_child(view)
+	await tree.process_frame
+	for road in view.eco.roads:
+		var path: PackedInt32Array = road["path"]
+		check(view.roads.at(path, 0.0).is_equal_approx(view.eco.planet.centers[path[0]]), "starts at its flag")
+		check(view.roads.at(path, path.size() - 1.0).is_equal_approx(view.eco.planet.centers[path[-1]]), "ends at its flag")
+		for i in (path.size() - 1) * 4:
+			var hop := view.roads.at(path, i / 4.0).distance_to(view.roads.at(path, (i + 1) / 4.0))
+			check(hop < 0.09, "no jumps along the way (%.3f)" % hop)
+	view.queue_free()
+	await tree.process_frame
+
+
+## A house that burned down and one that was taken off leave no trace that
+## would stand inside whatever is built there next.
+func test_a_fallen_building_makes_room() -> void:
+	var view := PlanetView.new()
+	tree.root.add_child(view)
+	await tree.process_frame
+	var victim: Dictionary = view.eco.buildings[1]
+	view.eco.damage(victim["id"], 1000.0)
+	await tree.process_frame
+	await tree.process_frame
+	check(view.settlement.crowd.count("rubble") == 1, "it leaves rubble")
+	view.eco.place_building("wall", victim["tile"], victim["flag"])
+	await tree.process_frame
+	await tree.process_frame
+	check(view.settlement.crowd.count("rubble") == 0, "which goes when something new is built")
+	view.queue_free()
+	await tree.process_frame
+
+
+## Slow frames must step the quality down, and never below the last step.
+func test_a_slow_device_gets_a_simpler_picture() -> void:
+	var before := Stage.quality
+	Stage.quality = 0
+	var view := PlanetView.new()
+	tree.root.add_child(view)
+	var stage := view._stage
+	for _i in 2000:
+		stage._process(0.05)
+	check(Stage.quality == Stage.SHARPNESS.size() - 1, "20 frames a second end at the simplest picture")
+	check(not stage._sun.shadow_enabled, "without shadows")
+	Stage.quality = 0
+	for _i in 2000:
+		stage._process(1.0 / 60.0)
+	check(Stage.quality == 0, "60 frames a second keep everything")
+	Stage.quality = before
+	tree.root.scaling_3d_scale = 1.0
+	view.queue_free()
+	await tree.process_frame
+
+
+## Over to the other planet, a tower tapped, a landing shown, back home.
+func test_the_trip_to_the_other_planet() -> void:
+	var main: Node = MAIN.instantiate()
+	main.progress = Progress.new()
+	main.progress.path = "user://test_trip_progress.json"
+	tree.root.add_child(main)
+	main.start_level(3)
+	await tree.process_frame
+	var lv: Level = main.current_level
+	var war := lv.conquest
+	var ui: GameUI = main.ui
+	var foe := ui.foe_view
+	ui.cards.close()
+	var there: Vector2 = main.view._camera.unproject_position(main.view._stage.neighbour.position)
+	check(main.view.hits_neighbour(there), "the other planet can be tapped in the sky")
+	for type in ["cannon", "shipyard"]:
+		Level._finish_now(lv.eco, DemoLevel.place_near(lv.eco, type, lv.eco.capsule()["tile"]))
+	main.view.sky_tapped.emit(there)
+	check(main.view.is_leaving(), "a tap on it sets out")
+	await _until(func() -> bool: return foe.active)
+	check(foe.visible and not main.view.visible, "only one planet is shown")
+	var before := lv.eco.time
+	await _until(func() -> bool: return lv.eco.time > before)
+	check(lv.eco.time > before, "the village works on meanwhile")
+	var tile: int = war.forts[0]["tile"]
+	check(foe.tile_at(foe.tile_screen_pos(tile)) == tile, "taps find tiles over there")
+	foe.tile_tapped.emit(tile)
+	check(war.target == 0 and ui.fort_panel.visible, "tapping a tower aims at it and opens its panel")
+	war.forts[0]["shield"] = 0.0
+	for b in war._yards():
+		b["ships"] = 2
+	ui.fort_panel._land()
+	check(war.ships.size() == 2, "the button sends the ships")
+	for _i in 8:
+		lv.advance(2.0)
+		for _k in 3:
+			await tree.process_frame
+	check(war.forts[0]["own"], "the tower falls")
+	check(ui.fort_panel.visible and not ui.fort_panel._go.visible, "nobody lands at an own tower")
+	ui.fly_home()
+	await _until(func() -> bool: return main.view.active)
+	check(main.view.visible and not foe.visible, "and back home")
+	main.queue_free()
+	await tree.process_frame
+
+
+func _until(done: Callable) -> void:
+	for _i in 4000:
+		if done.call():
+			return
+		await tree.process_frame
+	check(false, "waited too long")
+
+
+func test_the_fort_panel_fits_a_phone() -> void:
+	var host := SubViewport.new()
+	host.size = Vector2i(741, 417)
+	tree.root.add_child(host)
+	var lv := Level.load_level(3)
+	var view := PlanetView.new()
+	view.show_level(lv)
+	host.add_child(view)
+	var ui := GameUI.new(lv, view)
+	host.add_child(ui)
+	await tree.process_frame
+	ui.cards.close()
+	ui._switch()
+	for f in lv.conquest.forts:
+		ui.fort_panel.open(f["id"])
+		await _check_fits(ui.fort_panel, "fort %d" % f["id"])
+	host.queue_free()
+	await tree.process_frame

@@ -5,12 +5,13 @@
 
 Without --url it serves the module locally (tests/web/serve.py). Opens the
 game on a landscape phone and a desktop window, waits until the engine has
-drawn the planet, and fails on any console error or CSP violation.
+drawn the planet, starts level 1, and fails on any console error or CSP violation.
 Needs: pip install playwright fastapi uvicorn, and a Chromium
 (CHROMIUM_PATH=/path/to/chrome to use one that is already installed).
 """
 
 import argparse
+import base64
 import os
 import subprocess
 import sys
@@ -18,16 +19,50 @@ import time
 import urllib.request
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Browser, sync_playwright
 
 HERE = Path(__file__).resolve().parent
 VIEWPORTS = {"phone-landscape": (844, 390), "desktop": (1280, 720)}
+# Into level 1 (the only one open in a fresh save) and past its intro card, so
+# the slim engine also runs the level's shaders, panels and sounds.
+TAPS = {
+    "phone-landscape": {"intro": (185, 210), "level": (422, 315)},
+    "desktop": {"intro": (205, 376), "level": (640, 493)},
+}
 # Godot logs these at start in every browser; they are not errors of the game.
 IGNORED = ("AudioContext", "audio", "WebGL: INVALID_ENUM: getParameter",
            # The browser asks for a favicon on its own; the arcade page has none either.
            "favicon.ico",
            # Logged alongside the HTTP line above, which names the URL.
            "Failed to load resource")
+
+
+# Runs in a blank page, so the comparison needs no image library in Python.
+COMPARE = """async (shots) => {
+  const [a, b] = await Promise.all(shots.map(async (png) => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + png;
+    await img.decode();
+    const c = document.createElement('canvas');
+    [c.width, c.height] = [img.width, img.height];
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    return ctx.getImageData(0, 0, c.width, c.height).data;
+  }));
+  let changed = 0;
+  for (let i = 0; i < a.length; i += 4)
+    if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 75) changed++;
+  return changed / (a.length / 4);
+}"""
+
+
+def share_changed(browser: Browser, a: bytes, b: bytes) -> float:
+    """Share of the pixels that clearly differ between two screenshots."""
+    page = browser.new_page()
+    try:
+        return page.evaluate(COMPARE, [base64.b64encode(p).decode() for p in (a, b)])
+    finally:
+        page.close()
 
 
 def wait_for(url: str, seconds: float = 20.0) -> None:
@@ -79,6 +114,15 @@ def main() -> int:
                     timeout=60000)
                 page.wait_for_timeout(4000)
                 page.screenshot(path=str(shots / f"{name}.png"))
+                before = page.screenshot()
+                for step, (x, y) in TAPS[name].items():
+                    page.mouse.click(x, y)
+                    page.wait_for_timeout(4000)
+                    page.screenshot(path=str(shots / f"{name}-{step}.png"))
+                    after = page.screenshot()
+                    if share_changed(browser, before, after) < 0.1:
+                        problems.append(f"{name}: the tap to the {step} changed nothing")
+                    before = after
                 for e in errors:
                     if not any(i in e for i in IGNORED):
                         problems.append(f"{name}: {e}")

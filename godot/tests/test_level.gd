@@ -70,11 +70,12 @@ func test_progress_saves_and_loads() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	var p := Progress.open(path)
 	check(p.unlocked == 1, "fresh save starts at level 1")
-	p.record_win(1, 123.45)
+	p.record_win(1, 123.45, 2)
 	var q := Progress.open(path)
 	check(q.unlocked == 2, "winning level 1 unlocks level 2")
 	near(float(q.best["1"]), 123.5, 0.01, "best time kept")
-	q.record_win(1, 200.0)
+	q.record_win(1, 200.0, 1)
+	check(int(Progress.open(path).stars["1"]) == 2, "the most stars are kept")
 	near(float(Progress.open(path).best["1"]), 123.5, 0.01, "a slower win keeps the best time")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
@@ -84,3 +85,14 @@ func test_names_cover_every_building() -> void:
 		check(Names.BUILDINGS.has(type), "%s has a German name" % type)
 	check(Names.cost_text("sawmill") == "2 Platten, 2 Steine", "cost text: %s" % Names.cost_text("sawmill"))
 	check(Names.cost_text("capsule") == "kostenlos", "free capsule")
+
+
+func test_a_new_level_opens_for_an_old_save() -> void:
+	var path := "user://test_old_progress.json"
+	var p := Progress.new()
+	p.path = path
+	p.unlocked = Level.COUNT - 1  # as it was when the game had one level less
+	p.best = {str(Level.COUNT - 1): 200.0}
+	p.save()
+	check(Progress.open(path).unlocked == Level.COUNT, "the last win opens the new level")
+	DirAccess.remove_absolute(path)

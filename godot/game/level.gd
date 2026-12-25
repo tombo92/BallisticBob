@@ -4,7 +4,7 @@ extends RefCounted
 ## start stock and buildings, which buildings the player may place, the goal
 ## and the wave timetable. Owns the Economy and Combat that run it.
 
-const COUNT := 2
+const COUNT := 3
 const WARE_KEYS := {"log": Economy.Ware.LOG, "plank": Economy.Ware.PLANK, "stone": Economy.Ware.STONE}
 
 var number := 0
@@ -12,22 +12,33 @@ var title := ""
 var intro := ""
 var allowed: Array = []
 var goal: Dictionary = {}
-var tutorial := false  ## show the step-by-step guide (game/tutorial.gd)
+var after: Dictionary = {}  ## type -> types that have to be placed before it
 var eco: Economy
 var combat: Combat
+var conquest: Conquest  ## the war on the other planet, null where there is none
+var guide := ""  ## which guide leads through the level: "", "build" or "conquest"
+var reward := {}  ## {id, text}: what winning gives in every level from then on
 var result := ""  ## "", "won" or "lost"
+var par := 0.0  ## seconds for the time star; time is a bonus, never a way to lose
+var frugal := 0  ## most buildings for the second star, 0: that star is about losses
+var losses := 0  ## most buildings that may fall for the second star
+var briefing: Array = []  ## picture cards of the intro: {icon, text}
 
 
 static func path_for(n: int) -> String:
 	return "res://levels/level_%d.json" % n
 
 
-static func load_level(n: int) -> Level:
+## `perks` are the ids of rewards the player has won, see Progress.perks().
+static func load_level(n: int, perks: Array = []) -> Level:
 	var json: JSON = load(path_for(n))
 	if json == null or not (json.data is Dictionary):
 		push_error("Level %d: cannot read %s" % [n, path_for(n)])
 		return null
-	return from_data(json.data)
+	var lv := from_data(json.data)
+	if "reach" in perks:
+		lv.combat.more_reach = 1
+	return lv
 
 
 static func from_data(data: Dictionary) -> Level:
@@ -37,7 +48,13 @@ static func from_data(data: Dictionary) -> Level:
 	lv.intro = data.get("intro", "")
 	lv.allowed = data["allowed"]
 	lv.goal = data["goal"]
-	lv.tutorial = bool(data.get("tutorial", false))
+	lv.guide = data.get("guide", "")
+	lv.reward = data.get("reward", {})
+	lv.after = data.get("after", {})
+	lv.par = float(data["par"])
+	lv.frugal = int(data.get("frugal", 0))
+	lv.losses = int(data.get("losses", 0))
+	lv.briefing = data.get("briefing", [])
 	var pl: Dictionary = data["planet"]
 	lv.eco = Economy.new(Planet.new(int(pl["frequency"]), int(pl["seed"])))
 	var home := DemoLevel.capsule_site(lv.eco.planet)
@@ -50,6 +67,8 @@ static func from_data(data: Dictionary) -> Level:
 		if id != -1:
 			_finish_now(lv.eco, id)
 	lv.combat = Combat.new(lv.eco, data.get("waves", []))
+	if data.has("foe"):
+		lv.conquest = Conquest.new(lv.eco, lv.combat, data["foe"])
 	return lv
 
 
@@ -71,6 +90,8 @@ func tick() -> void:
 		return
 	eco.tick()
 	combat.tick()
+	if conquest != null:
+		conquest.tick()
 	_check_result()
 
 
@@ -83,6 +104,8 @@ func _check_result() -> void:
 	if eco.lost:
 		result = "lost"
 	elif goal["type"] == "build" and _built_enough():
+		result = "won"
+	elif goal["type"] == "conquer" and conquest.won():
 		result = "won"
 	elif goal["type"] == "survive" and combat.waves_done():
 		result = "won"
@@ -104,15 +127,107 @@ func count_active(type: String) -> int:
 	return n
 
 
-## One line for the HUD on what is left to do.
+## The three stars as {text, earned}: finished, one for playing well, one for
+## being quick. Meant for the result card, but true at any time.
+func stars() -> Array[Dictionary]:
+	var won := result == "won"
+	var lost_text := "Kein Gebäude verloren" if losses == 0 else "Höchstens %d Gebäude verloren" % losses
+	var tidy := {"text": lost_text, "earned": won and eco.fallen <= losses}
+	if frugal > 0:
+		tidy = {"text": "Höchstens %d Gebäude gebaut" % frugal, "earned": won and eco.buildings.size() - 1 <= frugal}
+	return [
+		{"text": "Ziel erreicht", "earned": won},
+		tidy,
+		{"text": "Unter %s geschafft" % Names.clock(par), "earned": won and eco.time <= par},
+	]
+
+
+func star_count() -> int:
+	return stars().filter(func(s: Dictionary) -> bool: return s["earned"]).size()
+
+
+## True when the build goal cannot be reached any more because material is
+## gone for good. Counts generously (everything on the way and every refund),
+## so it never says so while there is still a way out.
+func is_stuck() -> bool:
+	if result != "" or goal["type"] != "build":
+		return false
+	var have := {}
+	for w in Economy.Ware.values():
+		have[w] = eco.stored(w)
+	for id in eco.wares:
+		have[eco.wares[id]["type"]] += 1
+	var standing := {}
+	for b in eco.buildings:
+		if b["state"] == Economy.State.DESTROYED or b["id"] == eco.capsule_id:
+			continue
+		if b["state"] == Economy.State.ACTIVE:
+			standing[b["type"]] = true
+		var back := Upkeep.refund(b)
+		for w in back:
+			have[w] += back[w]
+	var need := {Economy.Ware.PLANK: 0, Economy.Ware.STONE: 0}
+	for type in goal["buildings"]:
+		var open := int(goal["buildings"][type]) - count_active(type)
+		for w in Economy.TYPES[type]["cost"]:
+			need[w] += maxi(open, 0) * int(Economy.TYPES[type]["cost"][w])
+	var planks: int = have[Economy.Ware.PLANK]
+	var stones: int = have[Economy.Ware.STONE]
+	# A producer that works or can still be paid for ends the shortage.
+	var more_stone := standing.has("quarry") or planks >= 2
+	var chain := (0 if standing.has("woodcutter") else 2) + (0 if standing.has("sawmill") else 2)
+	var more_planks := planks >= chain and (standing.has("sawmill") or stones >= 2 or more_stone)
+	return (planks < need[Economy.Ware.PLANK] and not more_planks) \
+			or (stones < need[Economy.Ware.STONE] and not more_stone)
+
+
+## True when there is nothing useful left to do but wait: everything the goal
+## asks for is placed. The interface then offers to run faster.
+func only_waiting() -> bool:
+	if result != "" or goal["type"] != "build":
+		return false
+	for type in goal["buildings"]:
+		if count_placed(type) < int(goal["buildings"][type]):
+			return false
+	return true
+
+
+func count_placed(type: String) -> int:
+	var n := 0
+	for b in eco.buildings:
+		if b["type"] == type and b["state"] != Economy.State.DESTROYED:
+			n += 1
+	return n
+
+
+## Why the player cannot build `type` on `tile`, or "": the ground
+## (Economy.site_problem) and the order this level asks for.
+func build_problem(type: String, tile: int) -> String:
+	for before in after.get(type, []):
+		if count_placed(before) == 0:
+			return "needs %s first" % before
+	return eco.site_problem(type, tile)
+
+
+## Goal progress as [done, total].
+func progress() -> Array[int]:
+	if goal["type"] == "conquer":
+		return [conquest.captured(), conquest.forts.size()]
+	if goal["type"] != "build":
+		return [combat.waves_beaten(), combat.waves.size()]
+	var done := 0
+	var total := 0
+	for type in goal["buildings"]:
+		total += int(goal["buildings"][type])
+		done += mini(count_active(type), int(goal["buildings"][type]))
+	return [done, total]
+
+
+## One line on what is left to do.
 func goal_text() -> String:
+	var p := progress()
 	if goal["type"] == "build":
-		var need: Dictionary = goal["buildings"]
-		var total := 0
-		var done := 0
-		for type in need:
-			total += int(need[type])
-			done += mini(count_active(type), int(need[type]))
-		return "Ziel: %d Gebäude bauen (%d/%d fertig)" % [total, done, total]
-	var total := combat.waves.size()
-	return "Ziel: %d Wellen überstehen (%d/%d)" % [total, mini(combat.next_wave, total), total]
+		return "%d von %d Gebäuden fertig" % p
+	if goal["type"] == "conquer":
+		return "%d von %d Türmen erobert" % p
+	return "%d von %d Wellen abgewehrt" % p
