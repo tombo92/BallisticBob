@@ -7,14 +7,15 @@ extends MeshInstance3D
 
 const FINE := 5  ## splits per edge of a grid triangle
 ## Height over the unit sphere, and how rough it is, per Planet.Terrain.
-const HEIGHT := [0.0, 0.007, 0.042, 0.014, -0.036]
-const ROUGH := [0.004, 0.006, 0.02, 0.008, 0.002]
+const HEIGHT := [0.0, 0.007, 0.042, 0.014, -0.036, 0.05]
+const ROUGH := [0.004, 0.006, 0.02, 0.008, 0.002, 0.022]
 const PAINT := [
 	[Color(0.38, 0.55, 0.23), Color(0.57, 0.68, 0.31)],
 	[Color(0.24, 0.41, 0.22), Color(0.37, 0.49, 0.25)],
 	[Color(0.52, 0.49, 0.48), Color(0.67, 0.63, 0.58)],
 	[Color(0.74, 0.86, 0.96), Color(0.93, 0.97, 1.0)],
 	[Color(0.66, 0.57, 0.38), Color(0.76, 0.67, 0.47)],
+	[Color(0.36, 0.46, 0.36), Color(0.52, 0.68, 0.44)],
 ]
 const EARTH := Color(0.62, 0.52, 0.34)
 const SHORE := Color(0.86, 0.75, 0.52)

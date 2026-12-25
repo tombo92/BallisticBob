@@ -113,7 +113,7 @@ func test_meetings() -> void:
 	check(lv.decision() == "meeting", "somebody comes after the second wave")
 	lv.choose("friend")
 	check(lv.combat.friend and lv.decision() == "", "the Rauscher stays")
-	lv.combat._land(1)
+	lv.combat._land(1, 0)
 	lv.advance(200.0)
 	check(lv.combat.killed == 1, "and helps against its old comrades")
 	var p := Progress.new()
@@ -148,11 +148,22 @@ func test_every_mix_wins_level_three() -> void:
 ## A player who builds one thing after another and lands when it looks good.
 func _play(lv: Level, idea: String) -> void:
 	var war := lv.conquest
-	var plan := ["cannon", "shipyard", "outpost", "woodcutter", "cannon", "outpost"]
+	var plan := ["cannon", "shipyard", "outpost", "outpost", "woodcutter", "pit", "enricher", "reactor", "cannon",
+		"outpost"]
+	var guide := WaveGuide.new(lv)
 	for second in 700:
-		if not plan.is_empty() and second % 5 == 0 and lv.eco.stored(Economy.Ware.PLANK) >= 4 \
-				and lv.eco.stored(Economy.Ware.STONE) >= 3:
-			DemoLevel.place_near(lv.eco, plan.pop_front(), lv.eco.capsule()["tile"])
+		if not plan.is_empty() and second % 5 == 0 and Economy.TYPES[plan[0]]["cost"].keys().all(
+				func(w: int) -> bool: return lv.eco.stored(w) >= Economy.TYPES[plan[0]]["cost"][w]):
+			var post: bool = plan[0] == "outpost"  # where the red points are
+			lv.eco.build_with_road(plan[0], guide.best_post() if post else guide.suggest(plan[0]))
+			plan.pop_front()
+		if plan.is_empty() and lv.count_placed("cannon") == 0:
+			plan.append("cannon")  # what falls is built again
+		for b in lv.eco.buildings:
+			if b["type"] == "reactor":
+				b["use"] = "cannons"
+			if lv.eco.stored(Economy.Ware.METAL) > 4:
+				Forge.fit(lv.eco, b, "plate")
 		if lv.decision() == "council":
 			lv.choose(idea)
 		elif lv.decision() == "meeting":

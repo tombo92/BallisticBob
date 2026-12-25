@@ -28,6 +28,8 @@ var _health: Meter
 var _work: Meter
 var _repair: Button
 var _tear: Button
+var _choice: ChoiceBox  ## fittings of a watch post, or uses of a reactor
+var _fit: Button
 var _ship: ShipBox  ## in the panel of Bob's ship while it is rebuilt
 var _shown := ""  ## what the detail part shows, to rebuild it only on change
 
@@ -77,6 +79,10 @@ func card_top() -> float:
 
 ## The button a guide points at: "build", or a building type in the menu.
 func part(name: String) -> Control:
+	if name == "fit":
+		return _fit if _choice != null and type == "" else null
+	if name == "cannons":
+		return _choice.tile(name) if _choice != null and type == "" else null
 	if name == "ship":
 		return _ship.button() if _ship != null and type == "" else null
 	if name == "build":
@@ -136,6 +142,8 @@ func _start(icon: String, title: String) -> void:
 	_state = null
 	_repair = null
 	_ship = null
+	_choice = null
+	_fit = null
 	_shown = ""
 	_title = UiKit.heading(_box, icon, title, close)
 
@@ -181,11 +189,14 @@ func _columns() -> int:
 func _type_button(t: String) -> Button:
 	var b := UiKit.button("")
 	var columns := _columns()
+	var crowded := level.allowed.size() > 10  # three rows have to fit a phone
 	b.custom_minimum_size = Vector2((INNER - 8.0 * (columns - 1)) / columns, 74 if columns == 3 else 54)
+	if crowded:
+		b.custom_minimum_size.y = 46
 	var v := UiKit.column(0)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_top = 6
-	var pic := Icon.new(t, 36.0)
+	v.offset_top = 3 if crowded else 6
+	var pic := Icon.new(t, 33.0 if crowded else 36.0)
 	pic.name = "Icon"
 	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(pic)
@@ -298,6 +309,7 @@ func _open_building(b: Dictionary) -> void:
 	_health = Meter.new("heart", Palette.GOOD, INNER)
 	_box.add_child(_health)
 	view.marks.mark_area(level.combat.reach_of(b["type"], tile))
+	_add_choice(b)
 	if b["id"] != level.eco.capsule_id:
 		_tear = UiKit.action("", "trash", _on_tear)
 	else:
@@ -308,6 +320,51 @@ func _open_building(b: Dictionary) -> void:
 		_tear.set_meta("sure", false)
 		_box.add_child(_tear)
 	_refresh_building()
+
+
+## The decisions a building offers: metal for a watch post, a use for power.
+func _add_choice(b: Dictionary) -> void:
+	if b["state"] != Economy.State.ACTIVE:
+		return
+	if b["type"] == "reactor":
+		_choice = ChoiceBox.new(Names.POWER, INNER)
+		_choice.picked.connect(func(id: String) -> void:
+			b["use"] = id
+			_choice.light(id)
+			Sfx.play("power")
+			message.emit("Strom für: %s" % Names.POWER[id]["name"], Names.POWER[id]["icon"])
+			_card.reset_size())
+		_box.add_child(_choice)
+		_choice.light(Power.use_of(b))
+	elif Forge.problem(level.eco, b) != "no fitting" and "smelter" in level.allowed:
+		_choice = ChoiceBox.new(Names.FITTINGS, INNER)
+		_choice.picked.connect(func(id: String) -> void:
+			_choice.light(id)
+			_card.reset_size())
+		_box.add_child(_choice)
+		_choice.light("plate")
+		_fit = UiKit.action("", "metal", _on_fit, true)
+		_box.add_child(_fit)
+
+
+## A phone has no room for a repair and a decision at once: first things first.
+func _make_room(hurt: bool) -> void:
+	if _fit != null:
+		_choice.visible = not hurt
+		_fit.visible = not hurt
+	elif _choice != null:
+		_tear.visible = not hurt
+
+
+func _on_fit() -> void:
+	var b := level.eco.building_at(tile)
+	var problem := Forge.fit(level.eco, b, _choice.choice)
+	if problem != "":
+		message.emit(Names.problem(problem), "close")
+		return
+	Sfx.play("forge")
+	message.emit("%s eingebaut" % Names.FITTINGS[b["fitting"]]["name"], b["fitting"])
+	open(tile)
 
 
 func _open_ship() -> void:
@@ -325,14 +382,21 @@ func _refresh_building() -> void:
 		return
 	var site: bool = b["state"] == Economy.State.CONSTRUCTION
 	_state.text = status_text(eco, b)
+	_state.visible = _fit == null or not _fit.visible
 	var spec: Dictionary = Economy.TYPES[b["type"]]
-	_work.visible = site or spec["output"] != -1
-	_work.share = b["progress"] if site else b["timer"] / maxf(spec["cycle"], 0.1)
+	_work.visible = site or spec["output"] != -1 or b["type"] == "reactor"
+	_work.share = b["progress"] if site else b["timer"] / (spec["cycle"] if spec["cycle"] > 0.0 else Power.BURN)
 	_health.share = Combat.health(b)
+	if _fit != null:
+		var lack := Forge.problem(eco, b)
+		_fit.disabled = lack != ""
+		_fit.text = "Einbauen (%d Metall)" % Forge.COST if lack == "" else Names.problem(lack)
+		_fit.add_theme_font_size_override("font_size", 20 if lack == "" else 16)
 	var stones := Upkeep.repair_cost(b)
 	var why := Upkeep.repair_problem(eco, b)
 	if _repair.visible != (stones > 0 and not site):
 		_repair.visible = stones > 0 and not site
+		_make_room(_repair.visible)
 		_card.reset_size()
 	_repair.disabled = why != ""
 	_repair.text = "Reparieren (%d Gestein)" % stones if why == "" else Names.problem(why)
@@ -358,9 +422,16 @@ static func status_text(eco: Economy, b: Dictionary) -> String:
 	var spec: Dictionary = Economy.TYPES[b["type"]]
 	if b["type"] in ["cannon", "shipyard"]:
 		return _arms_text(b, b["stock"][spec["input"]] == 0)
-	if spec["output"] == -1:
-		return Names.BUILDING_INFO[b["type"]]
-	return _maker_text(eco, b, spec)
+	return _calm_text(b) if spec["output"] == -1 else _maker_text(eco, b, spec)
+
+
+## What stands there and makes no wares.
+static func _calm_text(b: Dictionary) -> String:
+	if b["type"] == "reactor":
+		return "Macht Strom" if Power.is_burning(b) else "Wartet auf Brennstäbe"
+	if b["fitting"] != "":
+		return "Verstärkt: " + Names.FITTINGS[b["fitting"]]["name"]
+	return Names.BUILDING_INFO[b["type"]]
 
 
 ## What a workshop makes, or why it does not.

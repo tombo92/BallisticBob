@@ -15,6 +15,11 @@ const PARTS := {
 	"quarry": [{"name": "crane", "at": Vector3(0.42, 0.0, -0.2)}],
 	"well": [{"name": "wheel", "at": Vector3(0.62, 0.36, -0.34)}, {"name": "lever", "at": Vector3(-0.36, 0.62, 0.42)}],
 	"farm": [{"name": "crop", "at": Vector3(0.16, 0.05, 0.3)}],
+	"mine": [{"name": "cart", "at": Vector3(0, 0, 0.6)}, {"name": "winder", "at": Vector3(0, 1.5, -0.42)}],
+	"smelter": [{"name": "bellows", "at": Vector3(-0.92, 0.04, -0.12)}],
+	"pit": [{"name": "drill", "at": Vector3(-0.05, 0.22, 0.02)}],
+	"enricher": [{"name": "rotor", "at": Foundry.ROTORS[0]}],
+	"reactor": [{"name": "core", "at": Foundry.CORE}],
 	"outpost": [
 		{"name": "crystal", "at": Vector3(0.0, 2.0, 0.0)},
 		{"name": "pennant", "at": Vector3(0.33, 1.22, 0.0)},
@@ -43,6 +48,20 @@ const LIGHTS := {
 	"raised": [{"at": Vector3(0, 1.2, 0.42), "color": Paint.WINDOW, "size": 0.55}],
 	"well": [{"at": Vector3(-0.52, 0.62, -0.32), "color": Paint.WINDOW, "size": 0.5}],
 	"farm": [{"at": Vector3(-0.42, 0.42, -0.2), "color": Paint.WINDOW, "size": 0.5}],
+	"mine": [
+		{"at": Vector3(0.42, 0.42, 0.14), "color": Paint.WINDOW, "size": 0.45},
+		{"at": Vector3(-0.66, 0.25, 0.52), "color": Paint.WINDOW, "size": 0.35},
+	],
+	"pit": [
+		{"at": Vector3(-0.05, 1.56, 0.02), "color": Color(1.0, 0.5, 0.3), "size": 0.45},
+		{"at": Vector3(-0.42, 0.34, -0.2), "color": Foundry.RAYS, "size": 0.7},
+		{"at": Vector3(0.62, 0.34, -0.3), "color": Foundry.RAYS, "size": 0.5},
+	],
+	"enricher": [
+		{"at": Vector3(-0.38, 0.4, -0.06), "color": Paint.WINDOW, "size": 0.4},
+		{"at": Vector3(0.38, 0.4, -0.06), "color": Paint.WINDOW, "size": 0.4},
+	],
+	"reactor": [{"at": Vector3(-0.56, 0.28, -0.2), "color": Paint.WINDOW, "size": 0.45}],
 	"outpost": [
 		{"at": Vector3(0, 2.0, 0), "color": Paint.CRYSTAL, "size": 1.0},
 		{"at": Vector3(0, 0.75, 0.32), "color": Paint.WINDOW, "size": 0.35},
@@ -53,6 +72,11 @@ const LIGHTS := {
 		{"at": Vector3(-0.45, 0.72, 0), "color": Paint.CRYSTAL, "size": 0.42},
 		{"at": Vector3(0.45, 0.72, 0), "color": Paint.CRYSTAL, "size": 0.42},
 	],
+}
+
+const CHIMNEYS := {
+	"woodcutter": Vector3(-0.3, 1.25, -0.15), "sawmill": Vector3(-0.42, 1.15, -0.15),
+	"quarry": Vector3(-0.42, 0.85, 0.0), "farm": Vector3(-0.62, 0.98, -0.42), "enricher": Vector3(0.42, 1.0, -0.4),
 }
 
 ## Where the ships stand on the shipyard.
@@ -82,6 +106,11 @@ static func body(type: String, way := "") -> ArrayMesh:
 				_stores(s)
 			"well": Farmstead.well(s)
 			"farm": Farmstead.farm(s)
+			"mine": Foundry.mine(s)
+			"smelter": Foundry.smelter(s)
+			"pit": Foundry.pit(s)
+			"enricher": Foundry.enricher(s)
+			"reactor": Foundry.reactor(s)
 			"woodcutter": _woodcutter(s)
 			"sawmill": _sawmill(s)
 			"quarry": _quarry(s)
@@ -106,16 +135,7 @@ static func lights(type: String) -> Array:
 
 ## Where smoke rises while the building works.
 static func chimney(type: String) -> Vector3:
-	match type:
-		"woodcutter":
-			return Vector3(-0.3, 1.25, -0.15)
-		"sawmill":
-			return Vector3(-0.42, 1.15, -0.15)
-		"quarry":
-			return Vector3(-0.42, 0.85, 0.0)
-		"farm":
-			return Vector3(-0.62, 0.98, -0.42)
-	return Vector3(0, 1.0, 0)
+	return CHIMNEYS.get(type, Vector3(0, 1.0, 0))
 
 
 static func lantern(s: Sculpt, at: Vector3) -> void:
@@ -528,6 +548,8 @@ static func part_mesh(name: String, way := "") -> ArrayMesh:
 			s.use(Paint.METAL_DARK).rod(Vector3(0, 0.2, 0), Vector3(0, 0.38, 0), 0.012)
 		"wheel", "lever", "crop":
 			Farmstead.part(s, name)
+		"cart", "winder", "bellows", "drill", "rotor", "core", "mail", "twin", "armour":
+			Foundry.part(s, name)
 		"axe":
 			s.use(Paint.WOOD_PALE).rod(Vector3(0, -0.02, 0.32), Vector3.ZERO, 0.022)
 			s.use(Paint.METAL).box(Vector3(0, -0.05, 0.02), Vector3(0.035, 0.17, 0.1), Vector3.ZERO, 0.015)

@@ -11,11 +11,12 @@ const VOICES := 10
 ## must stay below what the player does.
 const LOUD := {
 	"chop": -13.0, "hammer": -12.0, "pick": -13.0, "saw": -20.0, "ware": -9.0, "splash": -16.0, "talk": -7.0, "open": -5.0,
+	"anvil": -14.0, "drill": -21.0, "spin": -22.0, "hum": -20.0, "power": -3.0, "forge": -2.0,
 	"stomp": -14.0, "crash": 5.0, "explosion": 5.0, "missile": -1.0, "whoosh": 2.0, "alarm": -6.0,
 	"title": 3.0, "boom": 2.0, "wave": 1.0,
 }
 const VARIED := ["chop", "hammer", "pick", "saw", "shot", "stomp", "talk", "ware", "zap", "boom", "bite", "cannon",
-	"splash"]
+	"splash", "anvil", "drill"]
 
 static var on := true
 static var _self: Sfx
@@ -125,6 +126,27 @@ static func _work() -> Dictionary:
 		"splash": [0.34, func(t: float) -> float:
 			var drop := sin(TAU * (520.0 + 900.0 * t) * t) * exp(-t * 16.0) * 0.4
 			return drop + _noise() * exp(-t * 13.0) * smoothstep(0.0, 0.03, t) * 0.22],
+		"anvil": [0.5, func(t: float) -> float:
+			var ring := sin(TAU * 1480.0 * t) + 0.7 * sin(TAU * 2230.0 * t) + 0.4 * sin(TAU * 3790.0 * t)
+			return ring * exp(-t * 11.0) * 0.26 + sin(TAU * 240.0 * t) * exp(-t * 60.0) * 0.4],
+		"drill": [0.7, func(t: float) -> float:
+			var teeth := signf(sin(TAU * 38.0 * t)) * 0.3 + sin(TAU * 141.0 * t) * 0.35
+			return (teeth + _noise() * 0.25) * sin(PI * t / 0.7)],
+		"spin": [1.4, func(t: float) -> float:
+			var pitch := 330.0 + 18.0 * sin(t * 9.0)
+			return (sin(TAU * pitch * t) + 0.5 * sin(TAU * pitch * 1.5 * t)) * 0.3 * sin(PI * t / 1.4)],
+		"hum": [2.0, func(t: float) -> float:
+			var body := sin(TAU * 98.0 * t) + 0.6 * sin(TAU * 147.0 * t) + 0.3 * sin(TAU * 294.5 * t)
+			return body * 0.3 * sin(PI * t / 2.0)],
+		"power": [0.7, func(t: float) -> float:
+			return sin(TAU * (160.0 + 620.0 * t) * t) * 0.35 * sin(PI * t / 0.7) \
+				+ _tone(1174.66, maxf(t - 0.35, 0.0)) * exp(-maxf(t - 0.35, 0.0) * 9.0) * 0.25 * float(t > 0.35)],
+		"forge": [0.9, func(t: float) -> float:
+			var again := t - 0.28
+			var ring := sin(TAU * 1480.0 * t) * exp(-t * 10.0)
+			if again > 0.0:
+				ring += (sin(TAU * 1760.0 * again) + 0.5 * sin(TAU * 2640.0 * again)) * exp(-again * 7.0)
+			return ring * 0.35],
 		"fall": [0.6, func(t: float) -> float:
 			return (_noise() * 0.5 + sin(TAU * 70.0 * t) * 0.5) * exp(-t * 6.0) * 0.7],
 	}

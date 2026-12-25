@@ -64,11 +64,23 @@ func test_level_two_guide_covers_the_way() -> void:
 			hits += int(t in way)
 		check(hits >= 2, "the shown tile covers %d tiles of the way" % hits)
 		check(lv.eco.build_with_road("outpost", st["tile"]) == "", "and can be built on")
-	lv.advance(60.0)
-	check(guide.step().get("id", "") == "call", "then it offers to call the wave (%s)" % guide.step().get("id", ""))
-	guide.read("call")
-	lv.advance(400.0)
-	check(lv.result == "won" and guide.step()["done"], "two posts there win level 2 (%s)" % lv.result)
+	for type in ["mine", "smelter"]:
+		var st := guide.step()
+		check(st["id"] == type, "then it leads to metal: %s (%s)" % [type, st["id"]])
+		check(lv.eco.build_with_road(type, st["tile"]) == "", "%s can be built there" % type)
+	var seen := {}
+	for _i in 500:
+		var st := guide.step()
+		seen[st["id"]] = true
+		if st["id"] == "call":
+			guide.read("call")
+		for b in lv.eco.buildings:
+			if b["type"] == "outpost":
+				Forge.fit(lv.eco, b, "twin")
+		if lv.result == "":
+			lv.advance(1.0)
+	check(seen.has("fit") and seen.has("call"), "it shows the fitting and the early wave: %s" % [seen.keys()])
+	check(lv.result == "won" and guide.step()["done"], "two fitted posts there win level 2 (%s)" % lv.result)
 
 
 func test_text_scale_for_phones() -> void:

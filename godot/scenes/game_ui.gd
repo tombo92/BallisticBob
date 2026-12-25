@@ -25,6 +25,10 @@ var cards: Cards
 var _stock := {}  ## ware -> its pill
 var _people: Dictionary  ## the pill with the glimmers who have no job yet
 var _free := 0
+var _power: Dictionary  ## the pill of the reactor, hidden until one stands
+var _powered := false
+var _first_row: HBoxContainer
+var _second_row: HBoxContainer  ## of the stock, for narrow screens in levels with metal
 var _supper: HBoxContainer  ## the pills of water and food
 var _hungry := false
 var _taught := {}  ## building types somebody has learned
@@ -217,17 +221,29 @@ func _build_left() -> Control:
 	var row := UiKit.row(6)
 	_supper = UiKit.row(6)
 	row.add_child(_supper)
-	for w in [Economy.Ware.WATER, Economy.Ware.FOOD, Economy.Ware.PLANK, Economy.Ware.STONE]:
+	var shown := [Economy.Ware.WATER, Economy.Ware.FOOD, Economy.Ware.PLANK, Economy.Ware.STONE]
+	if "smelter" in level.allowed:
+		shown.append(Economy.Ware.METAL)
+	for w in shown:
 		_stock[w] = UiKit.pill(Names.WARE_ICONS[w], str(level.eco.stored(w)))
 		_stock[w]["label"].custom_minimum_size.x = 24
 		(_supper if w in Needs.WARES else row).add_child(_stock[w]["root"])
 	_free = level.eco.people.free
 	_people = UiKit.pill("glimmer", str(_free))
 	row.add_child(_people["root"])
+	_power = UiKit.pill("power", "")
+	_power["root"].visible = false
+	row.add_child(_power["root"])
 	_goal = UiKit.pill({"build": "hammer", "ship": "capsule", "conquer": "tower"}.get(level.goal["type"], "wave"),
 			"", Palette.ACCENT)
 	row.add_child(_goal["root"])
-	stock.add_child(row)
+	_first_row = row
+	_second_row = UiKit.row(6)
+	_second_row.visible = false
+	var rows := UiKit.column(6)
+	rows.add_child(row)
+	rows.add_child(_second_row)
+	stock.add_child(rows)
 	left.add_child(stock)
 	_stock_card = stock
 	_wave_card = UiKit.card(10)
@@ -282,7 +298,21 @@ func _update_left() -> void:
 		_people["label"].text = str(free)
 		UiKit.bump(_people["root"], 1.16 if free > _free else 0.92)
 		_free = free
+	_update_power()
 	_goal["label"].text = "%d/%d" % level.progress()
+
+
+func _update_power() -> void:
+	_power["root"].visible = level.count_active("reactor") > 0
+	var on := level.power.is_on()
+	_power["label"].text = "an" if on else "aus"
+	_power["label"].modulate = Color.WHITE if on else Palette.SHORT
+	if on != _powered:
+		_powered = on
+		UiKit.bump(_power["root"], 1.16)
+		Sfx.play("power" if on else "no")
+		if not on and level.count_active("reactor") > 0:
+			notify("Kein Strom mehr: Dem Reaktor fehlen Brennstäbe", "power", 4.0)
 
 
 func _update_wave() -> void:
@@ -294,6 +324,9 @@ func _update_wave() -> void:
 		_wave_text.text = "Noch %d Rauscher" % here
 	elif next >= 0.0:
 		_wave_text.text = "%d Rauscher in %s" % [combat.wave_size(combat.next_wave), Names.clock(next)]
+		var heavy := combat.heavies(combat.next_wave)
+		if heavy > 0:
+			_wave_text.text += ", %d mit Panzer" % heavy
 	var bonus := combat.call_bonus()
 	_call.visible = bonus > 0 and level.raid() == 0 and not (foe_view != null and foe_view.active)
 	_call_text.text = "Vorziehen +%d" % bonus
@@ -343,6 +376,16 @@ func _build_system() -> Control:
 	return _system
 
 
+## With metal there are too many pills for one row of a phone.
+func _wrap_stock(two_rows: bool) -> void:
+	if two_rows == _second_row.visible:
+		return
+	_second_row.visible = two_rows
+	for pill in [_people, _power, _goal]:
+		pill["root"].reparent(_second_row if two_rows else _first_row, false)
+	_stock_card.reset_size()
+
+
 func set_speed(index: int) -> void:
 	view.speed_index = index
 	_speed.text = "%dx" % PlanetView.SPEEDS[index]
@@ -366,6 +409,11 @@ func _update_layout() -> void:
 	if narrow and not covered and (_wave_card.visible or (_coach != null and _coach.is_shown())):
 		left = 120.0
 	view.side_shift = (panel.taken() - left) / 2.0
+	_wrap_stock(narrow and _stock.has(Economy.Ware.METAL))
+	var toast: Control = _toast["root"]
+	var aside := panel.taken() if panel.visible else 0.0
+	toast.position.x = (_system.get_viewport_rect().size.x - aside - toast.size.x) / 2.0
+	toast.position.y = 112.0 if _second_row.visible else 76.0
 	if over:
 		foe_view.side_shift = (fort_panel.taken() - left) / 2.0
 	if narrow and covered:

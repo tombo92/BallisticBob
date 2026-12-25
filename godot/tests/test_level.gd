@@ -18,7 +18,7 @@ func test_level_two_starts_with_an_economy() -> void:
 	var lv := Level.load_level(2)
 	check(lv.count_active("sawmill") == 1, "sawmill ready")
 	check(lv.count_active("woodcutter") == 1, "woodcutter ready")
-	check(lv.combat.waves.size() == 3, "three waves")
+	check(lv.combat.waves.size() == 4, "four waves")
 
 
 func test_player_builds_level_one_and_wins() -> void:
@@ -85,6 +85,8 @@ func test_progress_saves_and_loads() -> void:
 
 
 func test_names_cover_every_building() -> void:
+	for ware in Economy.Ware.values():
+		check(ware < Names.WARES.size() and Names.WARES[ware] != "", "ware %d has a German name" % ware)
 	for type in Economy.TYPES:
 		check(Names.BUILDINGS.has(type), "%s has a German name" % type)
 	check(Names.cost_text("sawmill") == "2 Platten, 2 Steine", "cost text: %s" % Names.cost_text("sawmill"))

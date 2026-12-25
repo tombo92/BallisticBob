@@ -90,15 +90,25 @@ func test_too_few_glimmers_lose() -> void:
 
 ## A simple player: cannons and a shipyard, two watch posts, always the next
 ## fort. Has to win with the economy the level starts with.
+func _affords(lv: Level, type: String) -> bool:
+	var cost: Dictionary = Economy.TYPES[type]["cost"]
+	return cost.keys().all(func(w: int) -> bool: return lv.eco.stored(w) >= cost[w])
+
+
 func test_level_three_can_be_won_and_repeats_exactly() -> void:
 	var hashes := []
 	for run in 2:
 		var lv := _level()
 		var war := lv.conquest
-		var plan := ["cannon", "shipyard", "outpost", "woodcutter", "cannon", "outpost", "quarry"]
+		var plan := ["cannon", "shipyard", "outpost", "woodcutter", "pit", "enricher", "reactor", "cannon", "outpost"]
+		var guide := Tutorial.new(lv)
 		for second in 900:
-			if not plan.is_empty() and lv.eco.stored(Economy.Ware.PLANK) >= 4 and lv.eco.stored(Economy.Ware.STONE) >= 3:
-				_place(lv, plan.pop_front())
+			if not plan.is_empty() and _affords(lv, plan[0]):
+				lv.eco.build_with_road(plan[0], guide.suggest(plan[0]))
+				plan.pop_front()
+			for b in lv.eco.buildings:
+				if b["type"] == "reactor":
+					b["use"] = "cannons"
 			var next := war.next_fort()
 			if next != -1:
 				war.aim(next)

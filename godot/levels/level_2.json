@@ -23,6 +23,8 @@
 	"allowed": [
 		"outpost",
 		"wall",
+		"mine",
+		"smelter",
 		"woodcutter",
 		"quarry",
 		"sawmill",
@@ -43,22 +45,28 @@
 		},
 		{
 			"at": 240,
-			"count": 5
+			"count": 5,
+			"heavy": 1
+		},
+		{
+			"at": 325,
+			"count": 7,
+			"heavy": 3
 		}
 	],
-	"par": 230,
+	"par": 320,
 	"briefing": [
 		{
 			"icon": "path",
 			"text": "Rote Punkte zeigen ihren Weg"
 		},
 		{
-			"icon": "outpost",
-			"text": "Wachposten schießen drei Felder weit"
+			"icon": "metal",
+			"text": "Schmilz Metall und verstärke deine Wachposten"
 		},
 		{
 			"icon": "wave",
-			"text": "Ziel: drei Wellen abwehren"
+			"text": "Ziel: vier Wellen abwehren, die letzte trägt Panzer"
 		}
 	],
 	"losses": 1,
@@ -70,5 +78,10 @@
 		"id": "deserter",
 		"waves": 2
 	},
-	"people": 5
+	"people": 5,
+	"after": {
+		"smelter": [
+			"mine"
+		]
+	}
 }

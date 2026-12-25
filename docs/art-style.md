@@ -92,6 +92,16 @@ rules come from the ai-toolchain (`skills/game-art`, design checks of the
   colours. Its place, size, door and tool stay (axe, saw, crane, barrel), so
   each one is still recognised at a glance.
 
+## Metal and energy
+- Metal is a cool blue grey, molten metal and fire orange, uranium green, power a
+  bright cyan. A colour means the same in the world, on icons and in the panel.
+- Energy is something you see: a glow in the core, light that runs along the
+  roads to what gets the power, a dome over the village.
+- What a player decided stays visible: a steel coat and a twin barrel change the
+  post itself. Armoured Rauscher are bigger and wear plates.
+- On a phone the stock takes two rows as soon as metal is there, and a panel
+  shows a repair before it offers a decision.
+
 ## Gameplay rules behind the interface
 - Every level asks for a decision that lasts. Each answer has an advantage
   (green, +) and a price (red, −), and the card names both. All answers can win.

@@ -11,7 +11,7 @@ glowing aliens, the Glimmer, who are busy and completely without a plan.
 
 ## Status
 
-**A new civilisation** (v0.9): three levels with an opening film, music, a
+**Metal and energy** (v0.10): three levels with an opening film, music, a
 guide and decisions that shape the village.
 
 - A start menu over the turning planet; levels unlock one after the other.
@@ -27,14 +27,19 @@ guide and decisions that shape the village.
 - **Glimmer are a resource:** every building needs a free one who learns its job.
   New ones come when there is enough water and food. If something is missing,
   everybody works at half speed until it is there, but no level is lost by it.
-- **Level 2, Graue Funken:** three waves of Rauscher. Red dots show the way
+- **Level 2, Graue Funken:** four waves of Rauscher, the last ones in armour. A
+  mine and a smelter make metal, and with metal a watch post gets a steel coat
+  (holds twice as much, shoots slower) or a twin barrel (twice as fast, breaks
+  sooner); only such posts pierce armour. Red dots show the way
   they will take, the build menu says how much of it a watch post covers. Call
   a wave early for bonus material, repair what was hit, tear down what stands
   in the wrong place. The level is lost if the capsule falls.
 - **Level 3, Turm für Turm:** the Rauscher planet hangs above the village. Tap
   it to fly over, tap a tower and your cannons break its shield, then land
   Glimmer by ship and take it. Captured towers fire along; the keep is the
-  last. The village goes on working and can be attacked meanwhile. The reward
+  last, and its hard shield breaks only for cannons with power. So the village
+  digs uranium, makes fuel rods and runs a reactor. The player sends its power to
+  the workshops, the cannons or a force field. A reactor that falls bursts. The village goes on working and can be attacked meanwhile. The reward
   is lasting: watch posts reach four tiles in every level.
 - **Decisions:** once per level the Glimmer hold a council and you follow one of
   three ideas: craft, guard or star. Each has an advantage and a price, works in

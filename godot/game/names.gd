@@ -9,6 +9,11 @@ const BUILDINGS := {
 	"quarry": "Steinbruch",
 	"well": "Wasserpumpe",
 	"farm": "Garten",
+	"mine": "Erzmine",
+	"smelter": "Schmelze",
+	"pit": "Uranmine",
+	"enricher": "Zentrifuge",
+	"reactor": "Reaktor",
 	"outpost": "Wachposten",
 	"wall": "Kraterwall",
 	"cannon": "Kanone",
@@ -22,18 +27,27 @@ const BUILDING_INFO := {
 	"quarry": "Bricht Gestein aus den Felsen",
 	"well": "Pumpt Trinkwasser aus dem See",
 	"farm": "Zieht mit Wasser Obst und Gemüse",
+	"mine": "Holt Erz aus den Felsen",
+	"smelter": "Schmilzt Erz zu Metall",
+	"pit": "Holt Uran aus dem leuchtenden Felsen",
+	"enricher": "Schleudert Uran, bis Brennstäbe daraus werden",
+	"reactor": "Macht aus Brennstäben Strom. Fällt er, platzt er",
 	"outpost": "Schießt drei Felder weit auf Rauscher",
 	"wall": "Hält Rauscher lange auf, damit Wachposten treffen",
 	"cannon": "Verschießt Gestein auf den Planeten der Rauscher",
 	"shipyard": "Baut aus drei Platten ein Schiff mit drei Glimmern",
 }
 
-const WARE_ICONS := ["log", "plank", "stone", "water", "food"]
-const WARES := ["Pilzstämme", "Pilzplatten", "Gestein", "Wasser", "Nahrung"]
-const WARE_ONE := ["Stamm", "Platte", "Stein", "Eimer Wasser", "Korb Nahrung"]
-const WARE_MANY := ["Stämme", "Platten", "Steine", "Eimer Wasser", "Körbe Nahrung"]
+const WARE_ICONS := ["log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel"]
+const WARES := [
+	"Pilzstämme", "Pilzplatten", "Gestein", "Wasser", "Nahrung", "Erz", "Metall", "Uran", "Brennstäbe",
+]
+const WARE_ONE := ["Stamm", "Platte", "Stein", "Eimer Wasser", "Korb Nahrung", "Erz", "Metall", "Uran", "Brennstab"]
+const WARE_MANY := [
+	"Stämme", "Platten", "Steine", "Eimer Wasser", "Körbe Nahrung", "Erz", "Metall", "Uran", "Brennstäbe",
+]
 
-const TERRAIN := ["Wiese", "Pilzwald", "Fels", "Eis", "See"]
+const TERRAIN := ["Wiese", "Pilzwald", "Fels", "Eis", "See", "Uranfelsen"]
 
 ## Economy problem strings -> what the player reads.
 const PROBLEMS := {
@@ -45,6 +59,12 @@ const PROBLEMS := {
 	"needs forest nearby": "Zu weit weg vom Pilzwald",
 	"needs rock nearby": "Zu weit weg von den Felsen",
 	"needs lake nearby": "Zu weit weg vom See",
+	"needs vein nearby": "Zu weit weg vom leuchtenden Felsen",
+	"needs mine first": "Baue zuerst die Erzmine",
+	"needs pit first": "Baue zuerst die Uranmine",
+	"needs enricher first": "Baue zuerst die Zentrifuge",
+	"no fitting": "Hier lässt sich nichts einbauen",
+	"no metal": "Dafür fehlt Metall im Lager",
 	"needs well first": "Baue zuerst die Wasserpumpe",
 	"needs sawmill first": "Baue zuerst die Plattensäge",
 	"needs quarry first": "Baue zuerst den Steinbruch",
@@ -65,6 +85,35 @@ const PROBLEMS := {
 	"fort before it": "Erobere zuerst den Turm davor",
 	"shield up": "Erst muss der Schild weg",
 	"no ship": "Noch kein Schiff bereit",
+}
+
+
+## What a watch post can be fitted with (sim/forge.gd).
+const FITTINGS := {
+	"plate": {
+		"icon": "plate", "name": "Stahlmantel",
+		"text": "Hält doppelt so viel aus und durchschlägt Panzer", "but": "Schießt ein Viertel langsamer",
+	},
+	"twin": {
+		"icon": "twin", "name": "Doppelrohr",
+		"text": "Schießt doppelt so schnell und durchschlägt Panzer", "but": "Hält viel weniger aus",
+	},
+}
+
+## Where the power of a reactor can go (sim/power.gd).
+const POWER := {
+	"works": {
+		"icon": "hammer", "name": "Betriebe",
+		"text": "Alle Betriebe arbeiten um die Hälfte schneller", "but": "Kanonen und Dorf gehen leer aus",
+	},
+	"cannons": {
+		"icon": "cannon", "name": "Kanonen",
+		"text": "Laden doppelt so schnell und brechen harte Schilde", "but": "Sie verbrauchen doppelt so viel Gestein",
+	},
+	"field": {
+		"icon": "field", "name": "Kraftfeld",
+		"text": "Das ganze Dorf spürt weniger als halb so viel", "but": "Betriebe und Kanonen gehen leer aus",
+	},
 }
 
 

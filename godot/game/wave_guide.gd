@@ -1,9 +1,9 @@
 class_name WaveGuide
 extends Tutorial
 ## The guide of level 2: where a watch post does the most, that waves can be
-## called early, and how to repair. After that the player is on their own.
+## called early, what metal does and how to repair. After that the
+## player is on their own.
 
-var _called := false
 var _read := {}
 var _best_key := ""
 var _best := -1
@@ -19,19 +19,51 @@ func step() -> Dictionary:
 	if level.result != "" or combat.waves_done():
 		return out
 	var posts := level.count_placed("outpost")
-	_called = _called or combat.next_wave > 0
 	if combat.next_wave == 0 and posts < 2:
 		out["text"] = "Die roten Punkte zeigen, wo die Rauscher laufen. Stell einen Wachposten daneben."
 		if posts == 1:
 			out["text"] = "Gut! Ein freier Glimmer wird dort Wächter. Ein zweiter Posten daneben, dann schießen beide zugleich."
 		out.merge({"id": "post%d" % posts, "type": "outpost", "tile": best_post(), "hand": "tap", "done": false}, true)
-	elif not _called and level.count_active("outpost") >= 2 and not _read.has("call"):
+	elif combat.enemies.is_empty() and _metal_step() != "":
+		_lead_to_metal(out, _metal_step())
+	elif combat.call_bonus() > 0 and level.count_active("outpost") >= 2 and not _read.has("call"):
 		out.merge({"id": "call", "point": "call", "next": true, "done": false,
 			"text": "Bist du bereit? Hol die Welle früher, dann bekommst du Material geschenkt."}, true)
 	elif combat.enemies.is_empty() and not _read.has("repair") and _hurt() != -1:
 		out.merge({"id": "repair", "tile": _hurt(), "hand": "tap", "next": true, "done": false,
 			"text": "Hier ist etwas kaputt. Tippe darauf, mit Gestein wird es wieder ganz."}, true)
 	return out
+
+
+## What is still missing on the way to the first fitted post: "mine",
+## "smelter", "fit" or "" for nothing to do right now.
+func _metal_step() -> String:
+	for type in ["mine", "smelter"]:
+		if level.count_placed(type) == 0:
+			return type
+	return "fit" if not _fitted() and level.eco.stored(Economy.Ware.METAL) >= Forge.COST and _post() != -1 else ""
+
+
+func _lead_to_metal(out: Dictionary, what: String) -> void:
+	var text := "Tippe auf den Wachposten: Mit Metall durchschlägt er jeden Panzer. Du entscheidest, womit."
+	if what == "mine":
+		text = "Bald kommen Rauscher mit Panzern, daran prallt vieles ab. Wir brauchen Metall! Zuerst eine Erzmine."
+	elif what == "smelter":
+		text = "Jetzt die Schmelze: Sie macht aus Erz Metall."
+	out.merge({"id": what, "type": "" if what == "fit" else what, "tile": _post() if what == "fit" else suggest(what),
+		"hand": "tap", "point": what, "text": text, "done": false}, true)
+
+
+func _fitted() -> bool:
+	return level.eco.buildings.any(func(b: Dictionary) -> bool: return b["fitting"] != "")
+
+
+## A finished watch post, or -1.
+func _post() -> int:
+	for b in level.eco.buildings:
+		if b["type"] == "outpost" and b["state"] == Economy.State.ACTIVE:
+			return b["tile"]
+	return -1
 
 
 func _hurt() -> int:

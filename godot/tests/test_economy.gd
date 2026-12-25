@@ -126,7 +126,7 @@ func test_a_busy_village_never_jams() -> void:
 	for number in [2, 3]:
 		for stock in [20, 80]:
 			var eco := Level.load_level(number).eco
-			for w in [Economy.Ware.PLANK, Economy.Ware.STONE]:
+			for w in [Economy.Ware.PLANK, Economy.Ware.STONE, Economy.Ware.METAL]:
 				eco.capsule()["stock"][w] = stock
 			for type in ["cannon", "shipyard", "outpost", "woodcutter", "cannon", "outpost", "quarry", "sawmill",
 					"outpost", "wall", "woodcutter"]:

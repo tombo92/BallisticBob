@@ -31,9 +31,10 @@ var crew := CREW
 var troop_hp := TROOP_HP
 var shell_power := 1.0  ## points of a shield one shell takes
 var shell_wait := SHELL_COOLDOWN  ## seconds a cannon loads
+var charge := 1.0  ## how much faster cannons load with power from a reactor (sim/power.gd)
 var ship_time := SHIP_TIME  ## seconds a ship flies
 var walk_speed := WALK_SPEED
-var forts: Array[Dictionary] = []  ## {id, tile, after, keep, shield, full, guards, own, garrison, wait, hit_at}
+var forts: Array[Dictionary] = []  ## {id, tile, after, keep, shield, hard, full, guards, own, garrison, wait, hit_at}
 var target := -1  ## the fort the cannons fire at
 var shells: Array[Dictionary] = []  ## {id, from (building, or -1), source (fort, or -1), fort, age}
 var ships: Array[Dictionary] = []  ## {id, from, fort, pad, age}
@@ -53,7 +54,8 @@ func _init(economy: Economy, home_combat: Combat, data: Dictionary) -> void:
 			guards.append(GUARD_HP)
 		forts.append({
 			"id": forts.size(), "tile": _site(after), "after": after, "keep": bool(spec.get("keep", false)),
-			"shield": float(spec["shield"]), "full": float(spec["shield"]), "guards": guards,
+			"shield": float(spec["shield"]), "hard": bool(spec.get("hard", false)),
+			"full": float(spec["shield"]), "guards": guards,
 			"own": false, "garrison": 0, "wait": 0.0, "hit_at": -INF,
 		})
 
@@ -168,6 +170,11 @@ func won() -> bool:
 	return forts.any(func(f: Dictionary) -> bool: return f["keep"] and f["own"])
 
 
+## Whether only shells from cannons with power break the shield of `fort`.
+func needs_power(fort: int) -> bool:
+	return forts[fort]["hard"] and forts[fort]["shield"] > 0.0
+
+
 ## The fort on `tile`, or -1.
 func fort_at(tile: int) -> int:
 	for f in forts:
@@ -253,20 +260,23 @@ func worth_firing() -> bool:
 	if target == -1 or attack_problem(target) != "":
 		return false
 	var f := forts[target]
+	if needs_power(target) and charge <= 1.0:
+		return false
 	var coming := shells.filter(func(s: Dictionary) -> bool: return s["fort"] == target).size()
 	return f["shield"] > coming or (f["shield"] <= 0.0 and f["guards"].size() > 1 and coming == 0)
 
 
 func _update_cannons() -> void:
 	for b in cannons():
-		b["timer"] = maxf(0.0, b["timer"] - Economy.TICK)
+		b["timer"] = maxf(0.0, b["timer"] - Economy.TICK * charge)
 		if b["timer"] == 0.0 and worth_firing() and _use_input(b):
 			b["timer"] = shell_wait
 			b["produced"] += 1
 			_fire(b["id"], -1, 0.0)
 	for f in forts:
 		f["wait"] = maxf(0.0, f["wait"] - Economy.TICK)
-		if f["own"] and f["wait"] == 0.0 and worth_firing() and f["id"] in forts[target]["after"]:
+		if f["own"] and f["wait"] == 0.0 and worth_firing() and f["id"] in forts[target]["after"] \
+				and not needs_power(target):
 			f["wait"] = FORT_COOLDOWN
 			_fire(-1, f["id"], SHELL_TIME * 0.5)
 

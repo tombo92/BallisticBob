@@ -8,9 +8,9 @@ extends RefCounted
 ## the surface reads as a hex grid that wraps around the whole sphere.
 ## Plain data, no nodes: the simulation and the tests use it headless.
 
-enum Terrain { MEADOW, FOREST, ROCK, ICE, LAKE }
+enum Terrain { MEADOW, FOREST, ROCK, ICE, LAKE, VEIN }
 
-const TERRAIN_NAMES := ["meadow", "forest", "rock", "ice", "lake"]
+const TERRAIN_NAMES := ["meadow", "forest", "rock", "ice", "lake", "vein"]
 
 var frequency: int
 var seed_value: int

@@ -31,7 +31,8 @@ const PLOTS := {
 	"star": ["beacon", "solar", "scope", "beacon", "solar", "greenhouse"],
 }
 ## Buildings that get no extra decoration: there is no room for it.
-const BARE := ["wall", "cannon", "wreck", "wreck_patched", "raised", "farm"]
+const BARE := ["wall", "cannon", "wreck", "wreck_patched", "raised", "farm", "mine", "smelter", "pit", "enricher",
+		"reactor"]
 
 
 ## Small things in the yard of a house.

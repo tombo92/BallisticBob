@@ -7,7 +7,7 @@ extends RefCounted
 const COUNT := 3
 const RAID_WARNING := 9.0  ## seconds from the last building to the Rauscher of a build level
 const WARE_KEYS := {"log": Economy.Ware.LOG, "plank": Economy.Ware.PLANK, "stone": Economy.Ware.STONE,
-		"water": Economy.Ware.WATER, "food": Economy.Ware.FOOD}
+		"water": Economy.Ware.WATER, "food": Economy.Ware.FOOD, "metal": Economy.Ware.METAL}
 
 var number := 0
 var title := ""
@@ -17,6 +17,7 @@ var goal: Dictionary = {}
 var after: Dictionary = {}  ## type -> types that have to be placed before it
 var eco: Economy
 var combat: Combat
+var power: Power
 var needs: Needs
 var ship: Shipwright  ## Bob's ship as a goal, null where it already stands
 var natives := false  ## the glimmers here have never seen a machine, see world/folk.gd
@@ -81,6 +82,8 @@ static func from_data(data: Dictionary) -> Level:
 	lv.eco.place_building("capsule", home, lv.eco.flag_for("capsule", home), true)
 	if data.has("lake"):
 		DemoLevel.add_lake(lv.eco.planet, home, int(data["lake"]))
+	if data.has("vein"):
+		DemoLevel.add_vein(lv.eco.planet, home, int(data["vein"]))
 	var stock: Dictionary = data.get("stock", {})
 	for key in stock:
 		lv.eco.capsule()["stock"][WARE_KEYS[key]] = int(stock[key])
@@ -106,6 +109,7 @@ static func from_data(data: Dictionary) -> Level:
 	lv.combat = Combat.new(lv.eco, data.get("waves", []))
 	if data.has("foe"):
 		lv.conquest = Conquest.new(lv.eco, lv.combat, data["foe"])
+	lv.power = Power.new(lv.eco, lv.conquest)
 	return lv
 
 
@@ -167,6 +171,7 @@ func tick() -> void:
 	if result != "":
 		return
 	eco.tick()
+	power.tick()
 	needs.tick()
 	if ship != null:
 		ship.allowed = ship.done > 0 or _built_enough()

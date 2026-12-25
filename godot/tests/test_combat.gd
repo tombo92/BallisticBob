@@ -53,7 +53,7 @@ func test_watch_post_shoots_rauscher() -> void:
 		if lv.eco.tile_use(t) == "" and lv.eco.planet.is_walkable(t):
 			spot = t
 	lv.combat.enemies.append({
-		"id": 99, "tile": spot, "next": -1, "step": 0.0, "hp": Combat.ENEMY_HP,
+		"id": 99, "tile": spot, "next": -1, "step": 0.0, "hp": Combat.ENEMY_HP, "heavy": false,
 		"phase": Combat.Phase.ATTACKING, "timer": 0.0, "target": post,
 	})
 	lv.advance(6.0)
@@ -74,11 +74,24 @@ func test_wall_stops_the_way() -> void:
 func test_defended_level_two_is_won() -> void:
 	var lv := _level2()
 	var home: int = lv.eco.capsule()["tile"]
-	DemoLevel.place_near(lv.eco, "outpost", home)
-	DemoLevel.place_near(lv.eco, "outpost", home)
+	lv.eco.capsule()["stock"][Economy.Ware.METAL] = 2 * Forge.COST
+	var posts: Array[int] = []
+	for _i in 2:
+		posts.append(DemoLevel.place_near(lv.eco, "outpost", home))
+	lv.advance(60.0)
+	for id in posts:
+		check(Forge.fit(lv.eco, lv.eco.buildings[id], "twin") == "", "a finished post can be fitted")
+	lv.advance(340.0)
+	check(lv.result == "won", "two fitted watch posts hold four waves (result '%s')" % lv.result)
+	check(lv.combat.killed == 17, "all of them stopped (%d)" % lv.combat.killed)
+
+
+func test_level_two_needs_metal() -> void:
+	var lv := _level2()
+	for _i in 2:
+		DemoLevel.place_near(lv.eco, "outpost", lv.eco.capsule()["tile"])
 	lv.advance(400.0)
-	check(lv.result == "won", "two watch posts hold three waves (result '%s')" % lv.result)
-	check(lv.combat.killed == 10, "all ten Rauscher stopped (%d)" % lv.combat.killed)
+	check(lv.result == "lost", "plain posts do not stop the armour (result '%s')" % lv.result)
 
 
 func test_undefended_level_two_is_lost() -> void:
