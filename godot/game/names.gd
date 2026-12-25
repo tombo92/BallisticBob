@@ -3,7 +3,7 @@ extends RefCounted
 ## German names shown in the game. Code and saves use the English ids.
 
 const BUILDINGS := {
-	"capsule": "Landekapsel",
+	"capsule": "Bobs Raumschiff",
 	"woodcutter": "Pilzfäller",
 	"sawmill": "Plattensäge",
 	"quarry": "Steinbruch",
@@ -49,7 +49,7 @@ const PROBLEMS := {
 	"no free way": "Kein freier Weg dorthin",
 	"not hurt": "Hier ist nichts kaputt",
 	"under attack": "Erst wenn der Angriff vorbei ist",
-	"no stone": "Dafür fehlt Gestein in der Kapsel",
+	"no stone": "Dafür fehlt Gestein im Lager",
 	"cannot demolish": "Das bleibt stehen",
 	"already yours": "Gehört schon dir",
 	"fort before it": "Erobere zuerst den Turm davor",

@@ -103,6 +103,7 @@ func _process(delta: float) -> void:
 
 func _apply() -> void:
 	_sun.shadow_enabled = quality < 1
+	Materials.draw_contours(quality < 2)
 	if quality >= 2 and _flora != null:
 		_flora.plain()
 	get_viewport().scaling_3d_scale = SHARPNESS[quality]

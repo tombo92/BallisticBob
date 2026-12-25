@@ -25,6 +25,8 @@ var crowd := Crowd.new()
 var landed := true  ## false while the capsule is still on its way down, see scenes/opening.gd
 var bob_out := true  ## false until Bob has climbed out of it
 
+var heart := "capsule"  ## what Bob's ship looks like: "wreck" where it has just come down
+
 var style := ""  ## the way the village follows, see restyle()
 
 var _friend: Friend
@@ -52,6 +54,7 @@ var _scare := 0.0
 func _init(view: PlanetView) -> void:
 	_view = view
 	_eco = view.eco
+	heart = "wreck" if view.crashed else "capsule"
 	add_child(crowd)
 	add_child(effects)
 	_folk = Folk.new(crowd)
@@ -60,7 +63,7 @@ func _init(view: PlanetView) -> void:
 	for name in ["flame", "bolt"]:
 		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true, false)
 	for type in Economy.TYPES:
-		crowd.add_kind(type, Houses.body(type), Materials.shaded("solid"), true)
+		crowd.add_kind(type, Houses.body(_look_name(type)), Materials.shaded("solid"), true)
 		for part in Houses.parts(type):
 			crowd.add_kind(part["name"], Houses.part_mesh(part["name"]), Materials.shaded("solid"), true)
 	for name in ["scaffold", "rubble", "cloth"]:
@@ -85,7 +88,7 @@ func restyle(way: String, party := true) -> void:
 		return
 	style = way
 	for type in Economy.TYPES:
-		crowd.dress(type, Houses.body(type, way))
+		crowd.dress(type, Houses.body(_look_name(type), way))
 	for part in ["cloth", "pennant", "crane", "barrel"]:
 		crowd.dress(part, Houses.part_mesh(part, way))
 	_village.restyle(way)
@@ -98,6 +101,10 @@ func restyle(way: String, party := true) -> void:
 			look["pop"] = 0.0
 			effects.confetti(look["home"] * Vector3(0, 1.0, 0))
 			effects.dust(look["home"].origin, DUST, 8, 0.03, 0.12)
+
+
+func _look_name(type: String) -> String:
+	return heart if type == "capsule" else type
 
 
 ## Call right before every step of the simulation.
@@ -224,7 +231,10 @@ func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 	var spin: float = _clock * (7.0 if busy else 0.6)
 	match b["type"]:
 		"capsule":
-			crowd.put("dish", at * Transform3D(Basis(Vector3.UP, sin(_clock * 0.5) * 1.4), Vector3(0, 1.62, 0)))
+			var mast := Vector3(-0.7, 0.86, 0.74) if heart == "wreck" else Houses.PARTS["capsule"][0]["at"] as Vector3
+			crowd.put("dish", at * Transform3D(Basis(Vector3.UP, sin(_clock * 0.5) * 1.4), mast))
+			if heart == "wreck":
+				_smoulder(look, at)
 		"woodcutter":
 			var blow := _blow(look, 1.15, busy)
 			var stump := Vector3(0.62, 0.3, 0.3)
@@ -277,6 +287,17 @@ func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 			effects.smoke(at * Houses.chimney(b["type"]), SMOKE, 0.016)
 
 
+## The engine of the wreck still smokes, and the fire crackles.
+func _smoulder(look: Dictionary, at: Transform3D) -> void:
+	look["smoke"] -= _delta
+	if look["smoke"] <= 0.0:
+		look["smoke"] = randf_range(0.18, 0.34)
+		effects.smoke(at * Wreck.lying() * Wreck.TAIL, SOOT if randf() < 0.6 else SMOKE, 0.022)
+	if randf() < _delta * 3.0:
+		var fire := at * Vector3(0.12, 0.16, 1.12)
+		effects.add("spark", fire, fire.normalized() * 0.08, Color(1.0, 0.55, 0.2), 0.03, 0.01, 0.6)
+
+
 ## Work is only heard near by: far out in space it is quiet.
 func _hear(sound: String, gap_ms := 170) -> void:
 	if _eye.length() < 2.9:
@@ -302,8 +323,9 @@ func _struck(look: Dictionary, blow: float, busy: bool) -> bool:
 
 
 func _lights(b: Dictionary, at: Transform3D) -> void:
-	for i in Houses.lights(b["type"]).size():
-		var lamp: Dictionary = Houses.lights(b["type"])[i]
+	var lamps := Houses.lights(_look_name(b["type"]))
+	for i in lamps.size():
+		var lamp: Dictionary = lamps[i]
 		var flicker := 0.85 + 0.15 * sin(_clock * 3.1 + b["id"] * 1.7 + i * 2.0)
 		_halo(at * (lamp["at"] as Vector3), lamp["color"], lamp["size"] * U, dusk * flicker)
 

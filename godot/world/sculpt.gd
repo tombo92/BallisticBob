@@ -11,6 +11,7 @@ var paint := Color.WHITE
 var glow := 0.0
 var coat := {}  ## colour -> what is painted instead, see Style.COATS
 var way := ""  ## the way of the village that builds, see world/ways.gd
+var shade := 0.0  ## how much darker it gets towards the ground, as in a corner
 var _st := SurfaceTool.new()
 var _base := Transform3D.IDENTITY
 
@@ -43,8 +44,11 @@ func _put(arrays: Array, xf: Transform3D) -> Sculpt:
 	var normals := full.basis.inverse().transposed()
 	_st.set_color(Color(paint, 1.0 - glow))
 	for i in ids:
+		var at := full * vs[i]
+		if shade > 0.0 and glow == 0.0:
+			_st.set_color(paint.darkened(shade * (1.0 - smoothstep(0.0, 0.4, at.y))))
 		_st.set_normal((normals * ns[i]).normalized())
-		_st.add_vertex(full * vs[i])
+		_st.add_vertex(at)
 	return self
 
 

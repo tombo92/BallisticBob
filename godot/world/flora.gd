@@ -22,13 +22,22 @@ const GROWTH := [
 	[[2, ["ice", "fir", "ice", "fir", "fir"], 0.7, 1.4, 0.6]],
 	[[2, ["reed"], 0.8, 1.3, 0.8]],
 ]
+## What lies in the crater of a crash instead, for each ring of tiles round it.
+const DEBRIS := [
+	[],
+	[[3, ["clod", "ember", "scrap", "clod", "pipe"], 0.6, 1.3, 0.8]],
+	[[4, ["clod", "scrap", "pipe", "clod", "ember", "clod", "clod", "hatch"], 0.7, 1.7, 0.85]],
+	[[3, ["clod", "clod", "burnt", "tuft"], 0.8, 1.7, 0.85], [1, ["burnt", "clod", "scrap", "hatch"], 0.8, 1.3, 0.7]],
+]
 const WINGS := [Color(1.0, 0.75, 0.35), Color(0.6, 0.8, 1.0), Color(1.0, 0.6, 0.75), Color(1.0, 0.98, 0.85)]
+const STILL := ["ice", "crystal", "clod", "scrap", "pipe", "hatch", "ember", "burnt"]  ## no wind moves them
 const NO_SHADOW := ["tuft", "flower0", "flower1", "flower2", "reed"]
 
 var _eco: Economy
 var _ground: PlanetGround
 var _fields := {}  ## kind -> MultiMesh
 var _standing := {}  ## tile -> Array of [kind, index, transform] while it is free
+var _before: Array = []  ## [kind, index, place before the crash, place after it]
 var _leaving: Array = []  ## [kind, index, transform, age] plants that shrink away
 var _sky := Node3D.new()
 var _extras: Array[Node3D] = []
@@ -68,6 +77,12 @@ func clear(tile: int) -> void:
 	_standing.erase(tile)
 
 
+## The plants as they stood before the ship fell, or what is left of them.
+func show_crash(fallen: bool) -> void:
+	for plant in _before:
+		(_fields[plant[0]] as MultiMesh).set_instance_transform(plant[1], plant[3 if fallen else 2])
+
+
 ## For slow phones: without the insects and clouds.
 func plain() -> void:
 	for node in _extras:
@@ -77,10 +92,20 @@ func plain() -> void:
 func _plant(t: int, spots: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = t * 7919 + _eco.planet.seed_value
-	var up := _eco.planet.centers[t]
-	var side := (Vector3.UP if absf(up.y) < 0.9 else Vector3.RIGHT).cross(up).normalized()
 	_standing[t] = []
-	for row in GROWTH[_eco.planet.terrain[t]]:
+	var ring := _ground.ring_of(t)
+	if ring < DEBRIS.size() and (ring < 3 or _eco.planet.terrain[t] == Planet.Terrain.MEADOW):
+		_grow(t, GROWTH[_eco.planet.terrain[t]], spots, rng, -1)
+		_grow(t, DEBRIS[ring], spots, rng, 1)
+	else:
+		_grow(t, GROWTH[_eco.planet.terrain[t]], spots, rng, 0)
+
+
+## `when` says when it is there: -1 only before the crash, 1 only after it, 0 always.
+func _grow(t: int, rows: Array, spots: Dictionary, rng: RandomNumberGenerator, when: int) -> void:
+	var up := _eco.planet.centers[t]
+	var side := tangent(up)
+	for row in rows:
 		var start := rng.randf() * TAU
 		for i in row[0]:
 			# Spread like the seeds of a sunflower, then shaken a little.
@@ -91,11 +116,18 @@ func _plant(t: int, spots: Dictionary) -> void:
 			# The first one is the big one, the others its company.
 			var share := rng.randf() * (1.0 if i == 0 else 0.55)
 			var size: float = lerpf(row[2], row[3], share) * SCALE
-			var xf := stand(dir, _ground.height_at(dir, t) - 0.001, side.rotated(up, rng.randf() * TAU), size)
+			var xf := stand(dir, _ground.height_at(dir, t, when < 0) - 0.001, side.rotated(up, rng.randf() * TAU), size)
 			if not spots.has(kind):
 				spots[kind] = []
-			_standing[t].append([kind, spots[kind].size(), xf])
-			spots[kind].append(xf)
+			var gone := Transform3D(xf.basis.scaled(Vector3.ONE * 0.001), xf.origin)
+			if when != 0:
+				_before.append([kind, spots[kind].size(), gone if when > 0 else xf, gone if when < 0 else xf])
+			elif _ground.ring_of(t) < 99:
+				var flat := Transform3D(xf.basis, dir * (_ground.height_at(dir, t, true) - 0.001))
+				_before.append([kind, spots[kind].size(), flat, xf])
+			if when >= 0:
+				_standing[t].append([kind, spots[kind].size(), xf])
+			spots[kind].append(gone if when < 0 else xf)
 
 
 ## A frame at `dir`, `far` from the planet's middle, that looks towards `ahead`.
@@ -114,7 +146,7 @@ func _field(kind: String, places: Array) -> MultiMesh:
 	for i in places.size():
 		mm.set_instance_transform(i, places[i])
 		mm.set_instance_color(i, Color.WHITE)
-		var still := kind.begins_with("boulder") or kind in ["ice", "crystal"]
+		var still := kind.begins_with("boulder") or kind in STILL
 		mm.set_instance_custom_data(i, Color(fposmod(i * 0.618, 1.0), fposmod(i * 0.414, 1.0), 0.0 if still else 1.0))
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm

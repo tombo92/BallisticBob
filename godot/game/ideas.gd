@@ -43,7 +43,7 @@ const ALL := {
 	},
 	"lens": {
 		"level": 2, "way": "star", "name": "Sternenlinse",
-		"text": "Die Kapsel schießt so weit und schnell wie ein Wachposten.",
+		"text": "Bobs Schiff schießt so weit und schnell wie ein Wachposten.",
 		"but": "Sie braucht viel Strom: Betriebe arbeiten ein Zehntel langsamer.",
 	},
 	"crew": {

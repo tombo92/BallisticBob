@@ -34,7 +34,7 @@ func show_plots(delta: float, clock: float) -> void:
 		if b["state"] == Economy.State.ACTIVE and not _served.has(b["id"]):
 			_served[b["id"]] = true
 			var heart: bool = b["type"] == "capsule"
-			_settle(b, "rocket" if heart else _kinds[b["id"] % _kinds.size()])
+			_settle(b, "rocket" if heart and not _view.crashed else _kinds[b["id"] % _kinds.size()])
 			_settle(b, "cargo" if heart else _kinds[(b["id"] + 3) % _kinds.size()])
 	for plot in _plots.duplicate():
 		var taken: bool = eco.tile_use(plot["tile"]) != ""

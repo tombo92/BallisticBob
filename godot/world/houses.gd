@@ -6,7 +6,7 @@ extends RefCounted
 
 ## Moving parts as {name, at}; the mesh comes from part_mesh(name).
 const PARTS := {
-	"capsule": [{"name": "dish", "at": Vector3(0.0, 1.62, 0.0)}],
+	"capsule": [{"name": "dish", "at": Vector3(-0.62, 0.66, -0.52)}],
 	"woodcutter": [{"name": "axe", "at": Vector3(0.62, 0.3, 0.3)}],
 	"sawmill": [
 		{"name": "blade", "at": Vector3(0.6, 0.3, 0.05)},
@@ -23,8 +23,13 @@ const PARTS := {
 ## Building -> its lamps and windows, see lights().
 const LIGHTS := {
 	"capsule": [
-		{"at": Vector3(0, 0.95, 0.46), "color": Paint.WINDOW, "size": 0.62},
+		{"at": Vector3(0, 1.2, 0.42), "color": Paint.WINDOW, "size": 0.55},
 		{"at": Vector3(-0.62, 0.42, 0.42), "color": Paint.WINDOW, "size": 0.5},
+	],
+	"wreck": [
+		{"at": Vector3(0.12, 0.14, 1.12), "color": Color(1.0, 0.55, 0.2), "size": 0.9},
+		{"at": Vector3(0.62, 0.3, 0.4), "color": Paint.WINDOW, "size": 0.7},
+		{"at": Vector3(0.95, 0.95, 0.1), "color": Color(1.0, 0.4, 0.15), "size": 0.5},
 	],
 	"woodcutter": [{"at": Vector3(-0.17, 0.42, 0.42), "color": Paint.WINDOW, "size": 0.45}],
 	"sawmill": [{"at": Vector3(-0.2, 0.42, 0.42), "color": Paint.WINDOW, "size": 0.5}],
@@ -54,8 +59,12 @@ static func body(type: String, way := "") -> ArrayMesh:
 		var s := Sculpt.new()
 		s.coat = Style.COATS.get(way, {})
 		s.way = way
+		s.shade = 0.34
 		match type:
 			"capsule": _capsule(s)
+			"wreck":
+				Wreck.body(s)
+				_stores(s)
 			"woodcutter": _woodcutter(s)
 			"sawmill": _sawmill(s)
 			"quarry": _quarry(s)
@@ -109,7 +118,7 @@ static func _window(s: Sculpt, at: Vector3, size := 0.15) -> void:
 	s.box(at + Vector3(0, 0, 0.04), Vector3(size, 0.02, 0.02), Vector3.ZERO, 0.005)
 
 
-static func _log_pile(s: Sculpt, at: Vector3, length := 0.42) -> void:
+static func pile(s: Sculpt, at: Vector3, length := 0.42) -> void:
 	for spot in [Vector2(-0.085, 0.07), Vector2(0.085, 0.07), Vector2(0.0, 0.21)]:
 		var a := at + Vector3(-length / 2.0, spot.y, spot.x)
 		var b := at + Vector3(length / 2.0, spot.y, spot.x)
@@ -291,35 +300,16 @@ static func _flower_box(s: Sculpt, at: Vector3, wide: float) -> void:
 		s.ball(at + Vector3((i - 1.5) * wide / 4.5, 0.045, 0.01), Vector3.ONE * 0.027, Vector3.ZERO, 5)
 
 
-## Bob's round ship on three legs: the heart of every settlement.
+## Bob's mended ship on three legs: the heart of every settlement.
 static func _capsule(s: Sculpt) -> void:
-	for i in 3:
-		var a := TAU * i / 3.0 + PI / 2.0 + PI / 3.0
-		var out := Vector3(cos(a), 0, sin(a))
-		s.use(Paint.METAL_DARK).rod(out * 0.32 + Vector3(0, 0.55, 0), out * 0.62 + Vector3(0, 0.06, 0), 0.055, 0.04)
-		s.use(Paint.BLUE_DARK).ball(out * 0.64 + Vector3(0, 0.04, 0), Vector3(0.12, 0.05, 0.12), Vector3.ZERO, 10)
-	s.use(Paint.METAL_DARK).lathe(Vector3.ZERO, [
-		Vector2(0.0, 0.2), Vector2(0.2, 0.22), Vector2(0.26, 0.34)], 18)
-	s.use(Paint.BLUE).lathe(Vector3.ZERO, [
-		Vector2(0.26, 0.32), Vector2(0.43, 0.42), Vector2(0.5, 0.58)], 20)
-	s.use(Paint.METAL).lathe(Vector3.ZERO, [
-		Vector2(0.5, 0.58), Vector2(0.53, 0.75), Vector2(0.52, 0.95), Vector2(0.45, 1.16), Vector2(0.36, 1.3)], 20)
-	s.use(Paint.GOLD).lathe(Vector3.ZERO, [
-		Vector2(0.5, 0.56), Vector2(0.55, 0.585), Vector2(0.55, 0.625), Vector2(0.5, 0.65)], 20)
-	s.use(Paint.BLUE).lathe(Vector3.ZERO, [
-		Vector2(0.37, 1.28), Vector2(0.4, 1.31), Vector2(0.3, 1.44), Vector2(0.14, 1.55), Vector2(0.0, 1.58)], 20)
-	s.use(Paint.METAL_DARK).ball(Vector3(0, 0.95, 0.43), Vector3(0.21, 0.21, 0.12), Vector3.ZERO, 16)
-	s.use(Paint.WINDOW, 0.8).ball(Vector3(0, 0.95, 0.48), Vector3(0.155, 0.155, 0.1), Vector3.ZERO, 16)
-	for i in 3:
-		var a := TAU * i / 3.0 + PI / 2.0
-		if i > 0:
-			var out := Vector3(cos(a), 0, sin(a))
-			s.use(Paint.WINDOW, 0.7).ball(out * 0.5 + Vector3(0, 0.9, 0), Vector3.ONE * 0.09, Vector3.ZERO, 8)
-	# Ramp, crates of the store and a lantern.
-	s.use(Paint.METAL_DARK).box(Vector3(0, 0.2, 0.6), Vector3(0.28, 0.04, 0.62), Vector3(0.62, 0, 0), 0.02)
-	for step in 4:
-		s.use(Paint.GOLD).box(Vector3(0, 0.08 + step * 0.085, 0.8 - step * 0.12), Vector3(0.24, 0.02, 0.03),
-			Vector3(0.62, 0, 0), 0.008)
+	Wreck.mended(s)
+	_stores(s)
+	_lantern(s, Vector3(-0.62, 0, 0.42))
+	_well(s, Vector3(-0.76, 0, -0.1))
+
+
+## Crates and barrels of the store.
+static func _stores(s: Sculpt) -> void:
 	for crate in [
 		[Vector3(0.66, 0.12, 0.34), 0.24, 0.3],
 		[Vector3(0.72, 0.1, 0.05), 0.2, -0.2],
@@ -328,11 +318,11 @@ static func _capsule(s: Sculpt) -> void:
 		var size: float = crate[1]
 		s.use(Paint.WOOD).box(crate[0], Vector3.ONE * size, Vector3(0, crate[2], 0), 0.02)
 		s.use(Paint.WOOD_PALE).box(crate[0], Vector3(size * 1.05, size * 0.2, size * 1.05), Vector3(0, crate[2], 0), 0.015)
-	_lantern(s, Vector3(-0.62, 0, 0.42))
 	_barrel(s, Vector3(0.86, 0, 0.22))
 	_barrel(s, Vector3(0.52, 0, 0.56), 0.85)
-	# The village well.
-	var well := Vector3(-0.76, 0, -0.1)
+
+
+static func _well(s: Sculpt, well: Vector3) -> void:
 	s.use(Paint.STONE).lathe(well, [Vector2(0.17, 0.0), Vector2(0.17, 0.15), Vector2(0.11, 0.16), Vector2(0.11, 0.05)], 10)
 	s.use(Paint.CRYSTAL, 0.3).lathe(well, [Vector2(0.12, 0.09), Vector2(0.0, 0.09)], 10)
 	for x in [-0.15, 0.15]:
@@ -356,8 +346,8 @@ static func _woodcutter(s: Sculpt) -> void:
 		var out := Vector3(cos(a), 0, sin(a))
 		var foot := Vector3(-0.17, 0, -0.05)
 		s.use(Paint.WOOD_DARK).rod(foot + out * 0.47, foot + out * 0.385 + Vector3(0, 0.68, 0), 0.03, 0.026, 5)
-	_log_pile(s, Vector3(0.45, 0, -0.32))
-	_log_pile(s, Vector3(0.42, 0, -0.6), 0.36)
+	pile(s, Vector3(0.45, 0, -0.32))
+	pile(s, Vector3(0.42, 0, -0.6), 0.36)
 	for x in [0.24, 0.7]:
 		s.use(Paint.WOOD_DARK).rod(Vector3(x, 0, -0.16), Vector3(x, 0.44, -0.16), 0.022)
 	s.use(Paint.ROOF).box(Vector3(0.47, 0.47, -0.4), Vector3(0.62, 0.04, 0.62), Vector3(0.16, 0, 0), 0.015)

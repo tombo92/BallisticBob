@@ -1,17 +1,18 @@
 {
 	"id": 1,
 	"title": "Bruchlandung",
-	"intro": "Bobs Kapsel ist gelandet. Die Glimmer packen gern mit an, aber einen Plan haben sie nicht.",
+	"intro": "Bobs Raumschiff steckt im Krater, die Ladung ist weit verstreut. Gerettet wurden nur 6 Platten und 2 Steine.",
 	"guide": "first",
 	"planet": {
 		"frequency": 7,
 		"seed": 4
 	},
 	"stock": {
-		"plank": 8,
-		"stone": 3
+		"plank": 6,
+		"stone": 2
 	},
 	"start": [],
+	"crashed": true,
 	"allowed": [
 		"woodcutter",
 		"quarry",

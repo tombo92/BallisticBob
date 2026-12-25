@@ -2,7 +2,7 @@ class_name Rocket
 extends RefCounted
 ## Bob's rocket in the opening film. Built lying in its own frame: the nose
 ## points along y, the cockpit looks along z, one unit is a tenth of a planet's
-## radius. The middle part is the capsule that stands in the village later.
+## radius. The same hull lies in the crater afterwards, see world/wreck.gd.
 
 const SIZE := 0.1
 const SEAT := Vector3(0, 0.6, 0.36)
@@ -61,8 +61,7 @@ func draw(pose: Transform3D, clock: float, eye: Vector3) -> void:
 				_jet(pose, Vector3(side * POD, -0.62, 0), 0.09, 0.55, clock + i, eye)
 	if not burnt:
 		_jet(pose, NOZZLE, 0.24, 1.5, clock, eye)
-	_pilot(pose, clock)
-	_crowd.put("glass", pose)
+	draw_pilot(pose, clock)
 
 
 func _jet(pose: Transform3D, at: Vector3, wide: float, long: float, clock: float, eye: Vector3) -> void:
@@ -73,7 +72,8 @@ func _jet(pose: Transform3D, at: Vector3, wide: float, long: float, clock: float
 	_crowd.halo(pose * (at + Vector3(0, -0.1, 0)), Color(0.55, 0.75, 1.0), wide * SIZE * 4.5, 0.55 * power, eye)
 
 
-func _pilot(pose: Transform3D, clock: float) -> void:
+## Bob in his bubble, without the ship round him.
+func draw_pilot(pose: Transform3D, clock: float) -> void:
 	# He sits upright in the bubble: his up is the rocket's z, he looks along y.
 	var sits := Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP)
 	var nod := Basis(Vector3.UP, look) * Basis(Vector3.BACK, sin(clock * 3.1) * 0.07 * (1.0 - fear))
@@ -88,6 +88,7 @@ func _pilot(pose: Transform3D, clock: float) -> void:
 		Vector3(0, 0.36 * (1.0 - shut * wide), 0)))
 	if fear > 0.05:
 		_crowd.put("gasp", bob * Transform3D(Basis.from_scale(Vector3(1.0, fear, 1.0)), Vector3(0, 0.235, 0.243)))
+	_crowd.put("glass", pose)
 
 
 # --- Meshes -------------------------------------------------------------------------
@@ -101,12 +102,11 @@ static func mesh(name: String) -> ArrayMesh:
 		"hull":
 			_hull(s)
 		"wreck":
-			_hull(s)
-			_torn(s)
+			broken_hull(s)
 		"tail":
 			_tail(s)
 		"pod_engine":
-			_pod(s)
+			engine(s)
 		"foe_fighter":
 			_fighter(s)
 		"missile":
@@ -135,7 +135,7 @@ static func mesh(name: String) -> ArrayMesh:
 	return _meshes[name]
 
 
-static func _radius(y: float) -> float:
+static func radius(y: float) -> float:
 	for i in range(1, HULL.size()):
 		if y <= HULL[i].y:
 			return lerpf(HULL[i - 1].x, HULL[i].x, inverse_lerp(HULL[i - 1].y, HULL[i].y, y))
@@ -153,22 +153,22 @@ static func _hull(s: Sculpt) -> void:
 	s.use(Paint.EYE, 0.8).ball(Vector3(0, 2.2, 0), Vector3.ONE * 0.028, Vector3.ZERO, 8)
 	# A red belt, panel lines with rivets, and the seams between the panels.
 	s.use(Paint.RED).lathe(Vector3.ZERO, [
-		Vector2(_radius(-0.12), -0.12), Vector2(_radius(-0.12) + 0.012, -0.11), Vector2(_radius(0.03) + 0.012, 0.02),
-		Vector2(_radius(0.03), 0.03)], 36)
+		Vector2(radius(-0.12), -0.12), Vector2(radius(-0.12) + 0.012, -0.11), Vector2(radius(0.03) + 0.012, 0.02),
+		Vector2(radius(0.03), 0.03)], 36)
 	var line := Paint.METAL_DARK.darkened(0.15)
 	for y in [-0.3, 0.16, 0.98]:
-		var r := _radius(y)
+		var r := radius(y)
 		s.use(line).lathe(Vector3.ZERO, [Vector2(r, y - 0.008), Vector2(r + 0.004, y), Vector2(r, y + 0.008)], 36)
-		s.use(Paint.METAL_DARK).beads(y + 0.05, _radius(y + 0.05), 26, 0.011)
+		s.use(Paint.METAL_DARK).beads(y + 0.05, radius(y + 0.05), 26, 0.011)
 	for i in 8:
 		var a := TAU * (i + 0.5) / 8.0
 		var out := Vector3(cos(a), 0, sin(a))
 		if out.z > 0.5:
 			continue
-		s.use(line).rod(out * (_radius(0.16) + 0.001) + Vector3(0, 0.16, 0),
-			out * (_radius(0.6) + 0.001) + Vector3(0, 0.6, 0),
+		s.use(line).rod(out * (radius(0.16) + 0.001) + Vector3(0, 0.16, 0),
+			out * (radius(0.6) + 0.001) + Vector3(0, 0.6, 0),
 			0.007, 0.007, 5)
-		s.rod(out * (_radius(0.6) + 0.001) + Vector3(0, 0.6, 0), out * (_radius(0.98) + 0.001) + Vector3(0, 0.98, 0),
+		s.rod(out * (radius(0.6) + 0.001) + Vector3(0, 0.6, 0), out * (radius(0.98) + 0.001) + Vector3(0, 0.98, 0),
 			0.007, 0.007, 5)
 	for side in [-1.0, 1.0]:
 		# Portholes and a hatch.
@@ -186,7 +186,7 @@ static func _cockpit(s: Sculpt) -> void:
 		var spot := func(t: float) -> Vector3:
 			var y: float = GLASS.y + sin(t) * 0.51
 			var x := cos(t) * 0.325
-			return Vector3(x, y, sqrt(maxf(0.02, pow(_radius(y), 2.0) - x * x)) + 0.012)
+			return Vector3(x, y, sqrt(maxf(0.02, pow(radius(y), 2.0) - x * x)) + 0.012)
 		s.use(Paint.GOLD).rod(spot.call(a), spot.call(b), 0.034, 0.034, 7)
 	s.use(Paint.RED.darkened(0.15)).box(Vector3(0, 0.36, 0.62), Vector3(0.34, 0.08, 0.36), Vector3(0.12, 0, 0), 0.04)
 	s.use(Paint.METAL_DARK).box(Vector3(0, 0.98, 0.52), Vector3(0.36, 0.1, 0.16), Vector3(-0.5, 0, 0), 0.03)
@@ -219,7 +219,7 @@ static func _tail(s: Sculpt) -> void:
 			0.022, 0.022, 6)
 
 
-static func _pod(s: Sculpt) -> void:
+static func engine(s: Sculpt) -> void:
 	s.use(Paint.METAL_DARK).box(Vector3(-0.16, 0.0, 0), Vector3(0.24, 0.34, 0.07), Vector3.ZERO, 0.03)
 	s.use(Paint.METAL).lathe(Vector3.ZERO, [
 		Vector2(0.1, -0.5), Vector2(0.155, -0.36), Vector2(0.17, 0.0), Vector2(0.155, 0.32)], 18)
@@ -233,6 +233,33 @@ static func _pod(s: Sculpt) -> void:
 		Vector2(0.1, -0.64), Vector2(0.0, -0.5)], 16)
 
 
+## What is left after the last hit: one fin gone, the others bitten off.
+static func broken_hull(s: Sculpt) -> void:
+	_hull(s)
+	_torn(s)
+	for turn in [PI / 2.0, PI + 0.5]:
+		var frame := Transform3D(Basis(Vector3.UP, turn), Vector3.ZERO)
+		s.use(Paint.RED).plate([Vector2(0.4, 0.0), Vector2(0.9, -0.55), Vector2(0.98, -0.8), Vector2(0.8, -0.7),
+			Vector2(0.72, -0.86), Vector2(0.56, -0.64), Vector2(0.36, -0.52)], 0.07, frame)
+		s.use(Paint.INK).plate([Vector2(0.86, -0.6), Vector2(0.98, -0.8), Vector2(0.8, -0.7), Vector2(0.72, -0.86),
+			Vector2(0.62, -0.66)], 0.076, frame)
+	# The engine hangs crooked, ribs show where the plates are gone.
+	s.use(Paint.METAL_DARK.darkened(0.25)).rod(Vector3(0.04, -0.5, 0), Vector3(0.12, -0.92, 0.05), 0.13, 0.27, 14)
+	s.use(Paint.INK).rod(Vector3(0.119, -0.915, 0.05), Vector3(0.121, -0.925, 0.051), 0.23, 0.22, 14)
+	for y in [-0.3, -0.12, 0.06]:
+		s.use(Paint.GOLD.darkened(0.35)).rod(Vector3(-0.12, y, radius(y) + 0.004), Vector3(0.16, y + 0.02,
+			radius(y)), 0.02, 0.02, 6)
+	for i in 5:
+		s.use([Paint.EYE, Paint.GOLD, Paint.CRYSTAL][i % 3])
+		s.rod(Vector3(-0.08 + i * 0.05, -0.34, radius(-0.34)), Vector3(-0.14 + i * 0.08, -0.52 - 0.05 * (i % 2),
+			radius(-0.3) + 0.1), 0.011, 0.009, 5)
+
+
+static func mended_hull(s: Sculpt) -> void:
+	_hull(s)
+	_tail(s)
+
+
 ## Soot, a torn edge and hot metal where the tail was.
 static func _torn(s: Sculpt) -> void:
 	for i in 15:
@@ -241,7 +268,7 @@ static func _torn(s: Sculpt) -> void:
 		var out := Vector3(cos(a), 0, sin(a))
 		if out.z > 0.6 and y > 0.0:
 			continue
-		var r := _radius(y)
+		var r := radius(y)
 		s.use(Paint.INK.lerp(Paint.METAL_DARK, 0.12 * (i % 4)))
 		s.ball(out * (r - 0.02) + Vector3(0, y, 0), Vector3(0.05, 0.1 + 0.05 * (i % 3), 0.13), Vector3(0, -a, 0), 9)
 	for i in 14:

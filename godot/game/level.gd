@@ -27,6 +27,7 @@ var ideas: Array = []  ## ids of game/ideas.gd that work in this level, oldest f
 var chosen := ""  ## the one of them that was chosen in this level
 var council := {}  ## when the council meets: {"built": type}, {"waves": n} or {"forts": n}
 var meeting := {}  ## {id} of game/meetings.gd and when, like `council`
+var crashed := false  ## Bob's ship lies in its own crater here
 var answer := ""  ## what was answered there
 var briefing: Array = []  ## picture cards of the intro: {icon, text}
 
@@ -64,6 +65,7 @@ static func from_data(data: Dictionary) -> Level:
 	lv.council = data.get("council", {})
 	lv.meeting = data.get("meeting", {})
 	lv.after = data.get("after", {})
+	lv.crashed = data.get("crashed", false)
 	lv.par = float(data["par"])
 	lv.frugal = int(data.get("frugal", 0))
 	lv.losses = int(data.get("losses", 0))

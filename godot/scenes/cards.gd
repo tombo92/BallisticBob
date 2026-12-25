@@ -188,7 +188,7 @@ func show_stuck() -> void:
 
 func show_result() -> void:
 	var won := level.result == "won"
-	var v := _card("%s geschafft!" % level.title if won else "Die Kapsel ist gefallen")
+	var v := _card("%s geschafft!" % level.title if won else "Bobs Raumschiff ist gefallen")
 	if won:
 		_stars(v)
 		if not level.reward.is_empty():

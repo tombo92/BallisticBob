@@ -1,7 +1,7 @@
 class_name Opening
 extends Node3D
 ## The film before level 1, cut like one: eleven shots from Bob's trip to the
-## furrow his rocket leaves in the first planet. It plays in the real world of
+## crater his ship tears into the first planet. It plays in the real world of
 ## the level and its last picture is the first one of the game.
 ##
 ## Everything follows `time`; `music_opening` is composed to the same seconds
@@ -29,9 +29,9 @@ const ALARM := 5.7
 const NEAR_MISSES := [10.6, 11.5]
 const ROCK_HIT := 13.0
 const POD_HIT := 13.9
-const TOUCH := 22.3  ## the wreck meets the ground
-const STOP := 23.6
-const SLIDE := 0.62  ## radians on the planet from there to where it stops
+const TOUCH := 22.3  ## the ship meets the ground
+const STOP := 23.6  ## its tail comes down
+const STEEP := 1.15  ## radians its nose points down when it hits
 const WORDS := [
 	[0.8, 3.8, "Bob wollte nur kurz Milch holen."],
 	[7.2, 9.5, "Leider führt der Weg an Baron Entropie vorbei."],
@@ -53,7 +53,6 @@ var _foe: SkyPlanet
 var _crowd := Crowd.new()
 var _blast := Blast.new(16.0)
 var _rocket: Rocket
-var _furrow: Furrow
 var _rocks: Array[Transform3D] = []
 var _shake := 0.0
 var _delta := 0.0
@@ -85,12 +84,10 @@ func _ready() -> void:
 	add_child(Backdrop.stars_all_round())
 	_rocket = Rocket.new(_crowd)
 	_crowd.add_signs()
-	_furrow = Furrow.new(_view, _view.on_planet(_ground_dir(SLIDE)), _view.on_planet(_ground_dir(0.02)))
-	_view.add_to_planet(_furrow)
-	_furrow.open(0.0)
 	_scatter_rocks()
 	_view.paused = true
 	_view.settlement.landed = false
+	_view.show_crater(0.0)
 	_view.settlement.bob_out = false
 	_view.film_with(_camera)
 	_camera.near = 0.012
@@ -168,7 +165,7 @@ func end() -> void:
 	_view.settlement.landed = true
 	if not _view.settlement.bob_out:
 		_view.settlement.let_bob_out()
-	_furrow.heal(45.0)
+	_view.show_crater(1.0)
 	_view.film_with(null)
 	finished.emit()
 	queue_free()
@@ -237,7 +234,8 @@ func _once(name: String, moment: float) -> bool:
 func _see(from: Vector3, at: Vector3, fov := 45.0, tilt := 0.0) -> void:
 	_camera.fov = fov
 	_camera.h_offset = 0.0
-	_camera.transform = Transform3D(Basis.looking_at(at - from, Vector3.UP.rotated((at - from).normalized(), tilt)), from)
+	_camera.transform = Transform3D(Basis.looking_at(at - from, Vector3.UP.rotated((at - from).normalized(),
+		tilt)), from)
 
 
 func _course(t: float) -> Vector3:
@@ -478,7 +476,8 @@ func _shot_entry() -> void:
 	for i in 3:
 		if _once("bit%d" % i, ENTRY + 0.6 + i * 0.45):
 			_blast.sparks(at, 14, 1.4, 0.007, -ahead * 0.8)
-			_blast.add("scrap" if i % 2 else "scrap_long", at, 0.032, {"v": -ahead * 0.7 + up * 0.35, "life": 1.6, "smoke": 1.0})
+			_blast.add("scrap" if i % 2 else "scrap_long", at, 0.032, {"v": -ahead * 0.7 + up * 0.35, "life": 1.6,
+				"smoke": 1.0})
 			_shake = 0.014
 			Sfx.play("boom")
 	if _once("dive", ENTRY):
@@ -486,108 +485,116 @@ func _shot_entry() -> void:
 	_draw_rocket()
 
 
-## From the meadow: it comes over the horizon, clips the ground, ploughs a
-## furrow straight at us and rears up in a wall of dust.
+## From the meadow: the ship falls out of the sky and tears a crater into the
+## planet, a wall of earth rises, and its tail comes down last.
 func _shot_ground() -> void:
 	var home := _home()
 	var up := home.origin.normalized()
-	var along := -home.basis.z.normalized()  # where it is heading
-	var place := _slide(time)
-	var at := place.origin
-	var ahead := (_slide(time + 0.03).origin - at)
-	if ahead.length() < 0.0004:
-		ahead = along * 0.0004
-	var here := at.normalized()
+	var lies := _lies()
+	var heading := (lies.basis.y - up * lies.basis.y.dot(up)).normalized()
+	var side := heading.cross(up).normalized()
+	var fallen := time - TOUCH
 	_wreck()
-	# It rears up when the nose digs in, and drops onto its broken tail.
-	var rear := smoothstep(STOP - 0.42, STOP + 0.05, time) * PI / 2.0
-	var side := along.cross(up).normalized()
-	var nose := ahead.normalized()
-	if time > TOUCH:
-		nose = (along - here * along.dot(here)).normalized()
-		nose = nose.rotated(side, -0.07 + 0.1 * sin(time * 26.0) * (1.0 - rear))
-	var flat := 1.0 - rear / (PI / 2.0)
-	_fly(at + here * 0.035 * flat, nose.rotated(side, rear), here if rear < 0.1 else -along,
-		0.12 * sin(time * 19.0) * flat)
-	if rear > 0.0:
-		var stands := Transform3D(home.basis.orthonormalized() * Basis.from_scale(Vector3.ONE * Rocket.SIZE), home.origin)
-		stands.origin += up * 0.055
-		_pose = _pose.interpolate_with(stands, smoothstep(0.4, 1.0, rear / (PI / 2.0)))
-	# Beside the track and a little up a hill, so the furrow can be seen.
-	var calm := smoothstep(TOUCH - 0.2, STOP, time)
-	var foot := (up + along * 0.13 + side * lerpf(0.2, 0.4, calm)).normalized()
-	var eye := foot * lerpf(1.2, 1.23, calm)
-	var aim := at + here * lerpf(0.0, 0.08, calm)
-	_camera.fov = lerpf(46.0, 56.0, calm)
+	if fallen < 0.0:
+		# Straight in, so that the nose arrives where it will stay.
+		var ahead := (heading * cos(STEEP) - up * sin(STEEP)).normalized()
+		var at := lies.origin + up * 0.03 - ahead * 0.62 * -fallen * (1.0 - 0.2 * -fallen)
+		var roll := 0.5 * sin(time * 3.0) * minf(1.0, -fallen * 2.0)
+		_fly(at, ahead + side * 0.03 * sin(time * 21.0), side.cross(ahead), roll)
+		_pose.basis = _pose.basis.scaled(Vector3.ONE * Wreck.BIG)
+		_burn(at, 0.075, 1.3)
+	else:
+		# It stands on its nose for a moment, groans and topples.
+		var drop := clampf((time - STOP + 0.75) / 0.75, 0.0, 1.0)
+		var tilt := (STEEP - Wreck.PITCH) * (1.0 - drop * drop)
+		var bump := 0.05 * sin(clampf((time - STOP) / 0.25, 0.0, 1.0) * PI)
+		tilt += bump + 0.02 * sin(time * 40.0) * exp(-fallen * 5.0)
+		var nose := lies * Vector3(0, 1.3, 0)
+		var turn := Basis(lies.basis.x.normalized(), -tilt)
+		_pose = Transform3D(turn * lies.basis, nose + turn * (lies.origin - nose))
+		_smoke_from("tail", _pose * Wreck.TAIL, 0.05, 0.9, 0.02)
+	# The ground gives way in a blink, a little too deep, and comes to rest.
+	var depth := 1.0 + 0.35 * exp(-fallen * 7.0) * cos(fallen * 22.0) - exp(-fallen * 26.0) * 1.35
+	_view.show_crater(0.0 if fallen <= 0.0 else depth)
+	var calm := smoothstep(TOUCH - 0.1, STOP, time)
+	var toward := (home.basis.z - up * home.basis.z.dot(up)).normalized()
+	var foot := (up + toward * lerpf(0.7, 0.58, calm) + side * 0.12).normalized()
+	var eye := foot * lerpf(1.3, 1.4, calm)
+	var aim := lies.origin + up * lerpf(0.2, 0.04, calm)
+	_camera.fov = lerpf(62.0, 50.0, calm)
 	_camera.h_offset = 0.0
-	_camera.transform = Transform3D(Basis.looking_at(aim - eye, up.rotated(along, 0.05)), eye)
-	_furrow.open(1.0 - _angle(time) / SLIDE)
-	_ground_effects(at, here, along, side)
+	_camera.transform = Transform3D(Basis.looking_at(aim - eye, up), eye)
+	_ground_effects(home.origin, up, heading)
 	_draw_rocket()
 
 
-func _ground_effects(at: Vector3, here: Vector3, along: Vector3, side: Vector3) -> void:
-	if time < TOUCH:
-		_burn(at, 0.06, 1.2)
-	else:
-		_smoke_from("tail", _pose * Vector3(0, -0.5, 0), 0.06, 0.8, 0.02)
+func _ground_effects(at: Vector3, up: Vector3, heading: Vector3) -> void:
 	if _once("dash", GROUND + 0.35):
 		Sfx.play("whoosh")
 	if _once("touch", TOUCH):
-		_blast.explode(at, 0.085, along * 0.45 + here * 0.1, 8)
-		_soil(at, here, along, 34, 0.75)
-		_shake = 0.035
+		_blast.explode(at + up * 0.03, 0.15, up * 0.1, 16)
+		_blast.ground = 0.945
+		_wall_of_earth(at, up, heading)
+		_shake = 0.05
+		_flash(1.0)
 		Sfx.play("crash")
 		Sfx.play("explosion")
-	if time > TOUCH and time < STOP:
-		var speed := 1.0 - (time - TOUCH) / (STOP - TOUCH)
-		# A bow wave of earth to both sides, sparks from the belly.
-		for flank in [-1.0, 1.0]:
-			for _i in 2:
-				var out: Vector3 = side * flank * randf_range(0.3, 0.7) + here * randf_range(0.25, 0.6) + along * 0.3
-				_blast.add("clod", at + side * flank * 0.04, randf_range(0.004, 0.012), {
-					"v": out * (0.35 + 0.6 * speed), "pull": 1.7, "life": 1.3,
-					"color": Color(0.36, 0.25, 0.17) if randf() < 0.7 else Color(0.38, 0.52, 0.22)})
-			_blast.add("dirt", at + side * flank * 0.05, 0.05, {
-				"v": side * flank * 0.28 * speed + here * 0.12 + along * 0.1, "to": 0.15, "life": 1.5, "drag": 1.5, "dense": 0.9})
-		_blast.sparks(at, 2, 0.8 * speed, 0.005, along * 0.5, 1.0)
-		_shake = maxf(_shake, 0.006 * speed)
-	if _once("stop", STOP - 0.12):
-		_soil(at, here, along, 26, 0.5)
-		for i in 26:
-			var out := side.rotated(here, TAU * i / 26.0)
-			_blast.add("dirt", at + here * 0.02, 0.09, {
-				"v": out * randf_range(0.2, 0.55) + here * 0.12, "to": randf_range(0.26, 0.4),
-				"life": randf_range(1.6, 2.6), "drag": 2.0})
-		_shake = 0.03
-		Sfx.play("crash")
+	if _once("tail_down", STOP):
+		var tail := _lies() * Wreck.TAIL
+		_blast.explode(tail, 0.05, up * 0.15, 6)
+		for i in 16:
+			var out := heading.rotated(up, TAU * i / 16.0)
+			_blast.add("dirt", tail - up * 0.05, 0.05, {
+				"v": out * randf_range(0.15, 0.35) + up * 0.08, "to": 0.14, "life": randf_range(0.8, 1.5), "drag": 2.0,
+					"dense": 0.7})
+		_shake = 0.025
+		Sfx.play("boom")
 
 
-func _soil(at: Vector3, here: Vector3, along: Vector3, count: int, speed: float) -> void:
-	for i in count:
-		_blast.add("clod", at, randf_range(0.005, 0.016), {
-			"v": (Blast.any() * 0.6 + here * 0.8 + along * 0.4) * speed * randf_range(0.5, 1.1), "pull": 1.7, "life": 1.6,
-			"color": Color(0.36, 0.25, 0.17) if i % 3 else Color(0.38, 0.52, 0.22)})
+## What the crater was before flies out of it: a ring of earth, sods and stones
+## that stands like a crown, falls back and rolls away as dust.
+func _wall_of_earth(at: Vector3, up: Vector3, heading: Vector3) -> void:
+	for i in 110:
+		var out := heading.rotated(up, i * 2.4)
+		var fast := randf_range(0.35, 1.0)
+		_blast.add("clod", at + out * 0.08, randf_range(0.006, 0.026), {
+			"v": out * fast * 0.75 + up * randf_range(0.5, 1.15), "pull": 1.5, "life": randf_range(1.5, 2.6),
+			"color": [Color(0.36, 0.25, 0.17), Color(0.5, 0.36, 0.23), Color(0.31, 0.36, 0.17)][i % 3],
+			"smoke": 0.0})
+	for i in 40:
+		var out := heading.rotated(up, TAU * i / 40.0)
+		_blast.add("dirt", at + out * 0.14, 0.06, {
+			"v": out * randf_range(0.5, 0.75) + up * randf_range(0.5, 0.95), "to": randf_range(0.14, 0.22), "pull": 0.9,
+			"life": randf_range(0.8, 1.4), "drag": 1.4, "dense": 0.85})
+	for i in 36:
+		var out := heading.rotated(up, TAU * i / 36.0)
+		_blast.add("dirt", at + out * 0.3 + up * 0.02, 0.06, {
+			"v": out * randf_range(0.7, 1.0) + up * 0.05, "to": randf_range(0.16, 0.24), "life": randf_range(1.0, 1.7),
+			"drag": 2.2, "dense": 0.6, "wait": 0.08})
+	_blast.add("wave", at + up * 0.04, 0.2, {"to": 2.6, "life": 0.6, "color": Color(1.0, 0.85, 0.7, 0.35)})
 
 
 ## The dust settles over the place where the game will begin.
 func _shot_rest() -> void:
 	var home := _home()
 	var up := home.origin.normalized()
+	_wreck()
 	if _once("landed", REST):
+		_view.show_crater(1.0)
 		_view.settlement.landed = true
-		_furrow.open(1.0)
-		for i in 20:
-			var out := home.basis.x.normalized().rotated(up, i * 2.4) * randf_range(0.07, 0.24)
-			_blast.add("dirt", home.origin + out + up * randf_range(0.01, 0.06), 0.15, {
-				"v": out * 0.6 + up * 0.03, "to": 0.24, "life": randf_range(0.6, 1.7), "drag": 1.0, "dense": 0.6})
-	if time < END - 1.2:
-		if randf() < _delta * 13.0:
-			_blast.add("fire", home * Vector3(randf_range(-0.3, 0.3), 1.35, 0), 0.035, {
-				"v": up * 0.13 + home.basis.x * 0.3, "to": 0.11, "life": 1.9,
-				"dense": 0.6 * (1.0 - smoothstep(OUT, END - 1.0, time))})
-		if randf() < _delta * 9.0:
-			_blast.add("steam", home * Vector3(0.45, 0.4, 0.3), 0.02, {"v": up * 0.1, "to": 0.08, "life": 1.1, "dense": 0.5})
+		for i in 16:
+			var out := home.basis.x.normalized().rotated(up, i * 2.4) * randf_range(0.1, 0.3)
+			_blast.add("dirt", home.origin + out + up * randf_range(0.01, 0.05), 0.13, {
+				"v": out * 0.6 + up * 0.03, "to": 0.22, "life": randf_range(0.5, 1.5), "drag": 1.0, "dense": 0.5})
+	if time < END - 1.2 and randf() < _delta * 13.0:
+		_blast.add("fire", _lies() * Wreck.TAIL, 0.03, {
+			"v": up * 0.16 + home.basis.x * 0.25, "to": 0.1, "life": 1.7,
+			"dense": 0.6 * (1.0 - smoothstep(OUT, END - 1.0, time))})
+	if time < OUT:
+		# Still in his seat: he shakes his head and looks where he is.
+		_rocket.fear = 0.5
+		_rocket.look = 0.7 * sin(time * 5.0)
+		_rocket.draw_pilot(_lies(), time)
 	if _once("out", OUT):
 		_view.settlement.let_bob_out()
 		Sfx.play("pop")
@@ -596,40 +603,12 @@ func _shot_rest() -> void:
 	_camera.fov = 45.0
 	_camera.h_offset = 0.0
 	_camera.transform = there
-	_camera.position = there.origin.lerp(home.origin, (0.56 - 0.05 * (time - REST) / (END - REST)) * near)
+	_camera.position = there.origin.lerp(home.origin, (0.44 - 0.05 * (time - REST) / (END - REST)) * near)
 
 
-## Where the wreck is on its last way: angle from its resting place.
-func _angle(t: float) -> float:
-	if t >= TOUCH:
-		var k := clampf((t - TOUCH) / (STOP - TOUCH), 0.0, 1.0)
-		return SLIDE * pow(1.0 - k, 2.0)
-	return SLIDE + (TOUCH - t) * 0.4
-
-
-func _slide(t: float) -> Transform3D:
-	var dir := _ground_dir(_angle(t))
-	var high := 0.0
-	if t < TOUCH:
-		high = 0.5 * (TOUCH - t) / (TOUCH - GROUND)
-	else:
-		# It bounces once before it stays down.
-		high = 0.035 * absf(sin(clampf((t - TOUCH) / 0.42, 0.0, 1.0) * PI))
-	return Transform3D(Basis.IDENTITY, dir * (_height(dir) + high))
-
-
-## A direction on the planet, `angle` from the capsule's place towards its door,
-## in the world as the planet is turned now.
-func _ground_dir(angle: float) -> Vector3:
-	var home := _home()
-	var up := home.origin.normalized()
-	var out := (home.basis.z - up * home.basis.z.dot(up)).normalized()
-	return up * cos(angle) + out * sin(angle)
-
-
-func _height(dir: Vector3) -> float:
-	var on := _view.on_planet(dir)
-	return _view.ground.height_at(on, _view.nearest_tile(on))
+## Where the wreck lies in the village, as a place for the rocket.
+func _lies() -> Transform3D:
+	return _home() * Wreck.lying()
 
 
 func _home() -> Transform3D:
