@@ -130,12 +130,13 @@ async def conquest_play_asset(filename: str, request: Request):
 def health() -> dict:
     """Hook read by the gateway's arcade hub.
 
-    ``coming-soon``: playable, but an early prototype (milestone M0).
+    ``demo``: playable, an early version the arcade marks as a demo
+    (Tom, 2026-12-26; before that ``coming-soon``).
     """
     missing = _missing_assets()
     return {
         "ok": not missing,
-        "status": "coming-soon" if not missing else "error",
+        "status": "demo" if not missing else "error",
         "detail": None if not missing else f"missing assets: {', '.join(missing)}",
     }
 
@@ -144,4 +145,4 @@ def health() -> dict:
 async def conquest_health():
     """Reports whether the module's own assets are present."""
     missing = _missing_assets()
-    return {"ok": not missing, "version": _version(), "status": "coming-soon", "missing": missing}
+    return {"ok": not missing, "version": _version(), "status": "demo" if not missing else "error", "missing": missing}
