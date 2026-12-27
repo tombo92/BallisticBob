@@ -41,9 +41,10 @@ func tick() -> void:
 			skilled[b["type"]] -= 1
 			free -= 1
 			b["skill"] = 1.0
-		elif free > _skilled():
+		elif free > 0:
 			free -= 1
 			b["skill"] = 0.0
+			_keep_skills()
 	for b in _eco.buildings:
 		if b["skill"] >= 0.0 and b["skill"] < 1.0 and b["state"] == Economy.State.ACTIVE:
 			b["skill"] = minf(1.0, b["skill"] + Economy.TICK * _eco.vigor / LESSON)
@@ -84,9 +85,7 @@ func enlist(crew: int) -> bool:
 		return false
 	free -= crew
 	soldiers += crew
-	# Those who know no other job go first.
-	for type in skilled:
-		skilled[type] = mini(skilled[type], maxi(0, free))
+	_keep_skills()
 	return true
 
 
@@ -98,6 +97,18 @@ func release(b: Dictionary) -> void:
 	if b["skill"] >= 1.0:
 		skilled[b["type"]] = skilled.get(b["type"], 0) + 1
 	b["skill"] = -1.0
+
+
+## Those who know no job go first. Only when nobody else is left does somebody
+## give up a job, one that most of the free glimmers know: there are never more
+## skills than free glimmers.
+func _keep_skills() -> void:
+	while _skilled() > free:
+		var most := ""
+		for type in skilled:
+			if most == "" or skilled[type] > skilled[most]:
+				most = type
+		skilled[most] -= 1
 
 
 func _skilled() -> int:
