@@ -15,7 +15,7 @@ var sound := true
 var language := "en"  ## see game/lang.gd
 var ideas := {}  ## "level number" -> idea chosen there (game/ideas.gd)
 var answers := {}  ## "level number" -> answer given there (game/meetings.gd)
-var film_seen := false  ## the opening film has run once
+var film := 0  ## which cut of the opening film has been seen to its end, see Opening.CUT
 
 
 static func open(file_path := DEFAULT_PATH) -> Progress:
@@ -49,7 +49,7 @@ static func open(file_path := DEFAULT_PATH) -> Progress:
 			for level: String in given:
 				p.answers[level] = str(given[level])
 		p.language = "de" if data.get("language") == "de" else "en"
-		p.film_seen = bool(data.get("film_seen", false))
+		p.film = int(data.get("film", 0))
 	return p
 
 
@@ -95,5 +95,5 @@ func save() -> void:
 		return
 	f.store_string(JSON.stringify({
 		"version": VERSION, "unlocked": unlocked, "best": best, "stars": stars, "sound": sound,
-		"film_seen": film_seen, "language": language, "ideas": ideas, "answers": answers,
+		"film": film, "language": language, "ideas": ideas, "answers": answers,
 	}))

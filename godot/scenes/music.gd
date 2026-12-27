@@ -36,6 +36,11 @@ static func play(track: String) -> void:
 		_self._refresh()
 
 
+## True while the browser keeps all sound back, until the first tap.
+static func locked() -> bool:
+	return is_instance_valid(_self) and not _self._unlocked
+
+
 ## Fetches a track that will be needed soon.
 static func prepare(track: String) -> void:
 	if is_instance_valid(_self) and Sfx.on:

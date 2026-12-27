@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<!-- The page around the game. Godot fills in the dollar names on export
+     (html/custom_html_shell). No inline script: the homeserver's CSP forbids
+     it, so Godot's values are inert JSON and boot.js starts the engine.
+
+     While the engine builds the first planet it blocks the page. Everything
+     that has to keep moving then is a CSS animation of transform or opacity:
+     browsers run those beside the page's own thread. -->
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+		<title>$GODOT_PROJECT_NAME</title>
+		<link rel="preload" as="image" href="conquest.loading.jpg">
+		<style>
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { color: #f3f4ff; background: #0d1440; overflow: hidden; touch-action: none; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+
+#status {
+	position: fixed; inset: 0; overflow: hidden;
+	background: #0d1440;
+	font: 600 18px/1.35 ui-rounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	text-align: center;
+	transition: opacity .5s;
+}
+#status.done { opacity: 0; pointer-events: none; }
+#status-picture {
+	position: absolute; inset: -3%;
+	background: url("conquest.loading.jpg") center / cover;
+	animation: drift 9s ease-in-out infinite alternate;
+	will-change: transform;
+}
+@keyframes drift {
+	from { transform: translate(-1.2%, .8%) scale(1.01); }
+	to { transform: translate(1.2%, -.8%) scale(1.04); }
+}
+#status-text {
+	position: absolute; left: 0; right: 0; bottom: 0;
+	padding: 48px 20px calc(22px + env(safe-area-inset-bottom));
+	background: linear-gradient(transparent, rgba(10, 14, 45, .85) 55%);
+}
+#status-label { margin: 0 0 10px; }
+#status-label i { display: inline-block; font-style: normal; animation: hop 1.2s ease-in-out infinite; will-change: transform; }
+#status-label i:nth-child(2) { animation-delay: .15s; }
+#status-label i:nth-child(3) { animation-delay: .3s; }
+@keyframes hop { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-5px); } }
+#status-bar { width: min(340px, 60vw); height: 8px; margin: 0 auto; border-radius: 4px; background: rgba(255, 255, 255, .18); overflow: hidden; }
+#status-fill { height: 100%; border-radius: 4px; background: #ffc75f; transform: scaleX(0); transform-origin: left; transition: transform .3s; }
+/* All is there, the engine builds: a light runs through the full bar. */
+#status.building #status-fill { transform: none; animation: glow 1.1s ease-in-out infinite alternate; will-change: opacity; }
+@keyframes glow { from { opacity: 1; } to { opacity: .45; } }
+#status-late { margin: 10px 0 0; font-size: 15px; font-weight: 500; opacity: 0; }
+/* Has to come by itself, no script runs while the engine builds. */
+#status.building #status-late { animation: come .6s 5s forwards; will-change: opacity; }
+@keyframes come { to { opacity: .85; } }
+
+#status-notice { display: none; margin: 0 auto; max-width: 520px; }
+#status-notice p { margin: 0 0 12px; }
+#status-notice button {
+	font: inherit; font-weight: 700; color: #2a1d08; background: #ffc75f;
+	border: 0; border-radius: 14px; padding: 12px 26px; min-height: 48px; cursor: pointer;
+}
+#status.stuck #status-notice { display: block; margin-top: 14px; }
+#status.failed #status-notice { display: block; }
+#status.failed #status-label, #status.failed #status-bar, #status.failed #status-late { display: none; }
+@media (prefers-reduced-motion: reduce) { #status-picture, #status-label i { animation: none; } }
+		</style>
+		$GODOT_HEAD_INCLUDE
+	</head>
+	<body>
+		<canvas id="canvas">Your browser does not support the canvas tag.</canvas>
+		<noscript>Bob The Conqueror needs JavaScript.</noscript>
+
+		<div id="status" role="status">
+			<div id="status-picture"></div>
+			<div id="status-text">
+				<p id="status-label"><span id="status-what">Loading</span> <i>.</i><i>.</i><i>.</i></p>
+				<div id="status-bar"><div id="status-fill"></div></div>
+				<p id="status-late">The first start takes a little longer.</p>
+				<div id="status-notice"><p id="status-reason"></p><button id="status-again" type="button">Try again</button></div>
+			</div>
+		</div>
+
+		<script type="application/json" id="godot-config">$GODOT_CONFIG</script>
+		<script type="application/json" id="godot-threads">$GODOT_THREADS_ENABLED</script>
+		<script src="$GODOT_URL"></script>
+		<script src="conquest.boot.js"></script>
+	</body>
+</html>

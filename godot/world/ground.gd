@@ -245,22 +245,38 @@ static func _normals(points: PackedVector3Array, ids: PackedInt32Array) -> Packe
 	return sums
 
 
-## Smooth noise, 0..1 (the slim engine has no noise module).
+## Smooth noise, 0..1 (the slim engine has no noise module). Written out in one
+## piece: building a planet asks for it some hundred thousand times, and calls
+## are what GDScript is slow at.
 static func noise(p: Vector3) -> float:
-	var i := p.floor()
-	var f := p - i
-	f = f * f * (Vector3.ONE * 3.0 - 2.0 * f)
-	var x := int(i.x)
-	var y := int(i.y)
-	var z := int(i.z)
-	var low := lerpf(lerpf(_dice(x, y, z), _dice(x + 1, y, z), f.x),
-		lerpf(_dice(x, y + 1, z), _dice(x + 1, y + 1, z), f.x), f.y)
-	var high := lerpf(lerpf(_dice(x, y, z + 1), _dice(x + 1, y, z + 1), f.x),
-		lerpf(_dice(x, y + 1, z + 1), _dice(x + 1, y + 1, z + 1), f.x), f.y)
-	return lerpf(low, high, f.z)
-
-
-static func _dice(x: int, y: int, z: int) -> float:
-	var n := (x * 374761393 + y * 668265263 + z * 1440662683) & 0x7fffffff
-	n = ((n ^ (n >> 13)) * 1274126177) & 0x7fffffff
-	return float((n ^ (n >> 16)) & 0xffff) / 65535.0
+	var x := floori(p.x)
+	var y := floori(p.y)
+	var z := floori(p.z)
+	var fx := p.x - x
+	var fy := p.y - y
+	var fz := p.z - z
+	fx *= fx * (3.0 - 2.0 * fx)
+	fy *= fy * (3.0 - 2.0 * fy)
+	fz *= fz * (3.0 - 2.0 * fz)
+	# The dice of the eight corners.
+	var a := (x * 374761393 + y * 668265263 + z * 1440662683) & 0x7fffffff
+	var b := (a + 374761393) & 0x7fffffff
+	var c := (a + 668265263) & 0x7fffffff
+	var d := (b + 668265263) & 0x7fffffff
+	var e := (a + 1440662683) & 0x7fffffff
+	var f := (b + 1440662683) & 0x7fffffff
+	var g := (c + 1440662683) & 0x7fffffff
+	var h := (d + 1440662683) & 0x7fffffff
+	a = ((a ^ (a >> 13)) * 1274126177) & 0x7fffffff
+	b = ((b ^ (b >> 13)) * 1274126177) & 0x7fffffff
+	c = ((c ^ (c >> 13)) * 1274126177) & 0x7fffffff
+	d = ((d ^ (d >> 13)) * 1274126177) & 0x7fffffff
+	e = ((e ^ (e >> 13)) * 1274126177) & 0x7fffffff
+	f = ((f ^ (f >> 13)) * 1274126177) & 0x7fffffff
+	g = ((g ^ (g >> 13)) * 1274126177) & 0x7fffffff
+	h = ((h ^ (h >> 13)) * 1274126177) & 0x7fffffff
+	var near := (((a ^ (a >> 16)) & 0xffff) * (1.0 - fx) + ((b ^ (b >> 16)) & 0xffff) * fx) * (1.0 - fy) \
+			+ (((c ^ (c >> 16)) & 0xffff) * (1.0 - fx) + ((d ^ (d >> 16)) & 0xffff) * fx) * fy
+	var far := (((e ^ (e >> 16)) & 0xffff) * (1.0 - fx) + ((f ^ (f >> 16)) & 0xffff) * fx) * (1.0 - fy) \
+			+ (((g ^ (g >> 16)) & 0xffff) * (1.0 - fx) + ((h ^ (h >> 16)) & 0xffff) * fx) * fy
+	return (near * (1.0 - fz) + far * fz) / 65535.0

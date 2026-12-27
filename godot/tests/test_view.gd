@@ -20,9 +20,76 @@ func test_demo_view_shows_the_settlement() -> void:
 	await tree.process_frame
 
 
+func test_the_first_start_shows_the_film() -> void:
+	var path := "user://test_first_start.json"
+	DirAccess.remove_absolute(path)
+	var main := await _started(path)
+	check(main.film != null and main.film.waiting, "the poster of the film comes first, not the menu")
+	main.film._show_poster(Opening.POSTER)
+	check(main.film != null and not main.film.waiting, "then the film runs by itself")
+	main.queue_free()
+	await tree.process_frame
+	# The page was closed in the middle of the film.
+	main = await _started(path)
+	check(main.film != null and main.film.waiting, "a film that was broken off comes again")
+	main.film.begin()
+	main.film.end()
+	await tree.process_frame
+	check(main.film == null and main.current_level != null and main.current_level.number == 1, "level 1 follows")
+	main.queue_free()
+	await tree.process_frame
+	main = await _started(path)
+	check(main.film == null and main.current_level == null, "from then on the menu comes first")
+	main.queue_free()
+	DirAccess.remove_absolute(path)
+	await tree.process_frame
+
+
+func test_an_old_save_sees_the_new_cut_and_then_the_menu() -> void:
+	var path := "user://test_old_save.json"
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"version": 1, "unlocked": 2, "best": {"1": 90.0}, "film_seen": true}))
+	f.close()
+	var main := await _started(path)
+	check(main.film != null and main.film.waiting, "whoever saw the old film gets the new one")
+	main.film.end()
+	await tree.create_timer(Iris.CLOSE + 0.3).timeout
+	check(main.film == null and main.current_level == null, "and lands in the menu, not in level 1")
+	check(main.progress.unlocked == 2, "the save is untouched")
+	main.queue_free()
+	DirAccess.remove_absolute(path)
+	await tree.process_frame
+
+
+func _started(path: String) -> Node:
+	var main: Node = MAIN.instantiate()
+	main.progress = Progress.open(path)
+	tree.root.add_child(main)
+	await tree.process_frame
+	return main
+
+
+func test_a_village_is_dressed_bit_by_bit() -> void:
+	var crowd := Crowd.new()
+	var made := []
+	for kind in ["hut", "mill"]:
+		crowd.add_kind(kind, null, null)
+		crowd.dress_later(kind, func() -> Mesh:
+			made.append(kind)
+			return BoxMesh.new())
+	check(made.is_empty(), "nothing is built at once")
+	crowd.begin()
+	crowd.put("mill", Transform3D.IDENTITY)
+	check(made == ["mill"], "what is shown is built right away")
+	crowd.finish()
+	check(made == ["mill", "hut"], "the rest one in each picture")
+	crowd.free()
+
+
 func test_menu_starts_a_level_and_taps_open_the_build_menu() -> void:
 	var main: Node = MAIN.instantiate()
 	main.progress = Progress.open("user://test_view_progress.json")
+	main.progress.film = Opening.CUT
 	tree.root.add_child(main)
 	await tree.process_frame
 	check(main.view != null and main.current_level == null, "menu shows the demo planet")

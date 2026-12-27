@@ -69,7 +69,8 @@ func _init(view: PlanetView) -> void:
 	for name in ["flame", "bolt"]:
 		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true, false)
 	for type in Economy.TYPES:
-		crowd.add_kind(type, Houses.body(_look_name(type)), Materials.shaded("solid"), true)
+		crowd.add_kind(type, null, Materials.shaded("solid"), true)
+		crowd.dress_later(type, Houses.body.bind(_look_name(type)))
 		for part in Houses.parts(type):
 			crowd.add_kind(part["name"], Houses.part_mesh(part["name"]), Materials.shaded("solid"), true)
 	for name in ["scaffold", "rubble", "cloth"]:
@@ -95,7 +96,7 @@ func restyle(way: String, party := true) -> void:
 		return
 	style = way
 	for type in Economy.TYPES:
-		crowd.dress(type, Houses.body(_look_name(type), way))
+		crowd.dress_later(type, Houses.body.bind(_look_name(type), way))
 	for part in ["cloth", "pennant", "crane", "barrel"]:
 		crowd.dress(part, Houses.part_mesh(part, way))
 	_village.restyle(way)

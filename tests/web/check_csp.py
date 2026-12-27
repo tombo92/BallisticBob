@@ -58,7 +58,7 @@ def gd_files() -> list[Path]:
 
 
 def page_files() -> list[Path]:
-    files = [ROOT / "godot" / "tools" / "web_shell.html", ROOT / "web" / "conquest.html"]
+    files = [ROOT / "godot" / "page" / "shell.html", ROOT / "godot" / "page" / "boot.js", ROOT / "web" / "conquest.html"]
     files += sorted((ROOT / "templates").glob("*.html"))
     files += sorted((ROOT / "static").glob("*.js"))
     return [p for p in files if p.is_file()]
@@ -82,7 +82,7 @@ def check() -> list[str]:
         problems.append(f"{CSP_FILE.name}: script-src lacks 'wasm-unsafe-eval', the engine cannot start")
     if "'unsafe-inline'" in script_src:
         problems.append(f"{CSP_FILE.name}: script-src has 'unsafe-inline'; the page must not need it "
-                        "(godot/tools/split_inline_script.py moves Godot's start-up script out)")
+                        "(godot/page/shell.html has none)")
     if "'unsafe-eval'" in script_src:
         problems.append(f"{CSP_FILE.name}: the live policy has no 'unsafe-eval'; this copy is stale")
 

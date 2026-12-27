@@ -88,6 +88,7 @@ func test_the_menu_switches() -> void:
 	var main := preload("res://scenes/main.gd").new()
 	main.progress = Progress.new()
 	main.progress.path = "user://test_language.json"
+	main.progress.film = Opening.CUT
 	tree.root.add_child(main)
 	await tree.process_frame
 	var button: Button = main.ui.find_child("Language", true, false)

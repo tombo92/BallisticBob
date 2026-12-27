@@ -38,6 +38,16 @@ rules come from the ai-toolchain (`skills/game-art`, design checks of the
 - `Stage` steps down on slow phones: shadows and some grass, then bumps, insects
   and clouds, then sharpness. The pictures themselves always stay.
 
+## The first seconds
+- Nobody ever looks at an empty blue screen. The page (`page/shell.html`) shows
+  Bob in his rocket and says what happens, and stays until the engine has drawn
+  its first pictures. Building a planet blocks the page, so what moves there is
+  CSS on transform or opacity only. A start that fails says so, with a button.
+- The game then opens on the same picture, the poster of the film, which starts
+  by itself without a start button; the first tap adds the sound.
+  Raise `Opening.CUT` when it is cut anew and everybody sees it once more.
+- What is not on screen yet is built later: `Crowd.dress_later()`.
+
 ## Language
 - English is the language of the game: written in the code and level files, and
   what every new player sees. German is an option in the menu.

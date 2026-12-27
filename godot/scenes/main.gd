@@ -1,12 +1,12 @@
 extends Node
-## Entry scene: the start menu over the slowly turning demo planet, and the
-## levels. Keeps the local save (game/progress.gd) and changes screens
-## through the iris.
+## Entry scene: the opening film for whoever has not seen it, the start menu
+## over the slowly turning demo planet, and the levels. Keeps the local save
+## (game/progress.gd) and changes screens through the iris.
 
 var progress: Progress
 var view: PlanetView
 var ui: CanvasLayer
-var film: Opening  ## while it runs, before level 1
+var film: Opening  ## while it runs
 var current_level: Level
 var iris := Iris.new()
 
@@ -26,7 +26,10 @@ func _ready() -> void:
 	add_child(top)
 	get_tree().root.size_changed.connect(_fit_ui)
 	_fit_ui()
-	show_menu()
+	if progress.film < Opening.CUT:
+		play_opening(true)
+	else:
+		show_menu()
 
 
 func _fit_ui() -> void:
@@ -112,10 +115,9 @@ func show_menu() -> void:
 	corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	corner.offset_right = -12
 	corner.offset_top = 10
-	if progress.film_seen:
-		var again := UiKit.icon_button("film")
-		again.pressed.connect(func() -> void: _through_iris(play_opening))
-		corner.add_child(again)
+	var again := UiKit.icon_button("film")
+	again.pressed.connect(func() -> void: _through_iris(play_opening))
+	corner.add_child(again)
 	var language := UiKit.button(Lang.NAMES[Lang.other()], false, 110.0)
 	language.name = "Language"
 	language.pressed.connect(switch_language)
@@ -158,7 +160,7 @@ func _level_button(number: int, primary: bool) -> Button:
 			var on := Color.WHITE if primary else Palette.ACCENT
 			row.add_child(Icon.new("star", 26.0, on if got else off))
 	b.add_child(row)
-	b.pressed.connect(func() -> void: _through_iris(enter_level.bind(number)))
+	b.pressed.connect(func() -> void: _through_iris(start_level.bind(number)))
 	return b
 
 
@@ -167,27 +169,28 @@ func _level_title(number: int) -> String:
 	return json.data.get("title", "") if json != null and json.data is Dictionary else ""
 
 
-## From the menu: the first time, the opening film leads into level 1.
-func enter_level(number: int) -> void:
-	if number == 1 and not progress.film_seen:
-		play_opening()
-	else:
-		start_level(number)
-
-
-## The film, and level 1 without a cut after it.
-func play_opening() -> void:
+## The film, and level 1 without a cut after it. `at_start` is the first thing
+## in the game: it begins with its poster, and whoever has already won a level finds
+## the menu after it.
+func play_opening(at_start := false) -> void:
 	_clear()
 	current_level = Level.load_level(1, progress.perks())
 	_show_planet()
 	view.zoom_to(Globe.ZOOM_START)
-	Music.play("opening")
 	film = Opening.new(view)
+	film.waiting = at_start
+	if at_start:
+		film.started.connect(Music.play.bind("opening"))
+	else:
+		Music.play("opening")
 	film.finished.connect(func() -> void:
 		film = null
-		progress.film_seen = true
+		progress.film = Opening.CUT
 		progress.save()
-		_show_ui(false))
+		if at_start and not progress.best.is_empty():
+			_through_iris(show_menu)
+		else:
+			_show_ui(false))
 	add_child(film)
 
 
