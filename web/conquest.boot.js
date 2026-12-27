@@ -1,106 +1,78 @@
-// Starts the game once Godot's engine script has loaded. The page carries
-// Godot's values as inert JSON blocks, so it has no inline script
-// (godot/tools/split_inline_script.py, run by export_web.sh).
-const GODOT_CONFIG = JSON.parse(document.getElementById('godot-config').textContent);
-const GODOT_THREADS_ENABLED = JSON.parse(document.getElementById('godot-threads').textContent);
-const engine = new Engine(GODOT_CONFIG);
-
+// Starts the game and shows how far it is. The loading page stays until the
+// engine has drawn its first pictures: before that the canvas is only blue,
+// and for a player a blue screen is a broken game.
 (function () {
-	const statusOverlay = document.getElementById('status');
-	const statusProgress = document.getElementById('status-progress');
-	const statusNotice = document.getElementById('status-notice');
+	const CONFIG = JSON.parse(document.getElementById('godot-config').textContent);
+	const THREADS = JSON.parse(document.getElementById('godot-threads').textContent);
+	const PICTURES = 4; // the first ones compile the shaders
+	const STUCK_AFTER = 20000; // ms without a new byte
 
-	let initializing = true;
-	let statusMode = '';
+	const status = document.getElementById('status');
+	const what = document.getElementById('status-what');
+	const fill = document.getElementById('status-fill');
+	const reason = document.getElementById('status-reason');
+	let loaded = -1;
+	let stuck = 0;
 
-	function setStatusMode(mode) {
-		if (statusMode === mode || !initializing) {
-			return;
-		}
-		if (mode === 'hidden') {
-			statusOverlay.remove();
-			initializing = false;
-			return;
-		}
-		statusOverlay.style.visibility = 'visible';
-		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
-		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
-		statusMode = mode;
+	document.getElementById('status-again').addEventListener('click', () => window.location.reload());
+
+	function watch() {
+		clearTimeout(stuck);
+		status.classList.remove('stuck');
+		stuck = setTimeout(() => {
+			reason.textContent = 'The connection is very slow or has dropped.';
+			status.classList.add('stuck');
+		}, STUCK_AFTER);
 	}
 
-	function setStatusNotice(text) {
-		while (statusNotice.lastChild) {
-			statusNotice.removeChild(statusNotice.lastChild);
-		}
-		const lines = text.split('\n');
-		lines.forEach((line) => {
-			statusNotice.appendChild(document.createTextNode(line));
-			statusNotice.appendChild(document.createElement('br'));
-		});
-	}
-
-	function displayFailureNotice(err) {
+	function fail(err) {
 		console.error(err);
-		if (err instanceof Error) {
-			setStatusNotice(err.message);
-		} else if (typeof err === 'string') {
-			setStatusNotice(err);
-		} else {
-			setStatusNotice('An unknown error occurred.');
-		}
-		setStatusMode('notice');
-		initializing = false;
+		clearTimeout(stuck);
+		reason.textContent = 'The game could not start. ' + (err instanceof Error ? err.message : String(err || ''));
+		status.classList.remove('stuck', 'building');
+		status.classList.add('failed');
 	}
 
-	const missing = Engine.getMissingFeatures({
-		threads: GODOT_THREADS_ENABLED,
-	});
-
-	if (missing.length !== 0) {
-		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
-			let serviceWorkerRegistrationPromise;
-			try {
-				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
-			} catch (err) {
-				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+	function progress(current, total) {
+		if (current === loaded) {
+			return;
+		}
+		loaded = current;
+		watch();
+		if (total > 0) {
+			fill.style.transform = 'scaleX(' + Math.min(1, current / total) + ')';
+			if (current >= total) {
+				build();
 			}
-			// There's a chance that installing the service worker would fix the issue
-			Promise.race([
-				serviceWorkerRegistrationPromise.then((registration) => {
-					if (registration != null) {
-						return Promise.reject(new Error('Service worker already exists.'));
-					}
-					return registration;
-				}).then(() => engine.installServiceWorker()),
-				// For some reason, `getRegistration()` can stall
-				new Promise((resolve) => {
-					setTimeout(() => resolve(), 2000);
-				}),
-			]).then(() => {
-				// Reload if there was no error.
-				window.location.reload();
-			}).catch((err) => {
-				console.error('Error while registering service worker:', err);
-			});
-		} else {
-			// Display the message as usual
-			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
-			displayFailureNotice(missingMsg + missing.join('\n'));
 		}
-	} else {
-		setStatusMode('progress');
-		engine.startGame({
-			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
-				}
-			},
-		}).then(() => {
-			setStatusMode('hidden');
-		}, displayFailureNotice);
 	}
+
+	// From here on the engine blocks the page; the CSS goes on by itself.
+	function build() {
+		clearTimeout(stuck);
+		status.classList.remove('stuck');
+		fill.style.transform = '';
+		what.textContent = 'Building the planet';
+		status.classList.add('building');
+	}
+
+	function reveal(left) {
+		if (left > 0) {
+			requestAnimationFrame(() => reveal(left - 1));
+			return;
+		}
+		status.classList.add('done');
+		setTimeout(() => status.remove(), 600);
+	}
+
+	const missing = Engine.getMissingFeatures({ threads: THREADS });
+	if (missing.length !== 0) {
+		fail('This browser lacks: ' + missing.join(', '));
+		return;
+	}
+	watch();
+	new Engine(CONFIG).startGame({ onProgress: progress }).then(() => {
+		build();
+		reveal(PICTURES);
+	}, fail);
 }());
