@@ -61,6 +61,28 @@ func test_without_glimmers_nothing_works() -> void:
 	check(Craft.is_manned(lv.eco, post) and lv.eco.people.free == 0, "a free glimmer becomes its guard")
 
 
+func test_a_free_guard_learns_another_job() -> void:
+	var lv := Level.load_level(2)
+	lv.needs.next_at = INF
+	lv.eco.people.free = 2
+	lv.eco.people.skilled = {"outpost": 2}
+	var well := _place(lv, "well")
+	Level._finish_now(lv.eco, well["id"])
+	well["skill"] = -1.0
+	lv.advance(People.LESSON + 0.3)
+	check(Craft.is_manned(lv.eco, well), "nobody else is free, so a guard learns it")
+	check(lv.eco.people.free == 1 and lv.eco.people.skilled["outpost"] == 1, "and is a guard no more")
+
+
+func test_a_crew_takes_its_skills_along() -> void:
+	var people := Level.load_level(2).eco.people
+	people.free = 5
+	people.skilled = {"outpost": 2, "mine": 1}
+	check(people.enlist(3), "three board")
+	check(people.free == 2, "two stay")
+	check(people.skilled["outpost"] + people.skilled["mine"] == 2, "and not three skills")
+
+
 func test_who_is_fed_brings_friends() -> void:
 	var lv := Level.load_level(2)
 	lv.eco.people.free = 0
