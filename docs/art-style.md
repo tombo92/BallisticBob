@@ -43,9 +43,9 @@ rules come from the ai-toolchain (`skills/game-art`, design checks of the
   Bob in his rocket and says what happens, and stays until the engine has drawn
   its first pictures. Building a planet blocks the page, so what moves there is
   CSS on transform or opacity only. A start that fails says so, with a button.
-- The game then opens on the same picture, the poster of the film. The film is
-  the first thing a player sees; raise `Opening.CUT` when it is cut anew and
-  everybody sees it once more.
+- The game then opens on the same picture, the poster of the film, which starts
+  by itself without a start button; the first tap adds the sound.
+  Raise `Opening.CUT` when it is cut anew and everybody sees it once more.
 - What is not on screen yet is built later: `Crowd.dress_later()`.
 
 ## Language

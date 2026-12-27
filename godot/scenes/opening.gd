@@ -9,14 +9,16 @@ extends Node3D
 ## actors and camera, so a cut may move the stage as it likes. A tap on
 ## "Skip" ends the film at any moment.
 ##
-## At the very start of the game it waits behind a poster for a tap: browsers
-## keep the sound locked until then, and a film without sound is half a film.
+## At the very start of the game a poster stands before it for a moment, then
+## it runs by itself. Browsers keep the sound locked until the first tap; until
+## then a hint says so, and the music joins at the right second.
 
-signal started  ## the poster was tapped, the film runs
+signal started  ## the poster is gone, the film runs
 signal finished
 
 ## Counts up when the film is cut anew; whoever saw an older one sees it again.
 const CUT := 2
+const POSTER := 2.4  ## seconds the poster stands
 
 ## Where the shots begin.
 const PILOT := 4.0
@@ -76,6 +78,7 @@ var _white: ColorRect
 var _bars: Array[ColorRect] = []
 var _over := false
 var _poster: Control
+var _hint: Control
 var _drift := 0.0  ## seconds the poster has been up
 
 
@@ -154,6 +157,15 @@ func _build_ui() -> void:
 	skip.offset_top = 10
 	skip.pressed.connect(end)
 	root.add_child(skip)
+	_hint = UiKit.row(8)
+	_hint.add_child(Icon.new("mute", 26.0, Palette.TEXT))
+	var tip := UiKit.label(Lang.t("Tap for sound"), 19, Palette.TEXT, 550)
+	tip.add_theme_constant_override("outline_size", 8)
+	tip.add_theme_color_override("font_outline_color", Color(Palette.INK, 0.8))
+	_hint.add_child(tip)
+	_hint.position = Vector2(18, 16)
+	_hint.visible = false
+	root.add_child(_hint)
 	_title = _name_of_the_game()
 	_title.offset_top = 54
 	_title.visible = false
@@ -178,7 +190,7 @@ static func _name_of_the_game() -> Control:
 
 
 func _build_poster() -> void:
-	# The whole screen is the button, so nobody has to aim.
+	# A tap anywhere need not wait for it.
 	var button := Button.new()
 	button.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for state in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
@@ -187,15 +199,6 @@ func _build_poster() -> void:
 	var top := _name_of_the_game()
 	top.offset_top = 14
 	button.add_child(top)
-	var call_out := UiKit.label(Lang.t("Tap to start"), 30, Palette.TEXT, 650)
-	call_out.name = "CallOut"
-	call_out.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	call_out.add_theme_constant_override("outline_size", 10)
-	call_out.add_theme_color_override("font_outline_color", Color(Palette.INK, 0.85))
-	call_out.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	call_out.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	call_out.offset_bottom = -30
-	button.add_child(call_out)
 	var root := _ui.get_child(0)
 	root.add_child(button)
 	root.move_child(button, 0)  # "Skip" stays on top
@@ -219,7 +222,8 @@ func _show_poster(delta: float) -> void:
 	_crowd.finish()
 	_blast.update(delta, _camera.position)
 	_view.deepen_sky(1.0)
-	_poster.get_node("CallOut").modulate.a = 0.7 + 0.3 * sin(_drift * 3.0)
+	if _drift >= POSTER:
+		begin()
 
 
 ## The poster goes, the film comes.
@@ -236,6 +240,8 @@ func begin() -> void:
 
 
 func _process(delta: float) -> void:
+	_hint.visible = Sfx.on and Music.locked()
+	_hint.modulate.a = 0.7 + 0.3 * sin(Time.get_ticks_msec() * 0.004)
 	if waiting:
 		_show_poster(minf(delta, 0.1))
 	elif not _over:

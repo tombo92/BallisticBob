@@ -170,7 +170,7 @@ func _level_title(number: int) -> String:
 
 
 ## The film, and level 1 without a cut after it. `at_start` is the first thing
-## in the game: it waits for a tap, and whoever has already won a level finds
+## in the game: it begins with its poster, and whoever has already won a level finds
 ## the menu after it.
 func play_opening(at_start := false) -> void:
 	_clear()

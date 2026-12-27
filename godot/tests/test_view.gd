@@ -25,9 +25,8 @@ func test_the_first_start_shows_the_film() -> void:
 	DirAccess.remove_absolute(path)
 	var main := await _started(path)
 	check(main.film != null and main.film.waiting, "the poster of the film comes first, not the menu")
-	main.film.begin()
-	await tree.process_frame
-	check(main.film != null and not main.film.waiting, "a tap starts the film")
+	main.film._show_poster(Opening.POSTER)
+	check(main.film != null and not main.film.waiting, "then the film runs by itself")
 	main.queue_free()
 	await tree.process_frame
 	# The page was closed in the middle of the film.

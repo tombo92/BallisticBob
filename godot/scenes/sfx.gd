@@ -36,7 +36,8 @@ var _todo: Array = []  ## sounds that are not computed yet, one per frame
 
 
 static func play(sound: String, gap_ms := 0) -> void:
-	if not on or not is_instance_valid(_self):
+	# Sounds sent to a locked browser would all burst out at the first tap.
+	if not on or not is_instance_valid(_self) or Music.locked():
 		return
 	var now := Time.get_ticks_msec()
 	if now - int(_self._last.get(sound, -100000)) < gap_ms:

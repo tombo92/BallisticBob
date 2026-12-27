@@ -26,8 +26,9 @@ from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
 HERE = Path(__file__).resolve().parent
 VIEWPORTS = {"phone-landscape": (844, 390), "desktop": (1280, 720)}
-# A fresh save starts with the poster of the opening film: the first tap starts
-# it, the second one skips it into level 1, so the slim engine also runs the film,
+# A fresh save starts with the opening film, which runs by itself. The first tap
+# goes into the film and turns the sound on, the second one skips it into level 1,
+# so the slim engine also runs the film,
 # the level's shaders, panels, sounds and music.
 TAPS = {
     "phone-landscape": {"film": (422, 200), "level": (802, 33)},
@@ -155,11 +156,14 @@ def main() -> int:
                     problems.append(f"{name}: the loading page does not say that it loads")
                 # The loading page goes once the engine has drawn something.
                 page.wait_for_selector("#status", state="detached", timeout=90000)
-                if share_drawn(browser, page.screenshot()) < 0.02:
+                poster = page.screenshot()
+                if share_drawn(browser, poster) < 0.02:
                     problems.append(f"{name}: an empty screen follows the loading page")
                 page.wait_for_timeout(4000)
                 page.screenshot(path=str(shots / f"{name}.png"))
                 before = page.screenshot()
+                if share_changed(browser, poster, before) < 0.1:
+                    problems.append(f"{name}: the film does not start by itself")
                 if music:
                     problems.append(f"{name}: music is loaded before the first tap")
                 for step, (x, y) in TAPS[name].items():
