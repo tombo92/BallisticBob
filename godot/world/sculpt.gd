@@ -20,16 +20,26 @@ var coat := {}  ## colour -> what is painted instead, see Style.COATS
 var way := ""  ## the way of the village that builds, see world/ways.gd
 var shade := 0.0  ## how much darker it gets towards the ground, as in a corner
 var plain := Grain.Kind.PLASTER  ## what paint is on that says nothing by itself
-var _st := SurfaceTool.new()
 var _base := Transform3D.IDENTITY
-
-
-func _init() -> void:
-	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+var _points := PackedVector3Array()
+var _normals := PackedVector3Array()
+var _colors := PackedColorArray()
+var _uvs := PackedVector2Array()
+var _made_of := PackedVector2Array()  ## kind and cover, goes into UV2
 
 
 func done() -> ArrayMesh:
-	return _st.commit()
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _points
+	arrays[Mesh.ARRAY_NORMAL] = _normals
+	arrays[Mesh.ARRAY_COLOR] = _colors
+	arrays[Mesh.ARRAY_TEX_UV] = _uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = _made_of
+	var out := ArrayMesh.new()
+	if not _points.is_empty():
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return out
 
 
 func use(color: Color, shine := 0.0) -> Sculpt:
@@ -60,28 +70,47 @@ func _put(arrays: Array, xf: Transform3D, grain := 0, girth := 0.0) -> Sculpt:
 	var ns: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var ids: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	var full := _base * xf
-	var normals := full.basis.inverse().transposed()
-	_st.set_color(Color(paint, 1.0 - glow))
-	_st.set_uv2(Vector2(kind, cover))
 	var long := xf.basis.get_scale()
 	var repeat: float = 1.0 / Grain.SIZE[kind]
 	var own := fposmod(xf.origin.dot(Vector3(3.7, 5.3, 7.1)), 1.0)  # no two planks alike
+	var shift := Vector2(own, own)
 	var round_it := maxf(1.0, roundf(TAU * girth * repeat)) / repeat / TAU  # the picture meets itself again
-	var flat := Vector3.UP
+	# Whole arrays at once where it goes: a village is a hundred thousand corners.
+	var at := full * vs
+	var turned := Transform3D(full.basis.inverse().transposed(), Vector3.ZERO) * ns
+	var here := Transform3D(Basis.from_scale(long), Vector3.ZERO) * vs
+	var first := _points.size()
+	var count := ids.size()
+	_points.resize(first + count)
+	_normals.resize(first + count)
+	_uvs.resize(first + count)
+	var fill := PackedColorArray()
+	fill.resize(count)
+	fill.fill(Color(paint, 1.0 - glow))
+	_colors.append_array(fill)
+	var made_of := PackedVector2Array()
+	made_of.resize(count)
+	made_of.fill(Vector2(kind, cover))
+	_made_of.append_array(made_of)
+	var shaded := shade > 0.0 and glow == 0.0
+	var axes := Vector2i.ZERO
 	var turn := 0.0
-	for n in ids.size():
+	for n in count:
 		var i := ids[n]
-		var at := full * vs[i]
-		var here := vs[i] * long
 		if n % 3 == 0:
-			flat = (ns[i] + ns[ids[n + 1]] + ns[ids[n + 2]]).abs()
-			turn = atan2(vs[i].z, vs[i].x)
-		var uv := _wrapped(here, vs[i], turn, round_it) if girth > 0.0 else _laid(here, flat, grain)
-		_st.set_uv(uv * repeat + Vector2(own, own))
-		if shade > 0.0 and glow == 0.0:
-			_st.set_color(paint.darkened(shade * (1.0 - smoothstep(0.0, 0.4, at.y))))
-		_st.set_normal((normals * ns[i]).normalized())
-		_st.add_vertex(at)
+			if girth > 0.0:
+				turn = atan2(vs[i].z, vs[i].x)
+			else:
+				axes = _laid((ns[i] + ns[ids[n + 1]] + ns[ids[n + 2]]).abs().max_axis_index(), grain)
+		if girth > 0.0:
+			_uvs[first + n] = _wrapped(here[i], vs[i], turn, round_it) * repeat + shift
+		else:
+			var spot := here[i]
+			_uvs[first + n] = Vector2(spot[axes.x], spot[axes.y]) * repeat + shift
+		if shaded:
+			_colors[first + n] = paint.darkened(shade * (1.0 - smoothstep(0.0, 0.4, at[i].y)))
+		_normals[first + n] = turned[i].normalized()
+		_points[first + n] = at[i]
 	return self
 
 
@@ -93,16 +122,16 @@ func _wrapped(here: Vector3, raw: Vector3, turn: float, girth: float) -> Vector2
 	return Vector2(here.y, round_it) if kind == Grain.Kind.WOOD else Vector2(round_it, here.y)
 
 
-## On the side of a box the point lies on: planks along `grain`, rows level.
-func _laid(here: Vector3, flat: Vector3, grain: int) -> Vector2:
-	var side := flat.max_axis_index()
+## Which two axes the picture follows on that side of a box: planks along
+## `grain`, rows level.
+func _laid(side: int, grain: int) -> Vector2i:
 	if kind != Grain.Kind.WOOD:
 		if side == 1:
-			return Vector2(here[grain], here[2 - grain]) if grain != 1 else Vector2(here.x, here.z)
-		return Vector2(here[2 - side], here.y)
+			return Vector2i(grain, 2 - grain) if grain != 1 else Vector2i(0, 2)
+		return Vector2i(2 - side, 1)
 	if side == grain:
-		return Vector2(here[(grain + 1) % 3], here[(grain + 2) % 3])
-	return Vector2(here[grain], here[3 - grain - side])
+		return Vector2i((grain + 1) % 3, (grain + 2) % 3)
+	return Vector2i(grain, 3 - grain - side)
 
 
 static func _at(at: Vector3, turn: Vector3) -> Transform3D:
@@ -259,13 +288,14 @@ func stone(at: Vector3, size: Vector3, seed_value: int) -> Sculpt:
 ## and `side` half as wide as it is. It is lit as part of a crown that bulges
 ## towards `out`, not like a sheet of paper.
 func card(at: Vector3, side: Vector3, up: Vector3, picture: String, out: Vector3) -> Sculpt:
-	_st.set_uv2(Vector2(LEAFY + Grain.GREEN.find(picture), 1.0))
+	var made_of := Vector2(LEAFY + Grain.GREEN.find(picture), 1.0)
 	var swell := side.normalized() * 0.5
 	for corner in [Vector2(-1, 0), Vector2(1, 0), Vector2(1, 1), Vector2(-1, 0), Vector2(1, 1), Vector2(-1, 1)]:
-		_st.set_color(Color(paint * lerpf(1.0 - shade, 1.0, corner.y), 1.0 - glow))
-		_st.set_uv(Vector2(corner.x * 0.5 + 0.5, 1.0 - corner.y))
-		_st.set_normal((out + swell * corner.x + up.normalized() * (corner.y - 0.4) * 0.6).normalized())
-		_st.add_vertex(_base * (at + side * corner.x + up * corner.y))
+		_made_of.append(made_of)
+		_colors.append(Color(paint * lerpf(1.0 - shade, 1.0, corner.y), 1.0 - glow))
+		_uvs.append(Vector2(corner.x * 0.5 + 0.5, 1.0 - corner.y))
+		_normals.append((out + swell * corner.x + up.normalized() * (corner.y - 0.4) * 0.6).normalized())
+		_points.append(_base * (at + side * corner.x + up * corner.y))
 	return self
 
 

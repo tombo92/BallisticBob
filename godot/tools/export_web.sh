@@ -24,9 +24,10 @@ cp "$HERE/../engine/web_nothreads_release.zip" "$TPL/web_nothreads_release.zip"
 echo 4.8.stable > "$TPL/version.txt"
 "$GODOT" --headless --path "$HERE" --import >/dev/null 2>&1 || true
 "$GODOT" --headless --path "$HERE" --export-release Web "$OUT/conquest.html"
-# The page must have no inline script (the homeserver's CSP has no
-# 'unsafe-inline' for scripts): move Godot's start-up code into a file.
-python3 "$HERE/tools/split_inline_script.py" "$OUT/conquest.html"
+# The page is ours (page/shell.html, no inline script); what it loads beside
+# the engine lies next to it.
+cp "$HERE/page/boot.js" "$OUT/conquest.boot.js"
+cp "$HERE/page/loading.jpg" "$OUT/conquest.loading.jpg"
 python3 - "$OUT" <<'PY'
 import gzip, sys
 from pathlib import Path

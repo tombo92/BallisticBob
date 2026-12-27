@@ -10,6 +10,7 @@ const ROOM := 32  ## copies a kind has room for at first; it doubles when full
 
 var reach := 3.0  ## how far from the middle anything may be; set before add_kind()
 var _kinds := {}  ## kind -> {mm, list, tints}
+var _to_dress := {}  ## kind -> what makes its mesh, see dress_later()
 
 
 func add_kind(kind: String, mesh: Mesh, material: Material, tinted := false, shadow := true) -> void:
@@ -32,7 +33,15 @@ func add_kind(kind: String, mesh: Mesh, material: Material, tinted := false, sha
 
 ## Another mesh for a kind that is already there.
 func dress(kind: String, mesh: Mesh) -> void:
+	_to_dress.erase(kind)
 	_kinds[kind]["mm"].mesh = mesh
+
+
+## The mesh that `make` returns, built when the kind is first shown, or else in
+## one of the next pictures, one kind in each. A whole village at once would
+## stop the picture for a second on a phone.
+func dress_later(kind: String, make: Callable) -> void:
+	_to_dress[kind] = make
 
 
 ## Glows and bars, which other kinds do not need: see halo() and bar().
@@ -66,11 +75,16 @@ func begin() -> void:
 
 
 func put(kind: String, at: Transform3D, tint := Color.WHITE) -> void:
+	if _to_dress.has(kind):
+		dress(kind, _to_dress[kind].call())
 	_kinds[kind]["list"].append(at)
 	_kinds[kind]["tints"].append(tint)
 
 
 func finish() -> void:
+	if not _to_dress.is_empty():
+		var next: String = _to_dress.keys()[0]
+		dress(next, _to_dress[next].call())
 	for kind in _kinds:
 		var k: Dictionary = _kinds[kind]
 		var mm: MultiMesh = k["mm"]

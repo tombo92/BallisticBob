@@ -4,8 +4,10 @@
                                 [--browser webkit]   (the engine of Safari on iPhone)
 
 Without --url it serves the module locally (tests/web/serve.py). Opens the
-game on a landscape phone and a desktop window, waits until the engine has
-drawn the planet, starts level 1, and fails on any console error or CSP violation.
+game on a landscape phone and a desktop window, checks that the loading page
+says what happens and stays until the opening film has something to show, starts
+the film and level 1, and fails on any console error or CSP violation. Also
+loads the page with the engine missing: it has to say so and offer another try.
 Needs: pip install playwright fastapi uvicorn, and a Chromium
 (CHROMIUM_PATH=/path/to/chrome to use one that is already installed).
 """
@@ -20,15 +22,16 @@ import urllib.request
 from pathlib import Path
 
 from playwright.sync_api import Browser, sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
 HERE = Path(__file__).resolve().parent
 VIEWPORTS = {"phone-landscape": (844, 390), "desktop": (1280, 720)}
-# Into level 1 (the only one open in a fresh save): the first tap starts the
-# opening film, the second one skips it, so the slim engine also runs the film,
+# A fresh save starts with the poster of the opening film: the first tap starts
+# it, the second one skips it into level 1, so the slim engine also runs the film,
 # the level's shaders, panels, sounds and music.
 TAPS = {
-    "phone-landscape": {"film": (185, 210), "level": (765, 33)},
-    "desktop": {"film": (205, 376), "level": (1190, 36)},
+    "phone-landscape": {"film": (422, 200), "level": (802, 33)},
+    "desktop": {"film": (640, 400), "level": (1240, 36)},
 }
 # Godot logs these at start in every browser; they are not errors of the game.
 IGNORED = ("AudioContext", "audio", "WebGL: INVALID_ENUM: getParameter",
@@ -62,6 +65,45 @@ def share_changed(browser: Browser, a: bytes, b: bytes) -> float:
     page = browser.new_page()
     try:
         return page.evaluate(COMPARE, [base64.b64encode(p).decode() for p in (a, b)])
+    finally:
+        page.close()
+
+
+# Share of a picture that is not simply the blue of an empty canvas.
+DRAWN = """async (png) => {
+  const img = new Image();
+  img.src = 'data:image/png;base64,' + png;
+  await img.decode();
+  const c = document.createElement('canvas');
+  [c.width, c.height] = [img.width, img.height];
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  const d = ctx.getImageData(0, 0, c.width, c.height).data;
+  let drawn = 0;
+  for (let i = 0; i < d.length; i += 4)
+    if (Math.max(d[i], d[i + 1]) > 110) drawn++;
+  return drawn / (d.length / 4);
+}"""
+
+
+def share_drawn(browser: Browser, shot: bytes) -> float:
+    page = browser.new_page()
+    try:
+        return page.evaluate(DRAWN, base64.b64encode(shot).decode())
+    finally:
+        page.close()
+
+
+def check_failed_start(browser: Browser, url: str) -> list[str]:
+    """Without the engine the page must say so, not stay blue for ever."""
+    page = browser.new_page(viewport={"width": 844, "height": 390})
+    try:
+        page.route("**/conquest.wasm", lambda r: r.fulfill(status=404, body=""))
+        page.goto(url)
+        page.wait_for_selector("#status-again", state="visible", timeout=30000)
+        return []
+    except PlaywrightTimeout:
+        return ["a start that failed shows no message and no button"]
     finally:
         page.close()
 
@@ -109,12 +151,12 @@ def main() -> int:
                 music: list[str] = []
                 page.on("request", lambda r: music.append(r.url) if "music_" in r.url else None)
                 page.goto(base + "/game/conquest")
-                page.wait_for_selector("#canvas")
-                # The status overlay disappears once the engine has started.
-                page.wait_for_function(
-                    "() => { const s = document.getElementById('status');"
-                    " return !s || getComputedStyle(s).visibility === 'hidden' || s.style.display === 'none'; }",
-                    timeout=60000)
+                if not page.locator("#status-label").is_visible():
+                    problems.append(f"{name}: the loading page does not say that it loads")
+                # The loading page goes once the engine has drawn something.
+                page.wait_for_selector("#status", state="detached", timeout=90000)
+                if share_drawn(browser, page.screenshot()) < 0.02:
+                    problems.append(f"{name}: an empty screen follows the loading page")
                 page.wait_for_timeout(4000)
                 page.screenshot(path=str(shots / f"{name}.png"))
                 before = page.screenshot()
@@ -134,6 +176,7 @@ def main() -> int:
                     if not any(i in e for i in IGNORED):
                         problems.append(f"{name}: {e}")
                 page.close()
+            problems += check_failed_start(browser, base + "/game/conquest")
             browser.close()
     finally:
         if server:

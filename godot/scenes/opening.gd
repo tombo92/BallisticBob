@@ -8,8 +8,15 @@ extends Node3D
 ## (tools/music/compose.py). Every shot has a function of its own that places
 ## actors and camera, so a cut may move the stage as it likes. A tap on
 ## "Skip" ends the film at any moment.
+##
+## At the very start of the game it waits behind a poster for a tap: browsers
+## keep the sound locked until then, and a film without sound is half a film.
 
+signal started  ## the poster was tapped, the film runs
 signal finished
+
+## Counts up when the film is cut anew; whoever saw an older one sees it again.
+const CUT := 2
 
 ## Where the shots begin.
 const PILOT := 4.0
@@ -47,6 +54,7 @@ const RED := Color(1.0, 0.25, 0.22)
 const EMBER := Color(1.0, 0.5, 0.18)
 
 var time := 0.0
+var waiting := false  ## the poster is up; set before adding the film to the tree
 
 var _view: PlanetView
 var _camera := Camera3D.new()
@@ -67,6 +75,8 @@ var _title: Control
 var _white: ColorRect
 var _bars: Array[ColorRect] = []
 var _over := false
+var _poster: Control
+var _drift := 0.0  ## seconds the poster has been up
 
 
 func _init(view: PlanetView) -> void:
@@ -93,7 +103,11 @@ func _ready() -> void:
 	_view.film_with(_camera)
 	_camera.near = 0.012
 	_build_ui()
-	_show(0.0)
+	if waiting:
+		_build_poster()
+		_show_poster(0.0)
+	else:
+		_show(0.0)
 
 
 func _scatter_rocks() -> void:
@@ -140,23 +154,91 @@ func _build_ui() -> void:
 	skip.offset_top = 10
 	skip.pressed.connect(end)
 	root.add_child(skip)
+	_title = _name_of_the_game()
+	_title.offset_top = 54
+	_title.visible = false
+	root.add_child(_title)
+
+
+static func _name_of_the_game() -> Control:
 	var box := UiKit.column(-8)
 	box.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	box.offset_top = 54
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for line in [["Bob", 84, Palette.ACCENT], ["The Conqueror", 46, Palette.TEXT]]:
 		var l := UiKit.label(line[0], line[1], line[2], 700)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_constant_override("outline_size", 14)
 		l.add_theme_color_override("font_outline_color", Color(Palette.INK, 0.85))
 		box.add_child(l)
-	box.visible = false
-	root.add_child(box)
-	_title = box
+	return box
+
+
+# --- The poster -------------------------------------------------------------------
+
+
+func _build_poster() -> void:
+	# The whole screen is the button, so nobody has to aim.
+	var button := Button.new()
+	button.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for state in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
+		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	button.pressed.connect(begin)
+	var top := _name_of_the_game()
+	top.offset_top = 14
+	button.add_child(top)
+	var call_out := UiKit.label(Lang.t("Tap to start"), 30, Palette.TEXT, 650)
+	call_out.name = "CallOut"
+	call_out.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	call_out.add_theme_constant_override("outline_size", 10)
+	call_out.add_theme_color_override("font_outline_color", Color(Palette.INK, 0.85))
+	call_out.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	call_out.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	call_out.offset_bottom = -30
+	button.add_child(call_out)
+	var root := _ui.get_child(0)
+	root.add_child(button)
+	root.move_child(button, 0)  # "Skip" stays on top
+	button.grab_focus()
+	_poster = button
+
+
+## The rocket on its way, with the dark planet ahead of it.
+func _show_poster(delta: float) -> void:
+	_drift += delta
+	_delta = delta
+	_crowd.begin()
+	_foe.rotate_y(delta * 0.05)
+	var at := START + Vector3(0, 0.012 * sin(_drift * 1.1), 0)
+	_fly(at, COURSE + Vector3(0, 0.03 * sin(_drift * 0.8), 0), Vector3.UP, 0.1 * sin(_drift * 0.7))
+	_rocket.look = -0.95 + 0.25 * sin(_drift * 0.6)
+	_place_foe(START + Vector3(3.4, 0.15, -5.2))
+	_see(START + Vector3(0.36, 0.05, 0.6), START + Vector3(0.08, 0.085, 0), 42.0)
+	_rocket.draw(_pose, _drift, _camera.position)
+	_speed_lines(COURSE, 12.0)
+	_crowd.finish()
+	_blast.update(delta, _camera.position)
+	_view.deepen_sky(1.0)
+	_poster.get_node("CallOut").modulate.a = 0.7 + 0.3 * sin(_drift * 3.0)
+
+
+## The poster goes, the film comes.
+func begin() -> void:
+	if not waiting:
+		return
+	waiting = false
+	_poster.queue_free()
+	_blast.clear()
+	_rocket.look = 0.0
+	_place_foe(Vector3.ZERO)  # out of the first shot
+	started.emit()
+	_show(0.0)
 
 
 func _process(delta: float) -> void:
-	if not _over:
+	if waiting:
+		_show_poster(minf(delta, 0.1))
+	elif not _over:
 		_show(minf(delta, 0.1))
 
 

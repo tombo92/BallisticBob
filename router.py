@@ -14,8 +14,8 @@ Routes:
   /game/conquest/api/health    asset check
 
 The game page needs WebAssembly, so the gateway must send it a CSP whose
-script-src contains 'wasm-unsafe-eval' (and 'unsafe-inline' for Godot's
-start script). Every other page keeps the strict policy.
+script-src contains 'wasm-unsafe-eval'. The page has no inline script
+(godot/page/). Every other page keeps the strict policy.
 
 Who may open the game is decided by the gateway's maintenance switch, not
 here: while the game is switched off only admins get through.
@@ -47,6 +47,7 @@ _PLAY_FILES = {
     "conquest.icon.png": "image/png",
     "conquest.apple-touch-icon.png": "image/png",
     "conquest.boot.js": "application/javascript",
+    "conquest.loading.jpg": "image/jpeg",
     "conquest.audio.worklet.js": "application/javascript",
     "conquest.audio.position.worklet.js": "application/javascript",
     # Music, fetched by the game after the first tap (godot/scenes/music.gd).

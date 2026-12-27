@@ -59,6 +59,7 @@ godot/
             welcome.gd, friend.gd; for the film rocket.gd, blast.gd (fire,
             smoke, debris); wreck.gd (Bob's ship afterwards)
   tests/    headless test runner
+  page/     the page around the game: loading picture, start script (boot.js)
   tools/    export_web.sh, shot_level.gd, icon_sheet.gd and
             model_sheet.gd (screenshots)
 ```
