@@ -19,7 +19,7 @@ extends Node3D
 signal started  ## the poster is gone, the film runs
 signal finished
 
-## Counts up when the film is cut anew; whoever saw an older one sees it again.
+## Which cut this is; the save keeps the last one seen, see main.gd.
 const CUT := 3
 const POSTER := 2.4  ## seconds the poster stands
 const STALL := 4.0  ## seconds a video may hang before the film goes on without it
