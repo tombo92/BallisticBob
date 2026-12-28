@@ -95,6 +95,24 @@ def share_drawn(browser: Browser, shot: bytes) -> float:
         page.close()
 
 
+def check_without_video(browser: Browser, url: str) -> list[str]:
+    """When the film does not come as a video, it is drawn live."""
+    page = browser.new_page(viewport={"width": 844, "height": 390})
+    try:
+        page.route("**/film_opening.*", lambda r: r.abort())
+        page.goto(url)
+        page.wait_for_selector("#status", state="detached", timeout=90000)
+        poster = page.screenshot()
+        page.wait_for_timeout(9000)
+        if page.locator("#film").count():
+            return ["a video that never came is still in the page"]
+        if share_changed(browser, poster, page.screenshot()) < 0.1:
+            return ["without its video the film does not start"]
+        return []
+    finally:
+        page.close()
+
+
 def check_failed_start(browser: Browser, url: str) -> list[str]:
     """Without the engine the page must say so, not stay blue for ever."""
     page = browser.new_page(viewport={"width": 844, "height": 390})
@@ -164,6 +182,10 @@ def main() -> int:
                 before = page.screenshot()
                 if share_changed(browser, poster, before) < 0.1:
                     problems.append(f"{name}: the film does not start by itself")
+                # WebKit on Linux may lack the codecs; then the film is drawn live.
+                film = page.evaluate("() => document.getElementById('film')?.currentTime ?? 0")
+                if args.browser == "chromium" and not film > 0.5:
+                    problems.append(f"{name}: the film does not run as a video ({film} s)")
                 if music:
                     problems.append(f"{name}: music is loaded before the first tap")
                 for step, (x, y) in TAPS[name].items():
@@ -180,6 +202,7 @@ def main() -> int:
                     if not any(i in e for i in IGNORED):
                         problems.append(f"{name}: {e}")
                 page.close()
+            problems += check_without_video(browser, base + "/game/conquest")
             problems += check_failed_start(browser, base + "/game/conquest")
             browser.close()
     finally:

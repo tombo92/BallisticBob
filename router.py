@@ -50,6 +50,9 @@ _PLAY_FILES = {
     "conquest.loading.jpg": "image/jpeg",
     "conquest.audio.worklet.js": "application/javascript",
     "conquest.audio.position.worklet.js": "application/javascript",
+    # The opening film, fetched when it is about to be shown (film_video.gd).
+    "film_opening.mp4": "video/mp4",
+    "film_opening.webm": "video/webm",
     # Music, fetched by the game after the first tap (godot/scenes/music.gd).
     **{f"music_{track}.ogg": "audio/ogg" for track in ("opening", "menu", "village", "battle", "foe")},
 }

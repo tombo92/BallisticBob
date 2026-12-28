@@ -178,11 +178,9 @@ func play_opening(at_start := false) -> void:
 	_show_planet()
 	view.zoom_to(Globe.ZOOM_START)
 	film = Opening.new(view)
-	film.waiting = at_start
-	if at_start:
-		film.started.connect(Music.play.bind("opening"))
-	else:
-		Music.play("opening")
+	film.waiting = true
+	film.cold = at_start
+	film.started.connect(Music.play.bind("opening"))
 	film.finished.connect(func() -> void:
 		film = null
 		progress.film = Opening.CUT

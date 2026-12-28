@@ -49,6 +49,8 @@ PY
 for f in "$HERE"/music/*.ogg; do
 	cp "$f" "$OUT/music_$(basename "$f")"
 done
+# Nor is the opening film as a video (tools/film/), fetched when it is shown.
+cp "$HERE"/films/film_*.mp4 "$HERE"/films/film_*.webm "$OUT/"
 # Godot writes these even with the PWA off; the homeserver does not serve them.
 rm -f "$OUT"/conquest.manifest.json "$OUT"/conquest.service.worker.js "$OUT"/conquest.offline.html
 

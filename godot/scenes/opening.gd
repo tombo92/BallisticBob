@@ -12,13 +12,17 @@ extends Node3D
 ## At the very start of the game a poster stands before it for a moment, then
 ## it runs by itself. Browsers keep the sound locked until the first tap; until
 ## then a hint says so, and the music joins at the right second.
+##
+## Up to REST the web shows it as a video (FilmVideo), which phones play without
+## effort. After a change to a shot before REST run tools/film/make.sh.
 
 signal started  ## the poster is gone, the film runs
 signal finished
 
 ## Counts up when the film is cut anew; whoever saw an older one sees it again.
-const CUT := 2
+const CUT := 3
 const POSTER := 2.4  ## seconds the poster stands
+const STALL := 4.0  ## seconds a video may hang before the film goes on without it
 
 ## Where the shots begin.
 const PILOT := 4.0
@@ -41,6 +45,18 @@ const POD_HIT := 13.9
 const TOUCH := 22.3  ## the ship meets the ground
 const STOP := 23.6  ## its tail comes down
 const STEEP := 1.15  ## radians its nose points down when it hits
+## What one hears, and when. Apart from the shots, so that it also belongs to
+## the film as a video, see FilmVideo.
+const CUES := [
+	[1.7, "whoosh"], [ALARM, "alarm"], [REVEAL + 0.6, "foe_shot"],
+	[NEAR_MISSES[0], "boom"], [NEAR_MISSES[1], "boom"],
+	[SALVO, "missile"], [SALVO + 0.1, "missile"], [ROCK_HIT, "boom"], [POD_HIT, "explosion"],
+	[FACE, "missile"], [FALL, "explosion"], [ENTRY, "whoosh"],
+	[ENTRY + 0.6, "boom"], [ENTRY + 1.05, "boom"], [ENTRY + 1.5, "boom"],
+	[GROUND + 0.35, "whoosh"], [TOUCH, "crash"], [TOUCH, "explosion"], [STOP, "boom"],
+	[OUT, "pop"], [TITLE, "title"],
+]
+const BURSTS := 1.55  ## bursts of fire a second from each hunter
 const WORDS := [
 	[0.8, 3.8, "Bob only wanted to get some milk."],
 	[7.2, 9.5, "Sadly, the way leads past Baron Entropy."],
@@ -57,6 +73,7 @@ const EMBER := Color(1.0, 0.5, 0.18)
 
 var time := 0.0
 var waiting := false  ## the poster is up; set before adding the film to the tree
+var cold := false  ## nothing has been drawn yet, see _show_poster(); set it before as well
 
 var _view: PlanetView
 var _camera := Camera3D.new()
@@ -80,6 +97,10 @@ var _over := false
 var _poster: Control
 var _hint: Control
 var _drift := 0.0  ## seconds the poster has been up
+var _video: FilmVideo  ## the film up to REST, null where it is drawn live
+var _from_video := false  ## the video is what one sees now
+var _asked := false  ## the video was told to play
+var _stalled := 0.0  ## seconds the video has not moved
 
 
 func _init(view: PlanetView) -> void:
@@ -172,6 +193,15 @@ func _build_ui() -> void:
 	root.add_child(_title)
 
 
+## For the camera of tools/film/: words, bars and buttons belong to the game.
+func only_pictures() -> void:
+	for part in _ui.get_child(0).get_children():
+		if part != _white:
+			(part as CanvasItem).modulate.a = 0.0
+			part.visibility_changed.connect(part.hide)
+			part.hide()
+
+
 static func _name_of_the_game() -> Control:
 	var box := UiKit.column(-8)
 	box.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -190,6 +220,7 @@ static func _name_of_the_game() -> Control:
 
 
 func _build_poster() -> void:
+	_video = FilmVideo.fetch()
 	# A tap anywhere need not wait for it.
 	var button := Button.new()
 	button.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -222,8 +253,27 @@ func _show_poster(delta: float) -> void:
 	_crowd.finish()
 	_blast.update(delta, _camera.position)
 	_view.deepen_sky(1.0)
-	if _drift >= POSTER:
+	if cold:
+		# Under the loading page: the village once, so that its shaders are ready
+		# when the ship has landed.
+		_camera.transform = _view.camera_place
+		cold = _drift == 0.0
+	if _drift >= POSTER and _is_ready():
 		begin()
+
+
+## The video runs, or it is clear that there will be none.
+func _is_ready() -> bool:
+	if _video == null or _video.runs():
+		return true
+	if _video.is_hopeless():
+		_video.remove()
+		_video = null
+		return true
+	if not _asked:
+		_asked = true
+		_video.play()
+	return false
 
 
 ## The poster goes, the film comes.
@@ -236,7 +286,52 @@ func begin() -> void:
 	_rocket.look = 0.0
 	_place_foe(Vector3.ZERO)  # out of the first shot
 	started.emit()
-	_show(0.0)
+	if _video != null and _video.runs():
+		_look_at_video(true)
+	else:
+		_drop_video()
+		_show(0.0)
+
+
+## While the video runs, the canvas is clear and draws no world.
+func _look_at_video(on: bool) -> void:
+	_from_video = on
+	var root := get_viewport()
+	root.transparent_bg = on
+	root.disable_3d = on
+	_view.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+
+
+func _follow_video(delta: float) -> void:
+	var before := time
+	time = clampf(_video.seconds(), before, REST)
+	_stalled = 0.0 if time > before else _stalled + delta
+	_words()
+	_sounds(before)
+	if time >= REST or _video.is_over() or _stalled > STALL:
+		# The rest is drawn in the village itself, without a cut into the game.
+		time = REST - 0.01
+		_look_at_video(false)
+		_show(0.02)
+		_drop_video()
+
+
+func _drop_video() -> void:
+	if _video == null:
+		return
+	var old := _video
+	_video = null
+	if is_inside_tree():
+		# Not before the canvas has something to show. The lambda keeps it alive.
+		get_tree().create_timer(0.25).timeout.connect(func() -> void: old.remove())
+	else:
+		old.remove()
+
+
+func _exit_tree() -> void:
+	if _video != null:
+		_video.remove()
+		_video = null
 
 
 func _process(delta: float) -> void:
@@ -244,6 +339,8 @@ func _process(delta: float) -> void:
 	_hint.modulate.a = 0.7 + 0.3 * sin(Time.get_ticks_msec() * 0.004)
 	if waiting:
 		_show_poster(minf(delta, 0.1))
+	elif _from_video:
+		_follow_video(delta)
 	elif not _over:
 		_show(minf(delta, 0.1))
 
@@ -253,6 +350,9 @@ func end() -> void:
 	if _over:
 		return
 	_over = true
+	if _from_video:
+		_look_at_video(false)
+	_drop_video()
 	_view.settlement.landed = true
 	if not _view.settlement.bob_out:
 		_view.settlement.let_bob_out()
@@ -287,6 +387,7 @@ func _show(delta: float) -> void:
 	_blast.update(delta, _camera.position)
 	_view.deepen_sky(1.0 - smoothstep(ENTRY - 0.8, GROUND, time))
 	_words()
+	_sounds(before)
 	if time >= END:
 		end()
 
@@ -354,8 +455,6 @@ func _shot_flyby() -> void:
 	var aim := START + COURSE * (time - 2.35 - 0.05 * smoothstep(1.6, 2.6, time)) * 1.25
 	_see(eye, aim + Vector3(0, 0.035, 0), 42.0)
 	_shake = maxf(_shake, 0.006 * exp(-pow((time - 2.35) * 2.6, 2.0)))
-	if _once("whoosh", 1.7):
-		Sfx.play("whoosh")
 	_draw_rocket()
 	_speed_lines(COURSE * 1.25, 14.0)
 
@@ -370,8 +469,6 @@ func _shot_pilot() -> void:
 	_rocket.alarm = scared * (0.5 + 0.5 * sin((time - ALARM) * 14.0))
 	_rocket.fear = scared * 0.75
 	_rocket.hop = sin(clampf((time - ALARM) / 0.3, 0.0, 1.0) * PI) * 1.2 + absf(sin(time * 3.1)) * 0.25 * (1.0 - scared)
-	if _once("alarm", ALARM):
-		Sfx.play("alarm")
 	var near := smoothstep(0.0, 3.0, t)
 	var head := _pose * Vector3(0, 0.66, 0.6)
 	_see(head + Vector3(0.24, 0.05, 0.27).lerp(Vector3(0.17, 0.035, 0.19), near), head + Vector3(0.012, -0.012, 0), 36.0)
@@ -403,8 +500,6 @@ func _shot_reveal() -> void:
 			return (foe + out).lerp(goal, c * c) + Vector3(0, 0.5 * sin(c * PI) * (0.4 + 0.2 * (i % 3)), 0.25 * sin(c * PI))
 		var here: Vector3 = fly.call(t)
 		_fighter("r%d" % i, here, fly.call(t + 0.05) - here, 0.13, sin(time * 3.0 + i) * 0.4)
-	if _once("launch", REVEAL + 0.6):
-		Sfx.play("foe_shot")
 	_draw_rocket()
 	_speed_lines(COURSE, 12.0)
 
@@ -434,7 +529,6 @@ func _shot_chase() -> void:
 			var place := at + Vector3(-0.1 + 0.05 * i, 0.17 if i == 0 else -0.15, -0.16 + 0.05 * i)
 			_blast.explode(place, 0.055, COURSE * SPEED * 0.8, 4)
 			_shake = 0.012
-			Sfx.play("boom")
 	_draw_rocket()
 	_speed_lines(COURSE * 2.0, 40.0)
 
@@ -468,14 +562,12 @@ func _shot_salvo() -> void:
 			_blast.add("clod", rock, randf_range(0.008, 0.022), {
 				"v": COURSE * 0.2 + Blast.any() * randf_range(0.15, 0.5), "life": 1.6, "color": Color(0.42, 0.38, 0.48)})
 		_shake = 0.01
-		Sfx.play("boom")
 	if _once("pod", POD_HIT):
 		_lost_pod = _pose * Transform3D(Basis.IDENTITY, Vector3(Rocket.POD, 0, 0))
 		_rocket.pods[1] = false
 		_blast.explode(_lost_pod.origin, 0.1, COURSE * SPEED * 0.8, 9)
 		_shake = 0.03
 		_flash(0.5)
-		Sfx.play("explosion")
 	if after > 0.0:
 		# The torn off engine tumbles away and burns.
 		var spin := Basis(Vector3(0.3, 0.8, 0.5).normalized(), after * 9.0)
@@ -520,13 +612,13 @@ func _shot_fall() -> void:
 		var k := clampf(s / (ENTRY - FALL), 0.0, 1.0)
 		return from.bezier_interpolate(from + COURSE * 1.3, goal + Vector3(-1.4, 0.7, 0.8), goal, 0.35 * k + 0.65 * k * k)
 	var at: Vector3 = place.call(t)
-	var ahead: Vector3 = ((place.call(t + 0.05) as Vector3) - at).normalized()
+	var before := minf(t, ENTRY - FALL - 0.05)  # at the very end there is nothing ahead
+	var ahead: Vector3 = ((place.call(before + 0.05) as Vector3) - (place.call(before) as Vector3)).normalized()
 	_wreck()
 	_fly(at, ahead.rotated(Vector3(0.4, 0.2, 0.9).normalized(), t * 3.3), Vector3.UP, t * 2.4)
 	if _once("tail", FALL):
 		_blast.explode(at, 0.17, COURSE * SPEED * 0.7, 18)
 		_shake = 0.05
-		Sfx.play("explosion")
 	_place_foe(from + Vector3(-3.6, 1.2, -4.2))
 	var back := smoothstep(0.2, 1.6, t)
 	var follow := from.lerp(at, 0.35 + 0.65 * back)
@@ -570,9 +662,6 @@ func _shot_entry() -> void:
 			_blast.add("scrap" if i % 2 else "scrap_long", at, 0.032, {"v": -ahead * 0.7 + up * 0.35, "life": 1.6,
 				"smoke": 1.0})
 			_shake = 0.014
-			Sfx.play("boom")
-	if _once("dive", ENTRY):
-		Sfx.play("whoosh")
 	_draw_rocket()
 
 
@@ -620,16 +709,12 @@ func _shot_ground() -> void:
 
 
 func _ground_effects(at: Vector3, up: Vector3, heading: Vector3) -> void:
-	if _once("dash", GROUND + 0.35):
-		Sfx.play("whoosh")
 	if _once("touch", TOUCH):
 		_blast.explode(at + up * 0.03, 0.15, up * 0.1, 16)
 		_blast.ground = 0.945
 		_wall_of_earth(at, up, heading)
 		_shake = 0.05
 		_flash(1.0)
-		Sfx.play("crash")
-		Sfx.play("explosion")
 	if _once("tail_down", STOP):
 		var tail := _lies() * Wreck.TAIL
 		_blast.explode(tail, 0.05, up * 0.15, 6)
@@ -639,7 +724,6 @@ func _ground_effects(at: Vector3, up: Vector3, heading: Vector3) -> void:
 				"v": out * randf_range(0.15, 0.35) + up * 0.08, "to": 0.14, "life": randf_range(0.8, 1.5), "drag": 2.0,
 					"dense": 0.7})
 		_shake = 0.025
-		Sfx.play("boom")
 
 
 ## What the crater was before flies out of it: a ring of earth, sods and stones
@@ -688,7 +772,6 @@ func _shot_rest() -> void:
 		_rocket.draw_pilot(_lies(), time)
 	if _once("out", OUT):
 		_view.settlement.let_bob_out()
-		Sfx.play("pop")
 	var there := _view.camera_place
 	var near := smoothstep(REST, REST + 0.01, time) * (1.0 - smoothstep(OUT + 1.2, END - 0.2, time))
 	_camera.fov = 45.0
@@ -739,13 +822,18 @@ func _fighter(name: String, at: Vector3, ahead: Vector3, size: float, roll: floa
 		_blast.lines.append([at - way * 0.6, way * 2.4, size * 0.1, Color(RED, 0.8)])
 
 
+## Counts the bursts of hunter `i`; a new one starts at every whole number.
+static func _burst(at: float, i: int) -> float:
+	return at * BURSTS + i * 0.37
+
+
 ## Bursts of fire that rush past the rocket, now and then one hits.
 func _tracers(i: int, from: Vector3, at: Vector3) -> void:
 	for shot in 5:
-		var t := fposmod(time * 1.55 + i * 0.37, 1.0) - shot * 0.075
+		var t := fposmod(_burst(time, i), 1.0) - shot * 0.075
 		if t <= 0.0 or t > 0.62:
 			continue
-		var burst := floorf(time * 1.55 + i * 0.37)
+		var burst := floorf(_burst(time, i))
 		var miss := Vector3(0, sin(burst * 7.0 + i) * 0.1, cos(burst * 5.0 + i * 2.0) * 0.11)
 		if miss.length() < 0.06:
 			miss = Vector3(0, 0.09, 0.05)
@@ -754,9 +842,8 @@ func _tracers(i: int, from: Vector3, at: Vector3) -> void:
 		_blast.lines.append([head, way.normalized() * 0.17, 0.007, Color(1.0, 0.32, 0.25, 1.0)])
 		if t < 0.05:
 			_crowd.halo(from + way.normalized() * 0.07, RED, 0.06, 1.0, _camera.position)
-	var beat := int(time * 1.55 + i * 0.37)
+	var beat := int(_burst(time, i))
 	if _was.get("beat%d" % i, beat) != beat:
-		Sfx.play("foe_shot", 90)
 		if beat % 2 == i % 2:
 			var hit := at + Vector3(randf_range(-0.05, 0.08), randf_range(-0.02, 0.05), 0.03)
 			_blast.sparks(hit, 12, 0.9, 0.005, COURSE * SPEED)
@@ -777,8 +864,6 @@ func _missile(i: int, start: float, arrive: float, way: Callable) -> void:
 	var tail := here - ahead.normalized() * 0.03
 	_crowd.halo(tail, Color(1.0, 0.75, 0.45), 0.07, 1.0, _camera.position)
 	_smoke_from("missile%d" % i, tail, 0.024, 0.8, 0.008, "steam")
-	if _once("missile%d" % i, start):
-		Sfx.play("missile")
 
 
 ## Smoke from a moving place; `gap` is how dense the trail gets.
@@ -814,6 +899,17 @@ func _shake_camera() -> void:
 	_white.color.a = maxf(0.0, _white.color.a - _delta * 3.2)
 
 
+## The sounds between two pictures.
+func _sounds(before: float) -> void:
+	for cue in CUES:
+		if before < cue[0] and time >= cue[0]:
+			Sfx.play(cue[1])
+	if time > CHASE and time < SALVO:
+		for i in 3:
+			if int(_burst(before, i)) != int(_burst(time, i)):
+				Sfx.play("foe_shot", 90)
+
+
 func _words() -> void:
 	var text := ""
 	var alpha := 0.0
@@ -829,6 +925,5 @@ func _words() -> void:
 	if time > TITLE and not _title.visible:
 		_title.visible = true
 		UiKit.arrive(_title, 0, 1.6)
-		Sfx.play("title")
 	if _title.visible and time > END - 0.6:
 		_title.modulate.a = clampf((END - time) / 0.6, 0.0, 1.0)
