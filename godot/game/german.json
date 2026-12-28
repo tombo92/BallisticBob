@@ -1,4 +1,9 @@
 {
+	"Build: %s": "Baue: %s",
+	"Wait: %s": "Warte: %s",
+	"Tap the ship: %s": "Tippe aufs Schiff: %s",
+	"Capture the towers: %d/%d": "Erobere die Türme: %d/%d",
+	"Beat the waves: %d/%d": "Besiege die Wellen: %d/%d",
 	" and ": " und ",
 	"%d Fizzers in %s": "%d Rauscher in %s",
 	"%d Fizzers left": "Noch %d Rauscher",
@@ -319,7 +324,7 @@
 	"Too far from the mushroom forest": "Zu weit weg vom Pilzwald",
 	"Too far from the rocks": "Zu weit weg von den Felsen",
 	"Too heavy to run: they walk a third slower.": "Zu schwer zum Rennen: Sie laufen ein Drittel langsamer.",
-	"Too slow for you? Tap 1x and time runs faster.": "Geht dir das zu langsam? Tippe auf 1x, dann läuft die Zeit schneller.",
+	"With nothing to do, time runs faster by itself. Tap 1x to change the speed yourself.": "Gibt es nichts zu tun, läuft die Zeit von selbst schneller. Mit 1x stellst du das Tempo selbst ein.",
 	"Torn down": "Abgerissen",
 	"Tower %d": "Turm %d",
 	"Tower by Tower": "Turm für Turm",

@@ -286,7 +286,9 @@ func _show_ui(greet: bool) -> void:
 
 
 func _process(_delta: float) -> void:
-	if current_level != null and current_level.result == "won" and not current_level.get_meta("saved", false):
-		current_level.set_meta("saved", true)
+	# Again after the council, which meets once the level is won.
+	if current_level != null and current_level.result == "won" \
+			and current_level.get_meta("saved", "-") != current_level.chosen:
+		current_level.set_meta("saved", current_level.chosen)
 		progress.record_win(current_level.number, current_level.eco.time, current_level.star_count(),
 			current_level.chosen, current_level.answer)

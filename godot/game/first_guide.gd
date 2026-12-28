@@ -21,7 +21,7 @@ const TALKS := {
 	"zoom": "You can get closer too: spread two fingers or turn the mouse wheel.",
 	"stock": "This is all I could save from the wreck: water, food, planks and stone. Survive first, repair later!",
 	"watch": "I show it once and everyone watches. After that they can do it themselves, a little faster every time.",
-	"speed": "Too slow for you? Tap 1x and time runs faster.",
+	"speed": "With nothing to do, time runs faster by itself. Tap 1x to change the speed yourself.",
 	"people": "Free Glimmers are precious: every building needs one who learns the job there. The well fed bring friends.",
 	"chain": "This is the chain: cutter, log, sawmill, plank, store. If one link is missing, everything stops.",
 	"around": "Good pairs: cutter and mill, pump and garden. Dust harms the garden!",

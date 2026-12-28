@@ -32,7 +32,7 @@ var frugal := 0  ## most buildings for the second star, 0: that star is about lo
 var losses := 0  ## most buildings that may fall for the second star
 var ideas: Array = []  ## ids of game/ideas.gd that work in this level, oldest first
 var chosen := ""  ## the one of them that was chosen in this level
-var council := {}  ## when the council meets: {"built": type}, {"waves": n} or {"forts": n}
+var council := {}  ## not empty: the council meets after the level is won
 var meeting := {}  ## {id} of game/meetings.gd and when, like `council`
 var crashed := false  ## Bob's ship lies in its own crater here
 var answer := ""  ## what was answered there
@@ -140,9 +140,8 @@ static func _finish_now(eco: Economy, id: int) -> void:
 ## (answer one of Meetings.answers) or "".
 func decision() -> String:
 	if result != "":
-		return ""
-	if chosen == "" and _is_time(council):
-		return "council"
+		# The council meets once the level is won and never interrupts it.
+		return "council" if result == "won" and chosen == "" and not council.is_empty() else ""
 	return "meeting" if answer == "" and _is_time(meeting) else ""
 
 
