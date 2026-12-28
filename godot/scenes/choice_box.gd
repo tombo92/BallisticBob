@@ -17,14 +17,15 @@ var _but: Label
 
 
 ## `options`: id -> {icon, name, text, but}, as in Names.FITTINGS.
-func _init(options: Dictionary, width: float) -> void:
+## `low`: names only, for a panel that has more to show.
+func _init(options: Dictionary, width: float, low := false) -> void:
 	_options = options
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", 6)
 	var row := UiKit.row(int(GAP))
 	add_child(row)
 	for id: String in options:
-		var b := _tile(options[id], (width - GAP * (options.size() - 1)) / options.size())
+		var b := _tile(options[id], (width - GAP * (options.size() - 1)) / options.size(), low)
 		b.pressed.connect(func() -> void: picked.emit(id))
 		_tiles[id] = b
 		row.add_child(b)
@@ -49,16 +50,17 @@ func light(id: String) -> void:
 	_but.text = "− " + Lang.t(_options[id]["but"])
 
 
-static func _tile(option: Dictionary, width: float) -> Button:
+static func _tile(option: Dictionary, width: float, low: bool) -> Button:
 	var b := UiKit.button("")
-	b.custom_minimum_size = Vector2(width, 70)
+	b.custom_minimum_size = Vector2(width, 44 if low else 70)
 	var v := UiKit.column(0)
 	v.name = "Column"
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_top = 6
-	var pic := Icon.new(option["icon"], 34.0)
-	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(pic)
+	v.offset_top = 12 if low else 6
+	if not low:
+		var pic := Icon.new(option["icon"], 34.0)
+		pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(pic)
 	var l := UiKit.label(option["name"], 15, Palette.TEXT, 500)
 	l.name = "Name"
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

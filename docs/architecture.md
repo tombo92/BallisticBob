@@ -342,3 +342,11 @@ Shields beat throwers, throwers beat hoppers, hoppers beat shields. The player
 taps a camp (`scenes/camp_panel.gd`), chooses a squad and the fight runs by
 itself. A fallen camp gives loot and land and makes the waves smaller.
 `world/warfront.gd` draws camps and squads.
+
+## Info, upgrades and units
+
+The side panel tells what a house is for. A workshop (anything with an output)
+can be paused (`b["paused"]`) and upgraded once in one of two directions
+(`sim/upgrades.gd`: speed against toughness). Watch posts keep their fittings.
+`scenes/unit_panel.gd` is the panel for whoever walks: carrier, builder, squad
+(which can be called back) or Fizzer.

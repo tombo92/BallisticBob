@@ -66,6 +66,7 @@ var _party := 0.0
 var _path_key := ""
 var foe_view: FoeView  ## the other planet, null in levels without a war
 var fort_panel: FortPanel
+var unit_panel: UnitPanel
 var camp_panel: CampPanel  ## null in levels without camps
 var _travel: Button  ## flies to the other planet
 var _home_button: Button
@@ -113,6 +114,9 @@ func _ready() -> void:
 	if guide != null:
 		_coach = Coach.new(guide, self)
 		root.add_child(_coach)
+	unit_panel = UnitPanel.new(level)
+	unit_panel.message.connect(notify)
+	root.add_child(unit_panel)
 	cards = Cards.new(level)
 	cards.leave_requested.connect(func() -> void: leave_requested.emit())
 	cards.level_requested.connect(func(n: int) -> void: level_requested.emit(n))
@@ -501,7 +505,7 @@ func _update_layout() -> void:
 	if narrow and not covered and (_wave_card.visible or (_coach != null and _coach.is_shown())):
 		left = 120.0
 	var aside_camp := camp_panel.taken() if camp_panel != null else 0.0
-	view.side_shift = (maxf(panel.taken(), aside_camp) - left) / 2.0
+	view.side_shift = (maxf(maxf(panel.taken(), aside_camp), unit_panel.taken()) - left) / 2.0
 	_wrap_stock(narrow and _stock.has(Economy.Ware.METAL))
 	var toast: Control = _toast["root"]
 	var aside := panel.taken() if panel.visible else 0.0
@@ -617,6 +621,14 @@ func on_tile(tile: int, point := Vector3.ZERO) -> void:
 			camp_panel.open(camp)
 			view.focus_tile(level.army.camps[camp]["tile"])
 			return
+	unit_panel.close()
+	var who := UnitPanel.find(level, point)
+	# A house or a flag under the finger counts before whoever walks past it.
+	if not who.is_empty() and (who["kind"] in ["fizzer", "squad"] or level.eco.tile_use(tile) in ["", "road"]):
+		panel.close()
+		Sfx.play("tap")
+		unit_panel.open(who)
+		return
 	Sfx.play("open")
 	panel.open(tile, point)
 	# The planet makes room for the panel first, then a house that is still in the
