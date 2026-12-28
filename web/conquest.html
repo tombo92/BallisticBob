@@ -15,11 +15,14 @@
 		<style>
 html, body, #canvas { margin: 0; padding: 0; border: 0; }
 body { color: #f3f4ff; background: #0d1440; overflow: hidden; touch-action: none; }
-#canvas { display: block; }
+#canvas { display: block; position: relative; z-index: 1; }
+/* The opening film, behind the canvas: as high as the screen, like the film
+   when it is drawn live. */
+#film { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #03050d; }
 #canvas:focus { outline: none; }
 
 #status {
-	position: fixed; inset: 0; overflow: hidden;
+	position: fixed; inset: 0; z-index: 2; overflow: hidden;
 	background: #0d1440;
 	font: 600 18px/1.35 ui-rounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 	text-align: center;
@@ -85,7 +88,7 @@ body { color: #f3f4ff; background: #0d1440; overflow: hidden; touch-action: none
 			</div>
 		</div>
 
-		<script type="application/json" id="godot-config">{"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"conquest","experimentalVK":false,"fileSizes":{"conquest.pck":1218912,"conquest.wasm":17995146},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}</script>
+		<script type="application/json" id="godot-config">{"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"conquest","experimentalVK":false,"fileSizes":{"conquest.pck":1223780,"conquest.wasm":17995146},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}</script>
 		<script type="application/json" id="godot-threads">false</script>
 		<script src="conquest.js"></script>
 		<script src="conquest.boot.js"></script>
