@@ -308,7 +308,9 @@ func _refresh_build() -> void:
 			short.append(w)
 	var path := level.combat.attack_path() if type == "outpost" and not level.combat.waves.is_empty() \
 			else PackedInt32Array()
-	var around := _around(hand.site["at"]) if problem == "" else {}
+	# The place can be judged before the puzzle is solved, too.
+	var judge: bool = problem in ["", "needs research"] and not hand.site.is_empty()
+	var around := _around(hand.site["at"]) if judge else {}
 	var key := "%s:%d:%s:%s:%s:%s" % [type, tile, problem, short, path, around]
 	if key == _shown:
 		return
