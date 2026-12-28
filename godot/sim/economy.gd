@@ -112,6 +112,7 @@ var planet: Planet
 var cleared := {}  ## tile -> time when forest or rock that was worked away, see sim/land.gd
 var time := 0.0
 var flags := {}  ## tile -> Array of ware ids waiting there
+var border: Territory  ## null: the whole planet may be built on
 var sites: Sites  ## where exactly everything stands, and what neighbours do to each other
 var roads: Array[Dictionary] = []  ## {id, path, a, b, carrier, gone}
 var buildings: Array[Dictionary] = []
@@ -164,6 +165,8 @@ func placement_problem(type: String, tile: int, flag_tile: int) -> String:
 		problem = "tile taken"
 	elif not Land.is_open(self, tile):
 		problem = "not buildable"
+	elif border != null and not border.holds(tile):
+		problem = "outside border"
 	elif not planet.are_neighbours(tile, flag_tile):
 		problem = "flag must be next to the building"
 	elif not flags.has(flag_tile) and not can_place_flag(flag_tile):
@@ -312,14 +315,22 @@ func site_problem(type: String, tile: int) -> String:
 		return "unknown building"
 	if flags.has(tile) or _occupied.has(tile):
 		return "tile taken"
-	if not Land.is_open(self, tile):
-		return "not buildable"
+	var ground := _land_problem(tile)
+	if ground != "":
+		return ground
 	var terrain := _terrain_problem(TYPES[type], tile)
 	if terrain != "":
 		return terrain
 	if sites.fit(tile, planet.centers[tile]) == Vector3.ZERO:
 		return "too close"
 	return "" if flag_for(type, tile) != -1 else "no room for its flag"
+
+
+## Water, rock and the like, or land that is not yours; "" if a house may stand.
+func _land_problem(tile: int) -> String:
+	if not Land.is_open(self, tile):
+		return "not buildable"
+	return "" if border == null or border.holds(tile) else "outside border"
 
 
 ## The neighbour of `tile` that works as the flag of `type`: an existing flag

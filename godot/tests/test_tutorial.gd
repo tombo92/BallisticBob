@@ -16,7 +16,7 @@ func test_first_guide_teaches_one_thing_at_a_time() -> void:
 	check(guide.step()["point"] == "stock", "then the stock is shown")
 	guide.read("stock")
 	var seen := []
-	for type in ["well", "woodcutter", "sawmill", "quarry", "farm"]:
+	for type in ["well", "woodcutter", "sawmill", "quarry", "farm", "outpost"]:
 		var st := guide.step()
 		while st.get("next", false):
 			seen.append(st["id"])
@@ -28,9 +28,9 @@ func test_first_guide_teaches_one_thing_at_a_time() -> void:
 		check(guide.step()["point"] == "build", "in the menu it points at the button")
 		guide.choosing = ""
 		check(lv.eco.build_with_road(type, st["tile"]) == "", "building on the shown tile works")
-	check(seen == ["watch", "speed", "people", "chain", "around"], "in between it explains how things work: %s" % [seen])
+	check(seen == ["watch", "speed", "people", "chain", "around", "supper"], "it explains how things work: %s" % [seen])
 	var texts := {}
-	guide.read(guide.step()["id"])  # what everybody eats and drinks
+	guide.read(guide.step()["id"])  # what the watch post does to the border
 	for _i in 300:
 		var st := guide.step()
 		texts[st["id"]] = true
@@ -40,7 +40,7 @@ func test_first_guide_teaches_one_thing_at_a_time() -> void:
 		lv.advance(1.0)
 	for i in 3:
 		check(texts.has("ship%d" % i) and texts.has("start%d" % i), "it leads through step %d: %s" % [i, texts.keys()])
-	check(lv.result == "won" and lv.combat.killed == 0, "level 1 is won without a fight")
+	check(lv.result == "won" and lv.combat.killed == 2, "the raid is beaten")
 	check(lv.star_count() == 3, "whoever follows the guide gets all three stars (%s)" % Names.clock(lv.eco.time))
 	check(guide.step()["done"], "the guide is done")
 

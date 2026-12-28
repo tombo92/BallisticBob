@@ -325,3 +325,11 @@ The 2D interface is laid out for 1280×720. `UiKit.fit()` raises the root
 window's `content_scale_factor` when the window is short in points (a phone
 in landscape is about 390), so text stays at least 0.9 points per design
 pixel.
+
+## The border
+
+`sim/territory.gd`: houses may only stand inside the border (levels with
+`"border": <radius>`). Bob's ship holds that circle, every watch post with a
+guard holds `POST_RADIUS` tiles more, and loses them when it falls. What stands
+there already stays. `PlanetMarks.show_border()` draws the edge as amber posts.
+Level 1 asks for a watch post and ends with a small raid (`goal.raid`).

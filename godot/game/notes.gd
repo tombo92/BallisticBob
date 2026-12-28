@@ -39,8 +39,9 @@ const PAGES := [
 	{"id": "fizzers", "level": 2, "title": "The Fizzers",
 		"text": "Baron Entropy's Fizzers turn order into noise. They land behind the planet and walk to the " \
 				+ "nearest building. Red dots show their way."},
-	{"id": "outpost", "level": 2, "title": "Watch post",
-		"text": "Shoots at Fizzers that pass. Place it where it covers as much of their way as possible."},
+	{"id": "outpost", "level": 1, "title": "Watch post and border",
+		"text": "Only land inside your border may be built on. A watch post with a guard widens it, and it shoots at " \
+				+ "Fizzers that pass."},
 	{"id": "mine", "level": 2, "title": "Ore and metal",
 		"text": "A mine digs ore from the rock. In the smelter heat and carbon take the oxygen out of it, and " \
 				+ "metal is left. Mine and smelter belong together."},

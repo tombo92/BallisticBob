@@ -145,6 +145,8 @@ func _process(delta: float) -> void:
 	_update_guide(delta)
 	_update_events()
 	_update_next()
+	if level.eco.border != null:
+		view.marks.show_border(level.eco.border.tiles())
 	_update_speed(delta)
 	_update_music()
 	if foe_view != null:

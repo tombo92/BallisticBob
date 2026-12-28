@@ -12,7 +12,7 @@ const WHY := {
 	"sawmill": "It turns logs into new planks.",
 	"mine": "It digs ore from the rocks.",
 	"smelter": "It turns ore into metal.",
-	"outpost": "It shoots at Fizzers.",
+	"outpost": "It widens your border and shoots at Fizzers.",
 	"wall": "It holds Fizzers up.",
 }
 
@@ -72,6 +72,9 @@ func suggest(type: String) -> int:
 		return _cache_tile
 	_cache_key = key
 	_cache_tile = -1
+	if type == "outpost" and eco.border != null:
+		_cache_tile = _frontier()
+		return _cache_tile
 	var start: int = eco.capsule()["tile"]
 	var seen := {start: true}
 	var queue := [start]
@@ -97,3 +100,24 @@ func suggest(type: String) -> int:
 				seen[n] = true
 				queue.append(n)
 	return _cache_tile
+
+
+## Where a watch post wins the most new land, not too far from the village.
+func _frontier() -> int:
+	var eco := level.eco
+	var held := eco.border.tiles()
+	var home := eco.planet.centers[eco.capsule()["tile"]]
+	var best := -1
+	var most := -INF
+	var sorted := held.keys()
+	sorted.sort()
+	for t: int in sorted:
+		if eco.site_problem("outpost", t) != "":
+			continue
+		var gain := -eco.planet.centers[t].distance_to(home)
+		for n in eco.planet.tiles_within(t, Territory.POST_RADIUS):
+			gain += 0.1 * int(not held.has(n))
+		if gain > most:
+			most = gain
+			best = t
+	return best

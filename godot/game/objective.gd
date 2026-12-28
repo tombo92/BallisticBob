@@ -22,7 +22,7 @@ static func of(level: Level, guide: Tutorial) -> Dictionary:
 				# Where the choice is the player's, show the ground it lives from, not the best spot.
 				tile = _nearest_ground(level, type) if guide.left_to_player(type) else guide.suggest(type)
 			return _out("build", text, tile, type)
-	if level.ship != null:
+	if level.ship != null and not level.ship.is_whole():
 		return _ship(level)
 	if level.goal["type"] == "conquer":
 		return _out("conquer", Lang.t("Capture the towers: %d/%d") % level.progress(), -1)

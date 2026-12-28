@@ -101,6 +101,8 @@ static func from_data(data: Dictionary) -> Level:
 	for road in lv.eco.roads:
 		road["wear"] = Roadworks.WEAR[1]
 	lv.needs = Needs.new(lv.eco)
+	if data.has("border"):
+		lv.eco.border = Territory.new(lv.eco, int(data["border"]))
 	lv.eco.people = People.new(lv.eco, int(data["people"]))
 	if data.has("ship"):
 		var steps := []
@@ -198,13 +200,11 @@ func advance(seconds: float) -> void:
 func _check_result() -> void:
 	if eco.lost:
 		result = "lost"
-	elif goal["type"] == "build" and _built_enough():
+	elif (goal["type"] == "build" and _built_enough()) or (goal["type"] == "ship" and ship.is_whole()):
 		if raid() == 0 or (not combat.waves.is_empty() and combat.waves_done()):
 			result = "won"
 		elif combat.waves.is_empty():
-			combat.waves.append({"at": eco.time + RAID_WARNING, "count": raid()})
-	elif goal["type"] == "ship" and ship.is_whole():
-		result = "won"
+			combat.waves.append({"at": eco.time + RAID_WARNING, "count": raid(), "heavy": 0})
 	elif goal["type"] == "conquer" and conquest.won():
 		result = "won"
 	elif goal["type"] == "survive" and combat.waves_done():
