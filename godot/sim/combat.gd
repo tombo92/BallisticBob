@@ -45,7 +45,6 @@ var more_reach := 0  ## tiles watch posts reach further, a reward (Level.rewards
 var haste := 1.0  ## how much faster watch posts shoot
 var lens := false  ## the capsule shoots like a watch post
 
-var calls := true  ## whether the player may call waves early
 var friend := false  ## a Rauscher lives in the village and helps (Meetings)
 
 var _friend_waits := 0.0
@@ -114,8 +113,6 @@ func time_to_next_wave() -> float:
 ## now, 0 while that is not possible: none left, the last one still here, or
 ## it lands in a moment anyway.
 func call_bonus() -> int:
-	if not calls:
-		return 0
 	var left := time_to_next_wave()
 	if left < CALL_MIN_LEFT or not enemies.is_empty() or eco.lost:
 		return 0

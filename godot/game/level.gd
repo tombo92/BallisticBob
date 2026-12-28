@@ -37,11 +37,6 @@ var meeting := {}  ## {id} of game/meetings.gd and when, like `council`
 var crashed := false  ## Bob's ship lies in its own crater here
 var answer := ""  ## what was answered there
 var briefing: Array = []  ## picture cards of the intro: {icon, text}
-## Long levels are told in chapters: {title, text, goal, waves, gift}. A
-## chapter's goal may ask for "buildings", goods in the "store" (handed over
-## when it ends) and "forts"; its waves all have to be beaten.
-var chapters: Array = []
-var chapter := 0
 
 
 static func path_for(n: int) -> String:
@@ -124,12 +119,6 @@ static func from_data(data: Dictionary) -> Level:
 	if data.has("foe"):
 		lv.conquest = Conquest.new(lv.eco, lv.combat, data["foe"])
 	lv.power = Power.new(lv.eco, lv.conquest)
-	lv.chapters = data.get("chapters", [])
-	if not lv.chapters.is_empty():
-		lv.goal = {"type": "chapters"}
-		# Calling waves early would skip most of a long level.
-		lv.combat.calls = false
-		lv._open_chapter(0)
 	return lv
 
 
@@ -145,56 +134,6 @@ static func _finish_now(eco: Economy, id: int) -> void:
 	for w in eco.builders.duplicate():
 		if w["building"] == id:
 			eco.builders.erase(w)
-
-
-## Starts chapter `i`: what it brings, and its waves counted from now.
-func _open_chapter(i: int) -> void:
-	chapter = i
-	var now: Dictionary = chapters[i]
-	for w: Dictionary in now.get("waves", []):
-		combat.waves.append({"at": eco.time + float(w["at"]), "count": int(w["count"]),
-			"heavy": int(w.get("heavy", 0))})
-	var gift: Dictionary = now.get("gift", {})
-	for key: String in gift:
-		eco.capsule()["stock"][WARE_KEYS[key]] += int(gift[key])
-	if conquest != null:
-		# Towers fall only as far as the story has come.
-		var limit := 0
-		for c in i + 1:
-			limit = maxi(limit, int(chapters[c]["goal"].get("forts", 0)))
-		conquest.limit = limit
-
-
-## What the running chapter still asks for, as {kind, key, have, need}. `kind`
-## is "buildings", "forts", "store" or "waves"; empty once all is done.
-func chapter_tasks() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	var want: Dictionary = chapters[chapter]["goal"]
-	var houses: Dictionary = want.get("buildings", {})
-	for type: String in houses:
-		if count_active(type) < int(houses[type]):
-			out.append({"kind": "buildings", "key": type, "have": count_placed(type), "need": int(houses[type])})
-	var forts := int(want.get("forts", 0))
-	if conquest != null and conquest.captured() < forts:
-		out.append({"kind": "forts", "key": "", "have": conquest.captured(), "need": forts})
-	var store: Dictionary = want.get("store", {})
-	for key: String in store:
-		var have := eco.stored(WARE_KEYS[key])
-		if have < int(store[key]):
-			out.append({"kind": "store", "key": key, "have": have, "need": int(store[key])})
-	if not combat.waves_done():
-		out.append({"kind": "waves", "key": "", "have": combat.waves_beaten(), "need": combat.waves.size()})
-	return out
-
-
-func _end_chapter() -> void:
-	var store: Dictionary = chapters[chapter]["goal"].get("store", {})
-	for key: String in store:
-		eco.capsule()["stock"][WARE_KEYS[key]] -= int(store[key])
-	if chapter + 1 < chapters.size():
-		_open_chapter(chapter + 1)
-	else:
-		result = "won"
 
 
 ## What waits for a decision: "council" (choose one of Ideas.offers), "meeting"
@@ -259,9 +198,6 @@ func advance(seconds: float) -> void:
 func _check_result() -> void:
 	if eco.lost:
 		result = "lost"
-	elif goal["type"] == "chapters":
-		if chapter_tasks().is_empty():
-			_end_chapter()
 	elif goal["type"] == "build" and _built_enough():
 		if raid() == 0 or (not combat.waves.is_empty() and combat.waves_done()):
 			result = "won"
@@ -393,8 +329,6 @@ func order_problem(type: String) -> String:
 
 ## Goal progress as [done, total].
 func progress() -> Array[int]:
-	if goal["type"] == "chapters":
-		return [chapters.size() if result == "won" else chapter, chapters.size()]
 	if goal["type"] == "conquer":
 		return [conquest.captured(), conquest.forts.size()]
 	if goal["type"] == "ship":
@@ -415,8 +349,6 @@ func progress() -> Array[int]:
 ## One line on what is left to do.
 func goal_text() -> String:
 	var p := progress()
-	if goal["type"] == "chapters":
-		return Lang.t("%d of %d chapters done") % p
 	if goal["type"] == "build":
 		return Lang.t("%d of %d tasks done") % p if raid() > 0 else Lang.t("%d of %d buildings finished") % p
 	if goal["type"] == "ship":
