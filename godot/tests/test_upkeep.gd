@@ -74,6 +74,8 @@ func test_attack_path_leads_to_a_building() -> void:
 func test_stars_reward_calling_waves() -> void:
 	for early in [false, true]:
 		var lv := Level.load_level(2)
+		lv.army = null  # the waves alone
+		lv.par = 320.0
 		var guide := WaveGuide.new(lv)
 		for _i in 2:
 			lv.eco.build_with_road("outpost", guide.best_post())

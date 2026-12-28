@@ -30,6 +30,7 @@ var _health: Meter
 var _work: Meter
 var _repair: Button
 var _tear: Button
+var _drill: Dictionary = {}  ## kind -> button, of the watch post that is open
 var _choice: ChoiceBox  ## fittings of a watch post, or uses of a reactor
 var _fit: Button
 var _ship: ShipBox  ## in the panel of Bob's ship while it is rebuilt
@@ -486,6 +487,7 @@ func _open_building(b: Dictionary) -> void:
 	_box.add_child(_health)
 	view.marks.mark_area(level.combat.reach_of(b["type"], tile))
 	_add_choice(b)
+	_add_drill(b)
 	if b["id"] != level.eco.capsule_id:
 		_tear = UiKit.action("", "trash", _on_tear)
 	else:
@@ -496,6 +498,32 @@ func _open_building(b: Dictionary) -> void:
 		_tear.set_meta("sure", false)
 		_box.add_child(_tear)
 	_refresh_building()
+
+
+## Which warriors a watch post drills, where there are camps to take.
+func _add_drill(b: Dictionary) -> void:
+	_drill = {}
+	if level.army == null or b["type"] != "outpost" or b["state"] != Economy.State.ACTIVE:
+		return
+	_box.add_child(UiKit.label(Lang.t("Drill (1 food, 1 metal)"), 15, Palette.TEXT, 500))
+	var row := UiKit.row(6)
+	for kind: String in Army.KINDS:
+		var one := UiKit.button(Lang.t(Names.KINDS[kind]), false, int((INNER - 12) / 3.0))
+		one.name = "Drill_" + kind
+		one.add_theme_font_size_override("font_size", 14)
+		one.pressed.connect(func() -> void:
+			b["drill"] = "" if b.get("drill", "") == kind else kind
+			Sfx.play("tap")
+			_light_drill(b))
+		row.add_child(one)
+		_drill[kind] = one
+	_box.add_child(row)
+	_light_drill(b)
+
+
+func _light_drill(b: Dictionary) -> void:
+	for kind: String in _drill:
+		UiKit.style(_drill[kind], b.get("drill", "") == kind)
 
 
 ## The decisions a building offers: metal for a watch post, a use for power.

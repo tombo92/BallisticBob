@@ -1,0 +1,115 @@
+class_name CampPanel
+extends Control
+## The panel for a Fizzer camp on Bob's planet: who guards it, which warriors
+## are ready, and the button that sends the chosen squad.
+
+signal message(text: String, icon: String)
+
+var army: Army
+var camp := -1
+var wanted := {}  ## kind -> how many shall go
+
+var _card: PanelContainer
+var _counts := {}  ## kind -> Label
+var _go: Button
+
+
+func _init(warriors: Army) -> void:
+	army = warriors
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	visible = false
+
+
+func open(id: int) -> void:
+	camp = id
+	# Everybody who is ready, until the player says otherwise.
+	wanted = army.pool.duplicate()
+	if is_instance_valid(_card):
+		_card.queue_free()
+	_counts.clear()
+	_card = UiKit.card()
+	_card.custom_minimum_size.x = SidePanel.WIDTH
+	_card.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_card.offset_right = -SidePanel.MARGIN
+	_card.offset_bottom = -SidePanel.MARGIN
+	var box := UiKit.column(6)
+	_card.add_child(box)
+	UiKit.heading(box, "tower", Lang.t("Fizzer camp"), close)
+	var guards := PackedStringArray()
+	for kind: String in Army.KINDS:
+		var n: int = army.camps[id]["guards"].filter(func(g: Dictionary) -> bool: return g["kind"] == kind).size()
+		if n > 0:
+			guards.append("%s %d" % [Lang.t(Names.KINDS[kind]), n])
+	var told := UiKit.paragraph(Lang.t("Guards: %s") % ", ".join(guards), SidePanel.INNER, 16, Palette.TEXT)
+	box.add_child(told)
+	for kind: String in Army.KINDS:
+		box.add_child(_row(kind))
+	_go = UiKit.action("", "wave", _send, true)
+	box.add_child(_go)
+	add_child(_card)
+	visible = true
+	_refresh()
+	UiKit.arrive(_card, 0, 0.96)
+
+
+func close() -> void:
+	visible = false
+	camp = -1
+
+
+func taken() -> float:
+	return SidePanel.WIDTH + SidePanel.MARGIN if visible else 0.0
+
+
+func _row(kind: String) -> Control:
+	var row := UiKit.row(8)
+	var name := UiKit.label(Lang.t(Names.KINDS[kind]), 16, Warfront.TINT[kind], 600)
+	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(name)
+	for step: int in [-1, 1]:
+		var b := UiKit.button("-" if step < 0 else "+", false, 44)
+		b.name = "%s%+d" % [kind, step]
+		b.pressed.connect(_change.bind(kind, step))
+		row.add_child(b)
+		if step < 0:
+			_counts[kind] = UiKit.label("", 17)
+			_counts[kind].custom_minimum_size.x = 48
+			_counts[kind].horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			row.add_child(_counts[kind])
+	return row
+
+
+func _change(kind: String, step: int) -> void:
+	wanted[kind] = clampi(wanted[kind] + step, 0, army.pool[kind])
+	Sfx.play("tap")
+	_refresh()
+
+
+func _process(_delta: float) -> void:
+	if not visible:
+		return
+	if army.camps[camp]["razed"]:
+		close()
+		return
+	_refresh()
+
+
+func _refresh() -> void:
+	var total := 0
+	for kind: String in Army.KINDS:
+		wanted[kind] = mini(wanted[kind], army.pool[kind])
+		total += wanted[kind]
+		_counts[kind].text = "%d/%d" % [wanted[kind], army.pool[kind]]
+	_go.disabled = total == 0
+	_go.text = Lang.t("Send %d warriors") % total if total > 0 else Lang.t("No warriors ready")
+
+
+func _send() -> void:
+	var total: int = wanted["shield"] + wanted["thrower"] + wanted["hopper"]
+	if army.send(camp, wanted) == "":
+		Sfx.play("fly")
+		message.emit(Lang.t("%d warriors set out") % total, "wave")
+		close()

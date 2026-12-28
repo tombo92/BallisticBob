@@ -333,3 +333,12 @@ pixel.
 guard holds `POST_RADIUS` tiles more, and loses them when it falls. What stands
 there already stays. `PlanetMarks.show_border()` draws the edge as amber posts.
 Level 1 asks for a watch post and ends with a small raid (`goal.raid`).
+
+## Warriors and Fizzer camps
+
+`sim/army.gd` (levels with `"camps"`, so far level 2): a guarded watch post
+drills free Glimmers as shields, throwers or hoppers (1 food, 1 metal).
+Shields beat throwers, throwers beat hoppers, hoppers beat shields. The player
+taps a camp (`scenes/camp_panel.gd`), chooses a squad and the fight runs by
+itself. A fallen camp gives loot and land and makes the waves smaller.
+`world/warfront.gd` draws camps and squads.

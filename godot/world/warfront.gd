@@ -1,0 +1,85 @@
+class_name Warfront
+extends Node3D
+## The Fizzer camps on Bob's planet and the squads on their way there, drawn
+## every frame from sim/army.gd. Each kind of warrior has its colour, shown on
+## the suit and as a light over the head.
+
+const TINT := {"shield": Color(0.35, 0.65, 1.0), "thrower": Color(1.0, 0.82, 0.25), "hopper": Color(1.0, 0.45, 0.75)}
+const JOB := {"shield": "shieldbearer", "thrower": "thrower", "hopper": "hopper"}
+const TOWER := 0.14
+
+var _view: PlanetView
+var _army: Army
+var _crowd := Crowd.new()
+var _folk: Folk
+var _clock := 0.0
+
+
+func _init(view: PlanetView) -> void:
+	_view = view
+	_army = view.level.army
+	add_child(_crowd)
+	_folk = Folk.new(_crowd)
+	for name in ["foe_tower", "rauscher", "rauscher_eye", "rubble"]:
+		var mesh: Mesh = Houses.part_mesh(name) if name == "rubble" else Creatures.mesh(name)
+		_crowd.add_kind(name, mesh, Materials.shaded("solid"), true)
+	_crowd.add_signs()
+
+
+func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
+	_clock += delta
+	_folk.clock = _clock
+	_crowd.begin()
+	for camp in _army.camps:
+		_camp(camp, eye, screen)
+	for squad in _army.squads:
+		_squad(squad, part, eye)
+	_crowd.finish()
+
+
+func _ground(up: Vector3) -> Vector3:
+	return up * _view.ground.height_at(up, _view.nearest_tile(up))
+
+
+func _camp(camp: Dictionary, eye: Vector3, screen: Basis) -> void:
+	var up: Vector3 = _view.planet.centers[camp["tile"]]
+	var foot: Vector3 = _ground(up)
+	var side: Vector3 = Flora.tangent(up)
+	if camp["razed"]:
+		_crowd.put("rubble", Flora.stand(up, foot.length(), side, 0.2))
+		return
+	_crowd.put("foe_tower", Flora.stand(up, foot.length(), side, TOWER))
+	var fight: bool = _view.eco.time - camp["hit_at"] < 0.3
+	for i in camp["guards"].size():
+		var spot: Vector3 = (up + side.rotated(up, i * TAU / 6.0 + i / 6 * 0.5) * (0.085 + 0.025 * (i / 6))).normalized()
+		var hop: float = absf(sin(_clock * (7.0 if fight else 2.4) + i * 1.7)) * 0.08
+		var frame: Transform3D = Flora.stand(spot, _ground(spot).length() + 0.002, spot - up, Settlement.U * 0.85)
+		var at := frame * Transform3D(Basis.IDENTITY, Vector3(0, hop, 0))
+		_crowd.put("rauscher", at)
+		_crowd.put("rauscher_eye", at * _folk.blink(i * 1.9, 0.25))
+		var kind: String = camp["guards"][i]["kind"]
+		_crowd.halo(_ground(spot) + spot * 0.085, TINT[kind], 0.035, 1.0, eye)
+	if fight:
+		var left := 0.0
+		for guard in camp["guards"]:
+			left += guard["hp"]
+		_crowd.bar(foot + up * 0.27, left / (camp["guards"].size() * Army.HP), 0.11, screen, Palette.HURT)
+
+
+func _squad(squad: Dictionary, part: float, eye: Vector3) -> void:
+	var way: Vector3 = _army.squad_dir(squad, part)
+	var goal: Vector3 = _view.planet.centers[_army.camps[squad["camp"]]["tile"]]
+	var ahead: Vector3 = (goal - way).slide(way).normalized()
+	for row in squad["units"].size():
+		var kind: String = squad["units"][row]["kind"]
+		var side: Vector3 = way.cross(ahead) * ((row % 4) - 1.5) * 0.045
+		var up: Vector3 = (way + side - ahead * (row / 4) * 0.05).normalized()
+		var at := _ground(up)
+		var frame: Transform3D = Flora.stand(up, at.length() + 0.002, ahead, Settlement.FOLK * 1.15)
+		var step: float = _clock * 12.0 + row * 2.0
+		if squad["fighting"]:
+			var blow: float = maxf(0.0, sin(_clock * 9.0 + row)) * 0.35
+			_folk.put(frame * Transform3D(Basis.IDENTITY, Vector3(0, blow * 0.3, blow)), JOB[kind], row, -1.6, -1.6)
+		else:
+			_folk.put(frame, JOB[kind], row, sin(step) * 0.6, -sin(step) * 0.6, step)
+		_crowd.halo(at + up * 0.085, TINT[kind], 0.035, 1.0, eye)

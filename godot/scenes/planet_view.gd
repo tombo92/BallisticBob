@@ -11,6 +11,7 @@ extends Globe
 const SPEEDS := [1.0, 3.0, 8.0]
 
 var eco: Economy
+var warfront: Warfront  ## Fizzer camps and squads, null where there are none
 var level: Level  ## set with show_level(); without it the view runs the M0 demo
 var menu_way := ""  ## the look of the village in the menu, see world/style.gd
 var crashed := false  ## the village stands in the crater of Bob's ship
@@ -44,6 +45,9 @@ func _ready() -> void:
 	var war := level.conquest if level != null else null
 	var foe: FoePlanet = FoePlanet.new(look["foe"], war) if look["foe"] != Vector3.ZERO else null
 	_set_up([ground, roads, flora, settlement], Stage.new(look, flora, foe))
+	if level != null and level.army != null:
+		warfront = Warfront.new(self)
+		add_to_planet(warfront)
 	hand = Hand.new(self)
 	add_to_planet(hand)
 	_draw_roads(false)
@@ -77,6 +81,8 @@ func _process(delta: float) -> void:
 	var eye := _camera if film_camera == null else film_camera
 	flora.look_from(turn * eye.position, _sides_of(eye))
 	settlement.show_state(delta, sim_part, turn * eye.position, turn * eye.basis)
+	if warfront != null:
+		warfront.show_state(delta, sim_part, turn * eye.position, turn * eye.basis)
 
 
 ## New roads roll out, those that were taken up vanish.

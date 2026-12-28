@@ -3,7 +3,9 @@ extends TestCase
 
 
 func _level2() -> Level:
-	return Level.load_level(2)
+	var lv := Level.load_level(2)
+	lv.army = null  # these tests are about the waves, see test_army.gd
+	return lv
 
 
 func test_wave_lands_far_from_the_capsule() -> void:

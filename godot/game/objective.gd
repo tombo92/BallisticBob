@@ -24,13 +24,32 @@ static func of(level: Level, guide: Tutorial) -> Dictionary:
 			return _out("build", text, tile, type)
 	if level.ship != null and not level.ship.is_whole():
 		return _ship(level)
-	if level.goal["type"] == "conquer":
-		return _out("conquer", Lang.t("Capture the towers: %d/%d") % level.progress(), -1)
 	for b in level.eco.buildings:
 		if need.has(b["type"]) and b["state"] == Economy.State.CONSTRUCTION:
 			return _wait_for(b)
+	return _fight(level)
+
+
+## Once everything stands, the enemy is what is left.
+static func _fight(level: Level) -> Dictionary:
+	if level.goal["type"] == "conquer":
+		return _out("conquer", Lang.t("Capture the towers: %d/%d") % level.progress(), -1)
+	if level.army != null and level.army.camps_left() > 0:
+		return _camps(level)
 	return _out("waves", Lang.t("Beat the waves: %d/%d") % [level.combat.waves_beaten(), level.combat.waves.size()],
 			level.combat.landing_tile)
+
+
+## Drill warriors first, then send them.
+static func _camps(level: Level) -> Dictionary:
+	var army := level.army
+	var target: Dictionary = army.camps.filter(func(c: Dictionary) -> bool: return not c["razed"])[0]
+	if army.at_home() == 0 and army.squads.is_empty():
+		for b in level.eco.buildings:
+			if b["type"] == "outpost" and b["state"] == Economy.State.ACTIVE:
+				return _out("army", Lang.t("Drill warriors at a watch post"), b["tile"])
+	var done := army.camps.size() - army.camps_left()
+	return _out("army", Lang.t("Destroy the Fizzer camps: %d/%d") % [done, army.camps.size()], target["tile"])
 
 
 static func _ship(level: Level) -> Dictionary:

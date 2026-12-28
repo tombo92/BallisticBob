@@ -66,6 +66,7 @@ var _party := 0.0
 var _path_key := ""
 var foe_view: FoeView  ## the other planet, null in levels without a war
 var fort_panel: FortPanel
+var camp_panel: CampPanel  ## null in levels without camps
 var _travel: Button  ## flies to the other planet
 var _home_button: Button
 var _alarm := 0.0  ## seconds the home button stays lit after a hit
@@ -97,6 +98,10 @@ func _ready() -> void:
 	root.add_child(panel)
 	if foe_view != null:
 		_connect_war(root)
+	if level.army != null:
+		camp_panel = CampPanel.new(level.army)
+		camp_panel.message.connect(notify)
+		root.add_child(camp_panel)
 	_toast = UiKit.pill("check", "", Palette.TEXT, 19)
 	var toast: PanelContainer = _toast["root"]
 	(toast.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = Color(Palette.CARD, 0.95)
@@ -495,7 +500,8 @@ func _update_layout() -> void:
 	var covered: bool = panel.visible or (over and fort_panel.visible)
 	if narrow and not covered and (_wave_card.visible or (_coach != null and _coach.is_shown())):
 		left = 120.0
-	view.side_shift = (panel.taken() - left) / 2.0
+	var aside_camp := camp_panel.taken() if camp_panel != null else 0.0
+	view.side_shift = (maxf(panel.taken(), aside_camp) - left) / 2.0
 	_wrap_stock(narrow and _stock.has(Economy.Ware.METAL))
 	var toast: Control = _toast["root"]
 	var aside := panel.taken() if panel.visible else 0.0
@@ -602,6 +608,15 @@ func on_tile(tile: int, point := Vector3.ZERO) -> void:
 		var goal := level.eco.sites.thing_at(point) if point != Vector3.ZERO else -1
 		_tell_road(level.eco.road_to(road_from, goal if goal != -1 else tile))
 		return
+	if camp_panel != null:
+		var camp := level.army.camp_at(tile)
+		camp_panel.close()
+		if camp != -1:
+			panel.close()
+			Sfx.play("tap")
+			camp_panel.open(camp)
+			view.focus_tile(level.army.camps[camp]["tile"])
+			return
 	Sfx.play("open")
 	panel.open(tile, point)
 	# The planet makes room for the panel first, then a house that is still in the
