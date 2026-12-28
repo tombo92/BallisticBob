@@ -28,7 +28,7 @@ func test_first_guide_teaches_one_thing_at_a_time() -> void:
 		check(guide.step()["point"] == "build", "in the menu it points at the button")
 		guide.choosing = ""
 		check(lv.eco.build_with_road(type, st["tile"]) == "", "building on the shown tile works")
-	check(seen == ["watch", "speed", "people", "chain"], "in between it explains how things work: %s" % [seen])
+	check(seen == ["watch", "speed", "people", "chain", "around"], "in between it explains how things work: %s" % [seen])
 	var texts := {}
 	guide.read(guide.step()["id"])  # what everybody eats and drinks
 	for _i in 300:

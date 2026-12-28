@@ -21,7 +21,8 @@ var _area: MultiMeshInstance3D
 var _path: MultiMeshInstance3D
 var _path_tiles := PackedInt32Array()
 var _ghost: Node3D
-var _ghost_key := ""
+var _ghost_type := ""
+var _chosen_at := Vector3.ZERO  ## where on its tile the chosen spot is, ZERO: where its house stands
 var _ripples: Array[Dictionary] = []  ## {node, age, tile}
 var _plane := PlaneMesh.new()
 var _clock := 0.0
@@ -71,8 +72,9 @@ func widen(size: float) -> void:
 
 
 ## The four marks that lie on one tile each; -1 hides them.
-func choose(tile: int) -> void:
+func choose(tile: int, at := Vector3.ZERO) -> void:
 	_tiles[_chosen] = tile
+	_chosen_at = at
 
 
 func hint(tile: int) -> void:
@@ -88,7 +90,10 @@ func start_road(tile: int) -> void:
 
 
 ## True while the player is asked to look at `tile`.
-func is_marked(tile: int) -> bool:
+## With `room` also while the chosen spot is that close.
+func is_marked(tile: int, room := 0.0) -> bool:
+	if _tiles[_chosen] != -1 and _chosen_at != Vector3.ZERO and view.planet.centers[tile].distance_to(_chosen_at) < room:
+		return true
 	return tile in [_tiles[_chosen], _tiles[_hint], _tiles[_start]]
 
 
@@ -96,7 +101,7 @@ func _lay(mark: Node3D, size: float, spin: float) -> void:
 	var tile: int = _tiles[mark]
 	mark.visible = tile != -1
 	if mark.visible:
-		mark.transform = view.on_tile(tile, size, spin)
+		mark.transform = view.on_tile(tile, size, spin, _chosen_at if mark == _chosen else Vector3.ZERO)
 		mark.position *= 1.0 + LIFT
 
 
@@ -171,21 +176,22 @@ func show_path(tiles: PackedInt32Array) -> void:
 	_path.multimesh.instance_count = maxi(0, tiles.size() - 1) * 2
 
 
-## Shows `type` on `tile` as it would stand there ("" hides it).
-func show_ghost(type: String, tile: int) -> void:
-	var key := "%s:%d" % [type, tile] if type != "" else ""
-	if key == _ghost_key:
-		return
-	_ghost_key = key
+## Shows `type` as it would stand at `at` ("" hides it).
+func show_ghost(type: String, at := Transform3D.IDENTITY) -> void:
+	if type != _ghost_type:
+		_ghost_type = type
+		if _ghost != null:
+			_ghost.queue_free()
+			_ghost = null
+		if type != "":
+			_make_ghost(type)
 	if _ghost != null:
-		_ghost.queue_free()
-		_ghost = null
-	if type == "":
-		return
+		_ghost.transform = at
+
+
+func _make_ghost(type: String) -> void:
 	_ghost = Node3D.new()
 	var home := view as PlanetView
-	var flag := home.eco.flag_for(type, tile)
-	_ghost.transform = home.settlement.home(tile, flag if flag != -1 else view.planet.neighbours[tile][0])
 	var body := Node3D.new()
 	var pieces := [[Houses.body(type, home.settlement.style), Vector3.ZERO]]
 	for part in Houses.parts(type):

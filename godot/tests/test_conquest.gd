@@ -104,7 +104,9 @@ func test_level_three_can_be_won_and_repeats_exactly() -> void:
 		var guide := Tutorial.new(lv)
 		for second in 900:
 			if not plan.is_empty() and _affords(lv, plan[0]):
-				lv.eco.build_with_road(plan[0], guide.suggest(plan[0]))
+				# Like a player: posts go where the attackers' way is shown.
+				var post: bool = plan[0] == "outpost"
+				lv.eco.build_with_road(plan[0], WaveGuide.new(lv).best_post() if post else guide.suggest(plan[0]))
 				plan.pop_front()
 			for b in lv.eco.buildings:
 				if b["type"] == "reactor":

@@ -13,6 +13,8 @@ var number := 0
 var title := ""
 var intro := ""
 var allowed: Array = []
+var start: Array = []  ## types that stand here from the first moment
+var locked: Array = []  ## types that wait for their puzzle, see puzzles/puzzles.gd
 var goal: Dictionary = {}
 var after: Dictionary = {}  ## type -> types that have to be placed before it
 var eco: Economy
@@ -41,7 +43,8 @@ static func path_for(n: int) -> String:
 	return "res://levels/level_%d.json" % n
 
 
-## `perks` are the ids of rewards the player has won, see Progress.perks().
+## `perks` are the ids of rewards the player has won and of research of
+## general use, see Progress.perks().
 static func load_level(n: int, perks: Array = []) -> Level:
 	var json: JSON = load(path_for(n))
 	if json == null or not (json.data is Dictionary):
@@ -50,6 +53,8 @@ static func load_level(n: int, perks: Array = []) -> Level:
 	var lv := from_data(json.data)
 	if "reach" in perks:
 		lv.combat.more_reach = 1
+	if "drone" in perks:
+		lv.eco.build_speed *= Puzzles.BUILD_BONUS
 	for id in perks:
 		if Ideas.ALL.has(id):
 			lv._follow(id)
@@ -64,6 +69,7 @@ static func from_data(data: Dictionary) -> Level:
 	lv.title = data["title"]
 	lv.intro = data.get("intro", "")
 	lv.allowed = data["allowed"]
+	lv.start = data.get("start", [])
 	lv.goal = data["goal"]
 	lv.guide = data.get("guide", "")
 	lv.reward = data.get("reward", {})
@@ -91,6 +97,9 @@ static func from_data(data: Dictionary) -> Level:
 		var id := DemoLevel.place_near(lv.eco, type, home)
 		if id != -1:
 			_finish_now(lv.eco, id)
+	# What stood here before has been walked to for a while.
+	for road in lv.eco.roads:
+		road["wear"] = Roadworks.WEAR[1]
 	lv.needs = Needs.new(lv.eco)
 	lv.eco.people = People.new(lv.eco, int(data["people"]))
 	if data.has("ship"):
@@ -304,10 +313,19 @@ func count_placed(type: String) -> int:
 ## Why the player cannot build `type` on `tile`, or "": the ground
 ## (Economy.site_problem) and the order this level asks for.
 func build_problem(type: String, tile: int) -> String:
+	var early := order_problem(type)
+	return early if early != "" else eco.site_problem(type, tile)
+
+
+## What has to stand before `type` may be built, as a problem, or "". Its
+## puzzle comes first.
+func order_problem(type: String) -> String:
+	if type in locked:
+		return "needs research"
 	for before in after.get(type, []):
 		if count_placed(before) == 0:
 			return "needs %s first" % before
-	return eco.site_problem(type, tile)
+	return ""
 
 
 ## Goal progress as [done, total].

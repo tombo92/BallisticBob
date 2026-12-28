@@ -8,6 +8,13 @@ godot/
   sim/      simulation: no nodes, no input, no rendering
             planet.gd   tiles on a subdivided icosahedron (10·f²+2 tiles,
                         12 pentagons, the rest hexagons), terrain from a seed
+            sites.gd  where exactly a house, a flag or a road stands around
+            the middle of its tile, and what neighbours do to each other;
+            roadworks.gd  roads drawn with a finger: the simulation still
+            counts in tiles, only places are free; a road's wear makes it a trail,
+            dirt road, cobbles or paving, each faster than the one before
+            land.gd   no building on water, forest or rock; cutters, quarries
+            and mines clear around them, mushrooms grow back
             economy.gd  flags, roads, carriers, builders, construction sites,
                         production, ware routing, damage
             craft.gd    who can do what: lessons, practice, idle workshops
@@ -19,6 +26,7 @@ godot/
             power.gd    the reactor and where its power goes
             combat.gd   Rauscher waves, their walk, watch posts shooting
             conquest.gd the other planet: towers, shells, ships, landings
+  puzzles/  the minigames that research a building (see "Puzzles" below)
   levels/   level_<n>.json: planet, start stock and buildings, allowed
             buildings, goal, wave timetable
   game/     level.gd (loads a level, runs Economy, Combat
@@ -36,6 +44,8 @@ godot/
             quality steps), planet_marks.gd (reach, attack path, ghost, tap ripples),
             backdrop.gd (sky, stars, moons), iris.gd (screen change),
             sideways.gd (stops the game on an upright phone),
+            hand.gd (the finger that moves and turns a house before it is
+            built, or draws a road; globe.gd asks it first),
             game_ui.gd (HUD, guide, notices), side_panel.gd (build menu and
             building info), ship_box.gd (rebuilding the ship), cards.gd (intro, pause, result), ui_kit.gd and
             icon_art.gd, icon_tech.gd (look, see art-style.md), choice_box.gd
@@ -66,6 +76,22 @@ godot/
   tools/    export_web.sh, shot_level.gd, icon_sheet.gd and
             model_sheet.gd (screenshots)
 ```
+
+## Puzzles
+
+A building can be built once its puzzle was solved; `Progress.researched`
+keeps that for every level. `puzzles/puzzles.gd` lists the thirteen puzzles,
+what each researches and from which level it opens. `Level.locked` holds what
+still waits in the running level. A kind (`puzzles/kinds/`) only knows board
+units and draws with `brush.gd`; `puzzle.gd` fits it to the screen and
+`scenes/puzzle_screen.gd` is the list and the frame around it. A hint costs
+planks from the store and is refused if the level could not be finished
+without them.
+
+The tasks are not searched for on the phone: `tools/puzzles/make_bank.js`
+writes `puzzles/bank.json`, each task proven solvable by the rules in
+`rules.js` (`node tools/puzzles/verify.js`), and `tests/test_puzzles.gd` solves
+every one of them again with the game's own rules.
 
 ## Simulation
 

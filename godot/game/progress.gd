@@ -15,6 +15,7 @@ var sound := true
 var language := "en"  ## see game/lang.gd
 var ideas := {}  ## "level number" -> idea chosen there (game/ideas.gd)
 var answers := {}  ## "level number" -> answer given there (game/meetings.gd)
+var researched: Array = []  ## building types (and "drone") whose puzzle was solved
 var film := 0  ## which cut of the opening film has been seen to its end, see Opening.CUT
 
 
@@ -50,6 +51,9 @@ static func open(file_path := DEFAULT_PATH) -> Progress:
 				p.answers[level] = str(given[level])
 		p.language = "de" if data.get("language") == "de" else "en"
 		p.film = int(data.get("film", 0))
+		var known = data.get("researched", [])
+		if known is Array:
+			p.researched = known.map(func(t: Variant) -> String: return str(t))
 	return p
 
 
@@ -62,6 +66,8 @@ func perks(number := 1) -> Array:
 			var json: JSON = load(Level.path_for(n + 1))
 			if json.data.has("reward"):
 				out.append(json.data["reward"]["id"])
+	if "drone" in researched:
+		out.append("drone")
 	return out + chosen_before(number)
 
 
@@ -96,4 +102,5 @@ func save() -> void:
 	f.store_string(JSON.stringify({
 		"version": VERSION, "unlocked": unlocked, "best": best, "stars": stars, "sound": sound,
 		"film": film, "language": language, "ideas": ideas, "answers": answers,
+		"researched": researched,
 	}))

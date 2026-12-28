@@ -11,7 +11,7 @@ const CLOUDS := 9
 const GROWTH := [
 	[
 		[11, ["tuft", "tuft", "flower0", "meadow", "tuft", "tuft", "flower1", "tuft", "tuft", "flower2"], 0.7, 1.3, 0.92],
-		[1, ["tuft", "bush", "flower1", "meadow", "bush", "flower0", "oak"], 0.8, 1.35, 0.8],
+		[1, ["tuft", "bush", "flower1", "meadow", "bush", "flower0", "bush"], 0.8, 1.35, 0.8],
 	],
 	[
 		[4, ["pine", "pine", "oak", "pine"], 0.65, 1.25, 0.8],
@@ -37,6 +37,7 @@ const STILL := ["ice", "crystal", "clod", "scrap", "pipe", "hatch", "ember", "bu
 const LEAFY := ["tuft", "meadow", "fern", "bush", "fir", "pine", "oak"]
 const NO_SHADOW := ["tuft", "meadow", "fern", "flower0", "flower1", "flower2", "lily", "pebble"]
 const ROAD_ROOM := 0.042  ## that much is trodden at each side of a road
+const HOUSE_ROOM := 0.085  ## planet radii around a house where nothing grows
 const LOOK_ROUND := 6  ## pictures between two looks at which tiles are in use
 const PARTS := 96  ## of the planet; those out of sight are not drawn
 const TALL := 0.32  ## radians past the horizon where the top of a tree still shows
@@ -52,6 +53,9 @@ var _seen := PackedInt32Array()  ## the parts that are shown
 var _standing := {}  ## tile -> Array of [kind, index, transform] while it is free
 var _before: Array = []  ## [kind, index, place before the crash, place after it]
 var _wait := 0
+var _felled := {}  ## tile -> what grew there before it was cleared
+var _sprouting: Array = []  ## [kind, index, transform, age] plants that grow back
+var _moved := 0  ## Sites.changes when the plants last made room
 var _leaving: Array = []  ## [kind, index, transform, age] plants that shrink away
 var _sky := Node3D.new()
 var _extras: Array[Node3D] = []
@@ -81,9 +85,23 @@ func _process(delta: float) -> void:
 	_wait -= 1
 	if _wait <= 0:
 		_wait = LOOK_ROUND
+		for t: int in _eco.cleared:
+			if _standing.has(t):
+				_felled[t] = (_standing[t] as Array).duplicate()
+				clear(t)
+		for t: int in _felled.keys():
+			if not _eco.cleared.has(t):
+				for plant in _felled[t]:
+					_sprouting.append([plant[0], plant[1], plant[2], 0.0])
+				_standing[t] = _felled[t]
+				_felled.erase(t)
 		for t in _standing.keys():
 			if _eco.tile_use(t) != "":
 				clear(t, _eco.tile_use(t) in ["road", "flag"])
+		if _eco.sites.changes != _moved:
+			_moved = _eco.sites.changes
+			for t: int in _eco.sites.spots:
+				_clear_round(t)
 	for plant in _leaving.duplicate():
 		plant[3] += delta * 2.5
 		var xf: Transform3D = plant[2]
@@ -91,6 +109,13 @@ func _process(delta: float) -> void:
 		(_fields[plant[0]] as PlantField).move(plant[1], xf)
 		if plant[3] >= 1.0:
 			_leaving.erase(plant)
+	for plant in _sprouting.duplicate():
+		plant[3] += delta * 0.4
+		var xf: Transform3D = plant[2]
+		xf.basis = xf.basis.scaled(Vector3.ONE * clampf(plant[3], 0.001, 1.0))
+		(_fields[plant[0]] as PlantField).move(plant[1], xf)
+		if plant[3] >= 1.0:
+			_sprouting.erase(plant)
 	for kind: String in _fields:
 		(_fields[kind] as PlantField).refresh()
 
@@ -128,14 +153,28 @@ func clear(tile: int, road := false) -> void:
 	_standing.erase(tile)
 
 
+## What stands beside the middle of its tile needs room on the tiles around it too.
+func _clear_round(tile: int) -> void:
+	var at := _eco.sites.spot(tile)
+	var room := HOUSE_ROOM if _eco.tile_use(tile) == "building" else ROAD_ROOM
+	for t in _eco.planet.neighbours[tile]:
+		if not _standing.has(t):
+			continue
+		_standing[t] = (_standing[t] as Array).filter(func(plant: Array) -> bool:
+			if (plant[2] as Transform3D).origin.normalized().distance_to(at) > room:
+				return true
+			_leaving.append([plant[0], plant[1], plant[2], 0.0])
+			return false)
+
+
 func _beside_road(tile: int, dir: Vector3) -> bool:
-	var here := _eco.planet.centers[tile]
+	var here := _eco.sites.spot(tile)
 	if here.distance_to(dir) < ROAD_ROOM * 1.5:
 		return false
 	for other in _eco.planet.neighbours[tile]:
 		if _eco.tile_use(other) == "":
 			continue
-		if Geometry3D.get_closest_point_to_segment(dir, here, _eco.planet.centers[other]).distance_to(dir) < ROAD_ROOM:
+		if Geometry3D.get_closest_point_to_segment(dir, here, _eco.sites.spot(other)).distance_to(dir) < ROAD_ROOM:
 			return false
 	return true
 

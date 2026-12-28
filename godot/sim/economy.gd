@@ -18,6 +18,7 @@ enum State { CONSTRUCTION, ACTIVE, DESTROYED }
 
 const WARE_NAMES := ["log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel"]
 const TICK := 0.1
+const FLAG_AWAY := 0.14  ## planet radii from a house to the flag before its door
 const LEG := 2  ## tiles from flag to flag on a long road
 const CARRIER_SPEED := 2.5  ## tiles per second
 const BUILDER_SPEED := 2.0  ## tiles per second
@@ -108,9 +109,11 @@ var softness := 1.0  ## share of a hit that a building feels
 var market_every := 0.0  ## seconds between gifts of one plank and one stone, 0: never
 var market_at := 0.0
 var planet: Planet
+var cleared := {}  ## tile -> time when forest or rock that was worked away, see sim/land.gd
 var time := 0.0
 var flags := {}  ## tile -> Array of ware ids waiting there
-var roads: Array[Dictionary] = []  ## {id, path, a, b, carrier}
+var sites: Sites  ## where exactly everything stands, and what neighbours do to each other
+var roads: Array[Dictionary] = []  ## {id, path, a, b, carrier, gone}
 var buildings: Array[Dictionary] = []
 var wares := {}  ## id -> {id, type, flag, dest, carried}
 var builders: Array[Dictionary] = []  ## {building, route, pos}
@@ -127,13 +130,14 @@ var _hop := {}  ## flag -> {flag -> road id of the first hop}
 
 func _init(p: Planet) -> void:
 	planet = p
+	sites = Sites.new(self)
 
 
 # --- Building the settlement -------------------------------------------------
 
 
 func can_place_flag(tile: int) -> bool:
-	if flags.has(tile) or _occupied.has(tile) or not planet.is_walkable(tile):
+	if flags.has(tile) or _occupied.has(tile) or not Land.is_open(self, tile):
 		return false
 	for n in planet.neighbours[tile]:
 		if flags.has(n):
@@ -145,6 +149,8 @@ func place_flag(tile: int) -> bool:
 	if not can_place_flag(tile):
 		return false
 	flags[tile] = []
+	if not sites.spots.has(tile):
+		sites.ease_aside(tile)
 	_routes_dirty = true
 	return true
 
@@ -156,7 +162,7 @@ func placement_problem(type: String, tile: int, flag_tile: int) -> String:
 		problem = "unknown building"
 	elif flags.has(tile) or _occupied.has(tile):
 		problem = "tile taken"
-	elif not planet.is_buildable(tile):
+	elif not Land.is_open(self, tile):
 		problem = "not buildable"
 	elif not planet.are_neighbours(tile, flag_tile):
 		problem = "flag must be next to the building"
@@ -171,7 +177,7 @@ func _terrain_problem(spec: Dictionary, tile: int) -> String:
 	if not spec.has("needs_terrain"):
 		return ""
 	for t in planet.tiles_within(tile, spec["reach"]):
-		if planet.terrain[t] == spec["needs_terrain"]:
+		if planet.terrain[t] == spec["needs_terrain"] and not cleared.has(t):
 			return ""
 	return "needs %s nearby" % Planet.TERRAIN_NAMES[spec["needs_terrain"]]
 
@@ -182,6 +188,7 @@ func place_building(type: String, tile: int, flag_tile: int, finished := false) 
 		return -1
 	if not flags.has(flag_tile):
 		place_flag(flag_tile)
+	sites.touch()
 	var spec: Dictionary = TYPES[type]
 	var b := {
 		"id": buildings.size(), "type": type, "tile": tile, "flag": flag_tile,
@@ -190,6 +197,7 @@ func place_building(type: String, tile: int, flag_tile: int, finished := false) 
 		"wanted": {}, "delivered": {}, "stock": {}, "timer": 0.0, "builder_here": finished,
 		"produced": 0, "hp": spec["hp"], "hit_at": -INF,
 		"fitting": "",  # what a watch post is fitted with, see sim/forge.gd
+		"door": Vector3.ZERO,  # where its door looks, ZERO: at its flag
 		"skill": -1.0,  # of whoever works here, 0..1 while learning, -1: nobody
 	}
 	for w in Ware.values():
@@ -218,13 +226,15 @@ func build_road(path: PackedInt32Array) -> int:
 		if i > 0 and not planet.are_neighbours(path[i - 1], t):
 			return -1
 		if i > 0 and i < path.size() - 1:
-			if flags.has(t) or _occupied.has(t) or not planet.is_walkable(t) or t in path.slice(0, i):
+			if flags.has(t) or _occupied.has(t) or not Land.is_open(self, t) or t in path.slice(0, i):
 				return -1
 	for r in roads:
+		if r["gone"]:
+			continue
 		if (r["a"] == path[0] and r["b"] == path[-1]) or (r["a"] == path[-1] and r["b"] == path[0]):
 			return -1
 	var road := {
-		"id": roads.size(), "path": path, "a": path[0], "b": path[-1],
+		"id": roads.size(), "path": path, "a": path[0], "b": path[-1], "gone": false, "wear": 0,
 		"carrier": {"pos": (path.size() - 1) / 2.0, "ware": -1, "target": -1.0, "from": -1},
 	}
 	roads.append(road)
@@ -245,12 +255,9 @@ func connect_flags(a: int, b: int) -> int:
 	var path := _free_path(a, b)
 	if path.size() < 2:
 		return -1
-	var from := 0
-	for i in range(LEG, path.size() - LEG):
-		if i - from >= LEG and place_flag(path[i]):
-			build_road(path.slice(from, i + 1))
-			from = i
-	return build_road(path.slice(from))
+	for t in path.slice(1, -1):
+		sites.ease_aside(t)
+	return Roadworks.lay_path(self, path)
 
 
 func capsule() -> Dictionary:
@@ -273,14 +280,23 @@ func tile_use(tile: int) -> String:
 
 
 ## For the player: places `type` on `tile`, picks its flag and links a new
-## flag to the nearest flag of the network by road. Returns "" or the problem.
-func build_with_road(type: String, tile: int) -> String:
-	var flag := flag_for(type, tile)
-	if flag == -1:
-		return site_problem(type, tile)
+## flag to the nearest flag of the network by road. `at` is where on the tile
+## it stands and `door` where its door looks (unit vectors, ZERO: as it comes).
+## Returns "" or the problem.
+func build_with_road(type: String, tile: int, at := Vector3.ZERO, door := Vector3.ZERO) -> String:
+	var problem := site_problem(type, tile)
+	if problem != "":
+		return problem
+	at = sites.fit(tile, at if at != Vector3.ZERO else planet.centers[tile])
+	var flag := flag_for(type, tile, at, door)
 	var had_flag := flags.has(flag)
-	if place_building(type, tile, flag) == -1:
+	var id := place_building(type, tile, flag)
+	if id == -1:
 		return "tile taken"
+	buildings[id]["door"] = door
+	sites.put(tile, at)
+	if not had_flag:
+		sites.ease_aside(flag, (at + door * FLAG_AWAY).normalized() if door != Vector3.ZERO else Vector3.ZERO)
 	if not had_flag and not link_to_network(flag):
 		return "no road"  # stands, but the player has to draw a road
 	return ""
@@ -292,17 +308,22 @@ func site_problem(type: String, tile: int) -> String:
 		return "unknown building"
 	if flags.has(tile) or _occupied.has(tile):
 		return "tile taken"
-	if not planet.is_buildable(tile):
+	if not Land.is_open(self, tile):
 		return "not buildable"
 	var terrain := _terrain_problem(TYPES[type], tile)
 	if terrain != "":
 		return terrain
+	if sites.fit(tile, planet.centers[tile]) == Vector3.ZERO:
+		return "too close"
 	return "" if flag_for(type, tile) != -1 else "no room for its flag"
 
 
 ## The neighbour of `tile` that works as the flag of `type`: an existing flag
-## on the network first, otherwise the first free spot. -1 if none.
-func flag_for(type: String, tile: int) -> int:
+## on the network first, otherwise the first free spot. -1 if none. With a
+## `door` (seen from `at`) the one it looks at.
+func flag_for(type: String, tile: int, at := Vector3.ZERO, door := Vector3.ZERO) -> int:
+	if door != Vector3.ZERO:
+		return _flag_before(type, tile, at, door)
 	var options := Array(planet.neighbours[tile])
 	options.sort()
 	for f in options:
@@ -312,6 +333,19 @@ func flag_for(type: String, tile: int) -> int:
 		if placement_problem(type, tile, f) == "":
 			return f
 	return -1
+
+
+func _flag_before(type: String, tile: int, at: Vector3, door: Vector3) -> int:
+	var best := -1
+	var most := -INF
+	for f in planet.neighbours[tile]:
+		if placement_problem(type, tile, f) != "":
+			continue
+		var fits := (sites.spot(f) - at).normalized().dot(door) + (0.15 if flags.has(f) else 0.0)
+		if fits > most:
+			most = fits
+			best = f
+	return best
 
 
 ## Builds a road from `flag` to the other flag that is the fewest steps away.
@@ -335,7 +369,7 @@ func _nearest_flag(flag: int) -> int:
 			seen[n] = true
 			if flags.has(n):
 				return n
-			if not _occupied.has(n) and planet.is_walkable(n):
+			if not _occupied.has(n) and Land.is_open(self, n):
 				queue.append(n)
 	return -1
 
@@ -352,8 +386,7 @@ func road_to(flag: int, tile: int) -> String:
 		return "no room for a flag"
 	if connect_flags(flag, tile) == -1:
 		if new_flag:
-			flags.erase(tile)
-			_routes_dirty = true
+			Roadworks.drop_flag(self, tile)
 		return "no free way"
 	return ""
 
@@ -381,6 +414,8 @@ func remove(b: Dictionary) -> void:
 		people.release(b)
 	b["state"] = State.DESTROYED
 	_occupied.erase(b["tile"])
+	sites.clear(b["tile"])
+	sites.touch()
 	for w in Ware.values():
 		b["wanted"][w] = 0
 	for w in builders.duplicate():
@@ -409,6 +444,7 @@ func tick() -> void:
 	if _routes_dirty:
 		_rebuild_routes()
 	_update_builders()
+	Land.grow_back(self)
 	if people != null:
 		people.tick()
 	_update_buildings()
@@ -446,14 +482,16 @@ func _update_buildings() -> void:
 		if b["timer"] == 0.0 and spec["input"] != -1:
 			b["stock"][spec["input"]] -= 1
 			b["wanted"][spec["input"]] += 1
-		b["timer"] += TICK * work_speed * current * vigor
+		b["timer"] += TICK * work_speed * current * vigor * sites.share(b)
 		if b["timer"] >= spec["cycle"] - 1e-6:
 			b["timer"] = 0.0
 			b["produced"] += 1
+			Land.work(self, b)
 			_emit_ware(spec["output"], b)
 
 
 func _finish(b: Dictionary) -> void:
+	sites.touch()
 	var spec: Dictionary = TYPES[b["type"]]
 	if spec["input"] != -1:
 		b["wanted"][spec["input"]] = INPUT_BUFFER
@@ -564,15 +602,18 @@ func _deliver(b: Dictionary, type: int) -> void:
 
 func _update_carriers() -> void:
 	for road in roads:
+		if road["gone"]:
+			continue
 		var c: Dictionary = road["carrier"]
 		var last: float = road["path"].size() - 1
+		var pace: float = carrier_speed * vigor * Roadworks.PACE[Roadworks.level_of(road)]
 		if c["target"] < 0.0:
 			_pick_job(road)
 		if c["target"] < 0.0:
 			# Idle carriers drift back to the middle of their road.
-			c["pos"] = move_toward(c["pos"], last / 2.0, carrier_speed * vigor * TICK)
+			c["pos"] = move_toward(c["pos"], last / 2.0, pace * TICK)
 			continue
-		c["pos"] = move_toward(c["pos"], c["target"], carrier_speed * vigor * TICK)
+		c["pos"] = move_toward(c["pos"], c["target"], pace * TICK)
 		if not is_equal_approx(c["pos"], c["target"]):
 			continue
 		var at_flag: int = road["a"] if is_zero_approx(c["target"]) else road["b"]
@@ -593,6 +634,7 @@ func _update_carriers() -> void:
 			ware["flag"] = at_flag
 			drop.append(c["ware"])
 			c["ware"] = -1
+			road["wear"] += 1
 			# Whatever waits here for the way back comes along. That is quicker,
 			# and nothing is left lying while the other end is busier.
 			_pick_up(road, at_flag)
@@ -706,6 +748,8 @@ func _rebuild_routes() -> void:
 	for f in flags:
 		adj[f] = []
 	for r in roads:
+		if r["gone"]:
+			continue
 		var length: float = r["path"].size() - 1
 		adj[r["a"]].append([r["b"], r["id"], length])
 		adj[r["b"]].append([r["a"], r["id"], length])
@@ -756,8 +800,7 @@ func _free_path(a: int, b: int) -> PackedInt32Array:
 		for n in planet.neighbours[t]:
 			if prev.has(n):
 				continue
-			var free := planet.is_walkable(n) and not _occupied.has(n) and not flags.has(n)
-			if n != b and not free:
+			if n != b and not Roadworks.is_free(self, n):
 				continue
 			prev[n] = t
 			queue.append(n)

@@ -16,6 +16,9 @@ const WHY := {
 	"wall": "It holds Fizzers up.",
 }
 
+const LOOK_AT := 6  ## places it compares
+const FURTHER := 0.05  ## what each place further away costs
+
 var level: Level
 var _cache_key := ""
 var _cache_tile := -1
@@ -49,7 +52,7 @@ func step() -> Dictionary:
 	}
 
 
-## The free tile closest to the capsule (in steps) where `type` fits, or -1.
+## A free tile close to the capsule where `type` fits and has good neighbours, or -1.
 func suggest(type: String) -> int:
 	var eco := level.eco
 	var key := "%s:%d:%d:%d" % [type, eco.buildings.size(), eco.flags.size(), eco.roads.size()]
@@ -61,12 +64,20 @@ func suggest(type: String) -> int:
 	var seen := {start: true}
 	var queue := [start]
 	var head := 0
+	var best := -INF
+	var tried := 0
 	while head < queue.size():
 		var t: int = queue[head]
 		head += 1
 		if eco.site_problem(type, t) == "" and Upkeep.way_length(eco, eco.flag_for(type, t)) in range(DemoLevel.DETOUR + 1):
-			_cache_tile = t
-			break
+			# The first ones are the nearest; good neighbours are worth a few steps.
+			var worth := eco.sites.worth(type, eco.planet.centers[t]) - FURTHER * tried
+			if worth > best + 1e-6:
+				best = worth
+				_cache_tile = t
+			tried += 1
+			if tried == LOOK_AT:
+				break
 		var ns := Array(eco.planet.neighbours[t])
 		ns.sort()
 		for n in ns:

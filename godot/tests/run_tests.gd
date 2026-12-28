@@ -13,6 +13,7 @@ const SUITES := [
 	"res://tests/test_upkeep.gd",
 	"res://tests/test_conquest.gd",
 	"res://tests/test_power.gd",
+	"res://tests/test_sites.gd",
 	"res://tests/test_ideas.gd",
 	"res://tests/test_level.gd",
 	"res://tests/test_tutorial.gd",
@@ -20,6 +21,7 @@ const SUITES := [
 	"res://tests/test_lang.gd",
 	"res://tests/test_sfx.gd",
 	"res://tests/test_view.gd",
+	"res://tests/test_puzzles.gd",
 ]
 
 

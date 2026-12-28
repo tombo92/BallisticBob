@@ -1,0 +1,53 @@
+class_name Land
+extends RefCounted
+## Where one may build and walk. Water, mushroom forest, rock and ice stay
+## free of houses and roads. Cutters, quarries and mines work their way into
+## what is around them: after every few loads a tile is cleared and open.
+## Mushrooms grow back after a while if nobody has built there; rock and ore
+## never do.
+
+const CLEARS := {
+	"woodcutter": Planet.Terrain.FOREST, "quarry": Planet.Terrain.ROCK, "mine": Planet.Terrain.ROCK,
+}
+const LOADS := 3  ## wares a workshop brings out of one tile before it is cleared
+const REGROW := 180.0  ## seconds until mushrooms stand again
+const REACH := 2  ## tiles around the workshop
+
+
+static func is_open(eco: Economy, tile: int) -> bool:
+	return eco.planet.is_buildable(tile) or eco.cleared.has(tile)
+
+
+## `b` has made another ware.
+static func work(eco: Economy, b: Dictionary) -> void:
+	if not CLEARS.has(b["type"]) or b["produced"] % LOADS != 0:
+		return
+	var tile := next_to_clear(eco, b)
+	if tile != -1:
+		eco.cleared[tile] = eco.time
+		eco.sites.changes += 1
+
+
+## Call with every step: what nobody uses grows again.
+static func grow_back(eco: Economy) -> void:
+	for t: int in eco.cleared.keys():
+		if eco.planet.terrain[t] != Planet.Terrain.FOREST or eco.time - eco.cleared[t] < REGROW:
+			continue
+		# A house or a road on it, or a wall close by, keeps it short.
+		if eco.tile_use(t) == "" and not eco.sites.crowds(eco.planet.centers[t], Sites.SHORE_ROOM):
+			eco.cleared.erase(t)
+			eco.sites.changes += 1
+
+
+## The nearest tile that `b` has left to clear, or -1.
+static func next_to_clear(eco: Economy, b: Dictionary) -> int:
+	var best := -1
+	var far := INF
+	for t in eco.planet.tiles_within(b["tile"], REACH):
+		if eco.planet.terrain[t] != CLEARS[b["type"]] or eco.cleared.has(t):
+			continue
+		var gap := eco.planet.centers[t].distance_to(eco.sites.spot(b["tile"]))
+		if gap < far:
+			far = gap
+			best = t
+	return best

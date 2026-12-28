@@ -221,15 +221,20 @@ func let_bob_out() -> void:
 
 ## Where a building stands: its door looks at its flag.
 func home(tile: int, flag: int) -> Transform3D:
-	var up := _eco.planet.centers[tile]
-	return Flora.stand(up, _view.ground.height_at(up, tile), _eco.planet.centers[flag] - up, U)
+	return home_at(_eco.sites.spot(tile), _eco.sites.spot(flag) - _eco.sites.spot(tile))
+
+
+## The same for a house at `up` whose door looks to `ahead`.
+func home_at(up: Vector3, ahead: Vector3) -> Transform3D:
+	return Flora.stand(up, _view.ground.height_at(up, _view.nearest_tile(up)), ahead, U)
 
 
 func look_of(b: Dictionary) -> Dictionary:
 	if not looks.has(b["id"]):
 		var done: bool = b["state"] == Economy.State.ACTIVE
 		looks[b["id"]] = {
-			"home": home(b["tile"], b["flag"]), "pop": 1.0 if done else 0.0, "site": null, "shake": 0.0,
+			"home": home(b["tile"], b["flag"]) if b["door"] == Vector3.ZERO \
+					else home_at(_eco.sites.spot(b["tile"]), b["door"]), "pop": 1.0 if done else 0.0, "site": null, "shake": 0.0,
 			"hit_at": b["hit_at"], "smoke": randf(), "strike": 0, "gone": 0.0, "lift": 0.0 if done else 0.35,
 			"path": _view.roads.add(PackedInt32Array([b["tile"], b["flag"]]), not done, 0.42),
 		}
@@ -368,7 +373,7 @@ func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 ## Where the last shot of watch post `b` goes, zero if it is not shooting.
 func _aim_of(b: Dictionary) -> Vector3:
 	for shot in _view.level.combat.shots if _view.level != null else []:
-		if (shot["from"] as Vector3).is_equal_approx(_eco.planet.centers[b["tile"]]):
+		if (shot["from"] as Vector3).is_equal_approx(_eco.sites.spot(b["tile"])):
 			return shot["to"]
 	return Vector3.ZERO
 
@@ -584,6 +589,8 @@ func _walk(who: String, path: PackedInt32Array, before: float, now: float, own: 
 
 func _carrier(i: int) -> void:
 	var road: Dictionary = _eco.roads[i]
+	if road["gone"]:
+		return
 	var c: Dictionary = road["carrier"]
 	var loaded: bool = c["ware"] != -1 and _eco.wares.has(c["ware"])
 	var at := _walk("c%d" % i, road["path"], _was.get("c%d" % i, c["pos"]), c["pos"], i, "carrier", loaded)
@@ -596,7 +603,10 @@ func _carrier(i: int) -> void:
 ## Villagers walk up and down the paths, on the side of them, so they never
 ## block a carrier. They are only here to be seen.
 func _stroller(i: int) -> void:
-	var path: PackedInt32Array = _eco.roads[(i * 3) % _eco.roads.size()]["path"]
+	var road := _eco.roads[(i * 3) % _eco.roads.size()]
+	if road["gone"]:
+		return
+	var path: PackedInt32Array = road["path"]
 	var long := path.size() - 1.0
 	var way := _clock * (0.42 + 0.05 * (i % 4)) + i * 2.7
 	var pos := pingpong(way, long)
@@ -614,7 +624,7 @@ func _builder_on_the_way(w: Dictionary) -> void:
 
 ## The pole stands beside the crossing, the wares lie around it.
 func _flag(tile: int) -> void:
-	var up := _eco.planet.centers[tile]
+	var up := _eco.sites.spot(tile)
 	var at := Flora.stand(up, _view.ground.height_at(up, tile), Flora.tangent(up), U)
 	var pole := at * Transform3D(Basis.IDENTITY, Vector3(0.26, 0, 0.0))
 	crowd.put("flag", pole)
@@ -718,7 +728,7 @@ func _stomp(e: Dictionary, mind: Dictionary, at: Vector3, up: Vector3, moved: Ve
 	var own: float = e["id"]
 	var ahead := moved
 	if e["phase"] == Combat.Phase.ATTACKING and e["target"] >= 0:
-		ahead = _eco.planet.centers[_eco.buildings[e["target"]]["tile"]] - up
+		ahead = _eco.sites.spot(_eco.buildings[e["target"]]["tile"]) - up
 	if ahead.length_squared() < 1e-9:
 		ahead = _faces.get("e%d" % e["id"], _eye - at)
 	var face := face("e%d" % e["id"], up, ahead)

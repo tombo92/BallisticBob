@@ -5,6 +5,8 @@ extends RefCounted
 ## two along on free tiles close to it. It is only here to be seen: nothing is
 ## blocked, and it makes room the moment the player looks at its tile.
 
+const ROOM := 0.11  ## that near nothing else stands
+
 var _view: PlanetView
 var _crowd: Crowd
 var _plots: Array[Dictionary] = []  ## {tile, kind, at, size}
@@ -37,8 +39,9 @@ func show_plots(delta: float, clock: float) -> void:
 			_settle(b, "rocket" if heart and not _view.crashed else _kinds[b["id"] % _kinds.size()])
 			_settle(b, "cargo" if heart else _kinds[(b["id"] + 3) % _kinds.size()])
 	for plot in _plots.duplicate():
-		var taken: bool = eco.tile_use(plot["tile"]) != ""
-		var wanted := 0.0 if taken or _view.marks.is_marked(plot["tile"]) else 1.0
+		var up := eco.planet.centers[plot["tile"]]
+		var taken: bool = eco.tile_use(plot["tile"]) != "" or eco.sites.reaches(up, ROOM)
+		var wanted := 0.0 if taken or _view.marks.is_marked(plot["tile"], ROOM) else 1.0
 		plot["size"] = move_toward(plot["size"], wanted, delta * 2.2)
 		if taken and plot["size"] <= 0.0:
 			_plots.erase(plot)
@@ -54,7 +57,8 @@ func show_plots(delta: float, clock: float) -> void:
 func _settle(b: Dictionary, kind: String) -> void:
 	var eco := _view.eco
 	for tile in eco.planet.tiles_within(b["tile"], 2):
-		if eco.tile_use(tile) != "" or not eco.planet.is_buildable(tile):
+		if eco.tile_use(tile) != "" or not Land.is_open(eco, tile) \
+				or eco.sites.reaches(eco.planet.centers[tile], ROOM):
 			continue
 		if _plots.any(func(plot: Dictionary) -> bool: return plot["tile"] == tile):
 			continue
