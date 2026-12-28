@@ -39,6 +39,15 @@ class Page(unittest.TestCase):
             self.assertIn(f"$OUT/{name}", _EXPORT)
             self.assertIn(f'"{name}"', _ROUTER)
 
+    def test_the_film_is_there_small_and_served(self):
+        for kind in ("mp4", "webm"):
+            film = _ROOT / "godot" / "films" / f"film_opening.{kind}"
+            self.assertTrue(film.is_file(), film.name)
+            self.assertLess(film.stat().st_size, 6_000_000, "too big for a phone on the road")
+            self.assertIn(f'"{film.name}"', _ROUTER)
+        self.assertIn("films/film_*.mp4", _EXPORT)
+        self.assertIn("#film {", _SHELL)
+
     def test_what_moves_while_the_engine_blocks_the_page_needs_no_script(self):
         # Only transform and opacity run beside the page's own thread.
         for body in re.findall(r"@keyframes \w+ \{(.*?)\}\s*\n(?=[^\t ])", _SHELL, re.S):

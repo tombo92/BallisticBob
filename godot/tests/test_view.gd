@@ -69,6 +69,15 @@ func _started(path: String) -> Node:
 	return main
 
 
+func test_the_film_knows_its_sounds() -> void:
+	var known := Sfx._recipes().keys() + Sfx.TAKES.keys()
+	var last := 0.0
+	for cue in Opening.CUES:
+		check(cue[1] in known, "the film plays a sound that exists: %s" % cue[1])
+		check(cue[0] >= last and cue[0] < Opening.END, "the cues are in order: %s" % cue[1])
+		last = cue[0]
+
+
 func test_a_village_is_dressed_bit_by_bit() -> void:
 	var crowd := Crowd.new()
 	var made := []

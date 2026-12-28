@@ -46,6 +46,10 @@ rules come from the ai-toolchain (`skills/game-art`, design checks of the
 - The game then opens on the same picture, the poster of the film, which starts
   by itself without a start button; the first tap adds the sound.
   Raise `Opening.CUT` when it is cut anew and everybody sees it once more.
+- Up to the crash the film is a video on the web, recorded from the film itself
+  (`tools/film/make.sh`); drawn live it stuttered on phones. Words, buttons and
+  sounds are not part of it. The landing is live, so it runs into the game
+  without a cut. Without the video the whole film is drawn live.
 - What is not on screen yet is built later: `Crowd.dress_later()`.
 
 ## Language

@@ -6,8 +6,10 @@ extends Node3D
 ## then sharpness.
 
 const SLOW := 1.0 / 40.0  ## a mean frame time above this steps the quality down
-const SETTLE := 2.5  ## seconds after a change that are not measured
+const SETTLE := 1.5  ## seconds after a change that are not measured
 const FRAMES := 80  ## measured frames per verdict
+const PATIENCE := 1.5  ## seconds after which a slow device gets its verdict earlier
+const CRAWL := 1.0 / 22.0  ## a mean frame time above this steps down twice
 const SHARPNESS := [1.0, 1.0, 0.8, 0.62]
 const GRASS := [1.0, 0.6, 0.4, 0.25]  ## how much of it grows
 
@@ -94,9 +96,9 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	_count += 1
-	if _count >= FRAMES:
+	if _count >= FRAMES or (_time > PATIENCE and _time / _count > SLOW):
 		if _time / _count > SLOW:
-			quality += 1
+			quality = mini(quality + (2 if _time / _count > CRAWL else 1), SHARPNESS.size() - 1)
 			_apply()
 			_wait = SETTLE
 		_time = 0.0
