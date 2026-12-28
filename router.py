@@ -47,6 +47,7 @@ _PLAY_FILES = {
     "conquest.icon.png": "image/png",
     "conquest.apple-touch-icon.png": "image/png",
     "conquest.boot.js": "application/javascript",
+    "conquest.music.js": "application/javascript",
     "conquest.loading.jpg": "image/jpeg",
     "conquest.audio.worklet.js": "application/javascript",
     "conquest.audio.position.worklet.js": "application/javascript",

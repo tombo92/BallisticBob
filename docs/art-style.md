@@ -35,8 +35,8 @@ rules come from the ai-toolchain (`skills/game-art`, design checks of the
   Moss and snow lie on top of stones.
 - Texts and colours come first: a surface never gets so busy that a figure or a
   mark gets lost on it.
-- `Stage` steps down on slow phones: shadows and some grass, then bumps, insects
-  and clouds, then sharpness. The pictures themselves always stay.
+- `Stage` steps down on slow phones: a little sharpness and grass, then bumps,
+  contours, insects and clouds, then shadows. The pictures themselves always stay.
 
 ## The first seconds
 - Nobody ever looks at an empty blue screen. The page (`page/shell.html`) shows

@@ -343,23 +343,84 @@ func test_a_fallen_building_makes_room() -> void:
 	await tree.process_frame
 
 
-## Slow frames must step the quality down, and never below the last step.
+## Slow frames must step the quality down, and never below the last step. Where
+## that does not help, the picture stays beautiful.
 func test_a_slow_device_gets_a_simpler_picture() -> void:
 	var before := Stage.quality
 	Stage.quality = 0
+	Stage.hopeless = false
 	var view := PlanetView.new()
 	tree.root.add_child(view)
 	var stage := view._stage
 	for _i in 2000:
-		stage._process(0.05)
-	check(Stage.quality == Stage.SHARPNESS.size() - 1, "20 frames a second end at the simplest picture")
-	check(not stage._sun.shadow_enabled, "without shadows")
+		stage._process([0.1, 0.07, 0.05, 0.03][Stage.quality])
+	check(Stage.quality == Stage.SHARPNESS.size() - 1, "a device that gains by it ends at the simplest picture")
+	stage.camera_moved(view._camera, 2.0)
+	check(is_equal_approx(stage._sun.directional_shadow_max_distance, Stage.NO_SHADOW), "without shadows")
+	Stage.quality = 0
+	stage._tried = false
+	stage._first = 0.0
+	for _i in 2000:
+		stage._process(1.0 / 30.0)
+	check(Stage.quality == 0 and Stage.hopeless, "a phone that saves power keeps the full picture")
+	Stage.hopeless = false
 	Stage.quality = 0
 	for _i in 2000:
 		stage._process(1.0 / 60.0)
 	check(Stage.quality == 0, "60 frames a second keep everything")
 	Stage.quality = before
 	tree.root.scaling_3d_scale = 1.0
+	view.queue_free()
+	await tree.process_frame
+
+
+## A phone has more pixels than anybody can see; a small window keeps all.
+func test_a_dense_screen_is_drawn_a_little_coarser() -> void:
+	check(Stage._cap(Vector2i(1280, 720)) == 1.0, "a small window keeps every pixel")
+	var phone := Vector2i(2556, 1179)
+	var share := Stage._cap(phone)
+	check(absf(phone.x * phone.y * share * share - Stage.ENOUGH) < 1000.0, "a phone draws %.2f of each side" % share)
+	check(Stage._cap(Vector2i(7680, 4320)) == Stage.LEAST, "a huge one is not blurred")
+
+
+## Only the plants in sight are drawn, and all of them are there again when the
+## planet turns.
+func test_plants_behind_the_planet_are_not_drawn() -> void:
+	var view := PlanetView.new()
+	tree.root.add_child(view)
+	await tree.process_frame
+	var field: PlantField = view.flora._fields["tuft"]
+	var none: Array[Plane] = []
+	for eye: Vector3 in [Vector3(0, 0, 2.2), Vector3(0, -2.2, 0), Vector3(1.5, 1.5, 0.5)]:
+		view.flora.look_from(eye, none)
+		field.refresh()
+		var mm := field.multimesh
+		check(mm.visible_instance_count < mm.instance_count, "the far side is left out")
+		var missing := 0
+		for i in mm.instance_count:
+			var on_top := field.place_of(i).origin.normalized().dot(eye.normalized()) > 1.0 / eye.length()
+			missing += int(on_top and field._part_of[i] not in field._shown)
+		check(missing == 0, "%d in sight are missing" % missing)
+	view.queue_free()
+	await tree.process_frame
+
+
+## Held upright, a phone stops the game; it goes on where it was.
+func test_the_game_stands_still_upright() -> void:
+	var view := PlanetView.new()
+	tree.root.add_child(view)
+	var guard := Sideways.new()
+	tree.root.add_child(guard)
+	guard.hold(true)
+	var clock := view._clock
+	for _i in 3:
+		await tree.process_frame
+	check(view._clock == clock, "nothing moves while it waits")
+	guard.hold(false)
+	await tree.process_frame
+	await tree.process_frame
+	check(view._clock > clock, "it goes on after the turn")
+	guard.queue_free()
 	view.queue_free()
 	await tree.process_frame
 

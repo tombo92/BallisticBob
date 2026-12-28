@@ -6,8 +6,8 @@
 Without --url it serves the module locally (tests/web/serve.py). Opens the
 game on a landscape phone and a desktop window, checks that the loading page
 says what happens and stays until the opening film has something to show, starts
-the film and level 1, and fails on any console error or CSP violation. Also
-loads the page with the engine missing: it has to say so and offer another try.
+the film and level 1, and fails on any console error or CSP violation. An upright
+phone has to be asked to turn. Also loads the page with the engine missing: it has to say so and offer another try.
 Needs: pip install playwright fastapi uvicorn, and a Chromium
 (CHROMIUM_PATH=/path/to/chrome to use one that is already installed).
 """
@@ -113,6 +113,32 @@ def check_without_video(browser: Browser, url: str) -> list[str]:
         page.close()
 
 
+def check_upright(browser: Browser, url: str) -> list[str]:
+    """Held upright, a phone is asked to turn and the game waits; then it goes on."""
+    upright, sideways = {"width": 390, "height": 844}, {"width": 844, "height": 390}
+    page = browser.new_page(viewport=upright, has_touch=True, is_mobile=True)
+    problems = []
+    try:
+        page.goto(url)
+        page.wait_for_selector("#status", state="detached", timeout=90000)
+        page.wait_for_timeout(3000)
+        if not page.locator("#turn").is_visible():
+            problems.append("an upright phone is not asked to turn")
+        if page.evaluate("() => document.getElementById('film')?.currentTime ?? 0") > 0.5:
+            problems.append("the film runs behind the request to turn the phone")
+        page.set_viewport_size(sideways)
+        page.wait_for_timeout(1000)
+        if page.locator("#turn").is_visible():
+            problems.append("the request to turn the phone stays when it is turned")
+        before = page.screenshot()
+        page.wait_for_timeout(8000)
+        if share_changed(browser, before, page.screenshot()) < 0.1:
+            problems.append("the game does not go on after the phone is turned")
+        return problems
+    finally:
+        page.close()
+
+
 def check_failed_start(browser: Browser, url: str) -> list[str]:
     """Without the engine the page must say so, not stay blue for ever."""
     page = browser.new_page(viewport={"width": 844, "height": 390})
@@ -203,6 +229,7 @@ def main() -> int:
                         problems.append(f"{name}: {e}")
                 page.close()
             problems += check_without_video(browser, base + "/game/conquest")
+            problems += check_upright(browser, base + "/game/conquest")
             problems += check_failed_start(browser, base + "/game/conquest")
             browser.close()
     finally:

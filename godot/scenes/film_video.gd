@@ -57,6 +57,16 @@ func play() -> void:
 	_video.play().catch(_on_no)
 
 
+## Stops it while the game stands still.
+func hold(on: bool) -> void:
+	if _asked == 0:
+		return
+	if on:
+		_video.pause()
+	else:
+		play()
+
+
 ## True once pictures come. Some phones do not load anything before play().
 func runs() -> bool:
 	return _asked > 0 and float(_video.currentTime) > 0.0

@@ -32,3 +32,16 @@ func test_every_sound_that_is_played_exists() -> void:
 			if file.ends_with(".gd"):
 				for found in call.search_all(FileAccess.get_file_as_string(folder.path_join(file))):
 					check(found.get_string(1) in known, "%s in %s" % [found.get_string(1), file])
+
+
+## A sound that is computed in pieces between the pictures is the same length
+## as one that is needed at once.
+func test_sounds_are_computed_in_pieces() -> void:
+	var sfx := Sfx.new()
+	check(not sfx._work_on("title"), "a long one takes several pieces")
+	var pieces := 1
+	while not sfx._work_on("title"):
+		pieces += 1
+	check(pieces == ceili(1.4 * Sfx.RATE / Sfx.PIECE) - 1, "%d pieces" % pieces)
+	check(absf(sfx._stream("title").get_length() - 1.4) < 0.01, "and lasts as long as its recipe says")
+	sfx.free()

@@ -3,6 +3,8 @@ extends Node
 ## over the slowly turning demo planet, and the levels. Keeps the local save
 ## (game/progress.gd) and changes screens through the iris.
 
+const BUILDING := 45  ## most pictures the iris waits for a new planet
+
 var progress: Progress
 var view: PlanetView
 var ui: CanvasLayer
@@ -20,6 +22,7 @@ func _ready() -> void:
 	Sfx.on = progress.sound
 	add_child(Sfx.new())
 	add_child(Music.new())
+	add_child(Sideways.new())
 	var top := CanvasLayer.new()
 	top.layer = 20
 	top.add_child(iris)
@@ -50,6 +53,11 @@ func _clear() -> void:
 func _through_iris(change: Callable) -> void:
 	iris.close_on(_bob_on_screen()).tween_callback(func() -> void:
 		change.call()
+		# The first pictures of a planet take long; nobody has to watch them.
+		for i in BUILDING:
+			await get_tree().process_frame
+			if i >= 2 and (view == null or view.settlement.crowd.is_dressed()):
+				break
 		iris.open_from(_bob_on_screen()))
 
 

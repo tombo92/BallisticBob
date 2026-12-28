@@ -47,6 +47,8 @@ func _ready() -> void:
 	while _roads_drawn < eco.roads.size():
 		roads.add(eco.roads[_roads_drawn]["path"], false)
 		_roads_drawn += 1
+	if not WarmUp.done:
+		add_child(WarmUp.new())
 	var home := eco.capsule()
 	look_at_tile(home["tile"])
 	# Turned so that Bob's door, which looks at his flag, shows to the player.
@@ -75,7 +77,17 @@ func _process(delta: float) -> void:
 		_roads_drawn += 1
 	var turn := _pivot.basis.inverse()
 	var eye := _camera if film_camera == null else film_camera
+	flora.look_from(turn * eye.position, _sides_of(eye))
 	settlement.show_state(delta, sim_part, turn * eye.position, turn * eye.basis)
+
+
+## The four sides of the camera's picture, seen from the planet. They point out.
+func _sides_of(camera: Camera3D) -> Array[Plane]:
+	var out: Array[Plane] = []
+	var to_planet := _pivot.global_transform.affine_inverse()
+	for side in camera.get_frustum().slice(2, 6):
+		out.append(to_planet * side)
+	return out
 
 
 ## The planet before the ship fell on it (0) and after (1), for the film.

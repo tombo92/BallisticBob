@@ -20,7 +20,7 @@ func follow(camera: Camera3D, delta: float) -> void:
 
 
 ## Many still copies of one mesh in one draw call.
-func _field(mesh: Mesh, places: Array, look := "solid") -> MultiMesh:
+func _field(mesh: Mesh, places: Array, look := "distant") -> MultiMesh:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true

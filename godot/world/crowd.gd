@@ -9,7 +9,7 @@ const BAR_BACK := Color(0.1, 0.1, 0.18)
 const ROOM := 32  ## copies a kind has room for at first; it doubles when full
 
 var reach := 3.0  ## how far from the middle anything may be; set before add_kind()
-var _kinds := {}  ## kind -> {mm, list, tints}
+var _kinds := {}  ## kind -> {mm, node, list, tints}
 var _to_dress := {}  ## kind -> what makes its mesh, see dress_later()
 
 
@@ -26,9 +26,9 @@ func add_kind(kind: String, mesh: Mesh, material: Material, tinted := false, sha
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow \
 			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Everything moves all the time, so the box around the planet never changes.
-	node.custom_aabb = AABB(Vector3.ONE * -reach, Vector3.ONE * reach * 2.0)
+	mm.custom_aabb = AABB(Vector3.ONE * -reach, Vector3.ONE * reach * 2.0)
 	add_child(node)
-	_kinds[kind] = {"mm": mm, "list": [], "tints": []}
+	_kinds[kind] = {"mm": mm, "node": node, "list": [], "tints": []}
 
 
 ## Another mesh for a kind that is already there.
@@ -47,10 +47,7 @@ func dress_later(kind: String, make: Callable) -> void:
 ## Glows and bars, which other kinds do not need: see halo() and bar().
 func add_signs() -> void:
 	add_kind("halo", QuadMesh.new(), Materials.shaded("halo"), true, false)
-	var plain := StandardMaterial3D.new()
-	plain.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	plain.vertex_color_use_as_albedo = true
-	add_kind("bar", QuadMesh.new(), plain, true, false)
+	add_kind("bar", QuadMesh.new(), Materials.plain_paint(), true, false)
 
 
 ## A soft light, a little towards the camera at `eye`, or the wall behind it
@@ -81,14 +78,28 @@ func put(kind: String, at: Transform3D, tint := Color.WHITE) -> void:
 	_kinds[kind]["tints"].append(tint)
 
 
-func finish() -> void:
+## True once every kind has its mesh.
+func is_dressed() -> bool:
+	return _to_dress.is_empty()
+
+
+## Builds the mesh of the next kind that waits for one.
+func dress_next() -> void:
 	if not _to_dress.is_empty():
 		var next: String = _to_dress.keys()[0]
 		dress(next, _to_dress[next].call())
+
+
+func finish() -> void:
+	dress_next()
 	for kind in _kinds:
 		var k: Dictionary = _kinds[kind]
 		var mm: MultiMesh = k["mm"]
 		var list: Array = k["list"]
+		(k["node"] as Node3D).visible = not list.is_empty()
+		if list.is_empty():
+			mm.visible_instance_count = 0
+			continue
 		if list.size() > mm.instance_count:
 			mm.instance_count = nearest_po2(list.size())
 		mm.visible_instance_count = list.size()

@@ -5,13 +5,17 @@ extends RefCounted
 
 const CONTOURED := ["solid"]  ## looks that get a dark line round their shapes
 
+## Look -> the one it is, but without the line: on the planet in the sky nobody
+## sees it, and it doubles what is drawn there.
+const LIKE := {"distant": "solid"}
+
 ## Lie on the ground: drawn before all else that is see-through, or a cloud
 ## passing the camera would cut them out.
 const FLAT := ["road", "water"]
 
 ## Look -> the pictures on it, see world/grain.gd.
 const GRAINED := {
-	"solid": Grain.BUILT, "plant": Grain.BUILT, "cloud": Grain.BUILT, "leafy": Grain.BUILT,
+	"solid": Grain.BUILT, "distant": Grain.BUILT, "plant": Grain.BUILT, "cloud": Grain.BUILT, "leafy": Grain.BUILT,
 	"ground": Grain.GROUND, "road": Grain.GROUND, "yard": Grain.GROUND,
 }
 
@@ -21,7 +25,7 @@ static var _made := {}
 static func shaded(name: String) -> ShaderMaterial:
 	if not _made.has(name):
 		var m := ShaderMaterial.new()
-		m.shader = load("res://world/%s.gdshader" % name)
+		m.shader = load("res://world/%s.gdshader" % LIKE.get(name, name))
 		if name in CONTOURED:
 			m.next_pass = shaded("contour")
 		if name in GRAINED:
@@ -47,6 +51,16 @@ static func draw_contours(on: bool) -> void:
 static func draw_bumps(on: bool) -> void:
 	for name in GRAINED:
 		shaded(name).set_shader_parameter("bumpy", on)
+
+
+## Nothing but the colour of each copy, for bars.
+static func plain_paint() -> StandardMaterial3D:
+	if not _made.has("plain"):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.vertex_color_use_as_albedo = true
+		_made["plain"] = m
+	return _made["plain"]
 
 
 ## The part of `mesh` as a node; glowing and matt paint share one material.
