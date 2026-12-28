@@ -33,8 +33,7 @@ func _init(unlocked: int, researched: Array, level: Level = null) -> void:
 
 
 func _ready() -> void:
-	_root = Control.new()
-	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root = UiKit.layer_root()
 	add_child(_root)
 	if info.is_empty():
 		show_list()
@@ -56,6 +55,7 @@ func _clear() -> void:
 	var back := ColorRect.new()
 	back.color = Palette.CARD.darkened(0.35)
 	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	SafeRoot.bleed(back)
 	_root.add_child(back)
 
 

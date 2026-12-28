@@ -167,16 +167,16 @@ func _show_hand(st: Dictionary, quiet: bool) -> void:
 	if target != null:
 		var grow := 5.0 + 3.0 * sin(_clock * 5.0)
 		var box := target.get_global_rect().grow(grow)
-		_halo.position = box.position
+		_halo.position = box.position - global_position
 		_halo.size = box.size
 	var middle := size * Vector2(0.58, 0.55)
 	var tip := Vector2.ZERO  # where the finger is
 	var press := 0.0
 	if target != null and target is Button:
-		tip = target.get_global_rect().get_center() + Vector2(0, 4)
+		tip = target.get_global_rect().get_center() + Vector2(0, 4) - global_position
 		press = _tapping()
 	elif hand == "tap" and st["tile"] != -1 and not ui.panel.visible and ui.view.facing(st["tile"]) > 0.35:
-		tip = ui.view.tile_screen_pos(st["tile"])
+		tip = ui.view.tile_screen_pos(st["tile"]) - global_position
 		press = _tapping()
 	elif hand == "turn":
 		tip = middle + Vector2(-cos(_clock * 1.9) * size.x * 0.16, sin(_clock * 3.8) * 6.0)

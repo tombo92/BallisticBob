@@ -39,6 +39,7 @@ func _card(title: String) -> VBoxContainer:
 	var dim := ColorRect.new()
 	dim.color = Color(0.02, 0.03, 0.09, 0.5)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	SafeRoot.bleed(dim)
 	add_child(dim)
 	var p := UiKit.card(20)
 	p.set_anchors_preset(Control.PRESET_CENTER)
