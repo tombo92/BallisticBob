@@ -36,6 +36,7 @@ var ship_time := SHIP_TIME  ## seconds a ship flies
 var walk_speed := WALK_SPEED
 var forts: Array[Dictionary] = []  ## {id, tile, after, keep, shield, hard, full, guards, own, garrison, wait, hit_at}
 var target := -1  ## the fort the cannons fire at
+var limit := 99  ## no further tower can be attacked once this many are taken
 var shells: Array[Dictionary] = []  ## {id, from (building, or -1), source (fort, or -1), fort, age}
 var ships: Array[Dictionary] = []  ## {id, from, fort, pad, age}
 var troops: Array[Dictionary] = []  ## {id, fort, path, pos, before, hp, fighting}
@@ -96,6 +97,8 @@ func attack_problem(fort: int) -> String:
 	var f := forts[fort]
 	if f["own"]:
 		return "already yours"
+	if captured() >= limit:
+		return "not yet"
 	if not f["after"].is_empty() and not f["after"].any(func(n: int) -> bool: return forts[n]["own"]):
 		return "fort before it"
 	return ""

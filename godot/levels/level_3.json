@@ -39,9 +39,6 @@
 		"well",
 		"farm"
 	],
-	"goal": {
-		"type": "conquer"
-	},
 	"foe": {
 		"frequency": 7,
 		"seed": 5,
@@ -76,38 +73,8 @@
 			}
 		]
 	},
-	"waves": [
-		{
-			"at": 95,
-			"count": 3
-		},
-		{
-			"at": 165,
-			"count": 5
-		},
-		{
-			"at": 240,
-			"count": 7,
-			"heavy": 1
-		},
-		{
-			"at": 315,
-			"count": 9,
-			"heavy": 2
-		},
-		{
-			"at": 390,
-			"count": 11,
-			"heavy": 3
-		},
-		{
-			"at": 465,
-			"count": 13,
-			"heavy": 4
-		}
-	],
-	"par": 330,
-	"losses": 1,
+	"par": 2100,
+	"losses": 3,
 	"guide": "conquest",
 	"reward": {
 		"id": "reach",
@@ -124,7 +91,7 @@
 		},
 		{
 			"icon": "keep",
-			"text": "Goal: capture the fortress"
+			"text": "Goal: take the fortress in five chapters"
 		}
 	],
 	"council": {
@@ -143,5 +110,133 @@
 		"reactor": [
 			"enricher"
 		]
-	}
+	},
+	"chapters": [
+		{
+			"title": "Home first",
+			"text": "Before we fly, the village needs a cannon and a shipyard. The Fizzers will not wait quietly.",
+			"goal": {
+				"buildings": {
+					"cannon": 1,
+					"shipyard": 1
+				}
+			},
+			"waves": [
+				{
+					"at": 110,
+					"count": 3
+				},
+				{
+					"at": 240,
+					"count": 5
+				}
+			]
+		},
+		{
+			"title": "The first tower",
+			"text": "Break its shield with the cannon, then send Glimmers across in their ships.",
+			"goal": {
+				"forts": 1
+			},
+			"waves": [
+				{
+					"at": 100,
+					"count": 5,
+					"heavy": 1
+				},
+				{
+					"at": 220,
+					"count": 7,
+					"heavy": 1
+				},
+				{
+					"at": 340,
+					"count": 8,
+					"heavy": 2
+				}
+			]
+		},
+		{
+			"title": "Uranium",
+			"text": "The fortress shield only breaks with power. Dig uranium, enrich it and light a reactor.",
+			"goal": {
+				"buildings": {
+					"pit": 1,
+					"enricher": 1,
+					"reactor": 1
+				},
+				"store": {
+					"metal": 10
+				}
+			},
+			"waves": [
+				{
+					"at": 140,
+					"count": 9,
+					"heavy": 2
+				},
+				{
+					"at": 280,
+					"count": 11,
+					"heavy": 3
+				},
+				{
+					"at": 400,
+					"count": 12,
+					"heavy": 3
+				}
+			]
+		},
+		{
+			"title": "The two towers",
+			"text": "Two towers guard the way to the fortress. Take both while the village holds.",
+			"goal": {
+				"forts": 3
+			},
+			"waves": [
+				{
+					"at": 130,
+					"count": 10,
+					"heavy": 3
+				},
+				{
+					"at": 260,
+					"count": 12,
+					"heavy": 4
+				},
+				{
+					"at": 390,
+					"count": 13,
+					"heavy": 4
+				}
+			]
+		},
+		{
+			"title": "The fortress",
+			"text": "The last shield is the strongest. Feed the reactor, fill the store and land when it falls.",
+			"goal": {
+				"forts": 4,
+				"store": {
+					"food": 20
+				}
+			},
+			"waves": [
+				{
+					"at": 130,
+					"count": 12,
+					"heavy": 4
+				},
+				{
+					"at": 260,
+					"count": 14,
+					"heavy": 5
+				},
+				{
+					"at": 390,
+					"count": 16,
+					"heavy": 6
+				}
+			]
+		}
+	]
 }

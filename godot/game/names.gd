@@ -88,6 +88,7 @@ const PROBLEMS := {
 	"ship material": "Material is still missing",
 	"already yours": "Already yours",
 	"fort before it": "Capture the tower before it first",
+	"not yet": "That tower has to wait for a later chapter",
 	"shield up": "The shield has to go first",
 	"no ship": "No ship ready yet",
 }
