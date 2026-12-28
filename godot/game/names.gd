@@ -3,6 +3,7 @@ extends RefCounted
 ## Names shown in the game (German ones: game/german.json). Code and saves
 ## use the ids.
 
+const KINDS := {"shield": "Shields", "thrower": "Throwers", "hopper": "Hoppers"}
 const BUILDINGS := {
 	"capsule": "Bob's Ship",
 	"woodcutter": "Mushroom Cutter",

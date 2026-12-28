@@ -12,6 +12,7 @@ var _eco: Economy
 var _held := {}  ## tile -> true
 var _posts := PackedInt32Array()  ## tiles of the posts `_held` was counted with
 var _counted := false
+var _taken: Array = []  ## [tile, radius] of land won for good
 
 
 func _init(eco: Economy, radius: int) -> void:
@@ -37,7 +38,15 @@ func tiles() -> Dictionary:
 		_claim(_eco.capsule()["tile"], home_radius)
 		for tile in posts:
 			_claim(tile, POST_RADIUS)
+		for land: Array in _taken:
+			_claim(land[0], land[1])
 	return _held
+
+
+## Land that stays yours, like that of a fallen Fizzer camp.
+func claim_for_good(tile: int, radius: int) -> void:
+	_taken.append([tile, radius])
+	_counted = false
 
 
 func _manned(b: Dictionary) -> bool:

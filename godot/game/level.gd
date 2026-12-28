@@ -23,6 +23,7 @@ var power: Power
 var needs: Needs
 var ship: Shipwright  ## Bob's ship as a goal, null where it already stands
 var natives := false  ## the glimmers here have never seen a machine, see world/folk.gd
+var army: Army  ## warriors and Fizzer camps on this planet, null where there are none
 var conquest: Conquest  ## the war on the other planet, null where there is none
 var guide := ""  ## which guide leads through the level: "", "first", "waves" or "conquest"
 var reward := {}  ## {id, text}: what winning gives in every level from then on
@@ -120,6 +121,8 @@ static func from_data(data: Dictionary) -> Level:
 	lv.combat = Combat.new(lv.eco, data.get("waves", []))
 	if data.has("foe"):
 		lv.conquest = Conquest.new(lv.eco, lv.combat, data["foe"])
+	if data.has("camps"):
+		lv.army = Army.new(lv.eco, lv.combat, data["camps"])
 	lv.power = Power.new(lv.eco, lv.conquest)
 	return lv
 
@@ -187,6 +190,8 @@ func tick() -> void:
 		ship.allowed = ship.done > 0 or _built_enough()
 		ship.tick()
 	combat.tick()
+	if army != null:
+		army.tick()
 	if conquest != null:
 		conquest.tick()
 	_check_result()
@@ -207,7 +212,7 @@ func _check_result() -> void:
 			combat.waves.append({"at": eco.time + RAID_WARNING, "count": raid(), "heavy": 0})
 	elif goal["type"] == "conquer" and conquest.won():
 		result = "won"
-	elif goal["type"] == "survive" and combat.waves_done():
+	elif goal["type"] == "survive" and combat.waves_done() and (army == null or army.camps_left() == 0):
 		result = "won"
 
 
@@ -334,7 +339,9 @@ func progress() -> Array[int]:
 	if goal["type"] == "ship":
 		return [ship.done, ship.steps.size()]
 	if goal["type"] != "build":
-		return [combat.waves_beaten(), combat.waves.size()]
+		var razed := 0 if army == null else army.camps.size() - army.camps_left()
+		var all := 0 if army == null else army.camps.size()
+		return [combat.waves_beaten() + razed, combat.waves.size() + all]
 	var done := 0
 	var total := 0
 	for type in goal["buildings"]:
@@ -355,4 +362,6 @@ func goal_text() -> String:
 		return Lang.t("%d of %d steps on the ship done") % p
 	if goal["type"] == "conquer":
 		return Lang.t("%d of %d towers captured") % p
+	if army != null:
+		return Lang.t("%d of %d waves and camps beaten") % p
 	return Lang.t("%d of %d waves beaten") % p

@@ -54,7 +54,7 @@
 			"heavy": 3
 		}
 	],
-	"par": 320,
+	"par": 450,
 	"briefing": [
 		{
 			"icon": "path",
@@ -66,7 +66,7 @@
 		},
 		{
 			"icon": "wave",
-			"text": "Goal: beat four waves, the last one wears armour"
+			"text": "Goal: beat four waves and take both Fizzer camps"
 		}
 	],
 	"losses": 1,
@@ -84,5 +84,33 @@
 			"mine"
 		]
 	},
-	"border": 6
+	"border": 6,
+	"camps": [
+		{
+			"far": 8,
+			"guards": [
+				"thrower",
+				"thrower",
+				"shield"
+			],
+			"loot": {
+				"metal": 3,
+				"stone": 6
+			}
+		},
+		{
+			"far": 10,
+			"guards": [
+				"shield",
+				"shield",
+				"hopper",
+				"hopper",
+				"thrower"
+			],
+			"loot": {
+				"metal": 4,
+				"plank": 6
+			}
+		}
+	]
 }
