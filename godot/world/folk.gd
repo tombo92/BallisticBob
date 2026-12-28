@@ -28,6 +28,8 @@ const HANG := -0.15
 const CARRY := -3.0  ## arm angle with a ware over the head
 const KINDS := ["suit", "suit_trim", "face", "arm", "glove", "boot", "hammer", "native", "native_trim", "gear",
 		"paw", "foot"]
+## Too small to be missed in the shadow.
+const SMALL := ["suit_trim", "face", "glove", "boot", "hammer", "native_trim", "gear", "paw", "foot"]
 const WARE_AT := Vector3(0, 0.45, 0)  ## where a carried ware lies
 
 var clock := 0.0
@@ -39,7 +41,7 @@ var _crowd: Crowd
 func _init(crowd: Crowd) -> void:
 	_crowd = crowd
 	for name in KINDS:
-		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true)
+		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true, name not in SMALL)
 
 
 ## Draws one glimmer standing in `at`. `left` and `right` are arm angles (0

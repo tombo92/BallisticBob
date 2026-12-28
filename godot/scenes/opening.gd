@@ -305,6 +305,7 @@ func _look_at_video(on: bool) -> void:
 func _follow_video(delta: float) -> void:
 	var before := time
 	time = clampf(_video.seconds(), before, REST)
+	_view.settlement.crowd.dress_next()  # a good moment, the video runs without us
 	_stalled = 0.0 if time > before else _stalled + delta
 	_words()
 	_sounds(before)
@@ -326,6 +327,11 @@ func _drop_video() -> void:
 		get_tree().create_timer(0.25).timeout.connect(func() -> void: old.remove())
 	else:
 		old.remove()
+
+
+func _notification(what: int) -> void:
+	if _video != null and what in [NOTIFICATION_PAUSED, NOTIFICATION_UNPAUSED]:
+		_video.hold(what == NOTIFICATION_PAUSED)
 
 
 func _exit_tree() -> void:

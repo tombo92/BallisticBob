@@ -34,10 +34,15 @@ class Page(unittest.TestCase):
             self.assertIn(f'id="{name}"', _SHELL)
 
     def test_what_the_page_loads_is_exported_and_served(self):
-        for name in ("conquest.boot.js", "conquest.loading.jpg"):
+        for name in ("conquest.boot.js", "conquest.music.js", "conquest.loading.jpg"):
             self.assertIn(name, _SHELL)
             self.assertIn(f"$OUT/{name}", _EXPORT)
             self.assertIn(f'"{name}"', _ROUTER)
+
+    def test_page_and_game_agree_when_the_phone_is_upright(self):
+        rule = "(orientation: portrait) and (pointer: coarse)"
+        self.assertIn(f"@media {rule} {{", _SHELL)
+        self.assertIn(rule, (_ROOT / "godot" / "scenes" / "sideways.gd").read_text(encoding="utf-8"))
 
     def test_the_film_is_there_small_and_served(self):
         for kind in ("mp4", "webm"):

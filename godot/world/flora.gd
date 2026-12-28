@@ -37,13 +37,21 @@ const STILL := ["ice", "crystal", "clod", "scrap", "pipe", "hatch", "ember", "bu
 const LEAFY := ["tuft", "meadow", "fern", "bush", "fir", "pine", "oak"]
 const NO_SHADOW := ["tuft", "meadow", "fern", "flower0", "flower1", "flower2", "lily", "pebble"]
 const ROAD_ROOM := 0.042  ## that much is trodden at each side of a road
+const LOOK_ROUND := 6  ## pictures between two looks at which tiles are in use
+const PARTS := 96  ## of the planet; those out of sight are not drawn
+const TALL := 0.32  ## radians past the horizon where the top of a tree still shows
+const ASIDE := 0.1  ## that far beside the screen something may still throw its shadow into it
 const SHORE := [-0.0125, -0.003]  ## height of the ground where cane and pebbles are
 
 var _eco: Economy
 var _ground: PlanetGround
-var _fields := {}  ## kind -> MultiMesh
+var _fields := {}  ## kind -> PlantField
+var _middles := PackedVector3Array()  ## of the parts of the planet
+var _widths := PackedFloat32Array()  ## radians from there to the furthest plant of the part
+var _seen := PackedInt32Array()  ## the parts that are shown
 var _standing := {}  ## tile -> Array of [kind, index, transform] while it is free
 var _before: Array = []  ## [kind, index, place before the crash, place after it]
+var _wait := 0
 var _leaving: Array = []  ## [kind, index, transform, age] plants that shrink away
 var _sky := Node3D.new()
 var _extras: Array[Node3D] = []
@@ -56,6 +64,11 @@ func _init(eco: Economy, ground: PlanetGround) -> void:
 	for t in eco.planet.tile_count():
 		if eco.tile_use(t) == "":
 			_plant(t, spots)
+	for i in PARTS:
+		var high := 1.0 - 2.0 * (i + 0.5) / PARTS
+		_middles.append(Vector3(cos(i * 2.4) * sqrt(1.0 - high * high), high, sin(i * 2.4) * sqrt(1.0 - high * high)))
+		_seen.append(i)
+	_widths.resize(PARTS)
 	for kind in spots:
 		_fields[kind] = _field(kind, spots[kind])
 	_add_butterflies()
@@ -65,16 +78,45 @@ func _init(eco: Economy, ground: PlanetGround) -> void:
 
 func _process(delta: float) -> void:
 	_sky.rotate_y(delta * 0.012)
-	for t in _standing.keys():
-		if _eco.tile_use(t) != "":
-			clear(t, _eco.tile_use(t) in ["road", "flag"])
+	_wait -= 1
+	if _wait <= 0:
+		_wait = LOOK_ROUND
+		for t in _standing.keys():
+			if _eco.tile_use(t) != "":
+				clear(t, _eco.tile_use(t) in ["road", "flag"])
 	for plant in _leaving.duplicate():
 		plant[3] += delta * 2.5
 		var xf: Transform3D = plant[2]
 		xf.basis = xf.basis.scaled(Vector3.ONE * maxf(0.001, 1.0 - plant[3]))
-		(_fields[plant[0]] as MultiMesh).set_instance_transform(plant[1], xf)
+		(_fields[plant[0]] as PlantField).move(plant[1], xf)
 		if plant[3] >= 1.0:
 			_leaving.erase(plant)
+	for kind: String in _fields:
+		(_fields[kind] as PlantField).refresh()
+
+
+## Draws only what a camera at `eye` with these `sides` of its picture sees,
+## all in the frame of the planet.
+func look_from(eye: Vector3, sides: Array[Plane]) -> void:
+	var far := maxf(eye.length(), 1.001)
+	var up := eye / far
+	var horizon := acos(1.0 / far) + TALL
+	var seen := PackedInt32Array()
+	for i in PARTS:
+		if _widths[i] == 0.0 or up.angle_to(_middles[i]) > horizon + _widths[i]:
+			continue
+		var beside := false
+		for side in sides:
+			if side.distance_to(_middles[i]) > _widths[i] + ASIDE:
+				beside = true
+				break
+		if not beside:
+			seen.append(i)
+	if seen == _seen:
+		return
+	_seen = seen
+	for kind: String in _fields:
+		(_fields[kind] as PlantField).show_parts(seen)
 
 
 ## Lets everything on `tile` shrink away. What is small stays beside a road.
@@ -101,7 +143,7 @@ func _beside_road(tile: int, dir: Vector3) -> bool:
 ## The plants as they stood before the ship fell, or what is left of them.
 func show_crash(fallen: bool) -> void:
 	for plant in _before:
-		(_fields[plant[0]] as MultiMesh).set_instance_transform(plant[1], plant[3 if fallen else 2])
+		(_fields[plant[0]] as PlantField).move(plant[1], plant[3 if fallen else 2])
 
 
 ## For slow phones: `share` of the grass and flowers, and at half of them the
@@ -109,8 +151,7 @@ func show_crash(fallen: bool) -> void:
 func thin(share: float) -> void:
 	for kind: String in _fields:
 		if kind in NO_SHADOW:
-			var mm: MultiMesh = _fields[kind]
-			mm.visible_instance_count = -1 if share >= 1.0 else int(mm.instance_count * share)
+			(_fields[kind] as PlantField).thin(share)
 	for node in _extras:
 		node.visible = share > 0.5
 
@@ -183,25 +224,23 @@ static func stand(dir: Vector3, far: float, ahead: Vector3, size: float) -> Tran
 	return Transform3D(Basis(right * size, dir * size, right.cross(dir) * size), dir * far)
 
 
-func _field(kind: String, places: Array) -> MultiMesh:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true  # without it the shader reads black beside custom data
-	mm.use_custom_data = true
-	mm.mesh = Plants.mesh(kind)
-	mm.instance_count = places.size()
-	for i in places.size():
-		mm.set_instance_transform(i, places[i])
-		mm.set_instance_color(i, Color.WHITE)
-		var still := kind.begins_with("boulder") or kind in STILL
-		mm.set_instance_custom_data(i, Color(fposmod(i * 0.618, 1.0), fposmod(i * 0.414, 1.0), 0.0 if still else 1.0))
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = mm
+func _field(kind: String, places: Array) -> PlantField:
+	var parts := PackedInt32Array()
+	for place: Transform3D in places:
+		var dir := place.origin.normalized()
+		var best := 0
+		for i in PARTS:
+			if dir.dot(_middles[i]) > dir.dot(_middles[best]):
+				best = i
+		parts.append(best)
+		_widths[best] = maxf(_widths[best], dir.angle_to(_middles[best]))
+	var still := kind.begins_with("boulder") or kind in STILL
+	var node := PlantField.new(Plants.mesh(kind), places, parts, PARTS, still)
 	node.material_override = Materials.shaded("leafy" if kind in LEAFY else "plant")
 	if kind in NO_SHADOW:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
-	return mm
+	return node
 
 
 func _add_butterflies() -> void:

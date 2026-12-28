@@ -36,10 +36,13 @@ func done() -> ArrayMesh:
 	arrays[Mesh.ARRAY_COLOR] = _colors
 	arrays[Mesh.ARRAY_TEX_UV] = _uvs
 	arrays[Mesh.ARRAY_TEX_UV2] = _made_of
-	var out := ArrayMesh.new()
-	if not _points.is_empty():
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return out
+	if _points.is_empty():
+		return ArrayMesh.new()
+	# Corners that are alike are worked out only once by the graphics chip.
+	var tool := SurfaceTool.new()
+	tool.create_from_arrays(arrays)
+	tool.index()
+	return tool.commit()
 
 
 func use(color: Color, shine := 0.0) -> Sculpt:

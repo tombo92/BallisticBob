@@ -35,18 +35,20 @@ godot/
             (the other planet), fort_panel.gd; stage.gd (light, shadows,
             quality steps), planet_marks.gd (reach, attack path, ghost, tap ripples),
             backdrop.gd (sky, stars, moons), iris.gd (screen change),
+            sideways.gd (stops the game on an upright phone),
             game_ui.gd (HUD, guide, notices), side_panel.gd (build menu and
             building info), ship_box.gd (rebuilding the ship), cards.gd (intro, pause, result), ui_kit.gd and
             icon_art.gd, icon_tech.gd (look, see art-style.md), choice_box.gd
             (one of a few things with advantage and price), sfx.gd (sounds: computed ones and
             the takes in sounds/, written by tools/sounds/make.py),
             opening.gd (the film before level 1), coach.gd (Bob's tips and the
-            pointing hand), music.gd (fetches and fades the music)
+            pointing hand), music.gd (which music, when and how loud)
   music/    the pieces as .ogg, written by tools/music/compose.py
   world/    the 3D world, only reads the simulation:
             sculpt.gd (builds meshes from round shapes), paint.gd,
             materials.gd, grain.gd and grain/*.png (surfaces, written by
-            tools/textures/make.py); ground.gd, plants.gd, flora.gd, roads.gd;
+            tools/textures/make.py); ground.gd, plants.gd, flora.gd,
+            plant_field.gd (only the plants in sight), roads.gd, warm_up.gd;
             lakes.gd (the water); houses.gd, farmstead.gd, creatures.gd, crowd.gd (many figures in one draw),
             folk.gd (natives, suits, arms, tools), bob.gd (Bob and his body),
             teacher.gd (Bob in the village and his lessons), settlement.gd (keeps it all in step
@@ -221,7 +223,10 @@ second pass; `Stage` drops it on slow devices together with the insects.
 
 `tools/music/compose.py` writes every piece from notes, no samples. The files
 are not in the .pck: the web page fetches them one by one after the first tap,
-so they do not delay the start (`router.py` serves only those names).
+so they do not delay the start (`router.py` serves only those names). The page
+also plays them (`page/music.js`): the browser unpacks a piece beside the page's
+own thread, while the engine unpacks it in one go and stops the picture. The
+engine only steps in where the browser does not know the format.
 
 ## Player commands
 
@@ -244,8 +249,24 @@ between tiles, and `height_at()` puts everything on it. `Village` places
 decoration on free tiles and clears a tile as soon as it is chosen or used,
 so it never blocks building.
 
-`Stage` measures the frame time and takes the quality down in steps (sun shadows
-first, then sharpness) when a device is too slow.
+`Stage` draws no more than 1.7 million pixels, measures the frame time and takes
+the quality down in steps (a little sharpness and grass first, shadows last) when
+a device is too slow. If the last step does not help either, the full picture
+comes back: a phone that saves power never draws more than 30 a second.
+
+What keeps the picture from stopping:
+
+- `PlantField` sorts the plants by 96 parts of the planet; only those in front of
+  the horizon and beside no edge of the screen are drawn.
+- `WarmUp` shows every look once inside the planet, because the browser prepares
+  a look when it is first drawn. A new shader belongs into its list.
+- The iris opens only when the houses have their meshes (`Crowd.is_dressed`).
+- `Sfx` computes its sounds in pieces of 1.5 ms per picture.
+- Nothing may switch the sun's shadow or the 3D scale of 1.0 on or off in mid
+  game: every shader would be prepared anew.
+
+The game is played sideways. On an upright phone the page asks to turn it
+(`#turn` in `page/shell.html`) and `sideways.gd` pauses the tree by the same rule.
 
 Drag turns
 the planet like a grabbed globe: the point under the finger follows it,

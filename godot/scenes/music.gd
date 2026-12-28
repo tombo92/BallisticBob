@@ -6,8 +6,8 @@ extends Node
 ## The tracks are not part of the Godot project: godot/music/ has a .gdignore,
 ## so the first download stays small. On the web they are fetched from next to
 ## the page once the player has tapped something (browsers keep audio locked
-## until then anyway); the editor reads them from disk. The iOS build would
-## have to bundle them. With the sound off nothing is fetched.
+## until then anyway) and played by the page itself, see page/music.js; the
+## editor reads them from disk. The iOS build would have to bundle them. With the sound off nothing is fetched.
 
 const LOUD := {"opening": -5.0, "menu": -10.0, "village": -13.0, "battle": -10.0, "foe": -11.0}
 const SILENT := -60.0
@@ -27,6 +27,11 @@ var _playing := ""
 var _unlocked := not OS.has_feature("web")
 var _duck: Tween
 var _on_hidden: JavaScriptObject
+var _page: JavaScriptObject  ## the player of the page, null where the engine plays
+var _on_failed: JavaScriptObject
+var _calls: Array[JavaScriptObject] = []  # must outlive their files
+var _hidden := false
+var _held := false
 
 
 static func play(track: String) -> void:
@@ -53,6 +58,13 @@ static func duck(seconds: float) -> void:
 		_self._dip(seconds)
 
 
+## Stops the music while the game stands still.
+static func hold(on: bool) -> void:
+	if is_instance_valid(_self):
+		_self._held = on
+		_self._rest()
+
+
 ## Call after Sfx.on has changed.
 static func sound_changed() -> void:
 	if is_instance_valid(_self):
@@ -68,6 +80,8 @@ func _ready() -> void:
 		add_child(p)
 		_players.append(p)
 	if OS.has_feature("web"):
+		_page = JavaScriptBridge.get_interface("BobMusic")
+		_on_failed = JavaScriptBridge.create_callback(_play_here)
 		# Web audio plays on in a hidden tab; pause with the page.
 		_on_hidden = JavaScriptBridge.create_callback(_visibility)
 		JavaScriptBridge.get_interface("document").addEventListener("visibilitychange", _on_hidden)
@@ -99,6 +113,9 @@ func _refresh() -> void:
 func _change_to(track: String) -> void:
 	if _duck != null:
 		_duck.kill()
+	if _page != null:
+		_change_page_to(track)
+		return
 	var old := _players[_active]
 	if old.playing:
 		var out := create_tween()
@@ -122,7 +139,29 @@ func _change_to(track: String) -> void:
 		.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 
 
+func _change_page_to(track: String) -> void:
+	_playing = track
+	if track == "":
+		_page.stop(FADE)
+		return
+	var film := track == "opening"
+	var from := (Time.get_ticks_msec() - _since) / 1000.0 if film else 0.0
+	_page.start(track, db_to_linear(LOUD[track]), from, 0.3 if film else FADE, not film, _on_failed)
+
+
+## The browser cannot unpack our music (older iPhones); the engine can.
+func _play_here(_args: Array) -> void:
+	_page = null
+	_streams.clear()
+	_loading.clear()
+	_playing = ""
+	_refresh()
+
+
 func _dip(seconds: float) -> void:
+	if _page != null:
+		_page.dip(db_to_linear(-12.0), seconds)
+		return
 	if _duck != null:
 		_duck.kill()
 	var p := _players[_active]
@@ -143,6 +182,9 @@ func _load(track: String) -> void:
 		if FileAccess.file_exists(path):
 			_loaded(track, AudioStreamOggVorbis.load_from_file(path))
 		return
+	if _page != null:
+		_load_page(track)
+		return
 	var request := HTTPRequest.new()
 	add_child(request)
 	_loading[track] = true
@@ -159,6 +201,19 @@ func _load(track: String) -> void:
 		_loading.erase(track)
 		request.queue_free()
 		_try_again(track)
+
+
+func _load_page(track: String) -> void:
+	_loading[track] = true
+	var came := JavaScriptBridge.create_callback(func(args: Array) -> void:
+		_loading.erase(track)
+		if int(args[0]) == 1:
+			_streams[track] = null  # the page has it
+			_refresh()
+		else:
+			_try_again(track))
+	_calls.append(came)
+	_page.load(track, came)
 
 
 func _try_again(track: String) -> void:
@@ -178,6 +233,12 @@ func _loaded(track: String, stream: AudioStreamOggVorbis) -> void:
 
 
 func _visibility(_args: Array) -> void:
-	var hidden := bool(JavaScriptBridge.get_interface("document").hidden)
+	_hidden = bool(JavaScriptBridge.get_interface("document").hidden)
+	_rest()
+
+
+func _rest() -> void:
+	if _page != null:
+		_page.hold(_hidden or _held)
 	for p in _players:
-		p.stream_paused = hidden
+		p.stream_paused = _hidden or _held

@@ -24,15 +24,21 @@ const TAKES := {
 const VARIED := ["chop", "hammer", "pick", "saw", "shot", "stomp", "talk", "ware", "zap", "boom", "bite", "cannon",
 	"splash", "anvil", "drill"]
 
+const FIRST := ["tap", "back", "no", "open", "pop", "title"]  ## computed before the others
+const BUDGET := 1500  ## microseconds of each picture for computing
+const PIECE := 128  ## samples between two looks at the clock
+
 static var on := true
 static var _self: Sfx
+static var _book := {}  ## the recipes, see _recipes()
 
 var _streams := {}
 var _players: Array[AudioStreamPlayer] = []
 var _next := 0
 var _turn := {}  ## sound -> the take that was heard last
 var _last := {}  ## sound -> msec it last started, for the throttle
-var _todo: Array = []  ## sounds that are not computed yet, one per frame
+var _todo: Array = []  ## sounds that are not computed yet
+var _half := {}  ## the one that is being computed: {sound, data, at}
 
 
 static func play(sound: String, gap_ms := 0) -> void:
@@ -58,17 +64,28 @@ func _ready() -> void:
 		add_child(p)
 		_players.append(p)
 	_todo = _recipes().keys()
+	_todo.sort_custom(func(a: String, b: String) -> bool: return a in FIRST and b not in FIRST)
 	for sound: String in TAKES:
 		for i in TAKES[sound]:
 			_todo.append("%s_%d" % [sound, i])
 
 
-## Computing them all at once would hold up the start.
+## Computing them all at once would hold up the start, and a long one the
+## picture it falls into.
 func _process(_delta: float) -> void:
+	var until := Time.get_ticks_usec() + BUDGET
+	while Time.get_ticks_usec() < until and not _todo.is_empty():
+		var sound: String = _todo[0]
+		if _streams.has(sound):
+			_todo.pop_front()
+		elif _work_on(sound):
+			_todo.pop_front()
+			if OS.has_feature("web"):
+				# Else the browser gets it when it is first heard.
+				AudioServer.register_stream_as_sample(_streams[sound])
+				return
 	if _todo.is_empty():
 		set_process(false)
-	else:
-		_stream(_todo.pop_front())
 
 
 func _exit_tree() -> void:
@@ -85,13 +102,40 @@ func _take(sound: String) -> String:
 
 
 func _stream(sound: String) -> AudioStream:
-	var path := "res://sounds/%s.ogg" % sound
-	if not _streams.has(sound) and FileAccess.file_exists(path):
-		_streams[sound] = AudioStreamOggVorbis.load_from_buffer(FileAccess.get_file_as_bytes(path))
-	elif not _streams.has(sound):
-		var recipe: Array = _recipes()[sound]
-		_streams[sound] = _notes(recipe[0], recipe[1], recipe[2]) if recipe[0] is Array else _make(recipe[0], recipe[1])
+	while not _streams.has(sound):
+		_work_on(sound)
 	return _streams[sound]
+
+
+## Loads a sound, or computes the next piece of it. True when it is done.
+func _work_on(sound: String) -> bool:
+	var path := "res://sounds/%s.ogg" % sound
+	if FileAccess.file_exists(path):
+		_streams[sound] = AudioStreamOggVorbis.load_from_buffer(FileAccess.get_file_as_bytes(path))
+		return true
+	if _book.is_empty():
+		_book = _recipes()
+	var recipe: Array = _book[sound]
+	var seconds: float = recipe[2] if recipe[0] is Array else recipe[0]
+	var wave: Callable = _notes(recipe[0], recipe[1]) if recipe[0] is Array else recipe[1]
+	var count := int(seconds * RATE)
+	if _half.get("sound", "") != sound:
+		var empty := PackedByteArray()
+		empty.resize(count * 2)
+		_half = {"sound": sound, "data": empty, "at": 0}
+	var data: PackedByteArray = _half["data"]
+	var from: int = _half["at"]
+	var to := mini(from + PIECE, count)
+	for i in range(from, to):
+		var fade := minf(1.0, (count - i) / 200.0)
+		data.encode_s16(i * 2, int(clampf(wave.call(float(i) / RATE) * fade, -1.0, 1.0) * 32000.0))
+	_half["at"] = to
+	_half["data"] = data
+	if to < count:
+		return false
+	_half = {}
+	_streams[sound] = _recorded(data)
+	return true
 
 
 ## sound -> [seconds, wave(t)] or [pitches, gap, seconds] for a few notes.
@@ -190,14 +234,14 @@ static func _noise() -> float:
 
 
 ## Notes that start one after another and ring out.
-static func _notes(pitches: Array, gap: float, seconds: float) -> AudioStreamWAV:
-	return _make(seconds, func(t: float) -> float:
+static func _notes(pitches: Array, gap: float) -> Callable:
+	return func(t: float) -> float:
 		var s := 0.0
 		for i in pitches.size():
 			var u: float = t - i * gap
 			if u >= 0.0:
 				s += _tone(pitches[i], u) * exp(-u * 7.0) * 0.3
-		return s)
+		return s
 
 
 ## A soft tone with one overtone and no click at the start.
@@ -205,13 +249,7 @@ static func _tone(pitch: float, t: float) -> float:
 	return (sin(TAU * pitch * t) + 0.3 * sin(TAU * pitch * 2.0 * t)) * minf(t * 300.0, 1.0)
 
 
-static func _make(seconds: float, wave: Callable) -> AudioStreamWAV:
-	var count := int(seconds * RATE)
-	var data := PackedByteArray()
-	data.resize(count * 2)
-	for i in count:
-		var fade := minf(1.0, (count - i) / 200.0)
-		data.encode_s16(i * 2, int(clampf(wave.call(float(i) / RATE) * fade, -1.0, 1.0) * 32000.0))
+static func _recorded(data: PackedByteArray) -> AudioStreamWAV:
 	var s := AudioStreamWAV.new()
 	s.format = AudioStreamWAV.FORMAT_16_BITS
 	s.mix_rate = RATE
