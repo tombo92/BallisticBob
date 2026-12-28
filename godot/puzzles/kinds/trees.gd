@@ -20,7 +20,7 @@ var _stuck := false
 
 func setup(task: Dictionary) -> void:
 	backdrop = "bg_trees"
-	lost_text = Lang.t("Not every tree can fall now. Tap “New”.")
+	lost_text = Lang.t("Not every mushroom can fall now. Tap “New”.")
 	for pair: Array in task["cells"]:
 		_cells[int(pair[0])] = int(pair[1])
 	_blows = int(task["blows"])
@@ -153,7 +153,7 @@ func hint() -> bool:
 
 
 func status() -> String:
-	return Lang.t("%d trees standing · %d blows left") % [standing(_cells).size(), _blows]
+	return Lang.t("%d mushrooms standing · %d blows left") % [standing(_cells).size(), _blows]
 
 
 func tick(delta: float) -> void:
@@ -208,7 +208,7 @@ func _paint_tree(at: Vector2, i: int, height: int, fall: Dictionary) -> void:
 		if d == 0 or d == 2:
 			o["sy"] = 1.0 - (0.55 if d == 0 else 0.3) * k
 		o["alpha"] = 1.0 - 0.25 * k
-	brush.spr(["tree_fir", "tree_pine", "tree_oak"][(i + h) % 3], at + Vector2(0, 32), (44.0 + h * 17.0) * 0.8, o)
+	brush.spr(["shroom0", "shroom1", "shroom2"][(i + h) % 3], at + Vector2(0, 32), (44.0 + h * 17.0) * 0.8, o)
 	if height > 0:
 		brush.circle(at + Vector2(26, 26), 13, Color(0.11, 0.08, 0.25, 0.87), Color("ffe08a"), 2)
 		brush.text(str(h), at + Vector2(26, 27), 17)

@@ -26,8 +26,8 @@ const PAGES := [
 		"text": "Draws drinking water from the lake. A pump cannot suck water much higher than ten metres, so it " \
 				+ "stands close to the shore. More lake in reach, more water."},
 	{"id": "woodcutter", "level": 1, "title": "Mushroom cutter",
-		"text": "Fells giant mushrooms and clears ground to build on. They grow back after a while. More " \
-				+ "mushrooms around, more logs."},
+		"text": "Fells giant mushrooms. Their dried stalks are as tough as wood, so they are the timber of " \
+				+ "this world. They grow back after a while. More mushrooms around, more logs."},
 	{"id": "sawmill", "level": 1, "title": "Sawmill",
 		"text": "Turns logs into planks, which nearly every house needs. Next to the cutter both work faster. Its " \
 				+ "dust bothers the garden."},

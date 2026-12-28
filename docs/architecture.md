@@ -122,6 +122,17 @@ input, so a run is repeatable (`test_runs_are_deterministic`).
   goes to the store. A workshop rests while the store is full of its ware
   (`FULL`), so nobody blocks the roads with things that are not needed.
 
+## Where to build, the next step and the logbook
+
+- What a workshop brings is `Sites.share`: the ground in reach when it was
+  built (`Sites.ground`; a garden wants free meadow) times its neighbours. The
+  build menu shows the forecast; the beam of light marks only the first house.
+- `game/objective.gd` names the next step for the bar under the stock.
+- `game/notes.gd` holds Bob's logbook pages, read from the book button.
+- With nothing left but waiting, time runs faster after a while.
+- The council meets after a level is won, never during it.
+- No trees: giant mushrooms are the forest and, dried, the timber.
+
 ## Water, food and glimmers (v0.9)
 
 - **Lakes** are a terrain (`Planet.Terrain.LAKE`). A level's `lake` says how many
