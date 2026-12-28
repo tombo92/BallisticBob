@@ -1,5 +1,5 @@
 extends Node
-## Entry scene: the opening film for whoever has not seen it, the start menu
+## Entry scene: the opening film each time the game is opened, the start menu
 ## over the slowly turning demo planet, and the levels. Keeps the local save
 ## (game/progress.gd) and changes screens through the iris.
 
@@ -10,6 +10,7 @@ var view: PlanetView
 var ui: CanvasLayer
 var film: Opening  ## while it runs
 var current_level: Level
+var starts_with_film := true  ## tools and tests that want the menu at once clear this
 var iris := Iris.new()
 
 var _menu_sound: Button
@@ -29,7 +30,7 @@ func _ready() -> void:
 	add_child(top)
 	get_tree().root.size_changed.connect(_fit_ui)
 	_fit_ui()
-	if progress.film < Opening.CUT:
+	if starts_with_film:
 		play_opening(true)
 	else:
 		show_menu()
@@ -178,10 +179,11 @@ func _level_title(number: int) -> String:
 
 
 ## The film, and level 1 without a cut after it. `at_start` is the first thing
-## in the game: it begins with its poster, and whoever has already won a level finds
+## in the game: it begins with its poster, and whoever has seen it before finds
 ## the menu after it.
 func play_opening(at_start := false) -> void:
 	_clear()
+	var known := progress.film > 0 or not progress.best.is_empty()
 	current_level = Level.load_level(1, progress.perks())
 	_show_planet()
 	view.zoom_to(Globe.ZOOM_START)
@@ -193,7 +195,7 @@ func play_opening(at_start := false) -> void:
 		film = null
 		progress.film = Opening.CUT
 		progress.save()
-		if at_start and not progress.best.is_empty():
+		if at_start and known:
 			_through_iris(show_menu)
 		else:
 			_show_ui(false))

@@ -20,7 +20,7 @@ func test_demo_view_shows_the_settlement() -> void:
 	await tree.process_frame
 
 
-func test_the_first_start_shows_the_film() -> void:
+func test_every_start_shows_the_film() -> void:
 	var path := "user://test_first_start.json"
 	DirAccess.remove_absolute(path)
 	var main := await _started(path)
@@ -39,7 +39,10 @@ func test_the_first_start_shows_the_film() -> void:
 	main.queue_free()
 	await tree.process_frame
 	main = await _started(path)
-	check(main.film == null and main.current_level == null, "from then on the menu comes first")
+	check(main.film != null and main.film.waiting, "the next time the game is opened it comes again")
+	main.film.end()
+	await tree.create_timer(Iris.CLOSE + 0.3).timeout
+	check(main.film == null and main.current_level == null, "and then leads to the menu")
 	main.queue_free()
 	DirAccess.remove_absolute(path)
 	await tree.process_frame
@@ -98,7 +101,7 @@ func test_a_village_is_dressed_bit_by_bit() -> void:
 func test_menu_starts_a_level_and_taps_open_the_build_menu() -> void:
 	var main: Node = MAIN.instantiate()
 	main.progress = Progress.open("user://test_view_progress.json")
-	main.progress.film = Opening.CUT
+	main.starts_with_film = false
 	tree.root.add_child(main)
 	await tree.process_frame
 	check(main.view != null and main.current_level == null, "menu shows the demo planet")

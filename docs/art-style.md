@@ -45,7 +45,8 @@ rules come from the ai-toolchain (`skills/game-art`, design checks of the
   CSS on transform or opacity only. A start that fails says so, with a button.
 - The game then opens on the same picture, the poster of the film, which starts
   by itself without a start button; the first tap adds the sound.
-  Raise `Opening.CUT` when it is cut anew and everybody sees it once more.
+  It comes each time the game is opened; Skip leads to the menu, and only the very
+  first time into level 1.
 - Up to the crash the film is a video on the web, recorded from the film itself
   (`tools/film/make.sh`); drawn live it stuttered on phones. Words, buttons and
   sounds are not part of it. The landing is live, so it runs into the game

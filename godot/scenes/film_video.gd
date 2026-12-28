@@ -13,7 +13,7 @@ extends RefCounted
 ## too slow or a phone that saves power sees the film drawn live as before.
 
 const NAME := "film_opening"
-const PATIENCE := 6.0  ## seconds until it has to run
+const PATIENCE := 3.5  ## seconds until it has to run
 const REFUSED := 0.7  ## seconds after which a video that is still paused will not come
 
 var _video: JavaScriptObject
