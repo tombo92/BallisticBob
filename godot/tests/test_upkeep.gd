@@ -98,7 +98,7 @@ func test_level_one_teaches_the_chain() -> void:
 	var lv := Level.load_level(1)
 	var guide := Tutorial.new(lv)
 	check(not lv.only_waiting(), "there is something to do at first")
-	for _i in 5:
+	for _i in 6:
 		var st := guide.step()
 		while Economy.TYPES[st["type"]]["cost"].keys().any(func(w: int) -> bool: return lv.eco.stored(w) < 2):
 			lv.advance(1.0)
@@ -134,11 +134,11 @@ func test_level_one_can_be_won_in_any_order() -> void:
 		var lv := Level.load_level(1)
 		var home: int = lv.eco.capsule()["tile"]
 		check(lv.build_problem("farm", home).begins_with("needs"), "the garden needs water first")
-		for type in order:
+		for type in order + ["outpost"]:
 			_place(lv, type)
 		_mend(lv, 500.0)
 		check(lv.result == "won", "%s wins (%s)" % [order, lv.goal_text()])
-		check(lv.combat.waves.is_empty() and lv.eco.fallen == 0, "nobody attacks in level 1")
+		check(lv.combat.waves.size() == 1 and lv.eco.fallen <= 1, "one small raid, at most one house falls")
 	for type in ["well", "sawmill", "quarry"]:
 		check(Names.PROBLEMS.has("needs %s first" % type), "%s has a text" % type)
 

@@ -87,6 +87,7 @@ const PROBLEMS := {
 	"ship later": "Pump, sawmill and garden have to run first",
 	"ship material": "Material is still missing",
 	"already yours": "Already yours",
+	"outside border": "Outside your border. A watch post widens it.",
 	"fort before it": "Capture the tower before it first",
 	"shield up": "The shield has to go first",
 	"no ship": "No ship ready yet",

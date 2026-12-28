@@ -25,6 +25,7 @@ const TALKS := {
 	"people": "Free Glimmers are precious: every building needs one who learns the job there. The well fed bring friends.",
 	"chain": "This is the chain: cutter, log, sawmill, plank, store. If one link is missing, everything stops.",
 	"around": "Good pairs: cutter and mill, pump and garden. Dust harms the garden!",
+	"border": "A guard moves in and the border grows: now you may build further out.",
 	"supper": "Everyone eats and drinks from this store. If something runs out, we work only half as fast.",
 }
 const PLACES := {
@@ -33,11 +34,12 @@ const PLACES := {
 	"sawmill": "Logs alone won't help. Build a sawmill close to the cutter, then both work faster.",
 	"quarry": "We still need stone. The more rocks around the quarry, the more it breaks.",
 	"farm": "And now food! A garden wants open meadow and the pump close by, but no dust.",
+	"outpost": "The yellow posts are your border. A watch post widens it and guards us. Build one near the edge.",
 }
 ## What Bob talks about once a building is placed.
 const AFTER := {
 	"well": ["watch", "speed"], "woodcutter": ["people"], "sawmill": ["chain", "around"],
-	"farm": ["supper"],
+	"farm": ["supper"], "outpost": ["border"],
 }
 
 var turned := 0.0  ## radians the player has turned the planet
@@ -68,6 +70,9 @@ func step() -> Dictionary:
 		for id in AFTER.get(type, []):
 			if not _passed(id):
 				return _talk(id)
+	if level.ship.is_whole():
+		var seen: String = Lang.t("The ship flies again, but the Fizzers have seen it! Your watch post holds them off.")
+		return _tell("raid", seen, {})
 	return _ship()
 
 

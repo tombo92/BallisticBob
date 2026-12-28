@@ -18,6 +18,7 @@ func _aside(at: Vector3, angle: float) -> Vector3:
 
 func test_a_house_stands_where_the_finger_is() -> void:
 	var eco := _level().eco
+	eco.border = null  # open ground anywhere on the planet
 	var tried := 0
 	for t in eco.planet.tile_count():
 		var ring := eco.planet.tiles_within(t, 2)

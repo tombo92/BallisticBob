@@ -20,8 +20,6 @@
 	"Plants make their food from light, water and air. So the garden wants open meadow, the pump close by and no dust on its leaves.": "Pflanzen machen ihre Nahrung aus Licht, Wasser und Luft. Darum will der Garten freie Wiese, die Pumpe in der Nähe und keinen Staub auf den Blättern.",
 	"The Fizzers": "Die Rauscher",
 	"Baron Entropy's Fizzers turn order into noise. They land behind the planet and walk to the nearest building. Red dots show their way.": "Die Rauscher von Baron Entropie machen aus Ordnung Rauschen. Sie landen hinter dem Planeten und laufen zum nächsten Gebäude. Rote Punkte zeigen den Weg.",
-	"Watch post": "Wachposten",
-	"Shoots at Fizzers that pass. Place it where it covers as much of their way as possible.": "Schießt auf vorbeiziehende Rauscher. Stell ihn so, dass er möglichst viel von ihrem Weg abdeckt.",
 	"Ore and metal": "Erz und Metall",
 	"A mine digs ore from the rock. In the smelter heat and carbon take the oxygen out of it, and metal is left. Mine and smelter belong together.": "Die Mine gräbt Erz aus dem Fels. In der Schmelze holen Hitze und Kohlenstoff den Sauerstoff heraus, übrig bleibt Metall. Mine und Schmelze gehören zusammen.",
 	"Uranium and power": "Uran und Strom",
@@ -188,7 +186,6 @@
 	"It holds Fizzers up.": "Er hält Rauscher auf.",
 	"It needs a lot of power: workshops run a tenth slower.": "Sie braucht viel Strom: Betriebe arbeiten ein Zehntel langsamer.",
 	"It never wants to go back to the Baron and is shivering at your door. What do we do?": "Er will nicht mehr zum Baron zurück und zittert vor deiner Tür. Was tun wir?",
-	"It shoots at Fizzers.": "Er schießt auf Rauscher.",
 	"It stands again!": "Es steht wieder!",
 	"It stays and defends the village, in later levels too.": "Er bleibt im Dorf und verteidigt es, auch in späteren Leveln.",
 	"It talks: the next wave brings two more Fizzers.": "Er plaudert: Die nächste Welle bringt zwei Rauscher mehr.",
@@ -517,5 +514,12 @@
 	"Put in all tubes so that the centre of mass lies exactly in the middle. Then start.": "Setze alle Röhrchen ein, sodass der Schwerpunkt genau in der Mitte liegt. Dann Start.",
 	"Close exactly the right number of switches until every lamp glows as bright as wanted. Beware of a short circuit.": "Schließe genau die richtige Zahl Schalter, bis jede Lampe so hell leuchtet wie verlangt. Vorsicht vor Kurzschluss.",
 	"Program the drone: fetch the plank, then fly to the house. ×2 doubles the next arrow. The places only suffice if you double cleverly.": "Programmiere die Drohne: erst das Brett holen, dann zum Haus. ×2 verdoppelt den nächsten Pfeil. Die Plätze reichen nur, wenn du geschickt verdoppelst.",
-	"Set 7 control rods, never side by side. Every probe counts the fields its neutrons reach: its own and in four directions up to the next rod.": "Setze 7 Steuerstäbe, nie direkt nebeneinander. Jede Sonde zählt die Felder, die ihre Neutronen erreichen: ihr eigenes und in vier Richtungen bis zum nächsten Stab."
+	"Set 7 control rods, never side by side. Every probe counts the fields its neutrons reach: its own and in four directions up to the next rod.": "Setze 7 Steuerstäbe, nie direkt nebeneinander. Jede Sonde zählt die Felder, die ihre Neutronen erreichen: ihr eigenes und in vier Richtungen bis zum nächsten Stab.",
+	"Outside your border. A watch post widens it.": "Außerhalb deiner Grenze. Ein Wachturm weitet sie aus.",
+	"It widens your border and shoots at Fizzers.": "Er weitet deine Grenze aus und schießt auf Fizzer.",
+	"A guard moves in and the border grows: now you may build further out.": "Ein Wächter zieht ein und die Grenze wächst: Jetzt darfst du weiter draußen bauen.",
+	"The yellow posts are your border. A watch post widens it and guards us. Build one near the edge.": "Die gelben Pfosten sind deine Grenze. Ein Wachturm weitet sie aus und bewacht uns. Bau einen nah am Rand.",
+	"Watch post and border": "Wachturm und Grenze",
+	"Only land inside your border may be built on. A watch post with a guard widens it, and it shoots at Fizzers that pass.": "Bauen darfst du nur innerhalb deiner Grenze. Ein Wachturm mit Wächter weitet sie aus und schießt auf vorbeiziehende Fizzer.",
+	"The ship flies again, but the Fizzers have seen it! Your watch post holds them off.": "Das Schiff fliegt wieder, aber die Fizzer haben es gesehen! Dein Wachturm hält sie auf."
 }

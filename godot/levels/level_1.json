@@ -21,7 +21,8 @@
 		"woodcutter",
 		"sawmill",
 		"quarry",
-		"farm"
+		"farm",
+		"outpost"
 	],
 	"goal": {
 		"type": "ship",
@@ -30,12 +31,14 @@
 			"woodcutter": 1,
 			"sawmill": 1,
 			"quarry": 1,
-			"farm": 1
-		}
+			"farm": 1,
+			"outpost": 1
+		},
+		"raid": 2
 	},
 	"waves": [],
-	"par": 300,
-	"frugal": 6,
+	"par": 390,
+	"frugal": 7,
 	"briefing": [
 		{
 			"icon": "water",
@@ -57,6 +60,10 @@
 		"farm": [
 			"well",
 			"sawmill"
+		],
+		"outpost": [
+			"sawmill",
+			"quarry"
 		]
 	},
 	"council": {
@@ -77,5 +84,6 @@
 			"food": 8
 		}
 	],
-	"people": 3
+	"people": 3,
+	"border": 6
 }

@@ -143,5 +143,6 @@
 		"reactor": [
 			"enricher"
 		]
-	}
+	},
+	"border": 6
 }

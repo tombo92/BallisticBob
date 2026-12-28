@@ -83,5 +83,6 @@
 		"smelter": [
 			"mine"
 		]
-	}
+	},
+	"border": 6
 }
