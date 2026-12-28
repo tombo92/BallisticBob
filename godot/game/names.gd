@@ -55,6 +55,9 @@ const PROBLEMS := {
 	"unknown building": "Unknown building",
 	"tile taken": "Something already stands here",
 	"not buildable": "You can't build here",
+	"too close": "Too close to what stands there",
+	"no road there": "There is no road here",
+	"road is needed": "Somebody needs this road",
 	"flag must be next to the building": "No room for its flag",
 	"no room for its flag": "No room for its flag",
 	"needs forest nearby": "Too far from the mushroom forest",
@@ -116,6 +119,10 @@ const POWER := {
 		"text": "The whole village takes less than half the damage", "but": "Nothing for workshops and cannons",
 	},
 }
+
+
+## A road by level (sim/roadworks.gd).
+const ROADS := ["Trail", "Dirt road", "Cobbled road", "Paved road"]
 
 
 ## The steps in which Bob's ship is rebuilt: name, button, what it is for.

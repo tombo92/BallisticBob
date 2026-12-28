@@ -26,6 +26,8 @@ const FLIGHT := 1.1  ## seconds to the other planet
 const MEET := 3.0  ## how near the camera gets to the other planet before the view changes
 
 var planet: Planet
+var hand: Hand  ## what the finger can do besides turning the planet, null for nothing
+var tap_at := Vector3.ZERO  ## where exactly the last tap was (unit vector on the planet)
 var ground: PlanetGround
 var marks: PlanetMarks  ## reach, attack path, ghost building, tap ripples
 var active := true:
@@ -60,6 +62,7 @@ var _clock := 0.0
 var _press_pos := Vector2.ZERO
 var _press_moved := 0.0
 var _pinched := false
+var _handed := false  ## the finger on the planet belongs to `hand`
 var _focus_from := Quaternion.IDENTITY
 var _focus_to := Quaternion.IDENTITY
 var _focus_time := -1.0
@@ -86,6 +89,7 @@ func set_active(on: bool) -> void:
 	visible = on
 	set_process_unhandled_input(on)
 	_dragging = false
+	_let_go(false)
 	_touches.clear()
 	_leaving = -1.0
 	_spin = Vector3.ZERO
@@ -183,11 +187,6 @@ func in_world(at: Transform3D) -> Transform3D:
 	return _pivot.transform * at
 
 
-## The other way round: a point of the world as the planet sees it.
-func on_planet(point: Vector3) -> Vector3:
-	return _pivot.transform.affine_inverse() * point
-
-
 ## Something that turns with the planet.
 func add_to_planet(node: Node3D) -> void:
 	_pivot.add_child(node)
@@ -234,6 +233,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			var began_here := _dragging
 			_dragging = mb.pressed
 			if mb.pressed:
+				_handed = hand != null and _touches.size() < 2 and hand.press(point_at(mb.position))
+				if _handed:
+					_dragging = false
+					_focus_time = -1.0
+					_spin = Vector3.ZERO
+					_idle = 0.0
+					return
+			elif _handed:
+				_let_go(true)
+				return
+			if mb.pressed:
 				_press_pos = mb.position
 				_press_moved = 0.0
 				_focus_time = -1.0  # a finger takes over from any camera move
@@ -242,6 +252,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if began_here and _press_moved < TAP_SLOP and not _pinched:
 					var tile := tile_at(mb.position)
 					if tile != -1:
+						tap_at = point_at(mb.position)
 						marks.ripple(tile)
 						tile_tapped.emit(tile)
 					else:
@@ -252,6 +263,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_zoom_goal = clampf(_zoom_goal * 0.92, ZOOM_MIN, ZOOM_MAX)
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_zoom_goal = clampf(_zoom_goal * 1.08, ZOOM_MIN, ZOOM_MAX)
+	elif event is InputEventMouseMotion and _handed:
+		_idle = 0.0
+		hand.drag(point_at((event as InputEventMouseMotion).position))
 	elif event is InputEventMouseMotion and _dragging and not _pinched:
 		var mm := event as InputEventMouseMotion
 		_press_moved = maxf(_press_moved, mm.position.distance_to(_press_pos))
@@ -266,6 +280,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _touches.size() >= 2:
 			# A pinch is never a tap, and turning stays off until every finger
 			# is lifted: the emulated mouse jumps when one finger goes first.
+			_let_go(false)
 			_pinched = true
 			_pinch_start = _touch_spread()
 			_zoom_start = _zoom
@@ -277,6 +292,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		_touches[sd.index] = sd.position
 		if _touches.size() == 2 and _pinch_start > 0.0:
 			_zoom_goal = clampf(_zoom_start * _pinch_start / maxf(_touch_spread(), 1.0), ZOOM_MIN, ZOOM_MAX)
+
+
+func _let_go(kept: bool) -> void:
+	if _handed:
+		_handed = false
+		hand.release(kept)
 
 
 ## Turns the planet so the point under the finger follows the finger, like
@@ -347,10 +368,14 @@ func facing(tile: int) -> float:
 	return (_pivot.basis * planet.centers[tile]).dot(eye.normalized())
 
 
-## Turns the planet smoothly until `tile` faces the camera.
-func focus_tile(tile: int) -> void:
+## Turns the planet smoothly until `tile` faces the camera. With `beyond` it also
+## rolls, so that this other tile lies further back.
+func focus_tile(tile: int, beyond := -1) -> void:
 	_focus_from = _pivot.basis.get_rotation_quaternion()
-	_focus_to = _facing(tile)
+	_focus_to = Quaternion(_focus_from * planet.centers[tile], _to_camera()) * _focus_from
+	if beyond != -1:
+		var there := _focus_to * planet.centers[beyond] - _focus_to * planet.centers[tile]
+		_focus_to = Quaternion(_to_camera(), Vector2(there.x, there.y).angle_to(Vector2.DOWN)) * _focus_to
 	_focus_time = 0.0
 	_spin = Vector3.ZERO
 	_idle = 0.0
@@ -362,16 +387,14 @@ func _facing(tile: int) -> Quaternion:
 
 ## The tile under a screen position, or -1 if the ray misses the planet.
 func tile_at(screen_pos: Vector2) -> int:
-	var origin := _camera.project_ray_origin(screen_pos)
-	var dir := _camera.project_ray_normal(screen_pos)
-	# Ray against the sphere of radius RADIUS around the origin.
-	var b := origin.dot(dir)
-	var c := origin.length_squared() - RADIUS * RADIUS
-	var disc := b * b - c
-	if disc < 0.0:
-		return -1
-	var hit := origin + dir * (-b - sqrt(disc))
-	return nearest_tile(_pivot.global_transform.affine_inverse() * hit)
+	var at := point_at(screen_pos)
+	return nearest_tile(at) if at != Vector3.ZERO else -1
+
+
+## The point of the planet under a screen position (unit vector), or ZERO.
+func point_at(screen_pos: Vector2) -> Vector3:
+	var hit := _sphere_hit(screen_pos)
+	return (_pivot.basis.inverse() * hit).normalized() if hit != Vector3.ZERO else Vector3.ZERO
 
 
 ## Screen position of a tile, for tests and UI hints.
@@ -396,7 +419,13 @@ func _touch_spread() -> float:
 	return (pts[0] as Vector2).distance_to(pts[1])
 
 
-## A frame standing on the ground in the middle of `tile`, up pointing outwards.
-func on_tile(tile: int, size: float, spin: float) -> Transform3D:
-	var up := planet.centers[tile]
+## Where on `tile` its marks lie.
+func _spot_of(tile: int) -> Vector3:
+	return planet.centers[tile]
+
+
+## A frame standing on the ground of `tile`, up pointing outwards; `at` is
+## where, ZERO: where its thing stands.
+func on_tile(tile: int, size: float, spin: float, at := Vector3.ZERO) -> Transform3D:
+	var up := at if at != Vector3.ZERO else _spot_of(tile)
 	return Flora.stand(up, ground.height_at(up, tile), Flora.tangent(up).rotated(up, spin), size)

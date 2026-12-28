@@ -67,7 +67,7 @@ func _go_home() -> void:
 	_way.clear()
 	var route := _eco._walk_route(lesson["flag"], _eco.capsule()["flag"])
 	for t in route:
-		_way.append(_eco.planet.centers[t])
+		_way.append(_eco.sites.spot(t))
 
 
 func draw(delta: float, clock: float, eye: Vector3) -> void:

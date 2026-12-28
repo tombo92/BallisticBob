@@ -19,6 +19,7 @@ const COUNCIL_AFTER := 1.6  ## seconds, so the moment that calls it can be seen
 var level: Level
 var view: PlanetView
 var road_from := -1
+var road_edit := -1  ## a tile of the road that gets another way
 var panel: SidePanel
 var cards: Cards
 
@@ -48,6 +49,7 @@ var _guide_said := ""
 var _stock_card: PanelContainer
 var _stored := {}  ## ware -> what the capsule held in the last frame
 var _road_bar: PanelContainer
+var _road_text: Label
 var _seen_waves := 0
 var _told := {}  ## ids of buildings that were finished and announced
 var _seen_fallen := 0
@@ -82,6 +84,8 @@ func _ready() -> void:
 	panel = SidePanel.new(level, view, guide)
 	panel.message.connect(notify)
 	panel.road_wanted.connect(_start_road)
+	panel.redraw_wanted.connect(_start_redraw)
+	view.hand.drawn.connect(_on_drawn)
 	root.add_child(panel)
 	if foe_view != null:
 		_connect_war(root)
@@ -103,7 +107,7 @@ func _ready() -> void:
 	cards.went_on.connect(func() -> void: view.paused = false)
 	cards.chosen.connect(_on_choice)
 	root.add_child(cards)
-	view.tile_tapped.connect(on_tile)
+	view.tile_tapped.connect(func(tile: int) -> void: on_tile(tile, view.tap_at))
 	for b in level.eco.buildings:
 		if b["state"] == Economy.State.ACTIVE:
 			_told[b["id"]] = true
@@ -443,10 +447,11 @@ func _update_guide(delta: float) -> void:
 	var there: bool = st.get("foe", false)
 	if st["text"] != _guide_said:
 		_guide_said = st["text"]
-		if st["tile"] != -1 and not there and view.facing(st["tile"]) < 0.5:
-			view.focus_tile(st["tile"])
-	var hint: int = st["tile"] if not st["done"] and road_from == -1 else -1
-	view.mark_hint(-1 if there else hint)
+		if st["tile"] != -1 and not there and (view.facing(st["tile"]) < 0.8 or view.is_behind_ship(st["tile"])):
+			view.focus_tile(st["tile"], level.eco.capsule()["tile"])
+	var hint: int = st["tile"] if not st["done"] and road_from == -1 and road_edit == -1 else -1
+	# With a house in the hand its own ring shows where.
+	view.mark_hint(-1 if there or panel.type != "" else hint)
 	if foe_view != null:
 		foe_view.marks.hint(hint if there and not fort_panel.visible else -1)
 		_point_out(_travel, there and hint != -1 and not foe_view.active)
@@ -506,19 +511,23 @@ func _update_events() -> void:
 # --- Taps and roads ------------------------------------------------------------------------------
 
 
-func on_tile(tile: int) -> void:
+## `point` is where on the planet the finger was, ZERO: in the middle of the tile.
+func on_tile(tile: int, point := Vector3.ZERO) -> void:
 	if level.result != "" or cards.is_open():
 		return
+	if road_edit != -1:
+		notify(Lang.t("Swipe from the road to where it should go"), "road")
+		return
 	if road_from != -1:
-		var problem := level.eco.road_to(road_from, tile)
-		Sfx.play("build" if problem == "" else "no")
-		notify(Lang.t("Road built") if problem == "" else Names.problem(problem), "road")
-		if problem == "":
-			_end_road()  # after a mistake the next tap simply tries again
+		var goal := level.eco.sites.thing_at(point) if point != Vector3.ZERO else -1
+		_tell_road(level.eco.road_to(road_from, goal if goal != -1 else tile))
 		return
 	Sfx.play("open")
-	panel.open(tile)
-	if view.facing(tile) < 0.55:
+	panel.open(tile, point)
+	# The planet makes room for the panel first, then a house that is still in the
+	# hand comes to the middle, so there is ground around it to move it on.
+	_update_layout()
+	if view.facing(tile) < (0.97 if panel.type != "" else 0.55):
 		view.focus_tile(tile)
 
 
@@ -530,7 +539,8 @@ func _build_road_bar() -> Control:
 	_road_bar.offset_bottom = -10
 	var row := UiKit.row(12)
 	row.add_child(Icon.new("road", 30.0))
-	row.add_child(UiKit.label(Lang.t("Tap a flag or a free tile"), 18))
+	_road_text = UiKit.label("", 18)
+	row.add_child(_road_text)
 	var stop := UiKit.icon_button("close", 50.0)
 	stop.pressed.connect(_end_road)
 	row.add_child(stop)
@@ -543,11 +553,44 @@ func _start_road(flag: int) -> void:
 	panel.close()
 	road_from = flag
 	view.mark_road_start(flag)
+	view.hand.take_chalk([level.eco.sites.spot(flag)] as Array[Vector3])
+	_road_text.text = Lang.t("Swipe from the flag, or tap where the road should end")
 	_road_bar.visible = true
+
+
+## The road on `tile` gets another way: the player draws it from anywhere on it.
+func _start_redraw(tile: int) -> void:
+	panel.close()
+	road_edit = tile
+	view.mark_road_start(tile)
+	var starts: Array[Vector3] = []
+	for id in Roadworks.way_of(level.eco, tile)["roads"]:
+		for t in level.eco.roads[id]["path"]:
+			starts.append(level.eco.sites.spot(t))
+	view.hand.take_chalk(starts)
+	_road_text.text = Lang.t("Swipe from the road to where it should go")
+	_road_bar.visible = true
+
+
+func _on_drawn(line: PackedVector3Array) -> void:
+	if road_edit != -1:
+		_tell_road(Roadworks.redraw(level.eco, road_edit, line))
+	elif road_from != -1:
+		_tell_road(Roadworks.draw(level.eco, road_from, line))
+
+
+## After a mistake the next tap or swipe simply tries again.
+func _tell_road(problem: String) -> void:
+	Sfx.play("build" if problem == "" else "no")
+	notify(Lang.t("Road built") if problem == "" else Names.problem(problem), "road")
+	if problem == "":
+		_end_road()
 
 
 func _end_road() -> void:
 	road_from = -1
+	road_edit = -1
+	view.hand.drop_chalk()
 	view.mark_road_start(-1)
 	_road_bar.visible = false
 

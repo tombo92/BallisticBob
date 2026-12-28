@@ -24,6 +24,7 @@ const TALKS := {
 	"speed": "Too slow for you? Tap 1x and time runs faster.",
 	"people": "Free Glimmers are precious: every building needs one who learns the job there. The well fed bring friends.",
 	"chain": "This is the chain: cutter, log, sawmill, plank, store. If one link is missing, everything stops.",
+	"around": "Good pairs: cutter and mill, pump and garden. Dust harms the garden!",
 	"supper": "Everyone eats and drinks from this store. If something runs out, we work only half as fast.",
 }
 const PLACES := {
@@ -34,7 +35,10 @@ const PLACES := {
 	"farm": "And now food! The garden needs water from the pump. Tap the beam of light.",
 }
 ## What Bob talks about once a building is placed.
-const AFTER := {"well": ["watch", "speed"], "woodcutter": ["people"], "sawmill": ["chain"], "farm": ["supper"]}
+const AFTER := {
+	"well": ["watch", "speed"], "woodcutter": ["people"], "sawmill": ["chain", "around"],
+	"farm": ["supper"],
+}
 
 var turned := 0.0  ## radians the player has turned the planet
 var zoomed := 0.0
@@ -96,6 +100,8 @@ func _place(type: String) -> Dictionary:
 	var tile := suggest(type)
 	if choosing != "":
 		var text := Lang.t("That costs %s. Tap “Build”.") % Names.cost_text(type)
+		if level.eco.buildings.size() < 3:
+			text = Lang.t("That costs %s. Drag the house where you like it, then tap “Build”.") % Names.cost_text(type)
 		if choosing != type:
 			text = Lang.t("First choose: %s.") % Lang.t(Names.BUILDINGS[type])
 		return _tell("choose_" + type, text, {"type": type, "tile": tile, "point": "build" if choosing == type else type})

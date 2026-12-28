@@ -21,7 +21,7 @@ var settlement: Settlement
 var flora: Flora
 var sim_part := 0.0  ## how far the next step of the simulation is, 0..1
 var _sim_time := 0.0
-var _roads_drawn := 0
+var _road_nodes: Array[MeshInstance3D] = []  ## one per road of the simulation, null once it is gone
 
 
 ## Call before adding the view to the tree.
@@ -36,7 +36,7 @@ func _ready() -> void:
 	planet = eco.planet
 	crashed = level == null or level.crashed
 	ground = PlanetGround.new(planet, PlanetGround.PAINT, PlanetGround.POOL, eco.capsule()["tile"] if crashed else -1)
-	roads = Roads.new(ground)
+	roads = Roads.new(ground, eco.sites)
 	settlement = Settlement.new(self)
 	flora = Flora.new(eco, ground)
 	var look: Dictionary = Palette.LOOKS[level.number % Palette.LOOKS.size() if level != null else 0]
@@ -44,15 +44,15 @@ func _ready() -> void:
 	var war := level.conquest if level != null else null
 	var foe: FoePlanet = FoePlanet.new(look["foe"], war) if look["foe"] != Vector3.ZERO else null
 	_set_up([ground, roads, flora, settlement], Stage.new(look, flora, foe))
-	while _roads_drawn < eco.roads.size():
-		roads.add(eco.roads[_roads_drawn]["path"], false)
-		_roads_drawn += 1
+	hand = Hand.new(self)
+	add_to_planet(hand)
+	_draw_roads(false)
 	if not WarmUp.done:
 		add_child(WarmUp.new())
 	var home := eco.capsule()
 	look_at_tile(home["tile"])
 	# Turned so that Bob's door, which looks at his flag, shows to the player.
-	var door := _pivot.basis * (planet.centers[home["flag"]] - planet.centers[home["tile"]])
+	var door := _pivot.basis * (eco.sites.spot(home["flag"]) - eco.sites.spot(home["tile"]))
 	_pivot.basis = Basis(_to_camera(), Vector2(door.x, door.y).angle_to(Vector2(-0.4, -1.0))) * _pivot.basis
 	_place_camera()
 
@@ -72,13 +72,35 @@ func _process(delta: float) -> void:
 	if not active:
 		return  # the settlement works on while the player is on the other planet
 	_move(delta)
-	while _roads_drawn < eco.roads.size():
-		roads.add(eco.roads[_roads_drawn]["path"], true)
-		_roads_drawn += 1
+	_draw_roads(true)
 	var turn := _pivot.basis.inverse()
 	var eye := _camera if film_camera == null else film_camera
 	flora.look_from(turn * eye.position, _sides_of(eye))
 	settlement.show_state(delta, sim_part, turn * eye.position, turn * eye.basis)
+
+
+## New roads roll out, those that were taken up vanish.
+func _draw_roads(roll_out: bool) -> void:
+	for i in eco.roads.size():
+		var road := eco.roads[i]
+		var level := Roadworks.level_of(road)
+		if i == _road_nodes.size():
+			_road_nodes.append(null if road["gone"] else roads.add(road["path"], roll_out, 0.0, -1.0, level))
+		elif road["gone"] and _road_nodes[i] != null:
+			_road_nodes[i].queue_free()
+			_road_nodes[i] = null
+		elif _road_nodes[i] != null:
+			roads.dress(_road_nodes[i], level)
+
+
+func _spot_of(tile: int) -> Vector3:
+	return eco.sites.spot(tile)
+
+
+## Whether Bob's ship stands between the player and `tile`.
+func is_behind_ship(tile: int) -> bool:
+	var gap := _pivot.basis * (planet.centers[tile] - eco.sites.spot(eco.capsule()["tile"]))
+	return absf(gap.x) < 0.17 and gap.y > 0.0 and gap.y < 0.36
 
 
 ## The four sides of the camera's picture, seen from the planet. They point out.

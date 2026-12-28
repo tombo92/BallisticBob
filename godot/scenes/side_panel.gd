@@ -7,6 +7,7 @@ extends Control
 signal closed
 signal message(text: String, icon: String)
 signal road_wanted(flag: int)
+signal redraw_wanted(tile: int)
 
 const WIDTH := 326.0
 const MARGIN := 10.0
@@ -31,6 +32,8 @@ var _tear: Button
 var _choice: ChoiceBox  ## fittings of a watch post, or uses of a reactor
 var _fit: Button
 var _ship: ShipBox  ## in the panel of Bob's ship while it is rebuilt
+var _wish := Vector3.ZERO  ## where the player tapped to build
+var _lit := ""  ## for which place the build menu shows what works
 var _shown := ""  ## what the detail part shows, to rebuild it only on change
 
 
@@ -54,6 +57,7 @@ func _ready() -> void:
 	_card.add_child(_box)
 	add_child(_card)
 	visible = false
+	view.hand.moved.connect(_on_moved)
 
 
 func _process(_delta: float) -> void:
@@ -86,7 +90,7 @@ func part(name: String) -> Control:
 	if name == "ship":
 		return _ship.button() if _ship != null and type == "" else null
 	if name == "build":
-		return _detail.get_node_or_null("Build") if type != "" else null
+		return _detail.get_node_or_null("Keys/Build") if type != "" else null
 	return _tiles.get(name) if type != "" else null
 
 
@@ -97,23 +101,30 @@ func close() -> void:
 	tile = -1
 	type = ""
 	view.mark_tile(-1)
-	view.marks.show_ghost("", -1)
+	view.hand.let_go()
 	view.marks.mark_area(PackedInt32Array())
 	closed.emit()
 
 
-func open(at: int) -> void:
+## Opens for what stands on tile `at`. With a `point` (unit vector) it is what the
+## finger really touched: a house beside the middle of its tile, or free ground.
+func open(at: int, point := Vector3.ZERO) -> void:
 	var was_open := visible
 	var eco := level.eco
+	var use := eco.tile_use(at)
+	if point != Vector3.ZERO:
+		var thing := eco.sites.thing_at(point)
+		use = eco.tile_use(thing) if thing != -1 else ""
+		at = thing if thing != -1 else at
 	tile = at
 	view.mark_tile(at)
 	view.marks.mark_area(PackedInt32Array())
-	var use := eco.tile_use(at)
-	if use == "" and eco.planet.is_buildable(at):
+	if use == "" and Land.is_open(eco, at):
+		_wish = point if point != Vector3.ZERO else eco.planet.centers[at]
 		_open_build_menu()
 	else:
 		type = ""
-		view.marks.show_ghost("", -1)
+		view.hand.let_go()
 		match use:
 			"building":
 				_open_building(eco.building_at(at))
@@ -122,11 +133,26 @@ func open(at: int) -> void:
 				_box.add_child(UiKit.paragraph(Lang.t("Carriers hand goods on here."), INNER))
 				_box.add_child(UiKit.action(Lang.t("Road from here"), "road", func() -> void: road_wanted.emit(at), true))
 			"road":
-				_start("road", Lang.t("Road"))
+				var level := Roadworks.way_level(eco, at)
+				_start("road", Lang.t(Names.ROADS[level]))
+				if level < Names.ROADS.size() - 1:
+					_box.add_child(UiKit.paragraph(Lang.t("The more Glimmers walk here, the better the road gets."), INNER))
+				if level > 0:
+					_box.add_child(UiKit.paragraph(Lang.t("Carriers are %d%% faster here.")
+							% roundi((Roadworks.PACE[level] - 1.0) * 100.0), INNER))
 				_box.add_child(UiKit.paragraph(Lang.t("A carrier brings goods from flag to flag here."), INNER))
+				_box.add_child(UiKit.action(Lang.t("Redraw the road"), "road",
+						func() -> void: redraw_wanted.emit(at), true))
+				_box.add_child(UiKit.action(Lang.t("Remove the road"), "trash", _remove_road))
 			_:
 				_start("close", Names.TERRAIN[eco.planet.terrain[at]])
-				_box.add_child(UiKit.paragraph(Lang.t("Nothing can be built here. Tap a meadow."), INNER))
+				var kind := eco.planet.terrain[at]
+				var how := Lang.t("Nothing can be built here. Tap a meadow.")
+				if kind == Planet.Terrain.FOREST:
+					how = Lang.t("A mushroom cutter nearby clears this in time. Then you can build here.")
+				elif kind == Planet.Terrain.ROCK:
+					how = Lang.t("A quarry or mine nearby clears this in time. Then you can build here.")
+				_box.add_child(UiKit.paragraph(how, INNER))
 	visible = true
 	_card.reset_size()
 	if not was_open:
@@ -167,6 +193,8 @@ func _open_build_menu() -> void:
 		_detail = UiKit.column(8)
 		_box.add_child(_detail)
 	_shown = ""
+	_lit = ""
+	view.hand.hold(type, _wish)
 	_refresh_build()
 
 
@@ -175,9 +203,36 @@ func _first_choice() -> String:
 	if guide != null and guide.step()["type"] != "":
 		return guide.step()["type"]
 	for t in level.allowed:
-		if level.build_problem(t, tile) == "":
+		if _problem(t) == "":
 			return t
 	return level.allowed[0]
+
+
+## Why `t` cannot be built around the chosen place, or "".
+func _problem(t: String) -> String:
+	var early := level.order_problem(t)
+	if early != "":
+		return early
+	if not level.eco.sites.settle(t, _wish).is_empty():
+		return ""
+	var why := level.eco.site_problem(t, tile)
+	return why if why != "" else "too close"
+
+
+func _remove_road() -> void:
+	var problem := Roadworks.remove(level.eco, tile)
+	Sfx.play("fall" if problem == "" else "no")
+	message.emit(Lang.t("Road removed") if problem == "" else Names.problem(problem), "road")
+	if problem == "":
+		close()
+
+
+## The house in the player's hand has moved.
+func _on_moved() -> void:
+	if type == "" or view.hand.site.is_empty():
+		return
+	_wish = view.hand.wish
+	tile = view.hand.site["tile"]
 
 
 ## Many buildings get smaller tiles without names; the heading says the name.
@@ -200,7 +255,7 @@ func _type_button(t: String) -> Button:
 	pic.name = "Icon"
 	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(pic)
-	var l := UiKit.label(Names.BUILDINGS[t], 15, Palette.TEXT, 500)
+	var l := UiKit.label(Names.BUILDINGS[t], 15 if Lang.t(Names.BUILDINGS[t]).length() < 13 else 12, Palette.TEXT, 500)
 	l.name = "Name"
 	l.visible = columns == 3
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -208,18 +263,42 @@ func _type_button(t: String) -> Button:
 	v.name = "Column"
 	b.add_child(v)
 	b.pressed.connect(pick.bind(t))
+	b.gui_input.connect(_pull_out.bind(b, t))
 	return b
 
 
 ## Chooses what to build; the ghost on the planet shows it at once.
 func pick(t: String) -> void:
 	type = t
+	view.hand.hold(t, _wish)
 	_refresh_build()
+
+
+## A finger that goes from a button of the menu to the planet takes the house along.
+func _pull_out(event: InputEvent, b: Button, t: String) -> void:
+	if not event is InputEventMouseMotion or not (event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT:
+		return
+	var at: Vector2 = b.get_global_transform_with_canvas() * (event as InputEventMouseMotion).position
+	if at.x > _card.global_position.x:
+		return
+	var point := view.point_at(at)
+	if point == Vector3.ZERO:
+		return
+	type = t
+	if not level.eco.sites.settle(t, point).is_empty():
+		view.hand.hold(t, point)
 
 
 func _refresh_build() -> void:
 	var eco := level.eco
-	var problem := level.build_problem(type, tile)
+	var hand := view.hand
+	if hand.site.is_empty() or eco.site_problem(type, hand.site["tile"]) != "":
+		hand.look_again()  # something else was built there, or room was made
+	var problem := level.order_problem(type)
+	if problem == "" and hand.site.is_empty():
+		problem = _problem(type)
+	view.marks.choose(tile, hand.site.get("at", Vector3.ZERO))
+	_light_menu()
 	var cost: Dictionary = Economy.TYPES[type]["cost"]
 	var short := []
 	for w in cost:
@@ -227,22 +306,65 @@ func _refresh_build() -> void:
 			short.append(w)
 	var path := level.combat.attack_path() if type == "outpost" and not level.combat.waves.is_empty() \
 			else PackedInt32Array()
-	var key := "%s:%d:%s:%s:%s" % [type, tile, problem, short, path]
+	var around := _around(hand.site["at"]) if problem == "" else {}
+	var key := "%s:%d:%s:%s:%s:%s" % [type, tile, problem, short, path, around]
 	if key == _shown:
 		return
 	_shown = key
 	_title.text = Lang.t("Build") if _columns() == 3 else Names.BUILDINGS[type]
+	var reach := level.combat.reach_of(type, tile) if problem == "" else PackedInt32Array()
+	view.marks.mark_area(reach)
+	_fill_detail(problem, cost, short, reach, path)
+	if not around.is_empty():
+		var line := UiKit.paragraph(around["text"], INNER, 17, Palette.GOOD if around["gain"] > 0.0 else Palette.SHORT)
+		line.name = "Around"
+		_detail.add_child(line)
+		_detail.move_child(line, 1 if path.is_empty() else 2)
+		if path.is_empty():
+			_detail.get_child(2).visible = false  # what it is for was said before
+		_card.reset_size()
+
+
+## What the neighbours at `at` mean: {text, gain}, or {} if nobody there matters.
+func _around(at: Vector3) -> Dictionary:
+	var sites := level.eco.sites
+	var own := sites.neighbours_of(type, at)
+	var others := sites.effect_on(type, at)
+	if own.is_empty() and others.is_empty():
+		return {}
+	var gain := 0.0
+	var lines := []
+	if not own.is_empty():
+		lines.append(Lang.t("Neighbours: %s") % _gains(own))
+	if not others.is_empty():
+		lines.append(Lang.t("Effect on: %s") % _gains(others))
+	for n in own + others:
+		gain += n["gain"]
+	return {"text": "\n".join(lines), "gain": gain}
+
+
+static func _gains(list: Array[Dictionary]) -> String:
+	var parts := []
+	for n in list:
+		var part := "%s %+d%%" % [Lang.t(Names.BUILDINGS[n["type"]]), roundi(n["gain"] * 100.0)]
+		if not part in parts:
+			parts.append(part)
+	return ", ".join(parts)
+
+
+## Which buildings work around here; looked up again when the place changes.
+func _light_menu() -> void:
+	var key := "%s:%d:%d:%d" % [type, tile, level.eco.buildings.size(), level.eco.sites.changes]
+	if key == _lit:
+		return
+	_lit = key
 	for t in _tiles:
 		var b: Button = _tiles[t]
-		var works := level.build_problem(t, tile) == ""
+		var works := _problem(t) == ""
 		UiKit.style(b, t == type)
 		b.get_node("Column/Icon").tint = Color(1, 1, 1, 1.0 if works else 0.35)
 		var ink := Palette.INK if t == type else Palette.TEXT
 		b.get_node("Column/Name").add_theme_color_override("font_color", Color(ink, 1.0 if works else 0.55))
-	view.marks.show_ghost(type if problem == "" else "", tile)
-	var reach := level.combat.reach_of(type, tile) if problem == "" else PackedInt32Array()
-	view.marks.mark_area(reach)
-	_fill_detail(problem, cost, short, reach, path)
 
 
 func _fill_detail(problem: String, cost: Dictionary, short: Array, reach: PackedInt32Array,
@@ -273,7 +395,16 @@ func _fill_detail(problem: String, cost: Dictionary, short: Array, reach: Packed
 	var go := UiKit.action(Lang.t("Build"), "hammer", build, true)
 	go.name = "Build"
 	go.disabled = problem != ""
-	_detail.add_child(go)
+	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var turn := UiKit.icon_button("retry", 50.0)
+	turn.name = "Turn"
+	turn.disabled = go.disabled
+	turn.pressed.connect(view.hand.turn)
+	var keys := UiKit.row(8)
+	keys.name = "Keys"
+	keys.add_child(go)
+	keys.add_child(turn)
+	_detail.add_child(keys)
 	_card.reset_size()
 
 
@@ -285,7 +416,11 @@ func _info(t: String) -> String:
 
 func build() -> void:
 	var name := type
-	var problem := level.eco.build_with_road(name, tile)
+	var problem := level.order_problem(name)
+	if problem == "":
+		var site := view.hand.site
+		problem = _problem(name) if site.is_empty() \
+				else level.eco.build_with_road(name, site["tile"], site["at"], view.hand.door)
 	if problem == "" or problem == "no road":
 		Sfx.play("build")
 		var done := Lang.t("%s: site is ready") % Lang.t(Names.BUILDINGS[name])
@@ -441,6 +576,9 @@ static func _maker_text(eco: Economy, b: Dictionary, spec: Dictionary) -> String
 		return Lang.t("Waiting for ") + Lang.t(Names.WARE_MANY[spec["input"]])
 	if b["timer"] == 0.0 and Craft.is_idle(eco, b):
 		return Lang.t("On a break: the store is full")
+	if absf(eco.sites.share(b) - 1.0) > 0.01:
+		return Lang.t("Working. So far ") + Names.count(spec["output"], b["produced"]) + "\n" + Lang.t("Neighbours: %s") \
+				% _gains(eco.sites.neighbours_of(b["type"], eco.sites.spot(b["tile"]), b["id"], true))
 	if (eco.flags[b["flag"]] as Array).size() >= Economy.FLAG_CAPACITY - Economy.MAKER_LEAVES:
 		return Lang.t("The flag is full, the carriers can't keep up")
 	return Lang.t("Working. So far ") + Names.count(spec["output"], b["produced"])

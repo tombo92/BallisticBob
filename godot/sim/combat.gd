@@ -293,7 +293,7 @@ func _update_shooters() -> void:
 		if target.is_empty():
 			continue
 		_cooldowns[b["id"]] = spec["cooldown"] * Forge.wait(b) / (haste if _as(b["type"]) == "outpost" else 1.0)
-		_hit(target, eco.planet.centers[b["tile"]], spec["damage"], b["fitting"] != "")
+		_hit(target, eco.sites.spot(b["tile"]), spec["damage"], b["fitting"] != "")
 	if friend:
 		_friend_waits -= Economy.TICK
 		var foe := _nearest_enemy(eco.capsule()["tile"], FRIEND_REACH) if _friend_waits <= 0.0 else {}

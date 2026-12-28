@@ -91,6 +91,9 @@ static func from_data(data: Dictionary) -> Level:
 		var id := DemoLevel.place_near(lv.eco, type, home)
 		if id != -1:
 			_finish_now(lv.eco, id)
+	# What stood here before has been walked to for a while.
+	for road in lv.eco.roads:
+		road["wear"] = Roadworks.WEAR[1]
 	lv.needs = Needs.new(lv.eco)
 	lv.eco.people = People.new(lv.eco, int(data["people"]))
 	if data.has("ship"):
@@ -304,10 +307,16 @@ func count_placed(type: String) -> int:
 ## Why the player cannot build `type` on `tile`, or "": the ground
 ## (Economy.site_problem) and the order this level asks for.
 func build_problem(type: String, tile: int) -> String:
+	var early := order_problem(type)
+	return early if early != "" else eco.site_problem(type, tile)
+
+
+## What has to stand before `type` may be built, as a problem, or "".
+func order_problem(type: String) -> String:
 	for before in after.get(type, []):
 		if count_placed(before) == 0:
 			return "needs %s first" % before
-	return eco.site_problem(type, tile)
+	return ""
 
 
 ## Goal progress as [done, total].

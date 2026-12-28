@@ -8,6 +8,13 @@ godot/
   sim/      simulation: no nodes, no input, no rendering
             planet.gd   tiles on a subdivided icosahedron (10·f²+2 tiles,
                         12 pentagons, the rest hexagons), terrain from a seed
+            sites.gd  where exactly a house, a flag or a road stands around
+            the middle of its tile, and what neighbours do to each other;
+            roadworks.gd  roads drawn with a finger: the simulation still
+            counts in tiles, only places are free; a road's wear makes it a trail,
+            dirt road, cobbles or paving, each faster than the one before
+            land.gd   no building on water, forest or rock; cutters, quarries
+            and mines clear around them, mushrooms grow back
             economy.gd  flags, roads, carriers, builders, construction sites,
                         production, ware routing, damage
             craft.gd    who can do what: lessons, practice, idle workshops
@@ -36,6 +43,8 @@ godot/
             quality steps), planet_marks.gd (reach, attack path, ghost, tap ripples),
             backdrop.gd (sky, stars, moons), iris.gd (screen change),
             sideways.gd (stops the game on an upright phone),
+            hand.gd (the finger that moves and turns a house before it is
+            built, or draws a road; globe.gd asks it first),
             game_ui.gd (HUD, guide, notices), side_panel.gd (build menu and
             building info), ship_box.gd (rebuilding the ship), cards.gd (intro, pause, result), ui_kit.gd and
             icon_art.gd, icon_tech.gd (look, see art-style.md), choice_box.gd

@@ -39,8 +39,8 @@ func update(way := "") -> void:
 	for b in _eco.buildings:
 		if b["state"] == Economy.State.DESTROYED:
 			continue
-		var up := _eco.planet.centers[b["tile"]]
-		var at := Flora.stand(up, _ground.height_at(up, b["tile"]), _eco.planet.centers[b["flag"]] - up, 0.12)
+		var up := _eco.sites.spot(b["tile"])
+		var at := Flora.stand(up, _ground.height_at(up, b["tile"]), _eco.sites.spot(b["flag"]) - up, 0.12)
 		places.get_or_add(b["type"], []).append(at)
 	for type in _houses:
 		var mm: MultiMesh = _houses[type]

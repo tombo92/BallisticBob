@@ -7,17 +7,20 @@ const CONTOURED := ["solid"]  ## looks that get a dark line round their shapes
 
 ## Look -> the one it is, but without the line: on the planet in the sky nobody
 ## sees it, and it doubles what is drawn there.
-const LIKE := {"distant": "solid"}
+const LIKE := {"trail": "road", "cobbles": "road", "paving": "road", "distant": "solid"}
 
 ## Lie on the ground: drawn before all else that is see-through, or a cloud
 ## passing the camera would cut them out.
-const FLAT := ["road", "water"]
+const FLAT := ["road", "trail", "cobbles", "paving", "water"]
 
 ## Look -> the pictures on it, see world/grain.gd.
 const GRAINED := {
 	"solid": Grain.BUILT, "distant": Grain.BUILT, "plant": Grain.BUILT, "cloud": Grain.BUILT, "leafy": Grain.BUILT,
-	"ground": Grain.GROUND, "road": Grain.GROUND, "yard": Grain.GROUND,
+	"ground": Grain.GROUND, "road": Grain.GROUND, "trail": Grain.GROUND, "cobbles": Grain.GROUND,
+	"paving": Grain.GROUND, "yard": Grain.GROUND,
 }
+
+const ROADS := ["trail", "road", "cobbles", "paving"]  ## one shader, by level (sim/roadworks.gd)
 
 static var _made := {}
 
@@ -33,6 +36,8 @@ static func shaded(name: String) -> ShaderMaterial:
 			m.set_shader_parameter("grain", Grain.layers(names))
 			m.set_shader_parameter("bumps", Grain.layers(names, true))
 			m.set_shader_parameter("mean", Grain.means(names))
+		if name in ROADS:
+			m.set_shader_parameter("kind", ROADS.find(name))
 		if name == "leafy":
 			m.set_shader_parameter("green", Grain.layers(Grain.GREEN))
 		m.render_priority = -1 if name in FLAT else 0
