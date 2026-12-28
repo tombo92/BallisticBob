@@ -120,13 +120,15 @@ def check_upright(browser: Browser, url: str) -> list[str]:
     problems = []
     try:
         page.goto(url)
-        page.wait_for_selector("#status", state="detached", timeout=90000)
-        page.wait_for_timeout(3000)
+        page.wait_for_timeout(6000)
+        if not page.locator("#status").count():
+            problems.append("the game is built while the phone is upright")
         if not page.locator("#turn").is_visible():
             problems.append("an upright phone is not asked to turn")
         if page.evaluate("() => document.getElementById('film')?.currentTime ?? 0") > 0.5:
             problems.append("the film runs behind the request to turn the phone")
         page.set_viewport_size(sideways)
+        page.wait_for_selector("#status", state="detached", timeout=90000)
         page.wait_for_timeout(1000)
         if page.locator("#turn").is_visible():
             problems.append("the request to turn the phone stays when it is turned")

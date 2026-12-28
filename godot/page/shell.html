@@ -13,6 +13,11 @@
 		<title>$GODOT_PROJECT_NAME</title>
 		<link rel="preload" as="image" href="conquest.loading.jpg">
 		<style>
+/* Read by scenes/safe_root.gd: the notch and the home bar. */
+:root {
+	--safe-left: env(safe-area-inset-left, 0px); --safe-top: env(safe-area-inset-top, 0px);
+	--safe-right: env(safe-area-inset-right, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
 html, body, #canvas { margin: 0; padding: 0; border: 0; }
 body { color: #f3f4ff; background: #0d1440; overflow: hidden; touch-action: none; }
 #canvas { display: block; position: relative; z-index: 1; }

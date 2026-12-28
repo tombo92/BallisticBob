@@ -419,7 +419,7 @@ func _update_layout() -> void:
 	_wrap_stock(narrow and _stock.has(Economy.Ware.METAL))
 	var toast: Control = _toast["root"]
 	var aside := panel.taken() if panel.visible else 0.0
-	toast.position.x = (_system.get_viewport_rect().size.x - aside - toast.size.x) / 2.0
+	toast.position.x = (_system.get_viewport_rect().size.x - aside - toast.size.x) / 2.0 - toast.get_parent().offset_left
 	toast.position.y = 112.0 if _second_row.visible else 76.0
 	if over:
 		foe_view.side_shift = (fort_panel.taken() - left) / 2.0

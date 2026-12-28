@@ -294,6 +294,12 @@ What keeps the picture from stopping:
 The game is played sideways. On an upright phone the page asks to turn it
 (`#turn` in `page/shell.html`) and `sideways.gd` pauses the tree by the same rule.
 
+The engine is only started once the phone is held sideways (`page/boot.js`):
+building the first planet blocks the page, and a phone turned during it stays
+blank. The canvas reaches under the notch (`viewport-fit=cover`); words and
+buttons are kept clear of it by `scenes/safe_root.gd`, the root of every
+interface layer (`UiKit.layer_root()`), which reads the CSS safe area.
+
 Drag turns
 the planet like a grabbed globe: the point under the finger follows it,
 measured with camera rays so pixel density does not change the speed, at

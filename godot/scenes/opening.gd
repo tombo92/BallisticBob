@@ -155,12 +155,16 @@ func _build_ui() -> void:
 	_white.material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_white.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_white.set_anchors_preset(Control.PRESET_FULL_RECT)
+	SafeRoot.bleed(_white)
 	root.add_child(_white)
 	for top in [true, false]:
 		var bar := ColorRect.new()
 		bar.color = Color(0.015, 0.02, 0.05)
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bar.set_anchors_preset(Control.PRESET_TOP_WIDE if top else Control.PRESET_BOTTOM_WIDE)
+		bar.offset_left = -SafeRoot.BLEED
+		bar.offset_right = SafeRoot.BLEED
+		bar.offset_bottom = 0.0 if top else SafeRoot.BLEED
 		root.add_child(bar)
 		_bars.append(bar)
 	_word = UiKit.label("", 25, Palette.TEXT, 550)

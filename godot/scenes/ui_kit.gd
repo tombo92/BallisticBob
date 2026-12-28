@@ -220,7 +220,4 @@ static func bump(c: Control, to: float) -> void:
 
 ## A full-screen Control that lets clicks through to the planet.
 static func layer_root() -> Control:
-	var c := Control.new()
-	c.set_anchors_preset(Control.PRESET_FULL_RECT)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return c
+	return SafeRoot.new()
