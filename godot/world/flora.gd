@@ -14,12 +14,12 @@ const GROWTH := [
 		[1, ["tuft", "bush", "flower1", "meadow", "bush", "flower0", "bush"], 0.8, 1.35, 0.8],
 	],
 	[
-		[4, ["pine", "pine", "oak", "pine"], 0.65, 1.25, 0.8],
+		[4, ["giant0", "giant1", "giant0", "giant2"], 0.65, 1.25, 0.8],
 		[3, ["mushroom0", "mushroom1", "mushroom0", "mushroom2"], 0.42, 1.2, 0.72],
 		[5, ["fern", "tuft", "bush", "fern", "flower0"], 0.8, 1.2, 0.88],
 	],
 	[[2, ["boulder0", "boulder1", "boulder1", "crystal"], 0.7, 1.35, 0.5]],
-	[[2, ["ice", "fir", "ice", "fir", "fir"], 0.7, 1.4, 0.6]],
+	[[2, ["ice", "frost", "ice", "frost", "frost"], 0.7, 1.4, 0.6]],
 	[[1, ["lily"], 0.8, 1.5, 0.75]],
 	[[1, ["glow_rock"], 2.1, 2.3, 0.1], [4, ["glow_rock", "boulder1"], 0.5, 0.9, 0.8]],
 ]
@@ -34,13 +34,13 @@ const WINGS := [Color(1.0, 0.75, 0.35), Color(0.6, 0.8, 1.0), Color(1.0, 0.6, 0.
 const STILL := ["ice", "crystal", "clod", "scrap", "pipe", "hatch", "ember", "burnt", "lily",
 		"pebble", "glow_rock"]  ## no wind moves them
 ## Have leaves cut out of a picture.
-const LEAFY := ["tuft", "meadow", "fern", "bush", "fir", "pine", "oak"]
+const LEAFY := ["tuft", "meadow", "fern", "bush"]
 const NO_SHADOW := ["tuft", "meadow", "fern", "flower0", "flower1", "flower2", "lily", "pebble"]
 const ROAD_ROOM := 0.042  ## that much is trodden at each side of a road
 const HOUSE_ROOM := 0.085  ## planet radii around a house where nothing grows
 const LOOK_ROUND := 6  ## pictures between two looks at which tiles are in use
 const PARTS := 96  ## of the planet; those out of sight are not drawn
-const TALL := 0.32  ## radians past the horizon where the top of a tree still shows
+const TALL := 0.32  ## radians past the horizon where the cap of a giant mushroom still shows
 const ASIDE := 0.1  ## that far beside the screen something may still throw its shadow into it
 const SHORE := [-0.0125, -0.003]  ## height of the ground where cane and pebbles are
 

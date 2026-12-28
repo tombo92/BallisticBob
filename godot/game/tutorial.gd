@@ -16,6 +16,9 @@ const WHY := {
 	"wall": "It holds Fizzers up.",
 }
 
+## Where these go is the player's puzzle: the beam of light shows them only for
+## the very first house of a level.
+const OWN_CHOICE := ["well", "farm", "woodcutter", "quarry", "sawmill", "mine", "smelter", "pit", "enricher"]
 const LOOK_AT := 6  ## places it compares
 const FURTHER := 0.05  ## what each place further away costs
 
@@ -41,15 +44,24 @@ func step() -> Dictionary:
 	for i in types.size():
 		var type: String = types[i]
 		if level.count_placed(type) < int(need[type]):
-			var text := Lang.t("Tap the beam of light and build: %s. %s") % [Lang.t(Names.BUILDINGS[type]),
-				Lang.t(WHY.get(type, ""))]
-			return {"index": i, "count": types.size(), "type": type, "tile": suggest(type), "text": text, "done": false}
+			var own := left_to_player(type)
+			var line := Lang.t("Tap the beam of light and build: %s. %s")
+			if own:
+				line = Lang.t("Pick a good spot and build: %s. %s")
+			var text := line % [Lang.t(Names.BUILDINGS[type]), Lang.t(WHY.get(type, ""))]
+			return {"index": i, "count": types.size(), "type": type, "tile": suggest(type), "text": text, "done": false,
+					"own": own}
 	if level.result == "won":
 		return {"index": types.size(), "count": types.size(), "type": "", "tile": -1, "text": "", "done": true}
 	return {
 		"index": types.size(), "count": types.size(), "type": "", "tile": -1, "done": false,
 		"text": Lang.t("All planned! The watch post still needs material: your sawmill and your quarry supply it."),
 	}
+
+
+## Whether the player is to find the place for `type` alone.
+func left_to_player(type: String) -> bool:
+	return type in OWN_CHOICE and level.eco.buildings.size() > 1
 
 
 ## A free tile close to the capsule where `type` fits and has good neighbours, or -1.

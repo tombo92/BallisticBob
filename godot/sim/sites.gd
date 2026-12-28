@@ -5,8 +5,10 @@ extends RefCounted
 ## road has a tile of its own, but may stand anywhere around the middle of it,
 ## as long as it keeps its distance from everything else.
 ##
-## Neighbours matter: a garden next to a pump grows more, one in the dust of a
-## sawmill less. So every place has an advantage or a price.
+## The place decides what a workshop brings. The ground first: a cutter in the
+## thick of the mushrooms fells more than one at their edge, a garden wants room.
+## Then the neighbours: a garden next to a pump grows more, one in the dust of a
+## sawmill less.
 
 const CELL := 0.1  ## how far from the middle of its tile something may stand (planet radii)
 const HOUSE_ROOM := 0.135  ## between two houses
@@ -17,21 +19,32 @@ const SHORE_ROOM := 0.137  ## to the middle of water, forest, rock or ice: its w
 const TOUCH := 0.075  ## so near a tap means the house
 const ROAD_TOUCH := 0.045
 const NEAR := 0.36  ## how far neighbours feel each other
-const LEAST := 0.6
-const MOST := 1.5
+const LEAST := 0.5
+const MOST := 2.0
+
+## building type -> the ground it takes its goods from, within REACH tiles
+const FED_BY := {
+	"woodcutter": Planet.Terrain.FOREST, "quarry": Planet.Terrain.ROCK, "mine": Planet.Terrain.ROCK,
+	"well": Planet.Terrain.LAKE, "pit": Planet.Terrain.VEIN,
+}
+const REACH := 2
+## Share of work by how many tiles of that ground are in reach: 0, 1, 2 ...
+const YIELD := [0.5, 0.6, 0.75, 0.9, 1.1, 1.3, 1.5]
+## A garden instead wants free meadow around it: by free tiles 0 to 6.
+const ROOM_YIELD := [0.6, 0.6, 0.6, 0.7, 0.9, 1.1, 1.3]
 
 ## building type -> {neighbour type -> what it adds to the work}. Each kind
 ## counts once.
 const LIKES := {
-	"well": {"farm": 0.2, "quarry": -0.1, "mine": -0.1},
-	"farm": {"well": 0.2, "outpost": 0.1, "sawmill": -0.15, "quarry": -0.15, "mine": -0.15, "smelter": -0.15},
-	"woodcutter": {"sawmill": 0.2},
-	"sawmill": {"woodcutter": 0.2},
-	"quarry": {"outpost": 0.1},
-	"mine": {"smelter": 0.2},
-	"smelter": {"mine": 0.2, "farm": -0.1},
-	"pit": {"enricher": 0.2, "well": -0.1},
-	"enricher": {"pit": 0.2, "smelter": -0.1},
+	"well": {"farm": 0.3, "quarry": -0.2, "mine": -0.2},
+	"farm": {"well": 0.4, "outpost": 0.2, "sawmill": -0.3, "quarry": -0.3, "mine": -0.3, "smelter": -0.3},
+	"woodcutter": {"sawmill": 0.4},
+	"sawmill": {"woodcutter": 0.4},
+	"quarry": {"outpost": 0.2},
+	"mine": {"smelter": 0.4},
+	"smelter": {"mine": 0.4, "farm": -0.2},
+	"pit": {"enricher": 0.4, "well": -0.2},
+	"enricher": {"pit": 0.4, "smelter": -0.2},
 }
 
 var spots := {}  ## tile -> unit vector, only for what does not stand in the middle
@@ -194,13 +207,45 @@ func thing_at(at: Vector3) -> int:
 	return road
 
 
+# --- The ground -----------------------------------------------------------------------
+
+
+## How many tiles feed a `type` on `tile`: of its ground, or free meadow for a
+## garden; -1 for a type the ground does not matter to.
+func feeding(type: String, tile: int) -> int:
+	var found := 0
+	if type == "farm":
+		for t in _eco.planet.neighbours[tile]:
+			found += int(Land.is_open(_eco, t) and _eco.tile_use(t) in ["", "flag", "road"])
+		return mini(found, ROOM_YIELD.size() - 1)
+	if not FED_BY.has(type):
+		return -1
+	for t in _eco.planet.tiles_within(tile, REACH):
+		found += int(_eco.planet.terrain[t] == FED_BY[type] and not _eco.cleared.has(t))
+	return mini(found, YIELD.size() - 1)
+
+
+## What the ground on `tile` makes of the work of a `type`, 1 if it does not care.
+func ground(type: String, tile: int) -> float:
+	var found := feeding(type, tile)
+	if found < 0:
+		return 1.0
+	return ROOM_YIELD[found] if type == "farm" else YIELD[found]
+
+
+## What a `type` built on `tile` at `at` would work at.
+func forecast(type: String, tile: int, at: Vector3) -> float:
+	return clampf(ground(type, tile) * _sum(neighbours_of(type, at)), LEAST, MOST)
+
+
 # --- Neighbours ---------------------------------------------------------------------
 
 
 ## How well `b` works where it stands, 1 without any neighbour that matters.
 func share(b: Dictionary) -> float:
 	if not _shares.has(b["id"]):
-		_shares[b["id"]] = _sum(neighbours_of(b["type"], spot(b["tile"]), b["id"], true))
+		var around := _sum(neighbours_of(b["type"], spot(b["tile"]), b["id"], true))
+		_shares[b["id"]] = clampf(b["ground"] * around, LEAST, MOST)
 	return _shares[b["id"]]
 
 
@@ -238,7 +283,7 @@ func effect_on(type: String, at: Vector3) -> Array[Dictionary]:
 
 ## Good and bad of a place in one number, for the guide: 0 is neutral.
 func worth(type: String, at: Vector3) -> float:
-	var out := 0.0
+	var out := ground(type, nearest_tile(at)) - 1.0
 	for n in neighbours_of(type, at) + effect_on(type, at):
 		out += n["gain"]
 	return out
@@ -248,4 +293,4 @@ static func _sum(list: Array[Dictionary]) -> float:
 	var out := 1.0
 	for n in list:
 		out += n["gain"]
-	return clampf(out, LEAST, MOST)
+	return out

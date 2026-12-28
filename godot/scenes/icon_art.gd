@@ -14,7 +14,7 @@ const NAMES := [
 	"capsule", "woodcutter", "sawmill", "quarry", "well", "farm", "outpost", "wall", "cannon", "shipyard",
 	"tower", "keep", "shield", "foe", "ship", "glimmer",
 	"bob", "hand", "film", "home", "pause", "play", "close", "star", "wave", "path", "tap", "flag", "road",
-	"clock", "hammer", "trash", "sound", "mute", "lock", "check", "retry", "heart",
+	"clock", "hammer", "trash", "sound", "mute", "lock", "check", "retry", "heart", "book",
 ]
 const SMALL := 12.0
 
@@ -302,6 +302,10 @@ static func _sign(p: Pen, name: String) -> void:
 			p.flat(PackedVector2Array([
 				Vector2(-0.58, 0.08), Vector2(0.58, 0.08), Vector2(0.58, 0.78), Vector2(-0.58, 0.78),
 			]))
+		"book":
+			for side in [-1.0, 1.0]:
+				p.line([Vector2(0, -0.4), Vector2(0.75 * side, -0.6), Vector2(0.75 * side, 0.45), Vector2(0, 0.65),
+						Vector2(0, -0.4)], 0.16, p.tint)
 		"pause":
 			p.line([Vector2(-0.32, -0.55), Vector2(-0.32, 0.55)], 0.32, p.tint)
 			p.line([Vector2(0.32, -0.55), Vector2(0.32, 0.55)], 0.32, p.tint)

@@ -178,6 +178,9 @@ func _cards_and_panel_fit_a_phone() -> void:
 		await _check_fits(ui.cards, "intro %d" % (n + 1))
 		ui.cards.show_pause()
 		await _check_fits(ui.cards, "pause %d" % (n + 1))
+		for page: Dictionary in Notes.pages(n + 1):
+			ui.cards.show_notes(page["id"], "Raise the ship: Planks 4/6, Stone 3/6")
+			await _check_fits(ui.cards, "logbook %d %s" % [n + 1, page["id"]])
 		ui.cards.show_stuck()
 		await _check_fits(ui.cards, "stuck %d" % (n + 1))
 		for show in [ui.cards.show_council, ui.cards.show_meeting]:

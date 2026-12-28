@@ -16,3 +16,13 @@ func test_the_bar_walks_through_level_one() -> void:
 	check(next["tile"] == lv.eco.capsule()["tile"], "then the ship (%s)" % [next])
 	lv.result = "won"
 	check(Objective.of(lv, guide).is_empty(), "nothing after the level")
+
+
+func test_the_logbook_has_a_page_for_every_step() -> void:
+	var ids := Notes.PAGES.map(func(p: Dictionary) -> String: return p["id"])
+	for n in Level.COUNT:
+		var lv := Level.load_level(n + 1)
+		var readable := Notes.pages(n + 1).map(func(p: Dictionary) -> String: return p["id"])
+		for type: String in lv.allowed:
+			check(Notes.SAME.get(type, type) in readable, "level %d: a page about the %s" % [n + 1, type])
+	check(Notes.page_for(Level.load_level(1), {"kind": "ship"}) == "ship" and "story" in ids, "the ship has one")

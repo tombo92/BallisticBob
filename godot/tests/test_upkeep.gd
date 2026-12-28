@@ -123,7 +123,8 @@ func _mend(lv: Level, seconds: float) -> void:
 
 
 ## Any order the player may choose, all placed as soon as the level allows it:
-## the sites must not starve each other of the scarce planks.
+## the sites must not starve each other of the scarce planks. These stand on the
+## nearest free tile whatever grows there, so it takes longer, but it can be won.
 func test_level_one_can_be_won_in_any_order() -> void:
 	var orders := [["well", "woodcutter", "sawmill", "quarry", "farm"], ["woodcutter", "sawmill", "quarry", "well",
 			"farm"],
@@ -135,7 +136,7 @@ func test_level_one_can_be_won_in_any_order() -> void:
 		check(lv.build_problem("farm", home).begins_with("needs"), "the garden needs water first")
 		for type in order:
 			_place(lv, type)
-		_mend(lv, 300.0)
+		_mend(lv, 500.0)
 		check(lv.result == "won", "%s wins (%s)" % [order, lv.goal_text()])
 		check(lv.combat.waves.is_empty() and lv.eco.fallen == 0, "nobody attacks in level 1")
 	for type in ["well", "sawmill", "quarry"]:

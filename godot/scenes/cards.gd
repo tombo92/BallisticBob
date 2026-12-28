@@ -181,6 +181,42 @@ func show_pause() -> void:
 	])
 
 
+## Bob's logbook, opened at `page`, with what is to be done next on top.
+func show_notes(page: String, next: String) -> void:
+	var v := _card(Lang.t("Bob's logbook"))
+	if next != "":
+		_text(v, Lang.t("Next: %s") % next)
+	var row := UiKit.row(12)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(230, 200)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var list := UiKit.column(6)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	row.add_child(scroll)
+	var body := UiKit.paragraph("", WIDTH - 290.0, 17, Palette.TEXT)
+	var chosen: Button = null
+	for entry: Dictionary in Notes.pages(level.number):
+		var b := UiKit.button(Lang.t(entry["title"]), entry["id"] == page)
+		b.name = entry["id"]
+		b.add_theme_font_size_override("font_size", 16)
+		b.custom_minimum_size.y = 44
+		b.mouse_filter = Control.MOUSE_FILTER_PASS  # a finger may scroll the list from here
+		b.pressed.connect(func() -> void:
+			body.text = Lang.t(entry["text"])
+			for other: Button in list.get_children():
+				UiKit.style(other, other == b))
+		list.add_child(b)
+		if entry["id"] == page or body.text == "":
+			body.text = Lang.t(entry["text"])
+			chosen = b
+	row.add_child(body)
+	v.add_child(row)
+	_buttons(v, [[Lang.t("Close"), close]])
+	if chosen != null:
+		scroll.ensure_control_visible.call_deferred(chosen)
+
+
 func show_stuck() -> void:
 	var v := _card(Lang.t("Out of material"))
 	_text(v, Lang.t("There is not enough left for the missing buildings, and nothing makes more. Just start again."))

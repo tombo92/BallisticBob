@@ -5,7 +5,7 @@ extends RefCounted
 ## the player got there.
 
 
-## {"kind", "text", "tile"}; empty once the level is decided. `kind` is "build",
+## {"kind", "text", "tile", "type"}; empty once the level is decided. `kind` is "build",
 ## "wait", "ship", "waves" or "conquer"; `tile` is -1 where there is no place to show.
 static func of(level: Level, guide: Tutorial) -> Dictionary:
 	if level.result != "":
@@ -17,7 +17,11 @@ static func of(level: Level, guide: Tutorial) -> Dictionary:
 			var text := Lang.t("Build: %s") % Lang.t(Names.BUILDINGS[type])
 			if int(need[type]) > 1:
 				text += " (%d/%d)" % [placed, int(need[type])]
-			return _out("build", text, guide.suggest(type) if guide != null else -1)
+			var tile := -1
+			if guide != null:
+				# Where the choice is the player's, show the ground it lives from, not the best spot.
+				tile = _nearest_ground(level, type) if guide.left_to_player(type) else guide.suggest(type)
+			return _out("build", text, tile, type)
 	if level.ship != null:
 		return _ship(level)
 	if level.goal["type"] == "conquer":
@@ -48,9 +52,24 @@ static func _ship(level: Level) -> Dictionary:
 	return _out("wait", "%s: %s" % [step, ", ".join(parts)], home)
 
 
+## The nearest tile of what a `type` lives from, else Bob's capsule.
+static func _nearest_ground(level: Level, type: String) -> int:
+	var home: int = level.eco.capsule()["tile"]
+	var best := home
+	var far := INF
+	for t in level.eco.planet.tile_count():
+		if Sites.FED_BY.get(type, -1) != level.eco.planet.terrain[t] or level.eco.cleared.has(t):
+			continue
+		var gap := level.eco.planet.centers[t].distance_to(level.eco.planet.centers[home])
+		if gap < far:
+			far = gap
+			best = t
+	return best
+
+
 static func _wait_for(b: Dictionary) -> Dictionary:
 	return _out("wait", Lang.t("Wait: %s") % Lang.t(Names.BUILDINGS[b["type"]]), b["tile"])
 
 
-static func _out(kind: String, text: String, tile: int) -> Dictionary:
-	return {"kind": kind, "text": text, "tile": tile}
+static func _out(kind: String, text: String, tile: int, type := "") -> Dictionary:
+	return {"kind": kind, "text": text, "tile": tile, "type": type}

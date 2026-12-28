@@ -16,7 +16,7 @@ const STUCK_AFTER := 1.2
 const PARTY_TIME := 2.8  ## seconds of fireworks before the result card
 
 const MEETING_AFTER := 1.6  ## seconds, so the moment that calls it can be seen
-const HURRY_AFTER := 2.5  ## seconds of nothing to do before time runs faster
+const HURRY_AFTER := 12.0  ## seconds of waiting before time runs faster; a little waiting belongs to it
 
 var level: Level
 var view: PlanetView
@@ -267,7 +267,14 @@ func _build_left() -> Control:
 	_next_step.name = "NextStep"
 	_next_step.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_next_step.pressed.connect(_show_next)
-	left.add_child(_next_step)
+	var line := UiKit.row(8)
+	line.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var book := UiKit.icon_button("book")
+	book.name = "Logbook"
+	book.pressed.connect(_open_notes)
+	line.add_child(book)
+	line.add_child(_next_step)
+	left.add_child(line)
 	_wave_card = UiKit.card(10)
 	_wave_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wave_card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -378,6 +385,14 @@ func _update_next() -> void:
 		_next_step.text = "› " + _next["text"]
 		_next_step.reset_size()
 		UiKit.bump(_next_step, 1.08)
+
+
+func _open_notes() -> void:
+	if level.result != "" or cards.is_open():
+		return
+	panel.close()
+	view.paused = true
+	cards.show_notes(Notes.page_for(level, _next), _next.get("text", ""))
 
 
 func _show_next() -> void:
@@ -507,9 +522,11 @@ func _update_guide(delta: float) -> void:
 	var there: bool = st.get("foe", false)
 	if st["text"] != _guide_said:
 		_guide_said = st["text"]
-		if st["tile"] != -1 and not there and (view.facing(st["tile"]) < 0.8 or view.is_behind_ship(st["tile"])):
+		var show: bool = st["tile"] != -1 and not there and not st.get("own", false)
+		if show and (view.facing(st["tile"]) < 0.8 or view.is_behind_ship(st["tile"])):
 			view.focus_tile(st["tile"], level.eco.capsule()["tile"])
-	var hint: int = st["tile"] if not st["done"] and road_from == -1 and road_edit == -1 else -1
+	var shown: bool = not st["done"] and not st.get("own", false) and road_from == -1 and road_edit == -1
+	var hint: int = st["tile"] if shown else -1
 	# With a house in the hand its own ring shows where.
 	view.mark_hint(-1 if there or panel.type != "" else hint)
 	if foe_view != null:
