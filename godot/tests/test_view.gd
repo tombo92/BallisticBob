@@ -101,6 +101,7 @@ func test_a_village_is_dressed_bit_by_bit() -> void:
 func test_menu_starts_a_level_and_taps_open_the_build_menu() -> void:
 	var main: Node = MAIN.instantiate()
 	main.progress = Progress.open("user://test_view_progress.json")
+	main.progress.researched = ["sawmill"]
 	main.starts_with_film = false
 	tree.root.add_child(main)
 	await tree.process_frame

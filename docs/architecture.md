@@ -26,6 +26,7 @@ godot/
             power.gd    the reactor and where its power goes
             combat.gd   Rauscher waves, their walk, watch posts shooting
             conquest.gd the other planet: towers, shells, ships, landings
+  puzzles/  the minigames that research a building (see "Puzzles" below)
   levels/   level_<n>.json: planet, start stock and buildings, allowed
             buildings, goal, wave timetable
   game/     level.gd (loads a level, runs Economy, Combat
@@ -75,6 +76,22 @@ godot/
   tools/    export_web.sh, shot_level.gd, icon_sheet.gd and
             model_sheet.gd (screenshots)
 ```
+
+## Puzzles
+
+A building can be built once its puzzle was solved; `Progress.researched`
+keeps that for every level. `puzzles/puzzles.gd` lists the thirteen puzzles,
+what each researches and from which level it opens. `Level.locked` holds what
+still waits in the running level. A kind (`puzzles/kinds/`) only knows board
+units and draws with `brush.gd`; `puzzle.gd` fits it to the screen and
+`scenes/puzzle_screen.gd` is the list and the frame around it. A hint costs
+planks from the store and is refused if the level could not be finished
+without them.
+
+The tasks are not searched for on the phone: `tools/puzzles/make_bank.js`
+writes `puzzles/bank.json`, each task proven solvable by the rules in
+`rules.js` (`node tools/puzzles/verify.js`), and `tests/test_puzzles.gd` solves
+every one of them again with the game's own rules.
 
 ## Simulation
 

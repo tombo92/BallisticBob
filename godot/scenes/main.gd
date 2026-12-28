@@ -9,6 +9,7 @@ var progress: Progress
 var view: PlanetView
 var ui: CanvasLayer
 var film: Opening  ## while it runs
+var workshop: PuzzleScreen  ## while a puzzle or their list is open
 var current_level: Level
 var starts_with_film := true  ## tools and tests that want the menu at once clear this
 var iris := Iris.new()
@@ -44,6 +45,9 @@ func _clear() -> void:
 	for n in [ui, film, view]:
 		if n != null:
 			n.queue_free()
+	if workshop != null:
+		workshop.queue_free()
+		workshop = null
 	ui = null
 	film = null
 	view = null
@@ -131,8 +135,56 @@ func show_menu() -> void:
 	language.name = "Language"
 	language.pressed.connect(switch_language)
 	corner.add_child(language)
+	var puzzles := UiKit.button(Lang.t("Puzzles"), false, 120.0)
+	puzzles.name = "Puzzles"
+	puzzles.pressed.connect(open_workshop)
+	corner.add_child(puzzles)
+	corner.move_child(puzzles, 0)
 	corner.add_child(_menu_sound)
 	root.add_child(corner)
+
+
+## All puzzles the player has reached, from the menu.
+func open_workshop() -> void:
+	_add_workshop(PuzzleScreen.new(progress.unlocked, progress.researched))
+
+
+## The one puzzle a building of the running level waits for; the level waits.
+func open_puzzle(id: String) -> void:
+	_freeze(true)
+	var screen := PuzzleScreen.new(progress.unlocked, progress.researched, current_level)
+	screen.only(id)
+	_add_workshop(screen)
+
+
+## Stops planet, clock and interface, or lets them go on as they were. The
+## guide decides about pausing itself, so a flag would not hold.
+func _freeze(on: bool) -> void:
+	for n: Node in [view, ui]:
+		n.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+
+
+func _add_workshop(screen: PuzzleScreen) -> void:
+	if workshop != null:
+		screen.free()
+		return
+	workshop = screen
+	workshop.solved.connect(_on_researched)
+	workshop.closed.connect(func() -> void:
+		workshop = null
+		if current_level != null:
+			_freeze(false))
+	add_child(workshop)
+
+
+func _on_researched(id: String) -> void:
+	progress.save()
+	if current_level == null:
+		return
+	current_level.locked = Puzzles.locked(current_level, progress.researched)
+	if id == "drone":
+		current_level.eco.build_speed *= Puzzles.BUILD_BONUS
+	(ui as GameUI).panel.researched()
 
 
 ## A level in the menu: number, title, the stars earned and the best time.
@@ -185,6 +237,7 @@ func play_opening(at_start := false) -> void:
 	_clear()
 	var known := progress.film > 0 or not progress.best.is_empty()
 	current_level = Level.load_level(1, progress.perks())
+	current_level.locked = Puzzles.locked(current_level, progress.researched)
 	_show_planet()
 	view.zoom_to(Globe.ZOOM_START)
 	film = Opening.new(view)
@@ -208,6 +261,7 @@ func start_level(number: int) -> void:
 	if current_level == null:
 		show_menu()
 		return
+	current_level.locked = Puzzles.locked(current_level, progress.researched)
 	_show_planet()
 	view.fly_in()
 	_show_ui(true)
@@ -226,6 +280,7 @@ func _show_ui(greet: bool) -> void:
 	game_ui.leave_requested.connect(func() -> void: _through_iris(show_menu))
 	game_ui.level_requested.connect(func(n: int) -> void: _through_iris(start_level.bind(n)))
 	game_ui.sound_toggled.connect(toggle_sound)
+	game_ui.puzzle_wanted.connect(open_puzzle)
 	ui = game_ui
 	add_child(ui)
 

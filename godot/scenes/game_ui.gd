@@ -7,6 +7,7 @@ extends CanvasLayer
 
 signal leave_requested
 signal level_requested(number: int)
+signal puzzle_wanted(id: String)
 signal sound_toggled
 
 const WARN_BEFORE := 20.0  ## seconds before a landing that the red ring shows
@@ -84,6 +85,7 @@ func _ready() -> void:
 	panel = SidePanel.new(level, view, guide)
 	panel.message.connect(notify)
 	panel.road_wanted.connect(_start_road)
+	panel.research_wanted.connect(func(id: String) -> void: puzzle_wanted.emit(id))
 	panel.redraw_wanted.connect(_start_redraw)
 	view.hand.drawn.connect(_on_drawn)
 	root.add_child(panel)

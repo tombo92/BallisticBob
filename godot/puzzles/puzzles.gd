@@ -1,0 +1,91 @@
+class_name Puzzles
+extends RefCounted
+## The puzzles of the game and what each of them researches. A building can be
+## built once its puzzle was solved; that is remembered for every level
+## (Progress.researched). A puzzle opens with its level.
+
+const BANK := "res://puzzles/bank.json"
+const BUILD_BONUS := 1.25  ## how much faster everyone builds after "drone"
+
+## `unlocks` are building types, "drone" is the research of general use.
+## `cost` is what a hint takes from the store, in planks.
+const ALL: Array[Dictionary] = [
+	{"id": "pipes", "name": "Pipe Network", "topic": "Hydraulics", "level": 1, "cost": 1, "icon": "h_well",
+		"unlocks": ["well"],
+		"rule": "Tap a pipe to turn it. The water has to reach every piece and may not leak anywhere."},
+	{"id": "gears", "name": "Gear Works", "topic": "Mechanics", "level": 1, "cost": 2, "icon": "motor",
+		"unlocks": ["sawmill"],
+		"rule": "Drag gears onto the pegs to connect the motor with the saw. It has to turn the way of the arrow. " \
+			+ "Every gear on a peg has to move. One gear is left over."},
+	{"id": "trees", "name": "Felling Plan", "topic": "Statics", "level": 1, "cost": 1, "icon": "tree_fir",
+		"unlocks": ["woodcutter"],
+		"rule": "Swipe from a tree towards where it shall fall. Its number says how far it reaches and takes others " \
+			+ "with it. No house may be hit. Three blows."},
+	{"id": "seesaw", "name": "Seesaw", "topic": "Law of the lever", "level": 1, "cost": 1, "icon": "block",
+		"unlocks": ["quarry", "wall"],
+		"rule": "Drag all three stones onto the beam until it rests level. Further out, a stone weighs more."},
+	{"id": "garden", "name": "Flower Breeding", "topic": "Genetics", "level": 1, "cost": 2, "icon": "flower_pink",
+		"unlocks": ["farm"],
+		"rule": "Breed the wanted flower. Colour: RR red, Rr pink, rr white. Size: one G is enough to be tall."},
+	{"id": "light", "name": "Light Path", "topic": "Optics", "level": 2, "cost": 3, "icon": "h_outpost",
+		"unlocks": ["outpost"],
+		"rule": "Drag three mirrors onto the field. Every crystal needs light of its colour. Filters colour the " \
+			+ "beam, the splitter makes two of one."},
+	{"id": "sonar", "name": "Echo Sounder", "topic": "Geophysics", "level": 2, "cost": 2, "icon": "ore",
+		"unlocks": ["mine", "pit"],
+		"rule": "Find three ore veins. A knock tells how many steps the nearest vein is away (not diagonal), found " \
+			+ "ones too. Digging brings it up."},
+	{"id": "molecule", "name": "Molecules", "topic": "Chemistry", "level": 2, "cost": 2, "icon": "atom_O",
+		"unlocks": ["smelter"],
+		"rule": "Drag from atom to atom to bind them, up to three times. Every arm needs a bond, all hang together, " \
+			+ "nothing crosses."},
+	{"id": "cannon", "name": "Moon Cannon", "topic": "Ballistics", "level": 2, "cost": 2, "icon": "h_cannon",
+		"unlocks": ["cannon"],
+		"rule": "Hold your finger where the cannon shall aim. Further away means more charge. Then FIRE. Hit all " \
+			+ "three crystals with five shots."},
+	{"id": "rotor", "name": "Spin Balance", "topic": "Centre of mass", "level": 3, "cost": 3, "icon": "drum",
+		"unlocks": ["enricher"],
+		"rule": "Put in all tubes so that the centre of mass lies exactly in the middle. Then start."},
+	{"id": "circuit", "name": "Lamps", "topic": "Circuits", "level": 3, "cost": 3, "icon": "bulb_on",
+		"unlocks": ["shipyard"],
+		"rule": "Close exactly the right number of switches until every lamp glows as bright as wanted. Beware of a " \
+			+ "short circuit."},
+	{"id": "drone", "name": "Builder Drone", "topic": "Special research", "level": 3, "cost": 4, "icon": "drone",
+		"unlocks": ["drone"],
+		"rule": "Program the drone: fetch the plank, then fly to the house. ×2 doubles the next arrow. The places " \
+			+ "only suffice if you double cleverly."},
+	{"id": "reactor", "name": "Reactor Core", "topic": "Nuclear physics", "level": 3, "cost": 4, "icon": "h_capsule",
+		"unlocks": ["reactor"],
+		"rule": "Set 7 control rods, never side by side. Every probe counts the fields its neutrons reach: its own " \
+			+ "and in four directions up to the next rod."},
+]
+
+
+static func by_id(id: String) -> Dictionary:
+	for p in ALL:
+		if p["id"] == id:
+			return p
+	return {}
+
+
+## The puzzle that researches `type`, or {}.
+static func for_type(type: String) -> Dictionary:
+	for p in ALL:
+		if type in p["unlocks"]:
+			return p
+	return {}
+
+
+## The types of `level` that still wait for their puzzle. What stands there from
+## the start is known already.
+static func locked(level: Level, researched: Array) -> Array:
+	return level.allowed.filter(func(t: String) -> bool:
+		return not t in researched and not t in level.start and not for_type(t).is_empty())
+
+
+## A new puzzle of this kind with a task from the bank. `pick` chooses the task.
+static func make(id: String, pick: int) -> Puzzle:
+	var tasks: Array = (load(BANK) as JSON).data[id]
+	var puzzle: Puzzle = load("res://puzzles/kinds/%s.gd" % id).new()
+	puzzle.setup(tasks[posmod(pick, tasks.size())])
+	return puzzle

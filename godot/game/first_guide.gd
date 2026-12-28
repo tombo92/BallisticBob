@@ -104,7 +104,11 @@ func _place(type: String) -> Dictionary:
 			text = Lang.t("That costs %s. Drag the house where you like it, then tap “Build”.") % Names.cost_text(type)
 		if choosing != type:
 			text = Lang.t("First choose: %s.") % Lang.t(Names.BUILDINGS[type])
-		return _tell("choose_" + type, text, {"type": type, "tile": tile, "point": "build" if choosing == type else type})
+		var id := "choose_" + type
+		if choosing == type and type in level.locked:
+			id = "research_" + type
+			text = Lang.t("The Glimmers can't build that yet. Tap “Solve puzzle” and work it out together.")
+		return _tell(id, text, {"type": type, "tile": tile, "point": "build" if choosing == type else type})
 	return _tell("place_" + type, PLACES[type], {"type": type, "tile": tile, "hand": "tap"})
 
 

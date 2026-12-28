@@ -216,6 +216,7 @@ func test_the_finger_moves_turns_and_builds() -> void:
 	var main: Node = preload("res://scenes/main.tscn").instantiate()
 	main.progress = Progress.new()
 	main.progress.path = "user://test_sites_progress.json"
+	main.progress.researched = ["sawmill"]
 	main.starts_with_film = false
 	tree.root.add_child(main)
 	await tree.process_frame

@@ -59,6 +59,7 @@ const PROBLEMS := {
 	"no road there": "There is no road here",
 	"road is needed": "Somebody needs this road",
 	"flag must be next to the building": "No room for its flag",
+	"needs research": "Solve its puzzle first",
 	"no room for its flag": "No room for its flag",
 	"needs forest nearby": "Too far from the mushroom forest",
 	"needs rock nearby": "Too far from the rocks",

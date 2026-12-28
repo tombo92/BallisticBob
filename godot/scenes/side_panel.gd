@@ -7,6 +7,7 @@ extends Control
 signal closed
 signal message(text: String, icon: String)
 signal road_wanted(flag: int)
+signal research_wanted(id: String)  ## the puzzle a building waits for
 signal redraw_wanted(tile: int)
 
 const WIDTH := 326.0
@@ -262,6 +263,7 @@ func _type_button(t: String) -> Button:
 	v.add_child(l)
 	v.name = "Column"
 	b.add_child(v)
+	_mark_locked(b, t)
 	b.pressed.connect(pick.bind(t))
 	b.gui_input.connect(_pull_out.bind(b, t))
 	return b
@@ -392,13 +394,15 @@ func _fill_detail(problem: String, cost: Dictionary, short: Array, reach: Packed
 		text = Lang.t("Covers %d tiles of the attack path") % hit if hit > 0 else Lang.t("The attack path is out of reach")
 		color = Palette.GOOD if hit > 0 else Palette.SHORT
 	_detail.add_child(UiKit.paragraph(text, INNER, 17, color))
-	var go := UiKit.action(Lang.t("Build"), "hammer", build, true)
+	var research := type in level.locked
+	var go := UiKit.action(Lang.t("Solve puzzle") if research else Lang.t("Build"), "hammer",
+			_research if research else build, true)
 	go.name = "Build"
-	go.disabled = problem != ""
+	go.disabled = problem != "" and not research
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var turn := UiKit.icon_button("retry", 50.0)
 	turn.name = "Turn"
-	turn.disabled = go.disabled
+	turn.disabled = problem != ""
 	turn.pressed.connect(view.hand.turn)
 	var keys := UiKit.row(8)
 	keys.name = "Keys"
@@ -412,6 +416,30 @@ func _info(t: String) -> String:
 	if t == "outpost" and level.combat.more_reach > 0:
 		return Lang.t("Shoots at Fizzers up to four tiles away")
 	return Names.BUILDING_INFO[t]
+
+
+func _research() -> void:
+	research_wanted.emit(Puzzles.for_type(type)["id"])
+
+
+## A puzzle was solved: what waited for it can be built now.
+func researched() -> void:
+	_shown = ""
+	_lit = ""
+	for t: String in _tiles:
+		_mark_locked(_tiles[t], t)
+
+
+## A locked building wears a small lock.
+func _mark_locked(b: Button, t: String) -> void:
+	var lock := b.get_node_or_null("Lock")
+	if lock != null and not t in level.locked:
+		lock.queue_free()
+	elif lock == null and t in level.locked:
+		var pic := Icon.new("lock", 20.0, Palette.TEXT)
+		pic.name = "Lock"
+		pic.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 3)
+		b.add_child(pic)
 
 
 func build() -> void:

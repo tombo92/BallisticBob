@@ -8,6 +8,9 @@ complete: an app store release needs it (see decisions/001).
 | Godot Engine 4.8 | engine/, web/ | MIT, © Godot Engine contributors |
 | Fredoka font | godot/assets/fonts/Fredoka.ttf | SIL Open Font License 1.1 (godot/assets/fonts/OFL.txt) |
 
+The pictures in godot/assets/puzzles/ are our own as well: rendered from the
+game's own models and shaders.
+
 The surfaces in godot/world/grain/ are our own too, computed by
 godot/tools/textures/make.py from noise and shapes, without photos.
 
