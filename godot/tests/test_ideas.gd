@@ -88,7 +88,9 @@ func test_a_choice_is_kept_for_later_levels() -> void:
 	for type in ["woodcutter", "sawmill"]:
 		lv.eco.build_with_road(type, guide.suggest(type))
 	lv.advance(60.0)
-	check(lv.decision() == "council", "the sawmill calls it")
+	check(lv.decision() == "", "the council does not interrupt the level")
+	lv.result = "won"
+	check(lv.decision() == "council", "winning calls it")
 	lv.choose("comet")
 	check(lv.chosen == "", "an idea of another level cannot be chosen")
 	lv.choose("carry")
@@ -164,9 +166,7 @@ func _play(lv: Level, idea: String) -> void:
 				b["use"] = "cannons"
 			if lv.eco.stored(Economy.Ware.METAL) > 4:
 				Forge.fit(lv.eco, b, "plate")
-		if lv.decision() == "council":
-			lv.choose(idea)
-		elif lv.decision() == "meeting":
+		if lv.decision() == "meeting":
 			lv.choose("map" if idea == "comet" else "cargo")
 		var next := war.next_fort()
 		if next != -1:
@@ -176,4 +176,5 @@ func _play(lv: Level, idea: String) -> void:
 				war.land(next)
 		lv.advance(1.0)
 		if lv.result != "":
+			lv.choose(idea)
 			return

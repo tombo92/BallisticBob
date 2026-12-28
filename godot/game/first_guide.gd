@@ -21,7 +21,7 @@ const TALKS := {
 	"zoom": "You can get closer too: spread two fingers or turn the mouse wheel.",
 	"stock": "This is all I could save from the wreck: water, food, planks and stone. Survive first, repair later!",
 	"watch": "I show it once and everyone watches. After that they can do it themselves, a little faster every time.",
-	"speed": "Too slow for you? Tap 1x and time runs faster.",
+	"speed": "With nothing to do, time runs faster by itself. Tap 1x to change the speed yourself.",
 	"people": "Free Glimmers are precious: every building needs one who learns the job there. The well fed bring friends.",
 	"chain": "This is the chain: cutter, log, sawmill, plank, store. If one link is missing, everything stops.",
 	"around": "Good pairs: cutter and mill, pump and garden. Dust harms the garden!",
@@ -29,10 +29,10 @@ const TALKS := {
 }
 const PLACES := {
 	"well": "Water first! Tap the beam of light by the lake, that's where we build a pump.",
-	"woodcutter": "Now wood. Tap the meadow in the beam of light, close to the mushroom forest.",
-	"sawmill": "Logs alone won't help. Tap the beam of light and build a sawmill.",
-	"quarry": "We still need stone. The quarry has to be close to the rocks. Tap the beam of light.",
-	"farm": "And now food! The garden needs water from the pump. Tap the beam of light.",
+	"woodcutter": "Now wood. Find a meadow with many giant mushrooms around: the more, the more logs.",
+	"sawmill": "Logs alone won't help. Build a sawmill close to the cutter, then both work faster.",
+	"quarry": "We still need stone. The more rocks around the quarry, the more it breaks.",
+	"farm": "And now food! A garden wants open meadow and the pump close by, but no dust.",
 }
 ## What Bob talks about once a building is placed.
 const AFTER := {
@@ -109,7 +109,8 @@ func _place(type: String) -> Dictionary:
 			id = "research_" + type
 			text = Lang.t("The Glimmers can't build that yet. Tap “Solve puzzle” and work it out together.")
 		return _tell(id, text, {"type": type, "tile": tile, "point": "build" if choosing == type else type})
-	return _tell("place_" + type, PLACES[type], {"type": type, "tile": tile, "hand": "tap"})
+	var own := left_to_player(type)
+	return _tell("place_" + type, PLACES[type], {"type": type, "tile": tile, "hand": "" if own else "tap", "own": own})
 
 
 ## Everything stands or is on its way: now the ship, step by step.

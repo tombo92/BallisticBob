@@ -58,19 +58,15 @@ static func mesh(name: String) -> ArrayMesh:
 			_shards(s, Color(0.68, 0.9, 1.0), 0.25)
 			s.use(Color(0.8, 0.88, 0.96)).of(Grain.Kind.PLASTER, 0.4).ball(Vector3.ZERO, Vector3(0.26, 0.07, 0.22),
 				Vector3.ZERO, 14)
-		"fir":
-			_fir(s, Color(0.36, 0.56, 0.5), 0.62, true)
-		"pine":
-			_fir(s, Color(0.3, 0.47, 0.22), 1.2, false)
-		"oak":
-			s.use(Color(0.5, 0.37, 0.27)).of(Grain.Kind.BARK)
-			s.lathe(Vector3(0, -0.02, 0), [Vector2(0.1, 0.0), Vector2(0.055, 0.1), Vector2(0.045, 0.34), Vector2(0.03, 0.55)], 7)
-			for i in 3:
-				var out := Vector3(cos(i * 2.1 + 0.4), 0, sin(i * 2.1 + 0.4))
-				s.rod(Vector3(0, 0.3 + 0.05 * i, 0), out * 0.2 + Vector3(0, 0.52 + 0.05 * i, 0), 0.026, 0.012, 5)
-			_crown(s, Vector3(0, 0.72, 0), Vector3(0.3, 0.24, 0.3), Color(0.44, 0.6, 0.2), 26, 0.17)
-			_crown(s, Vector3(0.2, 0.57, 0.1), Vector3(0.18, 0.13, 0.18), Color(0.38, 0.54, 0.19), 11, 0.15)
-			_crown(s, Vector3(-0.2, 0.56, -0.05), Vector3(0.18, 0.14, 0.18), Color(0.48, 0.62, 0.23), 11, 0.15)
+		"giant0":
+			_giant(s, Color(0.78, 0.33, 0.2), 0.95, 0.34)
+		"giant1":
+			_giant(s, Color(0.86, 0.55, 0.22), 0.72, 0.42)
+		"giant2":
+			_giant(s, Color(0.55, 0.36, 0.62), 1.15, 0.27)
+		"frost":
+			_giant(s, Color(0.66, 0.84, 0.96), 0.66, 0.26)
+			s.use(Color(0.95, 0.98, 1.0)).ball(Vector3(0, 0.66, 0), Vector3(0.17, 0.05, 0.17), Vector3.ZERO, 10)
 		"cane":
 			for i in 6:
 				var a := i * 2.4
@@ -130,12 +126,12 @@ static func mesh(name: String) -> ArrayMesh:
 			s.use(Color(1.0, 0.42, 0.12), 1.0).stone(Vector3(0.03, 0.05, 0.05), Vector3(0.09, 0.11, 0.09), 5)
 			s.use(Color(0.16, 0.12, 0.13)).stone(Vector3(-0.12, 0.02, 0.09), Vector3(0.1, 0.08, 0.09), 3)
 		"burnt":
+			# The charred stalk of a giant mushroom.
 			var bark := Color(0.17, 0.13, 0.14)
-			s.use(bark).rod(Vector3(0, -0.03, 0), Vector3(0.06, 0.42, 0.02), 0.06, 0.035, 7)
-			s.rod(Vector3(0.06, 0.4, 0.02), Vector3(0.05, 0.62, 0.05), 0.035, 0.004, 6)
-			s.rod(Vector3(0.04, 0.25, 0.01), Vector3(0.22, 0.42, 0.05), 0.022, 0.005, 5)
-			s.rod(Vector3(0.05, 0.33, 0.01), Vector3(-0.12, 0.5, -0.03), 0.02, 0.004, 5)
-			s.use(Color(1.0, 0.4, 0.1), 0.9).ball(Vector3(0.05, 0.4, 0.045), Vector3(0.02, 0.04, 0.014), Vector3.ZERO, 6)
+			s.use(bark).rod(Vector3(0, -0.03, 0), Vector3(0.05, 0.36, 0.02), 0.085, 0.06, 8)
+			s.use(bark.lightened(0.06)).lathe(Vector3(0.05, 0.34, 0.02), [Vector2(0.12, 0.0), Vector2(0.09, 0.07),
+				Vector2(0.02, 0.09)], 8)
+			s.use(Color(1.0, 0.4, 0.1), 0.9).ball(Vector3(0.09, 0.39, 0.06), Vector3(0.02, 0.04, 0.014), Vector3.ZERO, 6)
 		"butterfly":
 			for side in [-1.0, 1.0]:
 				s.use(Color.WHITE).box(Vector3(side * 0.45, 0, 0.18), Vector3(0.7, 0.02, 0.6), Vector3(0, side * 0.5, 0), 0.0)
@@ -174,27 +170,23 @@ static func _crown(s: Sculpt, at: Vector3, size: Vector3, green: Color, count: i
 		s.card(at + out * size * 0.92 - up * bunch, side * bunch, up * bunch * 2.0 + out * bunch * 0.35, "leaves", out)
 
 
-## A conifer of `high` units: whorls of branches that hang lower the older they are.
-static func _fir(s: Sculpt, green: Color, high: float, snow: bool) -> void:
-	s.use(Color(0.42, 0.31, 0.24)).of(Grain.Kind.BARK)
-	s.rod(Vector3(0, -0.03, 0), Vector3(0, high * 0.9, 0), high * 0.04, 0.006, 6)
-	s.use(green.darkened(0.3)).lathe(Vector3(0, high * 0.18, 0), [Vector2(high * 0.09, 0.0), Vector2(0.0, high * 0.7)], 7)
-	var whorls := 9 if not snow else 7
-	for i in whorls:
-		var k := float(i) / whorls
-		var count := 7 if k < 0.6 else 5
-		var long := high * (0.35 - 0.25 * k)
-		for n in count:
-			var out := Vector3(cos(TAU * (n + 0.5 * (i % 2)) / count), 0, sin(TAU * (n + 0.5 * (i % 2)) / count))
-			var up := out * long + Vector3(0, long * lerpf(-0.55, 0.3, k), 0)
-			var side := out.rotated(Vector3.UP, PI / 2.0) * long * 0.6
-			s.use(green.lightened(0.16 * k + 0.05 * (n % 2)))
-			if snow and n % 2 == 0:
-				s.use(Color(0.92, 0.97, 1.0))
-			s.card(Vector3(0, high * (0.2 + 0.7 * k), 0), side, up, "fir", (out + Vector3.UP * 0.8).normalized())
-	s.use(green.lightened(0.2)).card(Vector3(0, high * 0.84, 0), Vector3(high * 0.06, 0, 0), Vector3(0,
-		high * 0.2, 0), "fir", Vector3.UP)
-	s.card(Vector3(0, high * 0.84, 0), Vector3(0, 0, high * 0.06), Vector3(0, high * 0.2, 0), "fir", Vector3.UP)
+## A giant mushroom of `high` units, the wood of this world: its stalk dries to
+## something a saw can cut.
+static func _giant(s: Sculpt, cap: Color, high: float, wide: float) -> void:
+	var neck := high * 0.72
+	s.use(Paint.STEM.darkened(0.18)).of(Grain.Kind.BARK)
+	s.lathe(Vector3(0, -0.03, 0), [Vector2(wide * 0.36, 0.0), Vector2(wide * 0.2, high * 0.14),
+		Vector2(wide * 0.17, high * 0.5), Vector2(wide * 0.2, neck)], 8)
+	s.use(Paint.STEM.darkened(0.05)).lathe(Vector3(0, neck - 0.05, 0), [Vector2(wide * 0.2, 0.03),
+		Vector2(wide, 0.0)], 12)
+	s.use(cap).of(Grain.Kind.PLASTER, 0.7).lathe(Vector3(0, neck - 0.05, 0), [Vector2(wide, 0.0),
+		Vector2(wide * 1.06, high * 0.05), Vector2(wide * 0.8, high * 0.2), Vector2(wide * 0.38, high * 0.28),
+		Vector2(0.0, high * 0.3)], 12)
+	s.use(Color(1.0, 0.94, 0.86))
+	for spot in [[0.4, 0.72, 0.17], [2.1, 0.5, 0.25], [3.6, 0.76, 0.16], [5.0, 0.45, 0.26]]:
+		var out := Vector3(cos(spot[0]), 0, sin(spot[0]))
+		var up: Vector3 = (out * spot[1] + Vector3(0, 0.55, 0)).normalized()
+		s.dot(out * wide * spot[1] + Vector3(0, neck - 0.05 + high * spot[2], 0) + up * 0.015, up, wide * 0.13)
 
 
 static func _mushroom(s: Sculpt, cap: Color) -> void:

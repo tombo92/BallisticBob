@@ -308,7 +308,9 @@ func _refresh_build() -> void:
 			short.append(w)
 	var path := level.combat.attack_path() if type == "outpost" and not level.combat.waves.is_empty() \
 			else PackedInt32Array()
-	var around := _around(hand.site["at"]) if problem == "" else {}
+	# The place can be judged before the puzzle is solved, too.
+	var judge: bool = problem in ["", "needs research"] and not hand.site.is_empty()
+	var around := _around(hand.site["at"]) if judge else {}
 	var key := "%s:%d:%s:%s:%s:%s" % [type, tile, problem, short, path, around]
 	if key == _shown:
 		return
@@ -318,7 +320,7 @@ func _refresh_build() -> void:
 	view.marks.mark_area(reach)
 	_fill_detail(problem, cost, short, reach, path)
 	if not around.is_empty():
-		var line := UiKit.paragraph(around["text"], INNER, 17, Palette.GOOD if around["gain"] > 0.0 else Palette.SHORT)
+		var line := UiKit.paragraph(around["text"], INNER, 14, Palette.GOOD if around["gain"] > 0.0 else Palette.SHORT)
 		line.name = "Around"
 		_detail.add_child(line)
 		_detail.move_child(line, 1 if path.is_empty() else 2)
@@ -327,20 +329,30 @@ func _refresh_build() -> void:
 		_card.reset_size()
 
 
-## What the neighbours at `at` mean: {text, gain}, or {} if nobody there matters.
+## What a house at `at` would bring: {text, gain}, or {} if the place does not matter.
 func _around(at: Vector3) -> Dictionary:
 	var sites := level.eco.sites
+	var spot_tile: int = view.hand.site["tile"]
 	var own := sites.neighbours_of(type, at)
 	var others := sites.effect_on(type, at)
-	if own.is_empty() and others.is_empty():
+	var found := sites.feeding(type, spot_tile)
+	if found < 0 and own.is_empty() and others.is_empty():
 		return {}
-	var gain := 0.0
 	var lines := []
-	if not own.is_empty():
-		lines.append(Lang.t("Neighbours: %s") % _gains(own))
-	if not others.is_empty():
-		lines.append(Lang.t("Effect on: %s") % _gains(others))
-	for n in own + others:
+	var gain := 0.0
+	if Economy.TYPES[type]["output"] != -1:
+		var share := sites.forecast(type, spot_tile, at)
+		var first: String = Lang.t("Output %d %%") % roundi(share * 100.0)
+		if found >= 0:
+			first += " · %s %d" % [Lang.t(Names.FEEDS[type]), found]
+		lines.append(first)
+		gain = share - 1.0
+	if not own.is_empty() or not others.is_empty():
+		# The two that weigh most: more does not fit beside the menu on a phone.
+		var near := own + others
+		near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return absf(a["gain"]) > absf(b["gain"]))
+		lines.append(_gains(near.slice(0, 2)))
+	for n in others:
 		gain += n["gain"]
 	return {"text": "\n".join(lines), "gain": gain}
 
@@ -605,8 +617,8 @@ static func _maker_text(eco: Economy, b: Dictionary, spec: Dictionary) -> String
 	if b["timer"] == 0.0 and Craft.is_idle(eco, b):
 		return Lang.t("On a break: the store is full")
 	if absf(eco.sites.share(b) - 1.0) > 0.01:
-		return Lang.t("Working. So far ") + Names.count(spec["output"], b["produced"]) + "\n" + Lang.t("Neighbours: %s") \
-				% _gains(eco.sites.neighbours_of(b["type"], eco.sites.spot(b["tile"]), b["id"], true))
+		return Lang.t("Working. So far ") + Names.count(spec["output"], b["produced"]) + "\n" \
+				+ Lang.t("Output %d %%") % roundi(eco.sites.share(b) * 100.0)
 	if (eco.flags[b["flag"]] as Array).size() >= Economy.FLAG_CAPACITY - Economy.MAKER_LEAVES:
 		return Lang.t("The flag is full, the carriers can't keep up")
 	return Lang.t("Working. So far ") + Names.count(spec["output"], b["produced"])

@@ -107,6 +107,16 @@ func test_the_door_decides_where_the_flag_is() -> void:
 	check(seen.size() > 1, "and it goes round with the door")
 
 
+func test_the_ground_decides_what_a_workshop_brings() -> void:
+	var eco := _level().eco
+	var shares := {}
+	for t in eco.planet.tile_count():
+		shares[eco.sites.feeding("woodcutter", t)] = eco.sites.ground("woodcutter", t)
+	check(shares.size() > 3 and shares.keys().min() == 0, "places differ (%s)" % [shares])
+	check(shares[shares.keys().max()] >= shares[1] * 2.0, "the thick of the forest gives twice the edge")
+	check(eco.sites.ground("sawmill", 0) == 1.0, "a mill does not care")
+
+
 func test_neighbours_help_and_bother() -> void:
 	var lv := _level()
 	var eco := lv.eco
@@ -114,16 +124,17 @@ func test_neighbours_help_and_bother() -> void:
 	eco.build_with_road("farm", tile)
 	var farm := eco.buildings[-1]
 	Level._finish_now(eco, farm["id"])
-	check(eco.sites.share(farm) == 1.0, "alone it works as ever")
+	var alone: float = farm["ground"]
+	check(eco.sites.share(farm) == alone, "alone the ground decides")
 	var mill := eco.sites.settle("sawmill", eco.sites.spot(tile))
 	check(eco.sites.effect_on("sawmill", mill["at"])[0]["gain"] < 0.0, "the player is told about the dust")
 	eco.build_with_road("sawmill", mill["tile"], mill["at"])
 	var dusty := eco.buildings[-1]
-	check(eco.sites.share(farm) == 1.0, "a site makes no dust yet")
+	check(eco.sites.share(farm) == alone, "a site makes no dust yet")
 	Level._finish_now(eco, dusty["id"])
-	check(eco.sites.share(farm) < 0.9, "a sawmill does")
+	check(eco.sites.share(farm) < alone * 0.8, "a sawmill does")
 	Upkeep.demolish(eco, dusty)
-	check(eco.sites.share(farm) == 1.0, "and it is over when it goes")
+	check(eco.sites.share(farm) == alone, "and it is over when it goes")
 	for type in Sites.LIKES:
 		for other in Sites.LIKES[type]:
 			check(Economy.TYPES.has(type) and Economy.TYPES.has(other), "%s and %s exist" % [type, other])

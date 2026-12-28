@@ -186,6 +186,9 @@ func _terrain_problem(spec: Dictionary, tile: int) -> String:
 func place_building(type: String, tile: int, flag_tile: int, finished := false) -> int:
 	if placement_problem(type, tile, flag_tile) != "":
 		return -1
+	# What the ground gives is settled when the house goes up: clearing it later
+	# does not take it back.
+	var fed := sites.ground(type, tile)
 	if not flags.has(flag_tile):
 		place_flag(flag_tile)
 	sites.touch()
@@ -199,6 +202,7 @@ func place_building(type: String, tile: int, flag_tile: int, finished := false) 
 		"fitting": "",  # what a watch post is fitted with, see sim/forge.gd
 		"door": Vector3.ZERO,  # where its door looks, ZERO: at its flag
 		"skill": -1.0,  # of whoever works here, 0..1 while learning, -1: nobody
+		"ground": fed,  # what the ground here makes of the work, see Sites
 	}
 	for w in Ware.values():
 		b["stock"][w] = 0

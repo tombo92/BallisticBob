@@ -4,7 +4,7 @@ extends SkyPlanet
 ## ground, woods and houses, only small. update() copies what was built since
 ## the last visit.
 
-const TREES := 2  ## pines per wood tile, enough from far away
+const GIANTS := 2  ## giant mushrooms per forest tile, enough from far away
 
 var _eco: Economy
 var _ground: PlanetGround
@@ -17,15 +17,15 @@ func _init(eco: Economy, place: Vector3) -> void:
 	_ground = PlanetGround.new(eco.planet)
 	_ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ball.add_child(_ground)
-	var pines := []
+	var giants := []
 	for t in eco.planet.tile_count():
 		if eco.planet.terrain[t] != Planet.Terrain.FOREST:
 			continue
 		var side := Flora.tangent(eco.planet.centers[t]).rotated(eco.planet.centers[t], t)
-		for i in TREES:
+		for i in GIANTS:
 			var up := (eco.planet.centers[t] + side * (0.04 if i == 0 else -0.04)).normalized()
-			pines.append(Flora.stand(up, _ground.height_at(up, t), side, 0.1))
-	_field(Plants.mesh("pine"), pines, "leafy")
+			giants.append(Flora.stand(up, _ground.height_at(up, t), side, 0.1))
+	_field(Plants.mesh("giant0"), giants, "plant")
 	for type in Economy.TYPES:
 		_houses[type] = _field(Houses.body(type), [])
 	_ball.add_child(Stage.air(Color(0.45, 0.7, 1.0), 1.12))

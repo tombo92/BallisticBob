@@ -178,6 +178,9 @@ func _cards_and_panel_fit_a_phone() -> void:
 		await _check_fits(ui.cards, "intro %d" % (n + 1))
 		ui.cards.show_pause()
 		await _check_fits(ui.cards, "pause %d" % (n + 1))
+		for page: Dictionary in Notes.pages(n + 1):
+			ui.cards.show_notes(page["id"], "Raise the ship: Planks 4/6, Stone 3/6")
+			await _check_fits(ui.cards, "logbook %d %s" % [n + 1, page["id"]])
 		ui.cards.show_stuck()
 		await _check_fits(ui.cards, "stuck %d" % (n + 1))
 		for show in [ui.cards.show_council, ui.cards.show_meeting]:
@@ -519,17 +522,19 @@ func test_the_council_changes_the_village() -> void:
 	await tree.process_frame
 	main.ui.cards.close()
 	var lv: Level = main.current_level
-	lv.council = {"built": "sawmill"}
 	lv.meeting = {"id": "deserter", "built": "quarry"}
-	for id in ["lens", "friend"]:
+	for id in ["friend", "lens"]:
+		if id == "lens":
+			check(not main.ui.cards.is_open(), "no council while the level runs")
+			lv.result = "won"
 		await _until(func() -> bool: return main.ui.cards.is_open())
-		check(main.view.paused, "the clock waits for the answer")
 		var button := main.ui.cards.find_child(id, true, false) as Button
 		check(button != null, "%s is offered" % id)
 		if button != null:
 			button.pressed.emit()
-		check(not main.view.paused, "then it goes on")
 	check(lv.chosen == "lens" and lv.answer == "friend", "both answers count")
+	await tree.process_frame
+	check(main.progress.ideas.get("2") == "lens", "the idea is saved with the win")
 	check(main.view.settlement.style == "star", "the village follows the way of the stars")
 	for _i in 5:
 		await tree.process_frame

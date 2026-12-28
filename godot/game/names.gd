@@ -127,6 +127,12 @@ const ROADS := ["Trail", "Dirt road", "Cobbled road", "Paved road"]
 
 
 ## The steps in which Bob's ship is rebuilt: name, button, what it is for.
+## What a place offers a workshop, for the build menu.
+const FEEDS := {
+	"woodcutter": "Mushrooms", "quarry": "Rocks", "mine": "Rocks", "well": "Lake", "pit": "Uranium",
+	"farm": "Meadow",
+}
+
 const SHIP := [
 	["Hull", "Patch the hull", "The holes must be closed, or the rain gets in."],
 	["Legs", "Raise the ship", "On strong legs it stands upright again."],

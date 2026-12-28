@@ -15,7 +15,8 @@ const NARROW := 1100.0  ## below this width (phones) the side cards give way to 
 const STUCK_AFTER := 1.2
 const PARTY_TIME := 2.8  ## seconds of fireworks before the result card
 
-const COUNCIL_AFTER := 1.6  ## seconds, so the moment that calls it can be seen
+const MEETING_AFTER := 1.6  ## seconds, so the moment that calls it can be seen
+const HURRY_AFTER := 12.0  ## seconds of waiting before time runs faster; a little waiting belongs to it
 
 var level: Level
 var view: PlanetView
@@ -55,7 +56,12 @@ var _seen_waves := 0
 var _told := {}  ## ids of buildings that were finished and announced
 var _seen_fallen := 0
 var _stuck_for := 0.0
-var _council_wait := 0.0
+var _meeting_wait := 0.0
+var _next_step: Button  ## what to do next; a tap flies there
+var _next := {}  ## the Objective shown there
+var _bored := 0.0  ## seconds there has been nothing to do
+var _hurried := false  ## time runs faster because of that
+var _speed_chosen := false  ## the player touched the button: hands off
 var _party := 0.0
 var _path_key := ""
 var foe_view: FoeView  ## the other planet, null in levels without a war
@@ -138,6 +144,8 @@ func _process(delta: float) -> void:
 	_update_wave()
 	_update_guide(delta)
 	_update_events()
+	_update_next()
+	_update_speed(delta)
 	_update_music()
 	if foe_view != null:
 		_update_war(delta)
@@ -150,22 +158,19 @@ func _process(delta: float) -> void:
 		view.paused = true
 		panel.close()
 		cards.show_stuck()
-	_council_wait = _council_wait + delta if level.decision() != "" else 0.0
-	if _council_wait > COUNCIL_AFTER and _free_to_talk():
+	_meeting_wait = _meeting_wait + delta if level.decision() == "meeting" else 0.0
+	if _meeting_wait > MEETING_AFTER and _free_to_talk():
 		view.paused = true
 		panel.close()
 		_end_road()
 		Sfx.play("bonus")
-		_council_wait = 0.0
-		if level.decision() == "council":
-			cards.show_council()
-		else:
-			cards.show_meeting()
+		_meeting_wait = 0.0
+		cards.show_meeting()
 	if level.result != "" and not cards.is_open():
 		_finish(delta)
 
 
-## The council does not burst into a fight or into what the player is doing.
+## A meeting does not burst into a fight or into what the player is doing.
 func _free_to_talk() -> bool:
 	return level.combat.enemies.is_empty() and not cards.is_open() and not panel.visible \
 			and (foe_view == null or not (foe_view.is_leaving() or view.is_leaving()))
@@ -185,6 +190,7 @@ func _on_choice(id: String) -> void:
 		fly_home()
 	view.focus_tile(level.eco.capsule()["tile"])
 	view.settlement.restyle(level.way())
+	_party = PARTY_TIME - 1.5  # a look at the village before the result
 	var way: Dictionary = Ideas.WAYS[idea["way"]]
 	notify("%s: %s" % [Lang.t(way["name"]), Lang.t(idea["name"])], way["icon"], 4.0)
 
@@ -206,7 +212,11 @@ func _finish(delta: float) -> void:
 	view.mark_hint(-1)
 	_party += delta
 	if level.result == "lost" or _party > PARTY_TIME:
-		cards.show_result()
+		if level.decision() == "council":
+			Sfx.play("bonus")
+			cards.show_council()
+		else:
+			cards.show_result()
 
 
 func notify(text: String, icon := "check", seconds := 2.6) -> void:
@@ -253,6 +263,18 @@ func _build_left() -> Control:
 	stock.add_child(rows)
 	left.add_child(stock)
 	_stock_card = stock
+	_next_step = UiKit.button("")
+	_next_step.name = "NextStep"
+	_next_step.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_next_step.pressed.connect(_show_next)
+	var line := UiKit.row(8)
+	line.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var book := UiKit.icon_button("book")
+	book.name = "Logbook"
+	book.pressed.connect(_open_notes)
+	line.add_child(book)
+	line.add_child(_next_step)
+	left.add_child(line)
 	_wave_card = UiKit.card(10)
 	_wave_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wave_card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -354,6 +376,39 @@ func _call_wave() -> void:
 		notify(Lang.t("Bonus: %d planks, %d stone") % [bonus, bonus], "plank")
 
 
+## The line under the stock: what to do next.
+func _update_next() -> void:
+	_next = Objective.of(level, _coach.guide if _coach != null else null)
+	# While Fizzers are on their way their own card says it.
+	_next_step.visible = not _next.is_empty() and not (_next["kind"] == "waves" and _wave_card.visible)
+	if _next_step.visible and _next_step.text != "› " + _next["text"]:
+		_next_step.text = "› " + _next["text"]
+		_next_step.reset_size()
+		UiKit.bump(_next_step, 1.08)
+
+
+func _open_notes() -> void:
+	if level.result != "" or cards.is_open():
+		return
+	panel.close()
+	view.paused = true
+	cards.show_notes(Notes.page_for(level, _next), _next.get("text", ""))
+
+
+func _show_next() -> void:
+	if _next.is_empty() or level.result != "" or cards.is_open():
+		return
+	if _next["kind"] == "conquer":
+		if foe_view != null and not foe_view.active:
+			fly_over()
+		return
+	if foe_view != null and foe_view.active:
+		fly_home()
+	if _next["tile"] != -1:
+		panel.close()
+		view.focus_tile(_next["tile"], level.eco.capsule()["tile"])
+
+
 # --- System buttons (top right) -------------------------------------------------------------
 
 
@@ -375,7 +430,10 @@ func _build_system() -> Control:
 			view.focus_tile(level.eco.capsule()["tile"]))
 	_system.add_child(_home_button)
 	_speed = UiKit.button("1x", false, 64)
-	_speed.pressed.connect(func() -> void: set_speed((view.speed_index + 1) % PlanetView.SPEEDS.size()))
+	_speed.pressed.connect(func() -> void:
+		_speed_chosen = true
+		_hurried = false
+		set_speed((view.speed_index + 1) % PlanetView.SPEEDS.size()))
 	_system.add_child(_speed)
 	var pause := UiKit.icon_button("pause")
 	pause.pressed.connect(_pause)
@@ -396,6 +454,26 @@ func _wrap_stock(two_rows: bool) -> void:
 func set_speed(index: int) -> void:
 	view.speed_index = index
 	_speed.text = "%dx" % PlanetView.SPEEDS[index]
+
+
+## With nothing left to do but wait, time runs faster by itself and slows down
+## again as soon as there is something to do. The button lights up meanwhile.
+func _update_speed(delta: float) -> void:
+	var idle := level.only_waiting() and level.combat.enemies.is_empty()
+	if not idle:
+		_bored = 0.0
+		_speed_chosen = false
+		if _hurried:
+			_hurried = false
+			set_speed(0)
+	elif not _speed_chosen and not _hurried and not view.paused and view.speed_index == 0:
+		_bored += delta
+		if _bored > HURRY_AFTER:
+			_hurried = true
+			set_speed(1)
+	if _hurried != _speed_primary:
+		_speed_primary = _hurried
+		UiKit.style(_speed, _hurried)
 
 
 func _pause() -> void:
@@ -429,11 +507,6 @@ func _update_layout() -> void:
 			_coach.step_back()
 	var top := fort_panel.card_top() if over else panel.card_top()
 	_system.visible = not covered or top > 76.0
-	# Nothing left to do but wait: the speed button lights up.
-	var wait: bool = level.only_waiting() and view.speed_index == 0
-	if wait != _speed_primary:
-		_speed_primary = wait
-		UiKit.style(_speed, wait)
 
 
 # --- Guide, music and events ------------------------------------------------------------
@@ -449,9 +522,11 @@ func _update_guide(delta: float) -> void:
 	var there: bool = st.get("foe", false)
 	if st["text"] != _guide_said:
 		_guide_said = st["text"]
-		if st["tile"] != -1 and not there and (view.facing(st["tile"]) < 0.8 or view.is_behind_ship(st["tile"])):
+		var show: bool = st["tile"] != -1 and not there and not st.get("own", false)
+		if show and (view.facing(st["tile"]) < 0.8 or view.is_behind_ship(st["tile"])):
 			view.focus_tile(st["tile"], level.eco.capsule()["tile"])
-	var hint: int = st["tile"] if not st["done"] and road_from == -1 and road_edit == -1 else -1
+	var shown: bool = not st["done"] and not st.get("own", false) and road_from == -1 and road_edit == -1
+	var hint: int = st["tile"] if shown else -1
 	# With a house in the hand its own ring shows where.
 	view.mark_hint(-1 if there or panel.type != "" else hint)
 	if foe_view != null:
@@ -484,6 +559,7 @@ func _update_events() -> void:
 	if combat.next_wave > _seen_waves:
 		_seen_waves = combat.next_wave
 		set_speed(0)  # nobody should miss a landing in fast motion
+		_hurried = false
 		Sfx.play("wave")
 		notify(Lang.t("Wave %d of %d is landing") % [_seen_waves, combat.waves.size()], "wave", 4.0)
 	if not combat.shots.is_empty() and combat.shots[-1]["age"] < Economy.TICK * 1.5:
