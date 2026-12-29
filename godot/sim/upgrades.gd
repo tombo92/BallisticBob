@@ -13,6 +13,7 @@ const ALL := {
 }
 const COST := {Economy.Ware.PLANK: 2, Economy.Ware.STONE: 2}
 const MASTER_COST := {Economy.Ware.PLANK: 4, Economy.Ware.STONE: 4}
+const MORE_INPUT := 2  ## wares more that a stage holds in the house
 const TAKES := 60.0  ## seconds for stage 2
 const MASTER_TAKES := 180.0  ## and for stage 3
 
@@ -74,6 +75,29 @@ static func advance(b: Dictionary, seconds: float) -> void:
 		b["master"] = true
 	else:
 		b["upgrade"] = id
+	if Economy.TYPES[b["type"]]["input"] != -1:
+		b["wanted"][Economy.TYPES[b["type"]]["input"]] += MORE_INPUT
+
+
+## How many stages have been added to `b`.
+static func stages(b: Dictionary) -> int:
+	return int(b.get("upgrade", "") != "") + int(b.get("master", false))
+
+
+## What one stage of a workshop adds to the store for its ware.
+static func more_room(ware: int) -> int:
+	@warning_ignore("integer_division")
+	return maxi(2, int(Economy.FULL[ware]) / 4)
+
+
+## What the village stores of `ware` before its makers rest: every stage of a
+## workshop that makes it adds room.
+static func store_room(eco: Economy, ware: int) -> int:
+	var room: int = Economy.FULL[ware]
+	for b in eco.buildings:
+		if b["state"] == Economy.State.ACTIVE and Economy.TYPES[b["type"]]["output"] == ware:
+			room += stages(b) * more_room(ware)
+	return room
 
 
 static func work(b: Dictionary) -> float:

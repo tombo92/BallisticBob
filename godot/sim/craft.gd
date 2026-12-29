@@ -25,4 +25,4 @@ static func practice(eco: Economy, type: String) -> float:
 ## The store is full of what `b` makes and nobody else asks for it.
 static func is_idle(eco: Economy, b: Dictionary) -> bool:
 	var type: int = Economy.TYPES[b["type"]]["output"]
-	return eco._in_store(type) >= Economy.FULL[type] and eco._consumer_for(type, b["flag"]) == -1
+	return eco._in_store(type) >= Upgrades.store_room(eco, type) and eco._consumer_for(type, b["flag"]) == -1

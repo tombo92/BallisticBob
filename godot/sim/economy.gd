@@ -18,6 +18,7 @@ enum State { CONSTRUCTION, ACTIVE, DESTROYED }
 
 const WARE_NAMES := ["log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel", "dried"]
 const TICK := 0.1
+const PACE := 0.7  ## seconds of village time in a second on the clock, at 1x
 const FLAG_AWAY := 0.14  ## planet radii from a house to the flag before its door
 const LEG := 2  ## tiles from flag to flag on a long road
 const CARRIER_SPEED := 1.8  ## tiles per second

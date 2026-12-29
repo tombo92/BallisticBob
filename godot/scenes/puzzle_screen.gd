@@ -8,6 +8,7 @@ signal solved(id: String)
 signal closed
 
 const SIDE := 320.0
+const CHEER_AFTER := 1.1  ## the solved puzzle is looked at before the card covers it
 
 var puzzle: Puzzle  ## the one being played, null in the list
 var info := {}
@@ -220,6 +221,34 @@ func _on_solved() -> void:
 	Sfx.play("win")
 	var x: Button = _root.find_child("Back", true, false)
 	UiKit.style(x, true)
+	_celebrate()
+
+
+## The card that says it is done and leads straight back.
+func _celebrate() -> void:
+	var sheet := CenterContainer.new()
+	sheet.name = "Done"
+	sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sheet.offset_right = -SIDE
+	sheet.modulate.a = 0.0
+	sheet.visible = false
+	var card := UiKit.card()
+	var v := UiKit.column(12)
+	for line: Array in [[Lang.t("Solved!"), 34, Palette.GOOD], [_banner.text, 18, Palette.TEXT]]:
+		var l := UiKit.label(line[0], line[1], line[2], 650)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+	var on := UiKit.button(Lang.t("Back to the village") if _level != null else Lang.t("All puzzles"), true, 280.0)
+	on.name = "Onward"
+	on.pressed.connect(close if _single else show_list)
+	v.add_child(on)
+	card.add_child(v)
+	sheet.add_child(card)
+	_root.add_child(sheet)
+	var tween := sheet.create_tween()
+	tween.tween_interval(CHEER_AFTER)
+	tween.tween_callback(sheet.show)
+	tween.tween_property(sheet, "modulate:a", 1.0, 0.3)
 
 
 func close() -> void:

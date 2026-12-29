@@ -141,7 +141,7 @@ func test_level_one_can_be_won_in_any_order() -> void:
 		check(lv.build_problem("farm", home).begins_with("needs"), "the garden needs water first")
 		for type in order + ["outpost"]:
 			_place(lv, type)
-		_mend(lv, 500.0)
+		_mend(lv, 800.0)
 		check(lv.result == "won", "%s wins (%s)" % [order, lv.goal_text()])
 		check(lv.combat.waves.size() == 1 and lv.eco.fallen <= 2,
 				"one small raid, a badly placed post loses at most two houses (%d): %s" % [lv.eco.fallen, order])

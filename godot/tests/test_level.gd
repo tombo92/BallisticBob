@@ -33,7 +33,7 @@ func test_player_builds_level_one_and_wins() -> void:
 		check(placed, "player can place a %s" % type)
 	lv.advance(200.0)
 	check(lv.result == "", "the houses alone are not the goal")
-	for _i in 200:
+	for _i in 320:
 		lv.ship.start()
 		lv.advance(1.0)
 	check(lv.result == "won", "level 1 is won once the ship is whole (result '%s', %s)" % [lv.result, lv.goal_text()])

@@ -613,7 +613,7 @@ func _on_upgrade(b: Dictionary, id: String) -> void:
 		var price := []
 		for w: int in Upgrades.cost(id):
 			price.append(Names.count(w, Upgrades.cost(id)[w]))
-		_upgrade_text.text = "%s. %s" % [Lang.t(Upgrades.ALL[id]["text"]),
+		_upgrade_text.text = "%s. %s. %s" % [Lang.t(Upgrades.ALL[id]["text"]), room_text(b),
 			Lang.t("Tap again: %s, takes %s") % [", ".join(price), Names.clock(Upgrades.takes(id))]]
 		if lock != "":
 			_upgrade_text.text += ". " + Lang.t("Tap again to solve its puzzle first.")
@@ -737,8 +737,12 @@ func _refresh_building() -> void:
 	_work.share = b["progress"] if site else b["timer"] / (spec["cycle"] if spec["cycle"] > 0.0 else Power.BURN)
 	_health.share = Combat.health(b)
 	var left := seconds_left(eco, b)
-	_work.note(Lang.t("%d s") % ceili(left) if left >= 0.0 else "")
+	_work.note(Lang.t("%d s") % ceili(left / Economy.PACE) if left >= 0.0 else "")
 	_holds.text = holds_text(eco, b)
+	var made: int = Economy.TYPES[b["type"]]["output"]
+	if made != -1 and b["state"] == Economy.State.ACTIVE:
+		_holds.text += ("\n" if _holds.text != "" else "") + Lang.t("In the village: %d of %d") % [eco.stored(made),
+			Upgrades.store_room(eco, made)]
 	_holds.visible = _holds.text != ""
 	if _upgrade_text != null and b.get("upgrading", "") != "":
 		_upgrade_text.text = "%s · %s" % [_stage_text(b), Names.clock(b["upgrade_left"])]
@@ -786,6 +790,16 @@ static func seconds_left(eco: Economy, b: Dictionary) -> float:
 	if spec["output"] == -1 or b["timer"] <= 0.0 or b.get("paused", false) or pace <= 0.0:
 		return -1.0
 	return maxf(0.0, spec["cycle"] - b["timer"]) / pace
+
+
+## What the next stage of `b` adds to the stores.
+static func room_text(b: Dictionary) -> String:
+	var spec: Dictionary = Economy.TYPES[b["type"]]
+	var out: int = spec["output"]
+	var text := Lang.t("Store holds %s more") % Names.count(out, Upgrades.more_room(out))
+	if spec["input"] != -1:
+		text += ", " + Lang.t("%s more wait inside") % Names.count(spec["input"], Upgrades.MORE_INPUT)
+	return text
 
 
 ## What a workshop has in the house and what waits at its flag to be fetched.
