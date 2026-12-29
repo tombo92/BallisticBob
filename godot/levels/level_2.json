@@ -45,7 +45,7 @@
 		},
 		{
 			"icon": "wave",
-			"text": "Goal: hold out through five chapters"
+			"text": "Goal: push back the Fizzer tribe"
 		}
 	],
 	"losses": 3,
@@ -142,18 +142,10 @@
 			]
 		},
 		{
-			"title": "A village that lasts",
-			"text": "A long siege is coming. A second garden and pump keep everyone fed, and the ship takes a reserve of timber and stone. One of the Fizzer camps has to fall: drill warriors at a watch post.",
+			"title": "Push back the tribe",
+			"text": "Now it is your village. Survive ten attacks and drive the Fizzers out of both camps. How you do it is up to you.",
 			"goal": {
-				"buildings": {
-					"farm": 2,
-					"well": 2
-				},
-				"store": {
-					"plank": 30,
-					"stone": 30
-				},
-				"camps": 1
+				"camps": 2
 			},
 			"waves": [
 				{
@@ -170,63 +162,39 @@
 					"at": 400,
 					"count": 8,
 					"heavy": 3
-				}
-			]
-		},
-		{
-			"title": "The long night",
-			"text": "Waves follow each other closely. Keep water and food in store, hungry Glimmers work at half speed.",
-			"goal": {
-				"store": {
-					"water": 12,
-					"food": 12
-				}
-			},
-			"waves": [
+				},
 				{
-					"at": 100,
+					"at": 500,
 					"count": 6,
 					"heavy": 2
 				},
 				{
-					"at": 190,
+					"at": 590,
 					"count": 8,
 					"heavy": 3
 				},
 				{
-					"at": 280,
+					"at": 680,
 					"count": 9,
 					"heavy": 3
 				},
 				{
-					"at": 370,
+					"at": 770,
 					"count": 9,
 					"heavy": 3
-				}
-			]
-		},
-		{
-			"title": "Grey sparks",
-			"text": "Baron Entropy sends everything that is left. Take the second camp as well, then hold out.",
-			"goal": {
-				"store": {
-					"metal": 15
 				},
-				"camps": 2
-			},
-			"waves": [
 				{
-					"at": 140,
+					"at": 910,
 					"count": 8,
 					"heavy": 2
 				},
 				{
-					"at": 270,
+					"at": 1040,
 					"count": 9,
 					"heavy": 3
 				},
 				{
-					"at": 400,
+					"at": 1170,
 					"count": 11,
 					"heavy": 4
 				}

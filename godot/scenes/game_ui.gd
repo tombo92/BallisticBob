@@ -43,6 +43,7 @@ var _call_text: Label
 var _system: HBoxContainer
 var _speed: Button
 var _speed_primary := false
+var _secrets := Secrets.new()
 var _toast: Dictionary
 var _toast_time := 0.0
 var greet := true  ## false right after the opening film: no card, Bob speaks at once
@@ -126,6 +127,9 @@ func _ready() -> void:
 	cards.chosen.connect(_on_choice)
 	root.add_child(cards)
 	view.tile_tapped.connect(func(tile: int) -> void: on_tile(tile, view.tap_at))
+	view.sky_tapped.connect(func(at: Vector2) -> void:
+		if view.backdrop.hits_moon(get_viewport().get_camera_3d(), at) and _uncover("moon"):
+			view.backdrop.hop_moon())
 	for b in level.eco.buildings:
 		if b["state"] == Economy.State.ACTIVE:
 			_told[b["id"]] = true
@@ -661,6 +665,10 @@ func on_tile(tile: int, point := Vector3.ZERO) -> void:
 			return
 	unit_panel.close()
 	var who := UnitPanel.find(level, point)
+	if who.get("kind", "") in ["builder", "carrier"]:
+		_uncover("glimmer")
+	elif tile == level.eco.capsule()["tile"]:
+		_uncover("capsule")
 	# A house or a flag under the finger counts before whoever walks past it.
 	if not who.is_empty() and (who["kind"] in ["fizzer", "squad"] or level.eco.tile_use(tile) in ["", "road"]):
 		panel.close()
@@ -674,6 +682,15 @@ func on_tile(tile: int, point := Vector3.ZERO) -> void:
 	_update_layout()
 	if view.facing(tile) < (0.97 if panel.type != "" else 0.55):
 		view.focus_tile(tile)
+
+
+## Counts a tap towards a hidden thing and tells when it is found.
+func _uncover(key: String) -> bool:
+	if not _secrets.tap(key, Time.get_ticks_msec()):
+		return false
+	Sfx.play("title")
+	notify(_secrets.line(key), Secrets.ALL[key]["icon"], 6.0)
+	return true
 
 
 func _build_road_bar() -> Control:

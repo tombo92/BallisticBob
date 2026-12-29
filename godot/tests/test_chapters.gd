@@ -5,7 +5,9 @@ extends TestCase
 func test_long_levels_have_chapters() -> void:
 	for n in [2, 3]:
 		var lv := Level.load_level(n)
-		check(lv.chapters.size() == 5, "level %d has five chapters" % n)
+		check(lv.chapters.size() == n + 1, "level %d explains the new things, then one big goal" % n)
+		check(not lv.chapters.back()["goal"].has("buildings") and not lv.chapters.back()["goal"].has("store"),
+				"the big goal leaves the way open")
 		check(lv.chapter == 0 and not lv.combat.waves.is_empty(), "the first one is open")
 		check(Chapters.summary(lv) != "", "and says what it asks for")
 		for part: Dictionary in lv.chapters:

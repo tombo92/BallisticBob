@@ -191,10 +191,10 @@
 			]
 		},
 		{
-			"title": "The two towers",
-			"text": "Two towers guard the way to the fortress. Take both while the village holds.",
+			"title": "Drive them off",
+			"text": "Take all four towers and survive what comes. The order, the army and the village are yours to shape.",
 			"goal": {
-				"forts": 3
+				"forts": 4
 			},
 			"waves": [
 				{
@@ -211,31 +211,19 @@
 					"at": 390,
 					"count": 13,
 					"heavy": 4
-				}
-			]
-		},
-		{
-			"title": "The fortress",
-			"text": "The last shield is the strongest. Feed the reactor, fill the store and land when it falls.",
-			"goal": {
-				"forts": 4,
-				"store": {
-					"food": 12
-				}
-			},
-			"waves": [
+				},
 				{
-					"at": 130,
+					"at": 520,
 					"count": 12,
 					"heavy": 4
 				},
 				{
-					"at": 260,
+					"at": 650,
 					"count": 14,
 					"heavy": 5
 				},
 				{
-					"at": 390,
+					"at": 780,
 					"count": 16,
 					"heavy": 6
 				}
