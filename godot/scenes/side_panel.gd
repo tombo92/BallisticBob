@@ -161,6 +161,8 @@ func open(at: int, point := Vector3.ZERO) -> void:
 				elif kind == Planet.Terrain.ROCK:
 					how = Lang.t("A quarry or mine nearby clears this in time. Then you can build here.")
 				_box.add_child(UiKit.paragraph(how, INNER))
+				if PostBox.fits(self.level, at):
+					_box.add_child(PostBox.new(self.level.army, at, INNER, open.bind(at)))
 	visible = true
 	_card.reset_size()
 	if not was_open:

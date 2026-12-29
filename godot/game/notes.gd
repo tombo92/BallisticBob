@@ -50,7 +50,8 @@ const PAGES := [
 				+ "Fizzers that pass."},
 	{"id": "army", "level": 2, "title": "Warriors",
 		"text": "A barracks drills attackers: raiders beat throwers, rams beat shields and take the tower's shots, " \
-				+ "catapults beat hoppers from behind. Tap a Fizzer camp to send them."},
+				+ "catapults beat hoppers from behind. Tap a Fizzer camp to send them, " \
+				+ "or a rock or mushroom wood to lie in wait there."},
 	{"id": "mine", "level": 2, "title": "Ore and metal",
 		"text": "A mine digs ore from the rock. In the smelter heat and carbon take the oxygen out of it, and " \
 				+ "metal is left. Mine and smelter belong together."},

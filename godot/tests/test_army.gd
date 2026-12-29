@@ -78,6 +78,27 @@ func test_a_ram_takes_the_shots_of_the_tower() -> void:
 			near(u["hp"], Army.HP, 0.001, "and shields the others")
 
 
+func test_a_warrior_in_the_woods_is_hidden_and_shoots() -> void:
+	var lv := _level()
+	lv.combat.waves.clear()
+	var tile := -1
+	for t in lv.eco.planet.centers.size():
+		if lv.eco.planet.terrain[t] == Planet.Terrain.FOREST and lv.army.is_cover(t):
+			tile = t
+			break
+	check(lv.army.station("raider", tile) == "no warriors", "nobody to post")
+	lv.army.pool["raider"] = 1
+	check(lv.army.station("raider", tile) == "", "posted")
+	var beside: int = lv.eco.planet.neighbours[tile][0]
+	lv.combat.enemies.append({"id": 900, "tile": beside, "next": -1, "step": 0.0, "hp": Combat.ENEMY_HP,
+		"heavy": false, "phase": Combat.Phase.ATTACKING, "timer": 0.0, "target": -1})
+	lv.army.tick()
+	near(lv.combat.enemies[-1]["hp"], Combat.ENEMY_HP - Army.POST_DAMAGE * Army.AMBUSH, 0.001, "out of the dark")
+	near(lv.army.posts[0]["hp"], Army.HP, 0.001, "nobody finds it")
+	lv.army.call_back(tile)
+	check(lv.army.pool["raider"] == 1 and lv.army.posts.is_empty(), "and it comes home")
+
+
 func _until_it_shoots(lv: Level) -> void:
 	for _i in 600:
 		lv.tick()

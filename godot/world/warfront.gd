@@ -40,6 +40,8 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 			_camp(camp, eye, screen)
 		for squad in _army.squads:
 			_squad(squad, part, eye)
+		for post in _army.posts:
+			_post(post, eye)
 	var blight := _view.eco.blight
 	if blight != null and blight.cleaning != -1:
 		_cleaner(blight.cleaning, eye)
@@ -121,6 +123,18 @@ func _cleaner(tile: int, eye: Vector3) -> void:
 		var p := fmod(_clock * 0.6 + k * 0.25, 1.0)
 		var at: Vector3 = (up + side.rotated(up, k * TAU / 4.0 + _clock) * 0.05).normalized()
 		_crowd.halo(_ground(at) + at * (0.02 + p * 0.12), Color(0.6, 1.0, 0.85), 0.025, 1.0 - p, eye)
+
+
+## A warrior lying in wait: ducked among the mushrooms, or tall on its rock.
+func _post(post: Dictionary, eye: Vector3) -> void:
+	var up: Vector3 = _view.planet.centers[post["tile"]]
+	var woods: bool = _view.planet.terrain[post["tile"]] == Planet.Terrain.FOREST
+	var high := -0.012 if woods else 0.045
+	var look: Vector3 = Flora.tangent(up).rotated(up, sin(_clock * 0.8 + post["id"]) * 1.4)
+	var kind: String = post["kind"]
+	var frame := Flora.stand(up, _ground(up).length() + high, look, Settlement.FOLK * 1.15)
+	_folk.put(frame, JOB[kind], post["id"], -0.5, -0.5)
+	_crowd.halo(_ground(up) + up * (high + 0.085), TINT[kind], 0.035, 1.0, eye)
 
 
 func _squad(squad: Dictionary, part: float, eye: Vector3) -> void:

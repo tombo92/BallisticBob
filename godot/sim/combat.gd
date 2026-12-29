@@ -305,6 +305,11 @@ func _update_shooters() -> void:
 			_hit(foe, friend_dir(), 1.0)
 
 
+## A shot from somebody who is no building, see Army.
+func strike(target: Dictionary, from: Vector3, damage: float) -> void:
+	_hit(target, from, damage)
+
+
 ## Metal goes through armour, anything else only dents it.
 func _hit(target: Dictionary, from: Vector3, damage: float, metal := false) -> void:
 	shots.append({"from": from, "to": enemy_dir(target), "age": 0.0})

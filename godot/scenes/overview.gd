@@ -144,6 +144,7 @@ func _army() -> Control:
 		var away := 0
 		for squad in army.squads:
 			away += int(squad["units"].filter(func(u: Dictionary) -> bool: return u["kind"] == kind).size())
+		away += army.posts.filter(func(p: Dictionary) -> bool: return p["kind"] == kind).size()
 		var one := _stat("shield", str(army.pool[kind] + away), Lang.t(Names.KINDS[kind]), Warfront.TINT[kind])
 		one.get_child(0).add_child(_centred(Lang.t("%d at home, %d out") % [army.pool[kind], away], 13,
 				Palette.TEXT_DIM, 180.0))
