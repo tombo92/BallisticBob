@@ -1,16 +1,30 @@
 class_name Army
 extends RefCounted
 ## Warriors and the Fizzer camps on Bob's planet. The tower of a camp shoots at
-## whoever comes near. A watch post with a guard can
-## drill free Glimmers: shield bearers, throwers or hoppers. Shield beats
-## thrower, thrower beats hopper, hopper beats shield. The player sends a squad
-## to a camp and the fight runs by itself; a camp that falls weakens the raids
-## and its land is yours.
+## whoever comes near. An attack needs a barracks, which drills free Glimmers:
+## raiders, battering rams and catapults. The player sends a squad to a camp and
+## the fight runs by itself; a camp that falls weakens the raids and its land is
+## yours. Watch posts keep their guards for the defence.
 ##
 ## Same rules as Economy: fixed tick, no randomness.
 
-const KINDS := ["shield", "thrower", "hopper"]
-const BEATS := {"shield": "thrower", "thrower": "hopper", "hopper": "shield"}
+## The attackers that a barracks drills, and what the camps guard themselves
+## with. Each attacker beats one guard and is beaten by another.
+const KINDS := ["raider", "ram", "catapult"]
+const GUARDS := ["shield", "thrower", "hopper"]
+const BEATS := {
+	"raider": "thrower", "ram": "shield", "catapult": "hopper",
+	"shield": "raider", "thrower": "catapult", "hopper": "ram",
+}
+const RAM_HULL := 0.35  ## what a shot of the tower takes from a ram, as a factor
+const AFAR := 0.5  ## how hard a guard hits a catapult, which throws from behind
+const RUSH := 1.5  ## how much faster a squad of nothing but raiders walks
+# A warrior posted in the terrain fights without a tower.
+const POST_REACH := {Planet.Terrain.ROCK: 3, Planet.Terrain.FOREST: 1}  ## tiles; from a rock one sees far
+const POST_SHOT := 1.2  ## seconds between two of its shots
+const POST_DAMAGE := 0.5
+const AMBUSH := 2.0  ## how much harder it hits out of the mushroom woods
+const IN_THE_OPEN := 0.5  ## what a Fizzer next to a rock post takes from it per second
 const COST := {Economy.Ware.FOOD: 1, Economy.Ware.METAL: 1}
 const DRILL := 10.0  ## seconds until a warrior is ready
 const CAP := 12  ## warriors at home and on the way together
@@ -26,9 +40,10 @@ const HURT := 0.6  ## what one of them takes
 
 var eco: Economy
 var combat: Combat
-var pool := {"shield": 0, "thrower": 0, "hopper": 0}  ## warriors waiting at home
+var pool := {"raider": 0, "ram": 0, "catapult": 0}  ## warriors waiting at home
 var camps: Array[Dictionary] = []  ## {id, tile, guards, loot, razed, hit_at, reload, shot_at, shot_to}
 var squads: Array[Dictionary] = []  ## {id, camp, path, pos, before, units, fighting}
+var posts: Array[Dictionary] = []  ## {id, tile, kind, hp, reload}: warriors lying in wait
 
 var _next_id := 0
 
@@ -85,7 +100,7 @@ func camp_at(tile: int) -> int:
 
 
 func at_home() -> int:
-	return pool["shield"] + pool["thrower"] + pool["hopper"]
+	return pool["raider"] + pool["ram"] + pool["catapult"]
 
 
 ## Warriors at home, on the way and in the drill.
@@ -93,6 +108,7 @@ func count() -> int:
 	var n := at_home()
 	for squad in squads:
 		n += squad["units"].size()
+	n += posts.size()
 	for b in eco.buildings:
 		n += int(b.get("training", "") != "" and b["state"] == Economy.State.ACTIVE)
 	return n
@@ -114,6 +130,38 @@ func send(camp: int, wanted: Dictionary) -> String:
 		"pos": 0.0, "before": 0.0, "units": units, "fighting": false})
 	_next_id += 1
 	return ""
+
+
+## Whether a warrior can lie in wait on `tile`.
+func is_cover(tile: int) -> bool:
+	return POST_REACH.has(eco.planet.terrain[tile]) and not eco.cleared.has(tile) and eco.tile_use(tile) == ""
+
+
+## The post on `tile`, or an empty dictionary.
+func post_at(tile: int) -> Dictionary:
+	for post in posts:
+		if post["tile"] == tile:
+			return post
+	return {}
+
+
+## Posts a warrior of `kind` from home on `tile`. "" or the problem.
+func station(kind: String, tile: int) -> String:
+	if pool[kind] == 0:
+		return "no warriors"
+	if not is_cover(tile) or not post_at(tile).is_empty():
+		return "tile taken"
+	pool[kind] -= 1
+	posts.append({"id": _next_id, "tile": tile, "kind": kind, "hp": HP, "reload": 0.0})
+	_next_id += 1
+	return ""
+
+
+func call_back(tile: int) -> void:
+	var post := post_at(tile)
+	if not post.is_empty():
+		pool[post["kind"]] += 1
+		posts.erase(post)
 
 
 ## Where a squad is, as a unit vector; `part` blends from the step before.
@@ -140,13 +188,41 @@ func tick() -> void:
 	if eco.lost:
 		return
 	for b in eco.buildings:
-		if b["type"] == "outpost" and b["state"] == Economy.State.ACTIVE:
+		if b["type"] == "barracks" and b["state"] == Economy.State.ACTIVE:
 			_drill(b)
 	for squad in squads.duplicate():
 		_march(squad)
 	for camp in camps:
 		if not camp["razed"]:
 			_shoot(camp)
+	for post in posts.duplicate():
+		_lie_in_wait(post)
+
+
+## A posted warrior shoots the nearest Fizzer in reach. In the woods nobody
+## finds it; on a rock the Fizzers below can strike back.
+func _lie_in_wait(post: Dictionary) -> void:
+	var tile: int = post["tile"]
+	var hidden: bool = eco.planet.terrain[tile] == Planet.Terrain.FOREST and not eco.cleared.has(tile)
+	if not hidden:
+		var close := combat.enemies.filter(func(e: Dictionary) -> bool:
+			return e["tile"] == tile or eco.planet.are_neighbours(e["tile"], tile)).size()
+		post["hp"] -= IN_THE_OPEN * close * Economy.TICK
+		if post["hp"] <= 0.0:
+			posts.erase(post)
+			return
+	post["reload"] = maxf(0.0, post["reload"] - Economy.TICK)
+	if post["reload"] > 0.0:
+		return
+	# Woods that have been cut down hide nobody and give no height.
+	var reach: int = POST_REACH.get(eco.planet.terrain[tile], 1) if not eco.cleared.has(tile) else 1
+	var near := eco.planet.tiles_within(tile, reach)
+	for t in near:
+		for e in combat.enemies:
+			if e["tile"] == t:
+				post["reload"] = POST_SHOT
+				combat.strike(e, eco.planet.centers[tile], POST_DAMAGE * (AMBUSH if hidden else 1.0))
+				return
 
 
 ## The tower picks the last of the nearest squad in range.
@@ -167,9 +243,14 @@ func _shoot(camp: Dictionary) -> void:
 	camp["shot_at"] = eco.time
 	camp["shot_to"] = squad_dir(prey)
 	var units: Array = prey["units"]
-	units[-1]["hp"] -= HURT
-	if units[-1]["hp"] <= 0.0:
-		units.pop_back()
+	# A ram goes in front and takes the shots on its hull.
+	var hit: Dictionary = units[-1]
+	for u: Dictionary in units:
+		if u["kind"] == "ram":
+			hit = u
+	hit["hp"] -= HURT * (RAM_HULL if hit["kind"] == "ram" else 1.0)
+	if hit["hp"] <= 0.0:
+		units.erase(hit)
 	if units.is_empty():
 		squads.erase(prey)
 
@@ -206,7 +287,8 @@ func _march(squad: Dictionary) -> void:
 			_go_home(squad)
 		return
 	var last: float = squad["path"].size() - 1.6  # they stop in front of the walls
-	squad["pos"] = minf(last, squad["pos"] + WALK_SPEED * Economy.TICK * eco.vigor)
+	var rush := RUSH if squad["units"].all(func(u: Dictionary) -> bool: return u["kind"] == "raider") else 1.0
+	squad["pos"] = minf(last, squad["pos"] + WALK_SPEED * rush * Economy.TICK * eco.vigor)
 	squad["fighting"] = squad["pos"] >= last
 	if squad["fighting"]:
 		_fight(squad, camp)
@@ -223,7 +305,8 @@ func _fight(squad: Dictionary, camp: Dictionary) -> void:
 			break
 	camp["hit_at"] = eco.time
 	guard["hp"] -= DPS * Economy.TICK * (STRONG if BEATS[fighter["kind"]] == guard["kind"] else 1.0)
-	fighter["hp"] -= DPS * Economy.TICK * (STRONG if BEATS[guard["kind"]] == fighter["kind"] else 1.0)
+	var back := AFAR if fighter["kind"] == "catapult" else 1.0
+	fighter["hp"] -= DPS * Economy.TICK * back * (STRONG if BEATS[guard["kind"]] == fighter["kind"] else 1.0)
 	if fighter["hp"] <= 0.0:
 		units.erase(fighter)
 	if guard["hp"] <= 0.0:
@@ -280,4 +363,6 @@ func state_hash() -> int:
 		parts.append([camp["razed"], camp["guards"]])
 	for squad in squads:
 		parts.append([squad["id"], snappedf(squad["pos"], 0.001), squad["units"]])
+	for post in posts:
+		parts.append([post["tile"], post["kind"], snappedf(post["hp"], 0.01)])
 	return str(parts).hash()

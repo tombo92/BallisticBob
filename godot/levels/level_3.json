@@ -1,28 +1,22 @@
 {
 	"id": 3,
 	"title": "Tower by Tower",
-	"intro": "Now we fly to them! The Fizzers' planet hangs above your village.",
+	"intro": "The old valley lies under Fizzer tar. You move on to a clean one with a pump and a cutter. Above it hangs their planet: this time we fly to them!",
 	"planet": {
 		"frequency": 7,
 		"seed": 4
 	},
 	"lake": 4,
 	"stock": {
-		"plank": 20,
-		"stone": 18,
+		"plank": 40,
+		"stone": 32,
 		"water": 12,
 		"food": 12,
 		"metal": 4
 	},
 	"start": [
-		"woodcutter",
-		"dryer",
-		"quarry",
-		"sawmill",
 		"well",
-		"farm",
-		"mine",
-		"smelter"
+		"woodcutter"
 	],
 	"allowed": [
 		"cannon",
@@ -126,11 +120,11 @@
 			},
 			"waves": [
 				{
-					"at": 110,
+					"at": 200,
 					"count": 3
 				},
 				{
-					"at": 240,
+					"at": 330,
 					"count": 5
 				}
 			]

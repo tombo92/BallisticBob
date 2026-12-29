@@ -542,7 +542,7 @@ func test_the_council_changes_the_village() -> void:
 	await tree.process_frame
 	main.ui.cards.close()
 	var lv: Level = main.current_level
-	lv.meeting = {"id": "deserter", "built": "quarry"}
+	lv.meeting = {"id": "deserter", "built": "woodcutter"}
 	for id in ["friend", "lens"]:
 		if id == "lens":
 			check(not main.ui.cards.is_open(), "no council while the level runs")

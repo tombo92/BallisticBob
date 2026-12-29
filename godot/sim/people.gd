@@ -12,7 +12,8 @@ const JOBS := {
 			"dryer": "Mushroom Dryer",
 	"sawmill": "Sawyer",
 	"mine": "Miner", "smelter": "Metalworker", "pit": "Uranium Miner", "enricher": "Lab Worker",
-	"reactor": "Reactor Keeper", "quarry": "Stonemason", "outpost": "Warrior", "cannon": "Gunner",
+	"reactor": "Reactor Keeper", "quarry": "Stonemason", "outpost": "Warrior", "barracks": "Drill Sergeant",
+	"cannon": "Gunner",
 	"shipyard": "Shipwright",
 }
 const FIRST := ["well", "hunter", "farm"]  ## if there are too few, the ones everybody lives on

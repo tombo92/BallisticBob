@@ -83,9 +83,10 @@ static func mesh(name: String) -> ArrayMesh:
 			s.use(Color(1.0, 0.96, 0.9)).ball(Vector3(0.12, 0.1, 0.02), Vector3.ONE * 0.018, Vector3.ZERO, 6)
 			s.ball(Vector3(0.11, 0.07, -0.06), Vector3.ONE * 0.015, Vector3.ZERO, 6)
 		"dried":
-			s.use(Paint.LOG).rod(Vector3(-0.13, 0.05, 0), Vector3(0.13, 0.05, 0), 0.05, 0.05, 9)
-			s.use(Paint.WOOD_PALE).rod(Vector3(0.13, 0.05, 0), Vector3(0.136, 0.05, 0), 0.038, 0.038, 9)
-			s.rod(Vector3(-0.13, 0.05, 0), Vector3(-0.136, 0.05, 0), 0.038, 0.038, 9)
+			# Two dried mushrooms tied up: wrinkled stalks, caps shrunk and dark.
+			stalk(s, Vector3(-0.005, 0.045, -0.035), 0.22, 0.036)
+			stalk(s, Vector3(0.015, 0.05, 0.04), 0.19, 0.032)
+			s.use(Paint.WOOD_DARK).box(Vector3(-0.02, 0.05, 0), Vector3(0.022, 0.085, 0.16), Vector3.ZERO, 0.01)
 		"plank":
 			for i in 3:
 				s.use(Paint.WOOD_PALE.darkened(0.08 * (i % 2)))
@@ -376,3 +377,18 @@ static func _pod(s: Sculpt) -> void:
 		s.use(Paint.RAUSCHER_DARK).rod(out * 0.24 + Vector3(0, 0.3, 0), out * 0.46 + Vector3(0, -0.06, 0), 0.06, 0.012, 6)
 		var eye := out.rotated(Vector3.UP, PI / 4.0) * 0.28 + Vector3(0, 0.5, 0)
 		s.use(Paint.EYE, 0.95).ball(eye, Vector3.ONE * 0.055, Vector3.ZERO, 8)
+
+
+## One dried mushroom lying along x: a bent, ringed, straw-pale stalk with its
+## shrunken cap at one end.
+static func stalk(s: Sculpt, at: Vector3, long: float, thick: float) -> void:
+	var pale := Color(0.87, 0.74, 0.52)
+	var last := at + Vector3(-long / 2.0, 0, 0)
+	for i in 4:
+		var next := at + Vector3(-long / 2.0 + long * (i + 1) / 4.0, sin(PI * (i + 1) / 4.0) * thick * 0.35, 0)
+		var wide := thick * (1.0 if i % 2 == 0 else 0.78)
+		s.use(pale.darkened(0.1 * (i % 2))).rod(last, next, wide, thick * (0.78 if i % 2 == 0 else 1.0), 8)
+		last = next
+	s.use(Color(0.55, 0.24, 0.17)).ball(last + Vector3(thick * 0.55, 0, 0),
+			Vector3(thick * 0.9, thick * 1.55, thick * 1.55), Vector3.ZERO, 9)
+	s.use(pale).ball(last + Vector3(thick * 1.35, thick * 0.5, thick * 0.4), Vector3.ONE * thick * 0.28, Vector3.ZERO, 5)

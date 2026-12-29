@@ -161,6 +161,8 @@ func open(at: int, point := Vector3.ZERO) -> void:
 				elif kind == Planet.Terrain.ROCK:
 					how = Lang.t("A quarry or mine nearby clears this in time. Then you can build here.")
 				_box.add_child(UiKit.paragraph(how, INNER))
+				if PostBox.fits(self.level, at):
+					_box.add_child(PostBox.new(self.level.army, at, INNER, open.bind(at)))
 	visible = true
 	_card.reset_size()
 	if not was_open:
@@ -667,10 +669,10 @@ func _add_pause(b: Dictionary) -> void:
 	_pages["store"].add_child(_pause)
 
 
-## Which warriors a watch post drills, where there are camps to take.
+## Which attackers a barracks drills.
 func _add_drill(b: Dictionary) -> void:
 	_drill = {}
-	if level.army == null or b["type"] != "outpost" or b["state"] != Economy.State.ACTIVE:
+	if level.army == null or b["type"] != "barracks" or b["state"] != Economy.State.ACTIVE:
 		return
 	var row := UiKit.row(6)
 	for kind: String in Army.KINDS:

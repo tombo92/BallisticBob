@@ -129,8 +129,8 @@ func test_a_busy_village_never_jams() -> void:
 			for w in [Economy.Ware.PLANK, Economy.Ware.STONE, Economy.Ware.METAL]:
 				eco.capsule()["stock"][w] = stock
 			for type in ["cannon", "shipyard", "outpost", "woodcutter", "cannon", "outpost", "quarry", "sawmill",
-					"outpost", "wall", "woodcutter"]:
+					"outpost", "wall", "woodcutter", "dryer"]:
 				DemoLevel.place_near(eco, type, eco.capsule()["tile"])
-			eco.advance(170.0)
+			eco.advance(320.0)
 			var open := eco.buildings.filter(func(b: Dictionary) -> bool: return b["state"] != Economy.State.ACTIVE)
 			check(open.is_empty(), "level %d with %d of each: %d sites are never finished" % [number, stock, open.size()])

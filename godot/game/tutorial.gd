@@ -15,6 +15,7 @@ const WHY := {
 	"mine": "It digs ore from the rocks.",
 	"smelter": "It turns ore into metal.",
 	"outpost": "It widens your border and shoots at Fizzers.",
+	"barracks": "It drills Glimmers who go and attack.",
 	"wall": "It holds Fizzers up.",
 }
 

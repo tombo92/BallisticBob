@@ -29,8 +29,8 @@ func test_a_chapter_ends_and_the_next_begins() -> void:
 func test_a_kept_run_goes_on_exactly_as_before() -> void:
 	for n in [2, 3]:
 		var lv := Level.load_level(n)
-		var id := DemoLevel.place_near(lv.eco, "outpost", lv.eco.capsule()["tile"])
-		lv.eco.buildings[id]["drill"] = "shield"
+		var id := DemoLevel.place_near(lv.eco, "barracks", lv.eco.capsule()["tile"])
+		lv.eco.buildings[id]["drill"] = "ram"
 		lv.advance(130.0)
 		var bytes := Snapshot.take(lv)
 		var other := Level.load_level(n)

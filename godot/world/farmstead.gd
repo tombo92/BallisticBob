@@ -133,7 +133,7 @@ static func farm(s: Sculpt) -> void:
 	Houses.fence(s, [Vector3(-0.5, 0, 0.98), Vector3(-0.92, 0, 0.7), Vector3(-0.95, 0, 0.1)])
 	Houses.fence(s, [Vector3(0.95, 0, 0.75), Vector3(0.95, 0, -0.42), Vector3(0.3, 0, -0.62)])
 	# The scarecrow wears what was left of Bob's spare suit.
-	var crow := Vector3(0.36, 0, -0.32)
+	var crow := Vector3(0.5, 0, 0.4)  # out in the beds, clear of every roof
 	s.use(Paint.WOOD_DARK).rod(crow, crow + Vector3(0, 0.62, 0), 0.025, 0.022, 5)
 	s.rod(crow + Vector3(-0.26, 0.44, 0), crow + Vector3(0.26, 0.46, 0), 0.02, 0.02, 5)
 	s.use(Paint.BLUE).rod(crow + Vector3(0, 0.24, 0), crow + Vector3(0, 0.5, 0), 0.13, 0.07, 8)

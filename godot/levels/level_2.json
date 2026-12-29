@@ -1,28 +1,24 @@
 {
 	"id": 2,
 	"title": "Grey Sparks",
-	"intro": "Baron Entropy sends his Fizzers. They land behind the planet and walk to the nearest building.",
+	"intro": "A quake swallowed the first village. Start again here: a pump and a cutter are all that could be saved. Baron Entropy's Fizzers are on their way.",
 	"planet": {
 		"frequency": 7,
 		"seed": 11
 	},
 	"lake": 4,
 	"stock": {
-		"plank": 12,
-		"stone": 12,
+		"plank": 24,
+		"stone": 20,
 		"water": 8,
 		"food": 8
 	},
 	"start": [
-		"woodcutter",
-		"dryer",
-		"quarry",
-		"sawmill",
 		"well",
-		"farm"
+		"woodcutter"
 	],
 	"allowed": [
-		"outpost",
+		"outpost", "barracks",
 		"wall",
 		"mine",
 		"smelter",
@@ -99,15 +95,15 @@
 			"goal": {},
 			"waves": [
 				{
-					"at": 100,
+					"at": 190,
 					"count": 2
 				},
 				{
-					"at": 200,
+					"at": 290,
 					"count": 3
 				},
 				{
-					"at": 320,
+					"at": 410,
 					"count": 4
 				}
 			]

@@ -108,7 +108,7 @@ func _refresh() -> void:
 
 
 func _send() -> void:
-	var total: int = wanted["shield"] + wanted["thrower"] + wanted["hopper"]
+	var total: int = wanted["raider"] + wanted["ram"] + wanted["catapult"]
 	if army.send(camp, wanted) == "":
 		Sfx.play("fly")
 		message.emit(Lang.t("%d warriors set out") % total, "wave")

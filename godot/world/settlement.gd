@@ -79,6 +79,8 @@ func _init(view: PlanetView) -> void:
 	crowd.add_kind("skitter", Creatures.mesh("skitter"), Materials.shaded("solid"), true)
 	for name in ["scaffold", "rubble", "cloth", "handcart", "spear", "footing", "vacant"]:
 		crowd.add_kind(name, Houses.part_mesh(name), Materials.shaded("solid"), true)
+	for piece: String in StageArt.PIECES:
+		crowd.add_kind("moving_" + piece, StageArt.part(piece), Materials.shaded("solid"), true, false)
 	for type: String in StageArt.TYPES:
 		for n in range(2, Upgrades.TOP + 1):
 			# Built when first shown: as a house's stage, or as its blueprint.
@@ -321,6 +323,7 @@ func _stages(b: Dictionary, body: Transform3D, tint: Color) -> void:
 		return
 	if Upgrades.stage(b) > 1:
 		crowd.put("grow_%s_%d" % [b["type"], Upgrades.stage(b)], body, tint)
+		_stage_life(b, body, tint)
 	if Upgrades.is_growing(b):
 		crowd.put("scaffold", body * Transform3D(Basis.from_scale(Vector3(1.0, 0.8, 1.0)), Vector3(0, 0, -0.1)))
 		if randf() < 0.04:
@@ -328,6 +331,32 @@ func _stages(b: Dictionary, body: Transform3D, tint: Color) -> void:
 	elif b["id"] == blueprint and Upgrades.next(b) != 0:
 		var swell := 1.0 + sin(_clock * 4.0) * 0.015
 		crowd.put("plan_%s_%d" % [b["type"], Upgrades.next(b)], body * Transform3D(Basis.from_scale(Vector3.ONE * swell)))
+
+
+## The moving parts of a grown house, and what comes out of it while it works.
+func _stage_life(b: Dictionary, body: Transform3D, tint: Color) -> void:
+	var look := look_of(b)
+	var works: bool = Craft.is_manned(_eco, b) and not Upgrades.is_growing(b) and not b.get("paused", false)
+	look["run"] = look.get("run", float(b["id"])) + (_delta if works else 0.0)
+	for piece: Array in StageArt.moving(b["type"], Upgrades.stage(b), _clock + b["id"], look["run"]):
+		crowd.put("moving_" + piece[0], body * (piece[1] as Transform3D), tint)
+	if not works:
+		return
+	for puff: Array in StageArt.puffs(b["type"], Upgrades.stage(b)):
+		if randf() >= _delta * 2.0:
+			continue
+		var at: Vector3 = body * (puff[1] as Vector3)
+		match puff[0]:
+			"smoke":
+				effects.smoke(at, SMOKE, 0.014)
+			"steam":
+				effects.smoke(at, Color(0.95, 0.97, 1.0), 0.026)
+			"spark":
+				effects.burst("chip", at, Color(1.0, 0.85, 0.5), 3, 0.005, 0.16)
+			"drop":
+				effects.burst("chip", at, Color(0.55, 0.85, 1.0), 2, 0.006, 0.08, 0.45)
+			"spore":
+				effects.burst("chip", at, Color(1.0, 0.8, 0.9), 2, 0.007, 0.05)
 
 
 ## Out of order: a sign that hops and swings over a house nobody works in.

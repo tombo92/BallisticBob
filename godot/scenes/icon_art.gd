@@ -11,7 +11,7 @@ extends RefCounted
 const NAMES := [
 	"log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel", "dried",
 	"mine", "smelter", "pit", "enricher", "reactor", "power", "field", "plate", "twin",
-	"capsule", "woodcutter", "dryer", "sawmill", "quarry", "well", "hunter", "farm", "outpost",
+	"capsule", "woodcutter", "dryer", "sawmill", "quarry", "well", "hunter", "farm", "outpost", "barracks",
 			"wall", "cannon", "shipyard",
 	"tower", "keep", "shield", "foe", "ship", "glimmer",
 	"bob", "hand", "film", "home", "chart", "pause", "play", "close", "star", "wave", "path", "tap", "flag", "road",
@@ -31,7 +31,7 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, r: float, tint := Col
 			_garden(pen, name)
 		_ when name in IconTech.NAMES:
 			IconTech.draw(pen, name)
-		"capsule", "woodcutter", "dryer", "sawmill", "quarry", "outpost", "wall", "cannon", "shipyard":
+		"capsule", "woodcutter", "dryer", "sawmill", "quarry", "outpost", "barracks", "wall", "cannon", "shipyard":
 			_building(pen, name)
 		"tower", "keep", "shield", "foe", "ship", "glimmer":
 			_war(pen, name)
@@ -56,10 +56,11 @@ static func _ware(p: Pen, name: String) -> void:
 				p.dot(Vector2(-0.3, -0.35), 0.12, Palette.MUSHROOM_STEM)
 				p.dot(Vector2(0.28, -0.25), 0.1, Palette.MUSHROOM_STEM)
 		"dried":
-			p.solid(Pen.capsule(Vector2(-0.45, 0.3), Vector2(0.35, -0.2), 0.4), Palette.WARES[9])
-			p.solid(Pen.oval(Vector2(0.4, -0.23), Vector2(0.3, 0.4), 0.5), Palette.MUSHROOM_STEM)
+			p.line([Vector2(-0.7, 0.5), Vector2(-0.3, 0.25), Vector2(0.0, 0.2), Vector2(0.3, -0.12)], 0.3, Palette.WARES[9])
+			p.solid(Pen.oval(Vector2(0.4, -0.3), Vector2(0.3, 0.46), 0.75), Palette.WARES[0].darkened(0.35))
 			if p.r >= SMALL:
-				p.ring(Vector2(0.4, -0.23), 0.16, Palette.WARES[9])
+				for x in [-0.45, -0.1]:
+					p.line([Vector2(x - 0.08, 0.2), Vector2(x + 0.08, 0.45)], 0.07, Palette.WARES[9].darkened(0.3))
 		"plank":
 			for i in 3:
 				var y := 0.42 - i * 0.4
@@ -173,6 +174,15 @@ static func _building(p: Pen, name: String) -> void:
 			]), Palette.CRYSTAL)
 			if p.r >= SMALL:
 				p.solid(Pen.dome(Vector2(0, 0.88), 0.17, 0.45), Palette.DOOR)
+		"barracks":
+			p.solid(PackedVector2Array([
+				Vector2(-0.72, 0.82), Vector2(-0.72, -0.05), Vector2(0.5, -0.05), Vector2(0.5, 0.82),
+			]), Palette.STONE)
+			p.solid(PackedVector2Array([Vector2(-0.86, -0.02), Vector2(-0.11, -0.66), Vector2(0.66, -0.02)]), Palette.ROOF)
+			p.line([Vector2(0.74, 0.82), Vector2(0.74, -0.9)], 0.11, Palette.WOOD)
+			p.solid(PackedVector2Array([Vector2(0.74, -0.88), Vector2(0.99, -0.7), Vector2(0.74, -0.52)]), Palette.CRYSTAL)
+			if p.r >= SMALL:
+				p.solid(Pen.dome(Vector2(-0.11, 0.82), 0.2, 0.5), Palette.DOOR)
 		"cannon":
 			p.solid(Pen.capsule(Vector2(-0.2, 0.15), Vector2(0.55, -0.55), 0.3), Palette.ROOF)
 			p.solid(PackedVector2Array([

@@ -32,8 +32,8 @@ const PAGES := [
 		"text": "Fresh mushrooms are mostly water. Sun and wind take it out, and what is left is as tough as " \
 				+ "wood: the timber of this world."},
 	{"id": "sawmill", "level": 1, "title": "Sawmill",
-		"text": "Turns logs into planks, which nearly every house needs. Next to the cutter both work faster. Its " \
-				+ "dust bothers the garden."},
+		"text": "Saws dried mushroom stalks into planks, which nearly every house needs. Next to the cutter both " \
+				+ "work faster. Its dust bothers the garden."},
 	{"id": "quarry", "level": 1, "title": "Quarry",
 		"text": "Breaks stone out of the rocks. Rock does not grow back, so what is gone is gone."},
 	{"id": "hunter", "level": 1, "title": "Skitterlings",
@@ -49,8 +49,9 @@ const PAGES := [
 		"text": "Only land inside your border may be built on. A watch post with a guard widens it, and it shoots at " \
 				+ "Fizzers that pass."},
 	{"id": "army", "level": 2, "title": "Warriors",
-		"text": "A watch post drills free Glimmers. Shields beat throwers, throwers beat hoppers, hoppers beat " \
-				+ "shields. Tap a Fizzer camp to send them."},
+		"text": "A barracks drills attackers: raiders beat throwers, rams beat shields and take the tower's shots, " \
+				+ "catapults beat hoppers from behind. Tap a Fizzer camp to send them, " \
+				+ "or a rock or mushroom wood to lie in wait there."},
 	{"id": "mine", "level": 2, "title": "Ore and metal",
 		"text": "A mine digs ore from the rock. In the smelter heat and carbon take the oxygen out of it, and " \
 				+ "metal is left. Mine and smelter belong together."},
@@ -63,7 +64,8 @@ const PAGES := [
 ]
 ## Buildings and steps that share a page.
 const SAME := {
-	"smelter": "mine", "pit": "reactor", "enricher": "reactor", "wall": "outpost", "cannon": "conquest",
+	"smelter": "mine", "pit": "reactor", "enricher": "reactor", "wall": "outpost", "barracks": "army",
+	"cannon": "conquest",
 	"shipyard": "conquest",
 }
 
