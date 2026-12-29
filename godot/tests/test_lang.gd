@@ -3,7 +3,7 @@ extends TestCase
 ## numbers and names in it, and a new player starts in English.
 
 const SOURCES := ["res://game", "res://scenes", "res://sim", "res://world", "res://puzzles", "res://puzzles/kinds"]
-var shown := [Names, Ideas, Meetings, People, Tutorial, FirstGuide, Opening, Level, Puzzles, Notes, Upgrades]
+var shown := [Names, Ideas, Meetings, People, Tutorial, FirstGuide, Opening, Level, Puzzles, Notes, Upgrades, Overview]
 const NOT_SHOWN := ["icon", "way", "id", "KINDS", "BANK", "unlocks"]  ## keys whose texts are ids
 
 

@@ -193,6 +193,14 @@ func show_pause() -> void:
 	])
 
 
+## Every house and warrior, and how well the village works.
+func show_overview() -> void:
+	var v := _card(Lang.t("Village overview"))
+	var over := Overview.new(level)
+	over.closed.connect(close)
+	v.add_child(over)
+
+
 ## Bob's logbook, opened at `page`, with what is to be done next on top.
 func show_notes(page: String, next: String) -> void:
 	var v := _card(Lang.t("Bob's logbook"))

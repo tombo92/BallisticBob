@@ -121,6 +121,7 @@ var market_at := 0.0
 var planet: Planet
 var cleared := {}  ## tile -> time when forest or rock that was worked away, see sim/land.gd
 var time := 0.0
+var report := Report.new()  ## what was made, used and done lately
 var flags := {}  ## tile -> Array of ware ids waiting there
 var border: Territory  ## null: the whole planet may be built on
 var blight: Blight  ## ground the Fizzers have poisoned, null if there are none
@@ -468,6 +469,7 @@ func advance(seconds: float) -> void:
 
 
 func tick() -> void:
+	report.pass_time(TICK)
 	if lost:
 		return
 	time += TICK
@@ -505,22 +507,29 @@ func _update_buildings() -> void:
 		if spec["output"] == -1 or b.get("paused", false) or Upgrades.is_growing(b) or not Craft.is_manned(self, b):
 			continue
 		if spec["input"] != -1 and b["stock"][spec["input"]] == 0 and b["timer"] == 0.0:
+			report.worked(b["id"], TICK, false)
 			continue  # nothing to work on
 		if (flags[b["flag"]] as Array).size() >= FLAG_CAPACITY - MAKER_LEAVES:
+			report.worked(b["id"], TICK, false)
 			continue  # flag full: production waits
 		if b["timer"] == 0.0 and Craft.is_idle(self, b):
+			report.worked(b["id"], TICK, false)
 			continue
 		if b["timer"] == 0.0 and b["type"] == "hunter" and Land.game_near(self, b) == -1:
+			report.worked(b["id"], TICK, false)
 			continue  # the woods are gone, and the animals with them
 		if b["timer"] == 0.0 and spec["input"] != -1:
 			b["stock"][spec["input"]] -= 1
 			b["wanted"][spec["input"]] += 1
+			report.used(spec["input"])
 		if b["timer"] == 0.0:
 			b["walk"] = Land.walk(self, b)
+		report.worked(b["id"], TICK, true)
 		b["timer"] += TICK * work_speed * current * vigor * sites.share(b) * Upgrades.work(b) / b.get("walk", 1.0)
 		if b["timer"] >= spec["cycle"] - 1e-6:
 			b["timer"] = 0.0
 			b["produced"] += 1
+			report.made(spec["output"])
 			Land.work(self, b)
 			_emit_ware(spec["output"], b)
 
