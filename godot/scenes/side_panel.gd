@@ -28,6 +28,7 @@ var _detail: VBoxContainer
 var _state: Label
 var _health: Meter
 var _work: Meter
+var _holds: Label  ## what lies in the house and at its flag
 var _repair: Button
 var _tear: Button
 var _drill: Dictionary = {}  ## kind -> button, of the watch post that is open
@@ -503,6 +504,9 @@ func _open_building(b: Dictionary) -> void:
 	_box.add_child(_state)
 	_work = Meter.new("hammer" if b["state"] == Economy.State.CONSTRUCTION else "clock", Palette.ACCENT, INNER)
 	_box.add_child(_work)
+	_holds = UiKit.label("", 14, Palette.TEXT, 500)
+	_holds.name = "Holds"
+	_box.add_child(_holds)
 	_health = Meter.new("heart", Palette.GOOD, INNER)
 	_box.add_child(_health)
 	view.marks.mark_area(level.combat.reach_of(b["type"], tile))
@@ -672,8 +676,12 @@ func _refresh_building() -> void:
 	_work.visible = site or spec["output"] != -1 or b["type"] == "reactor"
 	_work.share = b["progress"] if site else b["timer"] / (spec["cycle"] if spec["cycle"] > 0.0 else Power.BURN)
 	_health.share = Combat.health(b)
-	# A watch post has much to show: its health only once it is hurt.
-	_health.visible = _drill.is_empty() or _health.share < 1.0
+	var left := seconds_left(eco, b)
+	_work.note(Lang.t("%d s") % ceili(left) if left >= 0.0 else "")
+	_holds.text = holds_text(eco, b)
+	_holds.visible = _holds.text != ""
+	# Its health is only worth a line once it is hurt.
+	_health.visible = _health.share < 1.0
 	if _pause != null:
 		_pause.text = Lang.t("Resume work") if b.get("paused", false) else Lang.t("Pause work")
 	if _fit != null:
@@ -700,6 +708,41 @@ func _refresh_building() -> void:
 			_tear.add_theme_font_size_override("font_size", 16)
 		else:
 			_tear.text = Lang.t("Tear down")
+
+
+## Seconds until the house is built or the next ware is done, -1 if neither runs.
+static func seconds_left(eco: Economy, b: Dictionary) -> float:
+	var spec: Dictionary = Economy.TYPES[b["type"]]
+	var pace := eco.vigor * eco.sites.share(b)
+	if b["state"] == Economy.State.CONSTRUCTION:
+		var built: float = b["progress"]
+		pace = eco.build_speed * eco.vigor
+		return (1.0 - built) * spec["build_time"] / pace if built > 0.0 and pace > 0.0 else -1.0
+	pace *= eco.work_speed * eco.current * Upgrades.work(b)
+	if spec["output"] == -1 or b["timer"] <= 0.0 or b.get("paused", false) or pace <= 0.0:
+		return -1.0
+	return maxf(0.0, spec["cycle"] - b["timer"]) / pace
+
+
+## What a workshop has in the house and what waits at its flag to be fetched.
+static func holds_text(eco: Economy, b: Dictionary) -> String:
+	if b["state"] != Economy.State.ACTIVE or Economy.TYPES[b["type"]]["output"] == -1:
+		return ""
+	var house: Dictionary = b["stock"]
+	var flag := {}
+	for id: int in eco.flags.get(b["flag"], []):
+		if eco.wares.has(id):
+			var type: int = eco.wares[id]["type"]
+			flag[type] = flag.get(type, 0) + 1
+	var parts := PackedStringArray()
+	for pair: Array in [[Lang.t("Inside: %s"), house], [Lang.t("At the flag: %s"), flag]]:
+		var goods := PackedStringArray()
+		for type: int in pair[1]:
+			if pair[1][type] > 0:
+				goods.append("%d %s" % [pair[1][type], Lang.t(Names.WARES[type])])
+		if not goods.is_empty():
+			parts.append(pair[0] % ", ".join(goods))
+	return " · ".join(parts)
 
 
 ## One line on what a building is doing or waiting for.
@@ -797,12 +840,16 @@ class Meter extends HBoxContainer:
 				share = value
 				_bar.queue_redraw()
 	var _bar := Control.new()
+	var _note := UiKit.label("", 14, Palette.TEXT, 600)
+	var _wide := 0.0
 
 	func _init(icon: String, color: Color, width: float) -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_theme_constant_override("separation", 8)
 		add_child(Icon.new(icon, 22.0))
-		_bar.custom_minimum_size = Vector2(width - 30.0, 10)
+		_wide = width - 30.0
+		_note.visible = false
+		_bar.custom_minimum_size = Vector2(_wide, 10)
 		_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_bar.draw.connect(func() -> void:
 			var y := _bar.size.y / 2.0
@@ -813,3 +860,12 @@ class Meter extends HBoxContainer:
 					_bar.draw_circle(Vector2(5, y), 5.0, part[1])
 					_bar.draw_circle(Vector2(lerpf(5.0, right, part[0]), y), 5.0, part[1]))
 		add_child(_bar)
+		add_child(_note)
+
+	## Words after the bar, such as the seconds left.
+	func note(text: String) -> void:
+		if _note.text == text:
+			return
+		_note.text = text
+		_note.visible = text != ""
+		_bar.custom_minimum_size.x = _wide - (40.0 if text != "" else 0.0)

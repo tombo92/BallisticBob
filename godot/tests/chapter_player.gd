@@ -46,22 +46,32 @@ func _decide() -> void:
 			_drill(b)
 	if _second % EVERY == 0:
 		_build()
+	if _second % 40 == 0:
+		_defend()
 	if level.army != null:
 		_attack()
 	if level.conquest != null:
 		_war()
 
 
+## A post right where Fizzers have got through.
+func _defend() -> void:
+	for e in level.combat.enemies:
+		if e["target"] != -1 and level.count_placed("outpost") < 16:
+			DemoLevel.place_near(level.eco, "outpost", e["tile"])
+			return
+
+
 ## What the chapter asks for first, then what keeps the village alive.
 func _build() -> void:
 	var wanted := {"woodcutter": 2, "quarry": 2, "sawmill": 2, "farm": 3, "well": 3}
-	if level.eco.time > 60.0:
-		wanted["outpost"] = mini(3 + int(level.eco.time / 150.0), 13)
 	if level.chapter > 0:
 		wanted["mine"] = 1
 		wanted["smelter"] = 1
 	var asked: Dictionary = level.chapters[level.chapter]["goal"].get("buildings", {})
-	var order: Array = asked.keys() + wanted.keys()
+	# Watch posts first, as the guide says.
+	wanted["outpost"] = mini(2 + int(level.eco.time / 140.0), 13)
+	var order: Array = ["outpost"] + asked.keys() + wanted.keys()
 	for type: String in order:
 		var need := maxi(int(asked.get(type, 0)), int(wanted.get(type, 0)))
 		if level.count_placed(type) >= need or not type in level.allowed or level.order_problem(type) != "":

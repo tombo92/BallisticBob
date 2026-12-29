@@ -578,6 +578,14 @@ static func part_mesh(name: String, way := "") -> ArrayMesh:
 			s.use(Paint.WOOD_DARK).rod(Vector3.ZERO, Vector3(0, 0.62, 0), 0.02)
 			s.use(Paint.RED).box(Vector3(0.12, 0.53, 0), Vector3(0.22, 0.15, 0.015), Vector3.ZERO, 0.007)
 			s.box(Vector3(0.27, 0.53, 0), Vector3(0.1, 0.08, 0.013), Vector3.ZERO, 0.006)
+		"handcart":
+			# Pushed from behind (-z), the load lies in the tray.
+			s.use(Paint.WOOD).box(Vector3(0, 0.15, 0), Vector3(0.3, 0.05, 0.34), Vector3.ZERO, 0.015)
+			for side in [-1.0, 1.0]:
+				s.use(Paint.WOOD_PALE).box(Vector3(side * 0.14, 0.2, 0), Vector3(0.025, 0.07, 0.34), Vector3.ZERO, 0.008)
+				s.use(Paint.WOOD_DARK).rod(Vector3(side * 0.16, 0.1, 0.04), Vector3(side * 0.2, 0.1, 0.04), 0.1, 0.1, 12)
+				s.use(Paint.METAL).rod(Vector3(side * 0.2, 0.1, 0.04), Vector3(side * 0.212, 0.1, 0.04), 0.03, 0.03, 8)
+				s.use(Paint.WOOD_PALE).rod(Vector3(side * 0.11, 0.17, -0.14), Vector3(side * 0.11, 0.29, -0.3), 0.016)
 		"scaffold":
 			for x in [-0.55, 0.55]:
 				for z in [-0.5, 0.5]:
