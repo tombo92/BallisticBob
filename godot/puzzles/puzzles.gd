@@ -23,7 +23,7 @@ const ALL: Array[Dictionary] = [
 			+ "with it. No house may be hit. Three blows."},
 	{"id": "seesaw", "name": "Seesaw", "topic": "Law of the lever", "level": 1, "cost": 1, "icon": "block",
 		"unlocks": ["quarry", "wall"],
-		"rule": "Drag all three stones onto the beam until it rests level. Further out, a stone weighs more."},
+		"rule": "Drag all the stones onto the beam until it rests level. Further out, a stone weighs more."},
 	{"id": "garden", "name": "Flower Breeding", "topic": "Genetics", "level": 1, "cost": 2, "icon": "flower_pink",
 		"unlocks": ["farm"],
 		"rule": "Breed the wanted flower. Colour: RR red, Rr pink, rr white. Size: one G is enough to be tall."},
@@ -83,9 +83,36 @@ static func locked(level: Level, researched: Array) -> Array:
 		return not t in researched and not t in level.start and not for_type(t).is_empty())
 
 
+## The new rule of stage 2 and 3, for the puzzles that have them. A building
+## grows a stage once its puzzle was solved with that rule.
+const STAGES := {
+	"pipes": ["Linked valves: two pipes with the same dot turn together.",
+		"Every turn counts: only a few are left."],
+	"trees": ["The old mushroom in the green ring has to stay standing.",
+		"The wind turns: every blow has to fall in another direction."],
+	"seesaw": ["The beam is cracked: no two stones may hang side by side.",
+		"Four stones now, and still no two side by side."],
+}
+
+
+## The stage `b` would reach next: 2 or 3.
+static func next_stage(b: Dictionary) -> int:
+	return 2 if b.get("upgrade", "") == "" else 3
+
+
+## What still has to be solved before `b` may grow, as "puzzle:stage", or "".
+static func stage_lock(b: Dictionary, researched: Array) -> String:
+	var id: String = for_type(b["type"]).get("id", "")
+	if not STAGES.has(id):
+		return ""
+	var key := "%s:%d" % [id, next_stage(b)]
+	return "" if key in researched else key
+
+
 ## A new puzzle of this kind with a task from the bank. `pick` chooses the task.
-static func make(id: String, pick: int) -> Puzzle:
-	var tasks: Array = (load(BANK) as JSON).data[id]
+static func make(id: String, pick: int, stage := 1) -> Puzzle:
+	var tasks: Array = (load(BANK) as JSON).data[id + (str(stage) if stage > 1 else "")]
 	var puzzle: Puzzle = load("res://puzzles/kinds/%s.gd" % id).new()
+	puzzle.stage = stage
 	puzzle.setup(tasks[posmod(pick, tasks.size())])
 	return puzzle

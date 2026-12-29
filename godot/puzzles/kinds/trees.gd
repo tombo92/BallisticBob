@@ -11,6 +11,9 @@ const DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), 
 
 var _cells := {}  ## cell -> height 1..3, HOUSE or ROCK
 var _blows := 3
+var _keep := -1  ## the old mushroom that has to stay
+var _wind := false  ## every direction only once
+var _used: Array = []  ## directions struck so far
 var _plan: Array = []  ## [cell, direction] still to do, empty once the player left it
 var _held := {}
 var _falls: Array = []
@@ -24,6 +27,8 @@ func setup(task: Dictionary) -> void:
 	for pair: Array in task["cells"]:
 		_cells[int(pair[0])] = int(pair[1])
 	_blows = int(task["blows"])
+	_keep = int(task.get("keep", -1))
+	_wind = task.get("wind", false)
 	_plan = task["solution"].map(func(s: Array) -> Array: return ints(s))
 
 
@@ -67,17 +72,20 @@ static func _reach(cells: Dictionary, at: int, d: int, height: int) -> Array:
 
 
 ## The blows that clear the board with at most `blows`, or null.
-static func plan(cells: Dictionary, blows: int) -> Variant:
-	if standing(cells).is_empty():
+static func plan(cells: Dictionary, blows: int, keep := -1, wind := false,
+		used: Array = []) -> Variant:
+	if standing(cells).all(func(i: int) -> bool: return i == keep):
 		return []
 	if blows <= 0:
 		return null
 	for i: int in standing(cells):
 		for d in 4:
-			var r := fell(cells, i, d)
-			if r.is_empty():
+			if i == keep or (wind and d in used):
 				continue
-			var rest: Variant = plan(r["cells"], blows - 1)
+			var r := fell(cells, i, d)
+			if r.is_empty() or (keep >= 0 and not r["cells"].has(keep)):
+				continue
+			var rest: Variant = plan(r["cells"], blows - 1, keep, wind, used + [d])
 			if rest != null:
 				return [[i, d]] + rest
 	return null
@@ -117,7 +125,7 @@ func release(at: Vector2) -> void:
 ## One blow: the tree on `i` falls to `d`, unless a house is in the way.
 func strike(i: int, d: int) -> void:
 	var r := fell(_cells, i, d)
-	if r.is_empty():
+	if r.is_empty() or _forbidden(i, d, r["cells"]):
 		Sfx.play("no")
 		burst(cell_mid(i, ORIGIN, SIDE, COLUMNS), Color("ff6060"), 40, 130.0)
 		return
@@ -128,17 +136,23 @@ func strike(i: int, d: int) -> void:
 		f["down"] = false
 	_cells = r["cells"]
 	_blows -= 1
+	_used.append(d)
 	_tip = []
 	if not _plan.is_empty() and _plan[0] == [i, d]:
 		_plan.pop_front()
 	else:
-		var found: Variant = plan(_cells, _blows)
+		var found: Variant = plan(_cells, _blows, _keep, _wind, _used)
 		_plan = found if found != null else []
 		_stuck = found == null
 
 
+func _forbidden(i: int, d: int, after: Dictionary) -> bool:
+	return i == _keep or (_wind and d in _used) or (_keep >= 0 and not after.has(_keep))
+
+
 func is_won() -> bool:
-	return standing(_cells).is_empty() and _falls.all(func(f: Dictionary) -> bool: return f["t"] > 1.0)
+	return standing(_cells).all(func(i: int) -> bool: return i == _keep) \
+			and _falls.all(func(f: Dictionary) -> bool: return f["t"] > 1.0)
 
 
 func is_lost() -> bool:
@@ -194,6 +208,9 @@ func paint() -> void:
 		var at := cell_mid(_tip[0], ORIGIN, SIDE, COLUMNS)
 		brush.circle(at, 40.0 + sin(time * 6.0) * 3.0, Brush.NONE, Color("ffc964"), 5)
 		brush.arrow(at, at + Vector2(DIRS[_tip[1]]) * 66.0, Color("ffc964"), 8)
+	if _keep >= 0:
+		var old := cell_mid(_keep, ORIGIN, SIDE, COLUMNS)
+		brush.circle(old, 40.0, Brush.NONE, Color("8fe38a"), 4)
 	brush.mascot("woodcutter", Vector2(36, 450), 58, cheering())
 
 
@@ -222,7 +239,8 @@ func _paint_aim() -> void:
 	if _held["at"].distance_to(from) <= 28.0:
 		return
 	var d := _way(_held["at"] - from)
-	var bad := fell(_cells, i, d).is_empty()
+	var after := fell(_cells, i, d)
+	var bad := after.is_empty() or _forbidden(i, d, after["cells"])
 	var hit := _reach(_cells, i, d, _cells[i])
 	for j: int in hit:
 		brush.box(Rect2(cell_mid(j, ORIGIN, SIDE, COLUMNS) - Vector2(36, 36), Vector2(72, 72)), 12,

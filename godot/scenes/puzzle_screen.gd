@@ -22,6 +22,7 @@ var _hint: Button
 var _go: Button
 var _banner: Label
 var _pick := 0
+var _stage := 1
 
 
 func _init(unlocked: int, researched: Array, level: Level = null) -> void:
@@ -41,10 +42,12 @@ func _ready() -> void:
 		play(info["id"])
 
 
-## Opens straight into the puzzle `id` and leaves when it is closed.
+## Opens straight into the puzzle `id` ("trees" or "trees:2") and leaves when
+## it is closed.
 func only(id: String) -> void:
 	_single = true
-	info = Puzzles.by_id(id)
+	_stage = int(id.get_slice(":", 1)) if ":" in id else 1
+	info = Puzzles.by_id(id.get_slice(":", 0))
 
 
 func _clear() -> void:
@@ -128,7 +131,7 @@ func play(id: String) -> void:
 	_clear()
 	info = Puzzles.by_id(id)
 	_pick += 1
-	puzzle = Puzzles.make(id, _pick)
+	puzzle = Puzzles.make(id, _pick, _stage)
 	puzzle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	puzzle.offset_right = -SIDE
 	puzzle.solved.connect(_on_solved)
@@ -141,8 +144,12 @@ func play(id: String) -> void:
 	card.offset_bottom = -8
 	var v := UiKit.column(10)
 	v.add_child(UiKit.label(info["name"], 26, Palette.TEXT, 650))
-	v.add_child(UiKit.paragraph("%s · %s" % [Lang.t(info["topic"]), reward_text(info)], SIDE - 44, 16, Palette.ACCENT))
-	var rule := UiKit.paragraph(info["rule"], SIDE - 44, 16)
+	var reward := reward_text(info) if _stage == 1 else Lang.t("Stage %d of 3") % _stage
+	v.add_child(UiKit.paragraph("%s · %s" % [Lang.t(info["topic"]), reward], SIDE - 44, 16, Palette.ACCENT))
+	var words := Lang.t(info["rule"])
+	if _stage > 1:
+		words = "%s %s" % [Lang.t(Puzzles.STAGES[id][_stage - 2]), words]
+	var rule := UiKit.paragraph(words, SIDE - 44, 16 if _stage == 1 else 14)
 	rule.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rule.clip_text = true
 	v.add_child(rule)
@@ -202,11 +209,12 @@ func can_pay() -> bool:
 
 
 func _on_solved() -> void:
-	for t: String in info["unlocks"]:
+	var learned: Array = info["unlocks"] if _stage == 1 else ["%s:%d" % [info["id"], _stage]]
+	for t: String in learned:
 		if not t in _researched:
 			_researched.append(t)
 	solved.emit(info["id"])
-	_banner.text = Lang.t("Researched: %s") % reward_text(info)
+	_banner.text = Lang.t("Researched: %s") % (reward_text(info) if _stage == 1 else Lang.t("Stage %d of 3") % _stage)
 	_banner.visible = true
 	UiKit.arrive(_banner)
 	Sfx.play("win")

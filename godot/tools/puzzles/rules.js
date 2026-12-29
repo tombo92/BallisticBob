@@ -596,4 +596,69 @@ function genReactor(r) {
   return p;
 }
 
-if (typeof module !== "undefined") module.exports = { seeded, retry, genPipes, pipesWon, pipeSolutions, turn, genGears, gearWon, gearSolutions, genCannon, fly, aim, genLight, lightWon, lightSolutions, genTrees, fell, fellPlan, treesLeft, genSeesaw, seesawSolutions, genGarden, breedDepth, genSonar, sonarRun, genMolecule, moleculeSolutions, moleculeWon, genRotor, rotorSolutions, rotorWon, genCircuit, circuitSolutions, circuitWon, genDrone, flight, shortest, genReactor, reactorSolutions, reactorWon };
+// ---------------- Stufe 2 und 3: dieselben Rätsel mit je einer neuen Regel
+// Rohre, Stufe 2: gekoppelte Ventile drehen sich gemeinsam.
+function genPipesLinked(r) {
+  const p = genPipes(r);
+  if (!p) return null;
+  const spots = shuffled(r, [...Array(N * N).keys()].filter(i => p.solution[i] !== 15));
+  const links = [[spots[0], spots[1]], [spots[2], spots[3]]];
+  for (const [a, b] of links) {
+    const k = 1 + int(r, 3);
+    for (const i of [a, b]) { let m = p.solution[i]; for (let t = 0; t < k; t++) m = turn(m); p.start[i] = m; }
+  }
+  return pipesWon(p.start) ? null : { start: p.start, solution: p.solution, links };
+}
+// Kleinste Zahl an Drehungen bis zur Lösung.
+function pipeTurns(start, solution) {
+  return start.reduce((sum, m, i) => { let k = 0; while (m !== solution[i]) { m = turn(m); k++; } return sum + k; }, 0);
+}
+// Stufe 3: nur wenige Drehungen (die nötigen und zwei zur Reserve).
+function genPipesCounted(r) {
+  const p = genPipes(r);
+  return p && { ...p, turns: pipeTurns(p.start, p.solution) + 2 };
+}
+// Fällplan mit Regeln: `keep` muss stehen bleiben, bei `wind` jede Richtung nur einmal.
+function fellRuled(cells, blows, keep, wind, used = []) {
+  const left = treesLeft(cells);
+  if (left.every(k => +k === keep)) return [];
+  if (!blows) return null;
+  for (const i of left) for (let d = 0; d < 4; d++) {
+    if (+i === keep || (wind && used.includes(d))) continue;
+    const res = fell(cells, +i, d);
+    if (!res || (keep >= 0 && !res.cells[keep])) continue;
+    const rest = fellRuled(res.cells, blows - 1, keep, wind, [...used, d]);
+    if (rest) return [[+i, d], ...rest];
+  }
+  return null;
+}
+function genTreesOld(r) {
+  const p = genTrees(r);
+  if (!p) return null;
+  for (const k of shuffled(r, treesLeft(p.cells))) {
+    const keep = +k, solution = fellRuled(p.cells, 3, keep, false);
+    if (solution && !fellRuled(p.cells, 2, keep, false)) return { cells: p.cells, blows: 3, keep, solution };
+  }
+  return null;
+}
+function genTreesWind(r) {
+  const p = genTrees(r);
+  const solution = p && fellRuled(p.cells, 3, -1, true);
+  return solution ? { cells: p.cells, blows: 3, wind: true, solution } : null;
+}
+// Wippe: keine zwei Steine auf benachbarten Kerben. Die Regel muss etwas ändern.
+const apart = (fixed, put) => {
+  const all = [...Object.keys(fixed), ...Object.keys(put)].map(Number);
+  return Object.keys(put).every(a => all.every(b => Math.abs(a - b) !== 1));
+};
+function genSeesawApart(r, stones, weighted) {
+  const n = shuffled(r, NOTCH), fixed = {};
+  for (let k = 0; k < weighted; k++) fixed[n[k]] = 2 + int(r, 7);
+  const tray = shuffled(r, [1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, stones);
+  const all = seesawSolutions({ fixed, tray }), found = all.filter(put => apart(fixed, put));
+  return found.length === 1 && all.length > 1 ? { fixed, tray, solution: found[0], apart: true } : null;
+}
+const genSeesaw2 = r => genSeesawApart(r, 3, 3);
+const genSeesaw3 = r => genSeesawApart(r, 4, 2);
+
+if (typeof module !== "undefined") module.exports = { genPipesLinked, genPipesCounted, pipeTurns, fellRuled, genTreesOld, genTreesWind, apart, genSeesaw2, genSeesaw3, seeded, retry, genPipes, pipesWon, pipeSolutions, turn, genGears, gearWon, gearSolutions, genCannon, fly, aim, genLight, lightWon, lightSolutions, genTrees, fell, fellPlan, treesLeft, genSeesaw, seesawSolutions, genGarden, breedDepth, genSonar, sonarRun, genMolecule, moleculeSolutions, moleculeWon, genRotor, rotorSolutions, rotorWon, genCircuit, circuitSolutions, circuitWon, genDrone, flight, shortest, genReactor, reactorSolutions, reactorWon };

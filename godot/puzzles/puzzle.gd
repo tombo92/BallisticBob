@@ -11,6 +11,7 @@ var backdrop := ""  ## picture behind the board
 var go_text := ""  ## a puzzle that is started by a button names it here
 var lost_text := Lang.t("That was not enough. Tap “New”.")
 var done := false
+var stage := 1  ## of the building it researches: 2 and 3 add a rule
 var brush := Brush.new()
 var time := 0.0
 

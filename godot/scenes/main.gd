@@ -186,6 +186,7 @@ func _on_researched(id: String) -> void:
 	if current_level == null:
 		return
 	current_level.locked = Puzzles.locked(current_level, progress.researched)
+	current_level.research = progress.researched
 	if id == "drone":
 		current_level.eco.build_speed *= Puzzles.BUILD_BONUS
 	(ui as GameUI).panel.researched()
@@ -245,6 +246,7 @@ func play_opening(at_start := false) -> void:
 	var known := progress.film > 0 or not progress.best.is_empty()
 	current_level = Level.load_level(1, progress.perks())
 	current_level.locked = Puzzles.locked(current_level, progress.researched)
+	current_level.research = progress.researched
 	_show_planet()
 	view.zoom_to(Globe.ZOOM_START)
 	film = Opening.new(view)
@@ -270,6 +272,7 @@ func start_level(number: int) -> void:
 		return
 	Snapshot.resume(current_level)
 	current_level.locked = Puzzles.locked(current_level, progress.researched)
+	current_level.research = progress.researched
 	_show_planet()
 	view.fly_in()
 	_show_ui(true)

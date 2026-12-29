@@ -605,6 +605,7 @@ static func _stage_text(b: Dictionary) -> String:
 
 ## The first tap tells what it does and costs, the second one starts it.
 func _on_upgrade(b: Dictionary, id: String) -> void:
+	var lock: String = Puzzles.stage_lock(b, level.research) if level.research != null else ""
 	if _picked_upgrade != id:
 		_picked_upgrade = id
 		for other: String in _upgrade:
@@ -614,8 +615,13 @@ func _on_upgrade(b: Dictionary, id: String) -> void:
 			price.append(Names.count(w, Upgrades.cost(id)[w]))
 		_upgrade_text.text = "%s. %s" % [Lang.t(Upgrades.ALL[id]["text"]),
 			Lang.t("Tap again: %s, takes %s") % [", ".join(price), Names.clock(Upgrades.takes(id))]]
+		if lock != "":
+			_upgrade_text.text += ". " + Lang.t("Tap again to solve its puzzle first.")
 		Sfx.play("tap")
 		_card.reset_size()
+		return
+	if lock != "":
+		research_wanted.emit(lock)
 		return
 	var why := Upgrades.apply(level.eco, b, id)
 	if why != "":

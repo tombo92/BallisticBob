@@ -11,6 +11,8 @@ const num = v => Math.round(v * 10000) / 10000;
 const entries = o => Object.entries(o).map(([k, v]) => [+k, v]);
 const gear = g => [num(g.x), num(g.y), g.r];
 
+const felled = p => ({ cells: entries(p.cells).map(([i, v]) => [i, v === "H" ? -1 : v === "R" ? -2 : v]), blows: p.blows, keep: p.keep ?? -1, wind: !!p.wind, solution: p.solution });
+const beam = p => ({ fixed: entries(p.fixed), tray: p.tray, solution: entries(p.solution), apart: true });
 const KINDS = {
   pipes: [L.genPipes, p => p],
   gears: [L.genGears, p => ({ motor: gear(p.motor), saw: gear(p.saw), need: p.need, pegs: p.pegs.map(q => [num(q.x), num(q.y)]), tray: p.tray, solution: p.solution, want: p.want })],
@@ -25,6 +27,13 @@ const KINDS = {
   circuit: [L.genCircuit, p => ({ lamps: p.lamps, switches: p.switches, count: p.count, want: p.want, solution: p.solution })],
   drone: [L.genDrone, p => ({ start: p.start, plank: p.plank, house: p.house, rocks: p.rocks, slots: p.slots, solution: p.solution })],
   reactor: [L.genReactor, p => ({ clues: p.clues, solution: p.solution })],
+ // Stage 2 and 3 of the building puzzles. Keep them last: the order of generation fixes the tasks.
+  pipes2: [L.genPipesLinked, p => p],
+  pipes3: [L.genPipesCounted, p => p],
+  trees2: [L.genTreesOld, felled],
+  trees3: [L.genTreesWind, felled],
+  seesaw2: [L.genSeesaw2, beam],
+  seesaw3: [L.genSeesaw3, beam],
 };
 
 const bank = {};
