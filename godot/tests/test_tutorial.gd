@@ -53,7 +53,7 @@ func test_building_ahead_of_the_guide_is_fine() -> void:
 
 
 func test_level_two_guide_covers_the_way() -> void:
-	var lv := Level.load_level(2)
+	var lv := skirmish()
 	lv.army = null  # the guide shows the defence, see test_army.gd for the camps
 	var guide := WaveGuide.new(lv)
 	for i in 2:

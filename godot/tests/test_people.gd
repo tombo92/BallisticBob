@@ -47,7 +47,7 @@ func test_a_building_needs_somebody_who_learns_it() -> void:
 
 
 func test_without_glimmers_nothing_works() -> void:
-	var lv := Level.load_level(2)
+	var lv := skirmish()
 	lv.eco.people.free = 0
 	lv.needs.next_at = INF
 	var post := _place(lv, "outpost")
@@ -62,7 +62,7 @@ func test_without_glimmers_nothing_works() -> void:
 
 
 func test_a_free_guard_learns_another_job() -> void:
-	var lv := Level.load_level(2)
+	var lv := skirmish()
 	lv.needs.next_at = INF
 	lv.eco.people.free = 2
 	lv.eco.people.skilled = {"outpost": 2}
@@ -75,7 +75,7 @@ func test_a_free_guard_learns_another_job() -> void:
 
 
 func test_a_crew_takes_its_skills_along() -> void:
-	var people := Level.load_level(2).eco.people
+	var people := skirmish().eco.people
 	people.free = 5
 	people.skilled = {"outpost": 2, "mine": 1}
 	check(people.enlist(3), "three board")
@@ -84,7 +84,7 @@ func test_a_crew_takes_its_skills_along() -> void:
 
 
 func test_who_is_fed_brings_friends() -> void:
-	var lv := Level.load_level(2)
+	var lv := skirmish()
 	lv.eco.people.free = 0
 	for w in Needs.WARES:
 		lv.eco.capsule()["stock"][w] = 12
@@ -97,7 +97,7 @@ func test_who_is_fed_brings_friends() -> void:
 
 
 func test_ships_need_a_crew() -> void:
-	var lv := Level.load_level(3)
+	var lv := war_level()
 	var yard := _place(lv, "shipyard")
 	Level._finish_now(lv.eco, yard["id"])
 	yard["stock"][Economy.Ware.PLANK] = 9
@@ -140,7 +140,7 @@ func test_every_level_has_a_lake() -> void:
 
 
 func test_a_full_store_stops_the_makers() -> void:
-	var lv := Level.load_level(2)
+	var lv := skirmish()
 	lv.eco.advance(400.0)
 	for w in Economy.FULL:
 		check(lv.eco.stored(w) <= Economy.FULL[w] + 4, "%s stops at %d" % [Names.WARES[w], lv.eco.stored(w)])

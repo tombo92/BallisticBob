@@ -168,10 +168,22 @@ func _option(option: Dictionary, wide: float) -> Button:
 	return b
 
 
+## A new part of a long level: what happens and what it asks for.
+func show_chapter() -> void:
+	var now: Dictionary = level.chapters[level.chapter]
+	var v := _card(Lang.t("Chapter %d of %d: %s") % [level.chapter + 1, level.chapters.size(), Lang.t(now["title"])])
+	_text(v, Lang.t(now["text"]))
+	_text(v, Chapters.summary(level))
+	_buttons(v, [[Lang.t("Continue"), close]])
+
+
 func show_pause() -> void:
 	var v := _card("Pause")
 	_text(v, level.goal_text())
-	_briefing(v)
+	if level.chapters.is_empty():
+		_briefing(v)
+	else:
+		_text(v, Chapters.summary(level))
 	var sound := func() -> void:
 		sound_toggled.emit()
 		show_pause()

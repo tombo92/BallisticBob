@@ -5,6 +5,9 @@ extends Node
 
 const BUILDING := 45  ## most pictures the iris waits for a new planet
 
+const SAVE_EVERY := 10.0  ## seconds between two saves of a long level
+
+var _unsaved := 0.0
 var progress: Progress
 var view: PlanetView
 var ui: CanvasLayer
@@ -42,6 +45,7 @@ func _fit_ui() -> void:
 
 
 func _clear() -> void:
+	_keep_run()
 	for n in [ui, film, view]:
 		if n != null:
 			n.queue_free()
@@ -206,7 +210,10 @@ func _level_button(number: int, primary: bool) -> Button:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(UiKit.label(_level_title(number), 21, ink, 600))
 	var best: Variant = progress.best.get(str(number))
-	if best != null:
+	var saved := Snapshot.saved_chapter(number)
+	if saved >= 0:
+		v.add_child(UiKit.label(Lang.t("Saved: chapter %d") % (saved + 1), 15, Color(ink, 0.8)))
+	elif best != null:
 		v.add_child(UiKit.label(Lang.t("Best time %s") % Names.clock(best), 15, Color(ink, 0.8)))
 	row.add_child(v)
 	var idea: String = progress.ideas.get(str(number), "")
@@ -261,6 +268,7 @@ func start_level(number: int) -> void:
 	if current_level == null:
 		show_menu()
 		return
+	Snapshot.resume(current_level)
 	current_level.locked = Puzzles.locked(current_level, progress.researched)
 	_show_planet()
 	view.fly_in()
@@ -278,14 +286,35 @@ func _show_ui(greet: bool) -> void:
 	var game_ui := GameUI.new(current_level, view)
 	game_ui.greet = greet
 	game_ui.leave_requested.connect(func() -> void: _through_iris(show_menu))
-	game_ui.level_requested.connect(func(n: int) -> void: _through_iris(start_level.bind(n)))
+	game_ui.level_requested.connect(func(n: int) -> void:
+		# "Restart" and "Again" begin afresh.
+		if current_level != null and n == current_level.number:
+			Snapshot.forget(n)
+			current_level = null
+		_through_iris(start_level.bind(n)))
 	game_ui.sound_toggled.connect(toggle_sound)
 	game_ui.puzzle_wanted.connect(open_puzzle)
 	ui = game_ui
 	add_child(ui)
 
 
-func _process(_delta: float) -> void:
+## A phone may close the page at any time: a long level is kept as it goes.
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT,
+			NOTIFICATION_WM_CLOSE_REQUEST]:
+		_keep_run()
+
+
+func _keep_run() -> void:
+	_unsaved = 0.0
+	if current_level != null and film == null:
+		Snapshot.keep(current_level)
+
+
+func _process(delta: float) -> void:
+	_unsaved += delta
+	if _unsaved >= SAVE_EVERY or (current_level != null and current_level.result != ""):
+		_keep_run()
 	# Again after the council, which meets once the level is won.
 	if current_level != null and current_level.result == "won" \
 			and current_level.get_meta("saved", "-") != current_level.chosen:

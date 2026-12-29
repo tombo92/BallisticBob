@@ -3,7 +3,7 @@ extends TestCase
 
 
 func _level2() -> Level:
-	var lv := Level.load_level(2)
+	var lv := skirmish()
 	lv.army = null  # these tests are about the waves, see test_army.gd
 	return lv
 

@@ -350,3 +350,14 @@ can be paused (`b["paused"]`) and upgraded once in one of two directions
 (`sim/upgrades.gd`: speed against toughness). Watch posts keep their fittings.
 `scenes/unit_panel.gd` is the panel for whoever walks: carrier, builder, squad
 (which can be called back) or Fizzer.
+
+## Chapters and kept runs
+
+Levels 2 and 3 are told in five chapters (`chapters` in the level file); what
+is still open is worked out by `game/chapters.gd`, and waves cannot be called
+early there. Such a run is kept every few seconds and when the page is left
+(`game/snapshot.gd`: all script variables of the simulation, onto a freshly
+loaded level; a changed level file drops the save). "Restart" forgets it.
+Fighting tests run on single fights in `tests/fixtures/`;
+`tests/chapter_player.gd` plays the real levels and checks they can be won and
+take at least 30 minutes.

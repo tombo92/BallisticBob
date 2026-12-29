@@ -10,6 +10,8 @@ extends RefCounted
 static func of(level: Level, guide: Tutorial) -> Dictionary:
 	if level.result != "":
 		return {}
+	if level.goal["type"] == "chapters":
+		return _chapter(level, guide)
 	var need: Dictionary = level.goal.get("buildings", {})
 	for type: String in need:
 		var placed := level.count_placed(type)
@@ -17,17 +19,52 @@ static func of(level: Level, guide: Tutorial) -> Dictionary:
 			var text := Lang.t("Build: %s") % Lang.t(Names.BUILDINGS[type])
 			if int(need[type]) > 1:
 				text += " (%d/%d)" % [placed, int(need[type])]
-			var tile := -1
-			if guide != null:
-				# Where the choice is the player's, show the ground it lives from, not the best spot.
-				tile = _nearest_ground(level, type) if guide.left_to_player(type) else guide.suggest(type)
-			return _out("build", text, tile, type)
+			return _out("build", text, _place_for(level, guide, type), type)
 	if level.ship != null and not level.ship.is_whole():
 		return _ship(level)
 	for b in level.eco.buildings:
 		if need.has(b["type"]) and b["state"] == Economy.State.CONSTRUCTION:
 			return _wait_for(b)
 	return _fight(level)
+
+
+## The first open task of the running chapter.
+static func _chapter(level: Level, guide: Tutorial) -> Dictionary:
+	var tasks := Chapters.tasks(level)
+	if tasks.is_empty():
+		return {}
+	var task := tasks[0]
+	var key: String = task["key"]
+	match task["kind"]:
+		"buildings":
+			return _chapter_build(level, guide, task)
+		"camps":
+			return _camps(level)
+		"forts":
+			return _out("conquer", Lang.t("Capture the towers: %d/%d") % [task["have"], task["need"]], -1)
+		"store":
+			var ware: int = Level.WARE_KEYS[key]
+			var text := Lang.t("Store up: %s %d/%d") % [Lang.t(Names.WARES[ware]), task["have"], task["need"]]
+			return _out("wait", text, level.eco.capsule()["tile"])
+	return _out("waves", Lang.t("Beat the waves: %d/%d") % [level.combat.waves_beaten(), level.combat.waves.size()],
+			level.combat.landing_tile)
+
+
+static func _chapter_build(level: Level, guide: Tutorial, task: Dictionary) -> Dictionary:
+	var key: String = task["key"]
+	if int(task["have"]) >= int(task["need"]):
+		return _out("wait", Lang.t("Wait: %s") % Lang.t(Names.BUILDINGS[key]), -1)
+	var text := Lang.t("Build: %s") % Lang.t(Names.BUILDINGS[key])
+	if int(task["need"]) > 1:
+		text += " (%d/%d)" % [task["have"], task["need"]]
+	return _out("build", text, _place_for(level, guide, key), key)
+
+
+static func _place_for(level: Level, guide: Tutorial, type: String) -> int:
+	if guide == null:
+		return -1
+	# Where the choice is the player's, show the ground it lives from, not the best spot.
+	return _nearest_ground(level, type) if guide.left_to_player(type) else guide.suggest(type)
 
 
 ## Once everything stands, the enemy is what is left.

@@ -22,7 +22,7 @@ func test_everything_level_one_asks_for_fits_inside() -> void:
 
 
 func test_a_guarded_post_widens_the_border_and_loses_it_again() -> void:
-	var lv := Level.load_level(2)
+	var lv := skirmish()
 	var eco := lv.eco
 	var before := eco.border.tiles().size()
 	eco.capsule()["stock"][Economy.Ware.PLANK] += 10

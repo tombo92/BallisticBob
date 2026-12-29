@@ -1,0 +1,112 @@
+class_name ChapterPlayer
+extends RefCounted
+## Plays a level in chapters the way a sensible player would, one decision a
+## second: what tests use to see that it can be won and how long that takes.
+
+const EVERY := 5  ## seconds between two new buildings
+
+var level: Level
+var log := PackedStringArray()  ## when each chapter ended
+var _guide: Tutorial
+var _posts: WaveGuide
+var _second := 0
+
+
+func _init(lv: Level) -> void:
+	level = lv
+	_guide = Tutorial.new(lv)
+	_posts = WaveGuide.new(lv)
+
+
+func play(limit := 3600) -> void:
+	var chapter := 0
+	while _second < limit and level.result == "":
+		_second += 1
+		_decide()
+		level.advance(1.0)
+		if level.chapter != chapter or level.result != "":
+			chapter = level.chapter
+			log.append("%s (%d lost, %d posts)" % [Names.clock(level.eco.time), level.eco.fallen,
+				level.count_active("outpost")])
+
+
+func _decide() -> void:
+	if level.decision() != "":
+		level.choose(Ideas.offers(level.number)[0] if level.decision() == "council"
+				else Meetings.ALL[level.meeting["id"]]["answers"].keys()[0])
+	for b in level.eco.buildings:
+		if b["state"] != Economy.State.ACTIVE:
+			continue
+		Upkeep.repair(level.eco, b)
+		if b["type"] == "reactor":
+			b["use"] = "cannons"
+		elif b["type"] == "outpost":
+			if level.eco.stored(Economy.Ware.METAL) >= Forge.COST + 3 and b["fitting"] == "":
+				Forge.fit(level.eco, b, "twin" if b["id"] % 2 == 0 else "plate")
+			_drill(b)
+	if _second % EVERY == 0:
+		_build()
+	if level.army != null:
+		_attack()
+	if level.conquest != null:
+		_war()
+
+
+## What the chapter asks for first, then what keeps the village alive.
+func _build() -> void:
+	var wanted := {"woodcutter": 2, "quarry": 2, "sawmill": 2, "farm": 3, "well": 3}
+	if level.eco.time > 60.0:
+		wanted["outpost"] = mini(3 + int(level.eco.time / 150.0), 13)
+	if level.chapter > 0:
+		wanted["mine"] = 1
+		wanted["smelter"] = 1
+	var asked: Dictionary = level.chapters[level.chapter]["goal"].get("buildings", {})
+	var order: Array = asked.keys() + wanted.keys()
+	for type: String in order:
+		var need := maxi(int(asked.get(type, 0)), int(wanted.get(type, 0)))
+		if level.count_placed(type) >= need or not type in level.allowed or level.order_problem(type) != "":
+			continue
+		var cost: Dictionary = Economy.TYPES[type]["cost"]
+		if not cost.keys().all(func(w: int) -> bool: return level.eco.stored(w) >= cost[w]):
+			continue
+		var tile := _posts.best_post() if type == "outpost" else _guide.suggest(type)
+		if tile != -1 and level.eco.build_with_road(type, tile) == "":
+			return
+
+
+func _drill(b: Dictionary) -> void:
+	var camp := _camp()
+	if camp.is_empty() or level.chapter < 2:
+		b["drill"] = ""
+		return
+	# The kind that beats the guard it will meet, by turns.
+	var guard: String = camp["guards"][b["id"] % camp["guards"].size()]["kind"]
+	for kind: String in Army.KINDS:
+		if Army.BEATS[kind] == guard:
+			b["drill"] = kind
+
+
+func _camp() -> Dictionary:
+	if level.army == null:
+		return {}
+	for camp in level.army.camps:
+		if not camp["razed"]:
+			return camp
+	return {}
+
+
+func _attack() -> void:
+	var camp := _camp()
+	if not camp.is_empty() and level.army.squads.is_empty() and level.army.at_home() >= camp["guards"].size() + 2:
+		level.army.send(camp["id"], level.army.pool.duplicate())
+
+
+func _war() -> void:
+	var war := level.conquest
+	var next := war.next_fort()
+	if next == -1:
+		return
+	war.aim(next)
+	var need: int = war.forts[next]["guards"].size() + 2
+	if war.landing_problem(next) == "" and war.force_for(next) >= need and war.on_the_way(next) == 0:
+		war.land(next)

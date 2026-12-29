@@ -1,0 +1,120 @@
+class_name Snapshot
+extends RefCounted
+## A running level as plain data, so it can be left and taken up again. Every
+## script variable of the simulation objects is kept; what a level file builds
+## anew (planets, the objects themselves) is not.
+
+const VERSION := 1
+## Level variables that the level file and the player's perks set.
+const LEVEL_KEYS := ["allowed", "ideas", "chosen", "answer", "chapter", "losses", "result"]
+
+
+static func path(number: int) -> String:
+	return "user://run_%d.sav" % number
+
+
+## Keeps the run of a long level, and forgets it once it is decided.
+static func keep(level: Level) -> void:
+	if level.chapters.is_empty():
+		return
+	if level.result != "":
+		forget(level.number)
+		return
+	var file := FileAccess.open(path(level.number), FileAccess.WRITE)
+	if file != null:
+		file.store_buffer(take(level))
+
+
+static func forget(number: int) -> void:
+	if FileAccess.file_exists(path(number)):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path(number)))
+
+
+## Takes up a kept run on a freshly loaded level. False if there is none.
+static func resume(level: Level) -> bool:
+	if not FileAccess.file_exists(path(level.number)):
+		return false
+	if restore(level, FileAccess.get_file_as_bytes(path(level.number))):
+		return true
+	forget(level.number)
+	return false
+
+
+## The chapter a kept run of level `number` stands in, or -1.
+static func saved_chapter(number: int) -> int:
+	if not FileAccess.file_exists(path(number)):
+		return -1
+	var data: Variant = bytes_to_var(FileAccess.get_file_as_bytes(path(number)))
+	if not (data is Dictionary) or data.get("version") != VERSION or data.get("file") != _stamp(number):
+		return -1
+	return data["level"]["chapter"]
+
+
+static func take(level: Level) -> PackedByteArray:
+	var data := {"version": VERSION, "number": level.number, "file": _stamp(level.number), "level": {}}
+	for key in LEVEL_KEYS:
+		data["level"][key] = level.get(key)
+	var parts := _parts(level)
+	for name: String in parts:
+		data[name] = _read(parts[name])
+	return var_to_bytes(data)
+
+
+## Puts `bytes` onto a freshly loaded level. False and untouched if they are
+## from another version of the game or of the level.
+static func restore(level: Level, bytes: PackedByteArray) -> bool:
+	var data: Variant = bytes_to_var(bytes)
+	if not (data is Dictionary) or data.get("version") != VERSION or data.get("number") != level.number \
+			or data.get("file") != _stamp(level.number):
+		return false
+	for key: String in data["level"]:
+		_put(level, key, data["level"][key])
+	var parts := _parts(level)
+	for name: String in parts:
+		for key: String in data[name]:
+			_put(parts[name], key, data[name][key])
+	# What is only worked out from the rest is worked out again.
+	level.eco._routes_dirty = true
+	level.eco.sites.touch()
+	level.eco.sites.changes += 1
+	if level.conquest != null:
+		level.combat.weaker = int(data["combat"]["weaker"])
+	return true
+
+
+static func _stamp(number: int) -> int:
+	return str((load(Level.path_for(number)) as JSON).data).hash()
+
+
+static func _parts(level: Level) -> Dictionary:
+	var out := {"eco": level.eco, "sites": level.eco.sites, "people": level.eco.people, "needs": level.needs,
+		"combat": level.combat, "power": level.power}
+	if level.conquest != null:
+		out["conquest"] = level.conquest
+	if level.ship != null:
+		out["ship"] = level.ship
+	if level.army != null:
+		out["army"] = level.army
+	if level.eco.border != null:
+		out["border"] = level.eco.border
+	return out
+
+
+static func _read(thing: Object) -> Dictionary:
+	var out := {}
+	for p in thing.get_property_list():
+		if not (p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE):
+			continue
+		var value: Variant = thing.get(p["name"])
+		if typeof(value) != TYPE_OBJECT:
+			out[p["name"]] = value
+	return out
+
+
+## Lists are filled in place, so a typed one keeps its type.
+static func _put(thing: Object, key: String, value: Variant) -> void:
+	var now: Variant = thing.get(key)
+	if now is Array:
+		(now as Array).assign(value)
+	else:
+		thing.set(key, value)

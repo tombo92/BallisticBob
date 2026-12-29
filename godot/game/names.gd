@@ -93,6 +93,7 @@ const PROBLEMS := {
 	"no warriors": "No warriors ready",
 	"outside border": "Outside your border. A watch post widens it.",
 	"fort before it": "Capture the tower before it first",
+	"not yet": "That tower has to wait for a later chapter",
 	"shield up": "The shield has to go first",
 	"no ship": "No ship ready yet",
 }
