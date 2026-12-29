@@ -15,6 +15,7 @@ var _tray: Array[Dictionary] = []
 var _held := {}
 var _angle := 0.0
 var _cut := 0.0
+var _unlike := false  ## wheels of the same size may not touch
 
 
 func setup(task: Dictionary) -> void:
@@ -24,12 +25,14 @@ func setup(task: Dictionary) -> void:
 	_saw = _gear(task["saw"])
 	_need = int(task["need"])
 	_want = int(task["want"])
+	_unlike = task.get("unlike", false)
 	_pegs = task["pegs"].map(func(p: Array) -> Vector2: return Vector2(p[0], p[1]))
 	_solution = task["solution"]
 	_put.resize(_pegs.size())
 	_put.fill(0.0)
+	var apart := minf(128.0, 500.0 / maxi(1, task["tray"].size() - 1))
 	for i in task["tray"].size():
-		_tray.append({"r": float(task["tray"][i]), "peg": -1, "at": Vector2(75 + i * 128, 478)})
+		_tray.append({"r": float(task["tray"][i]), "peg": -1, "at": Vector2(75 + i * apart, 478)})
 
 
 static func _gear(g: Array) -> Dictionary:
@@ -74,9 +77,19 @@ static func train(wheels: Array) -> Dictionary:
 	return {"spin": spin, "jam": jam, "overlap": overlap}
 
 
+## Whether two wheels of the same size mesh.
+static func twins(wheels: Array) -> bool:
+	for i in wheels.size():
+		for j in range(i + 1, wheels.size()):
+			var far: float = wheels[i]["at"].distance_to(wheels[j]["at"])
+			if wheels[i]["r"] == wheels[j]["r"] and absf(far - wheels[i]["r"] * 2.0) <= 0.08:
+				return true
+	return false
+
+
 func _runs() -> bool:
 	var wheels := _wheels()
-	if wheels.size() != _need + 2:
+	if wheels.size() != _need + 2 or (_unlike and twins(wheels)):
 		return false
 	var t := train(wheels)
 	return not t["jam"] and not t["overlap"] and t["spin"][1] == _want and not 0 in t["spin"]
@@ -155,6 +168,8 @@ func status() -> String:
 	var t := train(_wheels())
 	if t["jam"]:
 		return Lang.t("It jams!")
+	if _unlike and twins(_wheels()):
+		return Lang.t("Two wheels of the same size touch")
 	if t["spin"][1] == 0:
 		return Lang.t("Drag the wheels onto the pegs")
 	if t["spin"][1] != _want:
@@ -208,7 +223,7 @@ func paint() -> void:
 				brush.glow(at, w["r"] * U, Color(1.0, 0.19, 0.25, 0.65))
 	for g in _tray:
 		if g["peg"] < 0 and (_held.is_empty() or _held["gear"] != g):
-			_cog(g["r"], g["at"], 0.0, 0.66 if g["r"] > 1.5 else 0.75)
+			_cog(g["r"], g["at"], 0.0, (0.66 if g["r"] > 1.5 else 0.75) * (0.85 if _tray.size() > 5 else 1.0))
 	brush.mascot("sawyer", Vector2(645, 530), 58, cheering())
 	if _held.is_empty():
 		return

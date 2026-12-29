@@ -10,6 +10,7 @@ var _left := 3
 var _kids: Array = []
 var _held := {}
 var _tip := {}
+var _apart := false  ## no flower is crossed with itself
 
 
 func setup(task: Dictionary) -> void:
@@ -18,6 +19,7 @@ func setup(task: Dictionary) -> void:
 	_beds = task["start"].map(func(f: Array) -> Vector2i: return Vector2i(int(f[0]), int(f[1])))
 	_target = Vector2i(int(str(task["target"])[0]), int(str(task["target"])[1]))
 	_left = int(task["crosses"])
+	_apart = task.get("apart", false)
 
 
 static func looks(f: Vector2i) -> Vector2i:
@@ -37,15 +39,15 @@ static func cross(a: Vector2i, b: Vector2i) -> Array:
 
 
 ## Whether `target` can be bred from `have` within `crosses`.
-static func reachable(have: Array, target: Vector2i, crosses: int) -> bool:
+static func reachable(have: Array, target: Vector2i, crosses: int, apart := false) -> bool:
 	if have.any(func(f: Vector2i) -> bool: return looks(f) == target):
 		return true
 	if crosses <= 0:
 		return false
 	for i in have.size():
-		for j in range(i, have.size()):
+		for j in range(i + int(apart), have.size()):
 			for kid: Vector2i in cross(have[i], have[j]):
-				if looks(kid) == target or (not kid in have and reachable(have + [kid], target, crosses - 1)):
+				if looks(kid) == target or (not kid in have and reachable(have + [kid], target, crosses - 1, apart)):
 					return true
 	return false
 
@@ -87,7 +89,7 @@ func release(at: Vector2) -> void:
 	if _held.is_empty():
 		return
 	for j in _beds.size():
-		if _on_card(at, _bed(j)) and at.distance_to(_held["from"]) > 18.0:
+		if _on_card(at, _bed(j)) and at.distance_to(_held["from"]) > 18.0 and not (_apart and j == _held["i"]):
 			breed(_held["i"], j)
 			break
 	_held = {}
@@ -122,9 +124,9 @@ func hint() -> bool:
 		return false
 	for d in range(1, _left + 1):
 		for i in _beds.size():
-			for j in range(i, _beds.size()):
+			for j in range(i + int(_apart), _beds.size()):
 				for kid: Vector2i in cross(_beds[i], _beds[j]):
-					if looks(kid) == _target or (d > 1 and reachable(_beds + [kid], _target, d - 1)):
+					if looks(kid) == _target or (d > 1 and reachable(_beds + [kid], _target, d - 1, _apart)):
 						_tip = {"i": i, "j": j, "kid": kid}
 						return true
 	return false

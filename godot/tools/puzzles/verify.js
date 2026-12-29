@@ -25,4 +25,8 @@ check("Fällplan 2 (alter Pilz bleibt)", L.genTreesOld, p => !!L.fellRuled(p.cel
 check("Fällplan 3 (jede Richtung einmal)", L.genTreesWind, p => !!L.fellRuled(p.cells, 3, -1, true));
 check("Wippe 2 (mit Abstand, eine Lösung)", L.genSeesaw2, p => L.seesawSolutions(p).filter(put => L.apart(p.fixed, put)).length === 1);
 check("Wippe 3 (vier Steine, eine Lösung)", L.genSeesaw3, p => L.seesawSolutions(p).filter(put => L.apart(p.fixed, put)).length === 1);
+check("Zahnräder 2 (ungleiche, eine Lösung)", L.genGears2, p => L.gearRuled(p).solutions.length === 1 && L.unlike(L.wheelsOf(p, p.solution)));
+check("Zahnräder 3 (fünf Räder, eine Lösung)", L.genGears3, p => L.gearRuled(p).solutions.length === 1 && L.unlike(L.wheelsOf(p, p.solution)));
+check("Blumen 2 (ohne Selbstbestäubung lösbar)", L.genGarden2, p => L.breedApart(p.start, p.target, p.crosses) > 0);
+check("Blumen 3 (keine Kreuzung übrig)", L.genGarden3, p => L.breedApart(p.start, p.target, p.crosses) === p.crosses);
 process.exit(bad ? 1 : 0);

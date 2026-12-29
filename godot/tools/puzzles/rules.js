@@ -661,4 +661,80 @@ function genSeesawApart(r, stones, weighted) {
 const genSeesaw2 = r => genSeesawApart(r, 3, 3);
 const genSeesaw3 = r => genSeesawApart(r, 4, 2);
 
-if (typeof module !== "undefined") module.exports = { genPipesLinked, genPipesCounted, pipeTurns, fellRuled, genTreesOld, genTreesWind, apart, genSeesaw2, genSeesaw3, seeded, retry, genPipes, pipesWon, pipeSolutions, turn, genGears, gearWon, gearSolutions, genCannon, fly, aim, genLight, lightWon, lightSolutions, genTrees, fell, fellPlan, treesLeft, genSeesaw, seesawSolutions, genGarden, breedDepth, genSonar, sonarRun, genMolecule, moleculeSolutions, moleculeWon, genRotor, rotorSolutions, rotorWon, genCircuit, circuitSolutions, circuitWon, genDrone, flight, shortest, genReactor, reactorSolutions, reactorWon };
+// Zahnräder, Stufe 2 und 3: gleich große Räder dürfen sich nicht berühren.
+const wheelsOf = (p, put) => [p.motor, p.saw, ...p.pegs.flatMap((q, i) => put[i] ? [{ x: q.x, y: q.y, r: put[i] }] : [])];
+const unlike = wheels => wheels.every((a, i) => wheels.every((b, j) => j <= i || a.r !== b.r || Math.abs(dist(a, b) - a.r - b.r) > 0.08));
+function gearRuled(p) {
+  const found = new Map(), put = p.pegs.map(() => 0);
+  let plain = 0;
+  const walk = (from, tray) => {
+    if (found.size > 1) return;
+    if (p.tray.length - tray.length === p.need) {
+      if (gearWon(p, put)) { plain++; if (unlike(wheelsOf(p, put))) found.set(put.join(), put.slice()); }
+      return;
+    }
+    for (let i = from; i < p.pegs.length; i++) for (const size of new Set(tray)) {
+      const me = { x: p.pegs[i].x, y: p.pegs[i].y, r: size };
+      if (wheelsOf(p, put).some(o => dist(o, me) < o.r + size - 0.08)) continue;
+      put[i] = size;
+      const rest = tray.slice(); rest.splice(rest.indexOf(size), 1);
+      walk(i + 1, rest);
+      put[i] = 0;
+    }
+  };
+  walk(0, p.tray);
+  return { solutions: [...found.values()], plain };
+}
+function genGearsUnlike(r, need) {
+  const motor = { x: 2.2, y: 2.4 + r() * 5.8, r: 1.5 }, chain = [motor];
+  const inside = g => g.x - g.r > 0 && g.x + g.r < GW && g.y - g.r > 0 && g.y + g.r < GH;
+  for (let k = 0; k <= need; k++) {
+    const prev = chain[chain.length - 1];
+    const sizes = (k === need ? [1.5] : [1, 1.5, 2]).filter(s => s !== prev.r);
+    if (!sizes.length) return null;
+    const size = sizes[int(r, sizes.length)], a = [-75, -45, -20, 0, 20, 45, 75][int(r, 7)] * Math.PI / 180;
+    const g = { x: prev.x + Math.cos(a) * (prev.r + size), y: prev.y + Math.sin(a) * (prev.r + size), r: size };
+    if (!inside(g) || chain.slice(0, -1).some(o => dist(o, g) < o.r + g.r + 0.3)) return null;
+    chain.push(g);
+  }
+  const saw = chain.pop(), used = chain.slice(1);
+  if (saw.x < 10) return null;
+  const pegs = used.map(g => ({ x: g.x, y: g.y }));
+  for (let t = 0; t < 200 && pegs.length < 10; t++) {
+    const q = { x: 2 + r() * 13, y: 1.5 + r() * 7.6 };
+    if ([motor, saw].every(o => dist(o, q) > o.r + 1) && pegs.every(o => dist(o, q) > 1.7)) pegs.push(q);
+  }
+  const order = shuffled(r, pegs.map((_, i) => i));
+  const p = { motor, saw, need, pegs: order.map(i => pegs[i]), tray: [...used.map(g => g.r), [1, 1.5, 2][int(r, 3)]].sort() };
+  p.solution = order.map(i => i < used.length ? used[i].r : 0);
+  p.want = train([motor, saw, ...used]).spin[1];
+  if (!gearWon(p, p.solution) || !unlike(wheelsOf(p, p.solution))) return null;
+  return gearRuled(p).solutions.length === 1 ? { ...p, unlike: true } : null;
+}
+const genGears2 = r => genGearsUnlike(r, 4);
+const genGears3 = r => genGearsUnlike(r, 5);
+// Blumenzucht, Stufe 2 und 3: keine Blume mit sich selbst; bei 3 keine Kreuzung übrig.
+function breedApart(start, target, max) {
+  let level = [start];
+  for (let d = 1; d <= max; d++) {
+    const next = [];
+    for (const have of level) for (let i = 0; i < have.length; i++) for (let j = i + 1; j < have.length; j++)
+      for (const kid of cross(have[i], have[j])) {
+        if (looks(kid) === target) return d;
+        if (!have.some(f => FLOWER_KEY(f) === FLOWER_KEY(kid))) next.push([...have, kid]);
+      }
+    level = next;
+  }
+  return 0;
+}
+function genGardenApart(r, spare) {
+  const any = () => ({ c: int(r, 3), t: int(r, 3) });
+  const start = [any(), any()], want = any(), target = looks(want);
+  if (start.some(f => looks(f) === target)) return null;
+  const depth = breedApart(start, target, 3);
+  return depth >= 2 && (spare || depth === 3 || r() < 0.2) ? { start, target, crosses: depth + spare, depth, apart: true } : null;
+}
+const genGarden2 = r => genGardenApart(r, 1);
+const genGarden3 = r => genGardenApart(r, 0);
+
+if (typeof module !== "undefined") module.exports = { gearRuled, unlike, wheelsOf, genGears2, genGears3, breedApart, genGarden2, genGarden3, genPipesLinked, genPipesCounted, pipeTurns, fellRuled, genTreesOld, genTreesWind, apart, genSeesaw2, genSeesaw3, seeded, retry, genPipes, pipesWon, pipeSolutions, turn, genGears, gearWon, gearSolutions, genCannon, fly, aim, genLight, lightWon, lightSolutions, genTrees, fell, fellPlan, treesLeft, genSeesaw, seesawSolutions, genGarden, breedDepth, genSonar, sonarRun, genMolecule, moleculeSolutions, moleculeWon, genRotor, rotorSolutions, rotorWon, genCircuit, circuitSolutions, circuitWon, genDrone, flight, shortest, genReactor, reactorSolutions, reactorWon };

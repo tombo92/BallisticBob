@@ -13,6 +13,8 @@ const gear = g => [num(g.x), num(g.y), g.r];
 
 const felled = p => ({ cells: entries(p.cells).map(([i, v]) => [i, v === "H" ? -1 : v === "R" ? -2 : v]), blows: p.blows, keep: p.keep ?? -1, wind: !!p.wind, solution: p.solution });
 const beam = p => ({ fixed: entries(p.fixed), tray: p.tray, solution: entries(p.solution), apart: true });
+const cogs = p => ({ motor: gear(p.motor), saw: gear(p.saw), need: p.need, pegs: p.pegs.map(q => [num(q.x), num(q.y)]), tray: p.tray, solution: p.solution, want: p.want, unlike: true });
+const bed = p => ({ start: p.start.map(f => [f.c, f.t]), target: p.target, crosses: p.crosses, apart: true });
 const KINDS = {
   pipes: [L.genPipes, p => p],
   gears: [L.genGears, p => ({ motor: gear(p.motor), saw: gear(p.saw), need: p.need, pegs: p.pegs.map(q => [num(q.x), num(q.y)]), tray: p.tray, solution: p.solution, want: p.want })],
@@ -34,6 +36,10 @@ const KINDS = {
   trees3: [L.genTreesWind, felled],
   seesaw2: [L.genSeesaw2, beam],
   seesaw3: [L.genSeesaw3, beam],
+  gears2: [L.genGears2, cogs],
+  gears3: [L.genGears3, cogs],
+  garden2: [L.genGarden2, bed],
+  garden3: [L.genGarden3, bed],
 };
 
 const bank = {};

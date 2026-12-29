@@ -86,6 +86,10 @@ static func locked(level: Level, researched: Array) -> Array:
 ## The new rule of stage 2 and 3, for the puzzles that have them. A building
 ## grows a stage once its puzzle was solved with that rule.
 const STAGES := {
+	"gears": ["Worn teeth: two wheels of the same size may not touch.",
+		"Five wheels now, and still no two equal ones may touch."],
+	"garden": ["The bee never pollinates a flower with itself: cross two different ones.",
+		"Still two different flowers, and not one crossing to spare."],
 	"pipes": ["Linked valves: two pipes with the same dot turn together.",
 		"Every turn counts: only a few are left."],
 	"trees": ["The old mushroom in the green ring has to stay standing.",

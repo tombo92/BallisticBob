@@ -17,8 +17,12 @@ func test_stages_add_a_rule_and_stay_solvable() -> void:
 			for i in _bank()[id + str(stage)].size():
 				var p: Puzzle = Puzzles.make(id, i, stage)
 				for k in 20:
-					if p.hint() and id == "trees":
-						p.strike(p._tip[0], p._tip[1])
+					if p.hint():
+						if id == "trees":
+							p.strike(p._tip[0], p._tip[1])
+						elif id == "garden":
+							p.breed(p._tip["i"], p._tip["j"])
+							p.pick(p._kids.find(p._tip["kid"]))
 					_run(p, 4.0 if id == "trees" else 0.1)
 				_run(p, 4.0)
 				check(p.is_won(), "%s stage %d task %d" % [id, stage, i])

@@ -620,5 +620,10 @@
 	"The beam is cracked: no two stones may hang side by side.": "Der Balken ist rissig: Keine zwei Steine nebeneinander.",
 	"Four stones now, and still no two side by side.": "Jetzt vier Steine, und weiter keine zwei nebeneinander.",
 	"%d turns left": "noch %d Drehungen",
-	"Tap again to solve its puzzle first.": "Nochmal tippen: zuerst das Rätsel lösen."
+	"Tap again to solve its puzzle first.": "Nochmal tippen: zuerst das Rätsel lösen.",
+	"Worn teeth: two wheels of the same size may not touch.": "Abgenutzte Zähne: Zwei gleich große Räder dürfen sich nicht berühren.",
+	"Five wheels now, and still no two equal ones may touch.": "Jetzt fünf Räder, und weiter dürfen sich keine zwei gleichen berühren.",
+	"The bee never pollinates a flower with itself: cross two different ones.": "Die Biene bestäubt keine Blume mit sich selbst: Kreuze zwei verschiedene.",
+	"Still two different flowers, and not one crossing to spare.": "Weiter zwei verschiedene Blumen, und keine Kreuzung übrig.",
+	"Two wheels of the same size touch": "Zwei gleich große Räder berühren sich"
 }
