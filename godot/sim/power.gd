@@ -34,6 +34,7 @@ func tick() -> void:
 		elif b["state"] == Economy.State.DESTROYED and b["hp"] <= 0.0 and not _burst.has(b["id"]):
 			_burst[b["id"]] = true
 			_blast(b)
+	eco.powered = is_on()
 	eco.current = WORKS if feeds("works") else 1.0
 	eco.screen = FIELD if feeds("field") else 1.0
 	if conquest != null:

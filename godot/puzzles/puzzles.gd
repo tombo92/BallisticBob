@@ -99,17 +99,13 @@ const STAGES := {
 }
 
 
-## The stage `b` would reach next: 2 or 3.
-static func next_stage(b: Dictionary) -> int:
-	return 2 if b.get("upgrade", "") == "" else 3
+## The puzzle that opens each age for the whole village, as "puzzle:stage".
+const AGES := {2: "gears:2", 3: "seesaw:3", 4: "pipes:3"}
 
 
 ## What still has to be solved before `b` may grow, as "puzzle:stage", or "".
 static func stage_lock(b: Dictionary, researched: Array) -> String:
-	var id: String = for_type(b["type"]).get("id", "")
-	if not STAGES.has(id):
-		return ""
-	var key := "%s:%d" % [id, next_stage(b)]
+	var key: String = AGES.get(Upgrades.stage(b) + 1, "")
 	return "" if key in researched else key
 
 

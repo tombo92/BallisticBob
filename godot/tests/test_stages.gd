@@ -29,10 +29,12 @@ func test_stages_add_a_rule_and_stay_solvable() -> void:
 				p.free()
 
 
-func test_a_stage_asks_for_its_puzzle() -> void:
+func test_an_age_asks_for_its_puzzle() -> void:
 	var well := {"type": "well"}
-	check(Puzzles.stage_lock(well, []) == "pipes:2", "stage 2 first")
-	check(Puzzles.stage_lock(well, ["pipes:2"]) == "", "solved")
-	well["upgrade"] = "swift"
-	check(Puzzles.stage_lock(well, ["pipes:2"]) == "pipes:3", "then stage 3")
-	check(Puzzles.stage_lock({"type": "mine"}, []) == "", "no puzzle for this one yet")
+	check(Puzzles.stage_lock(well, []) == "gears:2", "the craft age first")
+	check(Puzzles.stage_lock(well, ["gears:2"]) == "", "solved for the whole village")
+	check(Puzzles.stage_lock({"type": "mine"}, ["gears:2"]) == "", "whatever the house")
+	well["stage"] = 2
+	check(Puzzles.stage_lock(well, ["gears:2"]) == "seesaw:3", "then the metal age")
+	well["stage"] = 3
+	check(Puzzles.stage_lock(well, []) == "pipes:3", "then the power age")

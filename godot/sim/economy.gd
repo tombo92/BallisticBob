@@ -109,6 +109,7 @@ var carrier_speed := CARRIER_SPEED
 var build_speed := 1.0  ## how fast builders walk and work
 var work_speed := 1.0  ## how fast producers work
 var current := 1.0  ## how much faster producers work with power from a reactor (sim/power.gd)
+var powered := false  ## a reactor burns, wherever its power goes
 var screen := 1.0  ## share of a hit that gets through the reactor's force field
 var vigor := 1.0  ## speed of everybody, lower while water or food is missing (sim/needs.gd)
 var reserve := {}  ## ware -> what the store should hold before workshops get any
@@ -501,7 +502,7 @@ func _update_buildings() -> void:
 					_finish(b)
 			continue
 		Upgrades.advance(b, TICK * vigor)
-		if spec["output"] == -1 or b.get("paused", false) or not Craft.is_manned(self, b):
+		if spec["output"] == -1 or b.get("paused", false) or Upgrades.is_growing(b) or not Craft.is_manned(self, b):
 			continue
 		if spec["input"] != -1 and b["stock"][spec["input"]] == 0 and b["timer"] == 0.0:
 			continue  # nothing to work on
