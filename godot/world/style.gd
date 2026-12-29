@@ -24,12 +24,6 @@ const COATS := {
 		Paint.CAPS[0]: Color(0.56, 0.36, 0.93),
 	},
 }
-const PLOTS := {
-	"": ["garden", "solar", "greenhouse", "cargo", "garden", "scope"],
-	"craft": ["market", "garden", "market", "greenhouse", "garden", "cargo"],
-	"guard": ["camp", "torches", "camp", "garden", "torches", "cargo"],
-	"star": ["beacon", "solar", "scope", "beacon", "solar", "greenhouse"],
-}
 ## Buildings that get no extra decoration: there is no room for it.
 const BARE := ["wall", "cannon", "wreck", "wreck_patched", "raised", "farm", "mine", "smelter", "pit", "enricher",
 		"reactor"]
@@ -76,52 +70,3 @@ static func _torch(s: Sculpt, at: Vector3) -> void:
 static func crystal(s: Sculpt, at: Vector3, high: float) -> void:
 	s.use(Paint.CRYSTAL, 0.8).rod(at, at + Vector3(0.02, high * 0.75, 0.01), high * 0.22, high * 0.26, 6)
 	s.rod(at + Vector3(0.02, high * 0.75, 0.01), at + Vector3(0.03, high * 1.2, 0.01), high * 0.26, 0.004, 6)
-
-
-## What stands between the houses, one tile each (see Village).
-static func plot(s: Sculpt, name: String) -> void:
-	match name:
-		"market":
-			for stall in [[Vector3(-0.28, 0, -0.12), 0.25, Color(0.93, 0.4, 0.34)], [Vector3(0.32, 0, 0.12), -0.3, Paint.GOLD]]:
-				s.inside(Transform3D(Basis(Vector3.UP, stall[1]), stall[0]))
-				s.use(Paint.WOOD).box(Vector3(0, 0.12, 0.05), Vector3(0.46, 0.2, 0.24), Vector3.ZERO, 0.02)
-				for x in [-0.22, 0.22]:
-					s.use(Paint.WOOD_DARK).rod(Vector3(x, 0, -0.1), Vector3(x, 0.52, -0.1), 0.02)
-					s.rod(Vector3(x, 0, 0.18), Vector3(x, 0.42, 0.18), 0.02)
-				for i in 5:
-					s.use(stall[2] if i % 2 == 0 else Color.WHITE)
-					s.box(Vector3(-0.21 + i * 0.105, 0.5, 0.04), Vector3(0.105, 0.03, 0.4), Vector3(0.3, 0, 0), 0.01)
-				for i in 5:
-					s.use([Paint.RED, Paint.LEAF_PALE, Paint.GOLD][i % 3])
-					s.ball(Vector3(-0.17 + i * 0.085, 0.25, 0.06), Vector3.ONE * 0.04, Vector3.ZERO, 6)
-			s.inside(Transform3D.IDENTITY)
-		"camp":
-			s.use(Color(0.72, 0.26, 0.24))
-			for side in [-1.0, 1.0]:
-				s.box(Vector3(-0.15 + side * 0.13, 0.22, -0.1), Vector3(0.03, 0.52, 0.6), Vector3(0, 0, side * 0.52), 0.01)
-			s.use(Paint.WOOD_DARK).rod(Vector3(-0.15, 0.45, -0.42), Vector3(-0.15, 0.45, 0.24), 0.022)
-			s.use(Paint.STONE_DARK)
-			for i in 6:
-				s.stone(Vector3(0.34 + cos(i * 1.05) * 0.13, 0.03, 0.2 + sin(i * 1.05) * 0.13), Vector3.ONE * 0.07, i)
-			s.use(Color(1.0, 0.55, 0.18), 1.0).rod(Vector3(0.34, 0.03, 0.2), Vector3(0.34, 0.26, 0.2), 0.08, 0.004, 6)
-			# Something to practise on.
-			s.use(Paint.WOOD).rod(Vector3(0.36, 0, -0.32), Vector3(0.36, 0.34, -0.32), 0.03)
-			s.use(Color.WHITE).rod(Vector3(0.36, 0.4, -0.3), Vector3(0.36, 0.4, -0.27), 0.15, 0.15, 14)
-			s.use(Color(0.9, 0.2, 0.2)).rod(Vector3(0.36, 0.4, -0.28), Vector3(0.36, 0.4, -0.26), 0.09, 0.09, 12)
-			s.use(Paint.GOLD).rod(Vector3(0.36, 0.4, -0.27), Vector3(0.36, 0.4, -0.25), 0.035, 0.035, 8)
-		"torches":
-			for i in 7:
-				var a := -0.9 + i * 0.3
-				var foot := Vector3(sin(a) * 0.55, 0, cos(a) * 0.55 - 0.25)
-				s.use(Paint.WOOD_DARK if i % 2 else Paint.WOOD)
-				s.rod(foot, foot + Vector3(0, 0.42, 0), 0.075, 0.07, 7)
-				s.rod(foot + Vector3(0, 0.42, 0), foot + Vector3(0, 0.54, 0), 0.07, 0.004, 7)
-			_torch(s, Vector3(-0.3, 0, -0.1))
-			_torch(s, Vector3(0.3, 0, -0.1))
-		"beacon":
-			s.use(Paint.STONE).lathe(Vector3.ZERO, [Vector2(0.4, 0.0), Vector2(0.36, 0.08), Vector2(0.0, 0.08)], 12)
-			s.use(Paint.METAL).lathe(Vector3.ZERO, [Vector2(0.2, 0.08), Vector2(0.12, 0.3), Vector2(0.0, 0.3)], 10)
-			crystal(s, Vector3(0, 0.3, 0), 0.55)
-			for i in 5:
-				var a := i * TAU / 5.0
-				crystal(s, Vector3(cos(a) * 0.32, 0.05, sin(a) * 0.32), 0.14 + 0.05 * (i % 2))

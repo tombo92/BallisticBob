@@ -155,25 +155,6 @@ func test_a_road_follows_the_finger() -> void:
 		if Roadworks.draw(eco, eco.capsule()["flag"], line) == "":
 			break
 	check(not eco.roads.is_empty() and eco.flags.has(goal), "a new road leads to the end of the line")
-	var before := eco.roads.size()
-	var inner: int = eco.roads[0]["path"][1]
-	var flags := eco.flags.size()
-	var bow := PackedVector3Array()
-	for k in 30:
-		var out := sin(PI * k / 29.0) * 0.3
-		bow.append((line[k] + line[k].cross(line[-1]).normalized() * out).normalized())
-	check(Roadworks.redraw(eco, inner, bow) == "", "it takes another way")
-	check(eco.roads[0]["gone"] and eco.roads.size() > before, "the old one is gone")
-	check(eco._distance(eco.capsule()["flag"], goal) < INF, "and both ends are still joined")
-	check(eco.flags.size() >= flags - 1, "with flags on the way")
-	var near := 0
-	var tiles := 0
-	for r in eco.roads:
-		if not r["gone"]:
-			for t in r["path"]:
-				tiles += 1
-				near += int(Roadworks._nearest_on(bow, eco.sites.spot(t)).distance_to(eco.sites.spot(t)) < 0.06)
-	check(near >= tiles * 0.7, "it lies along the line (%d of %d)" % [near, tiles])
 	for r in eco.roads:
 		if not r["gone"] and r["path"].size() > 2:
 			check(Roadworks.remove(eco, r["path"][1]) == "", "nobody needs it, so it can go")
@@ -194,34 +175,6 @@ func test_feet_turn_a_trail_into_a_paved_road() -> void:
 		road["wear"] = Roadworks.WEAR[i]
 		check(Roadworks.level_of(road) == i and Roadworks.PACE[i] >= 1.0, "level %d" % i)
 	check(Materials.ROADS.size() == Roadworks.WEAR.size() and Names.ROADS.size() == Roadworks.WEAR.size(), "all dressed")
-
-
-func test_wares_survive_roadworks() -> void:
-	var lv := _level()
-	var eco := lv.eco
-	eco.capsule()["stock"][Economy.Ware.PLANK] = 12
-	eco.build_with_road("woodcutter", _meadow(lv, "woodcutter"))
-	var cutter := eco.buildings[-1]
-	var redrawn := 0
-	for i in 60:
-		eco.advance(0.7)
-		var before := eco.wares.size()
-		for r in eco.roads.duplicate():
-			if r["gone"] or r["path"].size() < 3:
-				continue
-			var tile: int = r["path"][1]
-			var at := eco.sites.spot(tile)
-			var line := PackedVector3Array([(at + _aside(at, i) * 0.1).normalized(), at])
-			check(Roadworks.redraw(eco, tile, line) == "", "redrawn in full use")
-			redrawn += 1
-			break
-		check(eco.wares.size() == before, "no ware is lost")
-		for r in eco.roads:
-			if not r["gone"]:
-				check(Roadworks.remove(eco, r["path"][1]) != "" if r["path"].size() > 2 else true, "the only road stays")
-	check(redrawn > 5, "there was something to redraw (%d)" % redrawn)
-	eco.advance(60.0)
-	check(cutter["state"] == Economy.State.ACTIVE, "the cutter is finished all the same")
 
 
 func test_the_finger_moves_turns_and_builds() -> void:
@@ -261,18 +214,6 @@ func test_the_finger_moves_turns_and_builds() -> void:
 	check(lv.eco.sites.thing_at(now) == b["tile"], "and a tap there finds it")
 	for _i in 3:
 		await tree.process_frame
-	var road := -1
-	for r in lv.eco.roads:
-		if r["path"].size() > 2:
-			road = r["path"][1]
-	if road != -1:
-		ui._start_redraw(road)
-		var at := lv.eco.sites.spot(road)
-		check(hand.press(at), "a road is drawn from any point of it")
-		for k in 8:
-			hand.drag((at + _aside(at, 0.5) * 0.02 * k).normalized())
-		hand.release()
-		check(ui.road_edit == -1, "one swipe is enough")
 	await tree.process_frame
 	main.queue_free()
 	DirAccess.remove_absolute("user://test_sites_progress.json")

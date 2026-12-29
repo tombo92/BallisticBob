@@ -62,20 +62,6 @@ static func _goes_on(eco: Economy, flag: int, known: Array) -> Dictionary:
 	return others[0] if others.size() == 1 else {}
 
 
-## Gives the road on `tile` a new way along `line` (unit vectors). Returns "" or
-## the problem; then everything is as it was.
-static func redraw(eco: Economy, tile: int, line: PackedVector3Array) -> String:
-	var way := way_of(eco, tile)
-	if way.is_empty() or line.size() < 2:
-		return "no road there"
-	if way["a"] == way["b"]:
-		return "no free way"
-	_take_up(eco, way)
-	# The old way is free now, so there always is one.
-	lay(eco, way["a"], way["b"], line)
-	return ""
-
-
 ## Takes the road on `tile` away, unless somebody needs it. Returns "" or the problem.
 static func remove(eco: Economy, tile: int) -> String:
 	var way := way_of(eco, tile)

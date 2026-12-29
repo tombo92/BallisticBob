@@ -8,7 +8,6 @@ signal closed
 signal message(text: String, icon: String)
 signal road_wanted(flag: int)
 signal research_wanted(id: String)  ## the puzzle a building waits for
-signal redraw_wanted(tile: int)
 
 const WIDTH := 326.0
 const MARGIN := 10.0
@@ -150,8 +149,6 @@ func open(at: int, point := Vector3.ZERO) -> void:
 					_box.add_child(UiKit.paragraph(Lang.t("Carriers are %d%% faster here.")
 							% roundi((Roadworks.PACE[level] - 1.0) * 100.0), INNER))
 				_box.add_child(UiKit.paragraph(Lang.t("A carrier brings goods from flag to flag here."), INNER))
-				_box.add_child(UiKit.action(Lang.t("Redraw the road"), "road",
-						func() -> void: redraw_wanted.emit(at), true))
 				_box.add_child(UiKit.action(Lang.t("Remove the road"), "trash", _remove_road))
 			_:
 				_start("close", Names.TERRAIN[eco.planet.terrain[at]])
