@@ -119,15 +119,6 @@ func _place_freely(main: Node, lv: Level, what: String) -> void:
 		main.ui.on_tile(site["tile"], site["at"])
 		main.ui.panel.pick("farm")
 		main.view.hand.turn()
-	elif what.begins_with("redr"):
-		var road: PackedInt32Array = eco.roads[2]["path"]
-		main.ui._start_redraw(road[1])
-		var at := eco.sites.spot(road[1])
-		main.view.hand.press(at)
-		for i in 9:
-			main.view.hand.drag((at - Flora.tangent(at).rotated(at, 0.7) * 0.03 * i).normalized())
-		if what == "redrawn":
-			main.view.hand.release()
 
 
 ## Over on the other planet, at a certain moment of the first attack.

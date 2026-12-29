@@ -282,10 +282,7 @@ remembers the last two ticks and draws figures in between, so they walk
 smoothly although the simulation runs at 10 Hz. Figures, plants and parts of
 one kind share a `MultiMesh`, which keeps the number of draw calls low.
 `PlanetGround` is one mesh finer than the tile grid; height and colour blend
-between tiles, and `height_at()` puts everything on it. `Village` places
-decoration on free tiles and clears a tile as soon as it is chosen or used,
-so it never blocks building.
-
+between tiles, and `height_at()` puts everything on it.
 `Stage` draws no more than 1.7 million pixels, measures the frame time and takes
 the quality down in steps (a little sharpness and grass first, shadows last) when
 a device is too slow. If the last step does not help either, the full picture

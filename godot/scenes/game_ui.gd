@@ -21,7 +21,6 @@ const HURRY_AFTER := 12.0  ## seconds of waiting before time runs faster; a litt
 var level: Level
 var view: PlanetView
 var road_from := -1
-var road_edit := -1  ## a tile of the road that gets another way
 var panel: SidePanel
 var cards: Cards
 
@@ -96,7 +95,6 @@ func _ready() -> void:
 	panel.message.connect(notify)
 	panel.road_wanted.connect(_start_road)
 	panel.research_wanted.connect(func(id: String) -> void: puzzle_wanted.emit(id))
-	panel.redraw_wanted.connect(_start_redraw)
 	view.hand.drawn.connect(_on_drawn)
 	root.add_child(panel)
 	if foe_view != null:
@@ -562,7 +560,7 @@ func _update_guide(delta: float) -> void:
 		var show: bool = st["tile"] != -1 and not there and not st.get("own", false)
 		if show and (view.facing(st["tile"]) < 0.8 or view.is_behind_ship(st["tile"])):
 			view.focus_tile(st["tile"], level.eco.capsule()["tile"])
-	var shown: bool = not st["done"] and not st.get("own", false) and road_from == -1 and road_edit == -1
+	var shown: bool = not st["done"] and not st.get("own", false) and road_from == -1
 	var hint: int = st["tile"] if shown else -1
 	# With a house in the hand its own ring shows where.
 	view.mark_hint(-1 if there or panel.type != "" else hint)
@@ -629,9 +627,6 @@ func _update_events() -> void:
 ## `point` is where on the planet the finger was, ZERO: in the middle of the tile.
 func on_tile(tile: int, point := Vector3.ZERO) -> void:
 	if level.result != "" or cards.is_open():
-		return
-	if road_edit != -1:
-		notify(Lang.t("Swipe from the road to where it should go"), "road")
 		return
 	if road_from != -1:
 		var goal := level.eco.sites.thing_at(point) if point != Vector3.ZERO else -1
@@ -703,24 +698,8 @@ func _start_road(flag: int) -> void:
 	_road_bar.visible = true
 
 
-## The road on `tile` gets another way: the player draws it from anywhere on it.
-func _start_redraw(tile: int) -> void:
-	panel.close()
-	road_edit = tile
-	view.mark_road_start(tile)
-	var starts: Array[Vector3] = []
-	for id in Roadworks.way_of(level.eco, tile)["roads"]:
-		for t in level.eco.roads[id]["path"]:
-			starts.append(level.eco.sites.spot(t))
-	view.hand.take_chalk(starts)
-	_road_text.text = Lang.t("Swipe from the road to where it should go")
-	_road_bar.visible = true
-
-
 func _on_drawn(line: PackedVector3Array) -> void:
-	if road_edit != -1:
-		_tell_road(Roadworks.redraw(level.eco, road_edit, line))
-	elif road_from != -1:
+	if road_from != -1:
 		_tell_road(Roadworks.draw(level.eco, road_from, line))
 
 
@@ -734,7 +713,6 @@ func _tell_road(problem: String) -> void:
 
 func _end_road() -> void:
 	road_from = -1
-	road_edit = -1
 	view.hand.drop_chalk()
 	view.mark_road_start(-1)
 	_road_bar.visible = false

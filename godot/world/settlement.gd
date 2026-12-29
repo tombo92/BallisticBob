@@ -37,7 +37,6 @@ var _friend: Friend
 var _view: PlanetView
 var folk: Folk
 var teacher: Teacher
-var _village: Village
 var _welcome: Welcome  ## the first glimmers who come to look, null in later levels
 var industry: Industry
 var _arsenal: Arsenal  ## cannons and ships at work, null without a war
@@ -81,7 +80,6 @@ func _init(view: PlanetView) -> void:
 	var patch := PlaneMesh.new()
 	patch.size = Vector2.ONE * 2.7
 	crowd.add_kind("yard", patch, Materials.shaded("yard"), false, false)
-	_village = Village.new(view, crowd)
 	_friend = Friend.new(view, crowd, folk)
 	industry = Industry.new(self, _eco)
 	crowd.add_signs()
@@ -92,7 +90,7 @@ func _init(view: PlanetView) -> void:
 	restyle(view.level.way() if view.level != null else view.menu_way, false)
 
 
-## Dresses houses, flags and gardens in the look of a way (Ideas.WAYS). With a
+## Dresses houses and flags in the look of a way (Ideas.WAYS). With a
 ## `party` everybody sees it happen.
 func restyle(way: String, party := true) -> void:
 	if way == style:
@@ -102,7 +100,6 @@ func restyle(way: String, party := true) -> void:
 		crowd.dress_later(type, Houses.body.bind(_look_name(type), way))
 	for part in ["cloth", "pennant", "crane", "barrel"]:
 		crowd.dress(part, Houses.part_mesh(part, way))
-	_village.restyle(way)
 	if not party:
 		return
 	cheer = 3.0
@@ -200,8 +197,6 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 			return shots.any(func(shot: Dictionary) -> bool: return is_same(shot, known["shot"])))
 		for shot in shots:
 			_shot(shot)
-	if _welcome == null or not _eco.roads.is_empty():
-		_village.show_plots(delta, _clock)
 	if _arsenal != null:
 		_arsenal.show_flights(delta, part)
 	if bob_out and _eco.capsule_id >= 0 and not _eco.lost:

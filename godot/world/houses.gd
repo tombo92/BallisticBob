@@ -314,27 +314,6 @@ static func _ship(s: Sculpt) -> void:
 
 
 ## Bob's rocket on its pad, with a ladder tower.
-static func _rocket(s: Sculpt) -> void:
-	s.use(Paint.STONE_DARK).lathe(Vector3.ZERO, [Vector2(0.62, 0.0), Vector2(0.58, 0.07), Vector2(0.0, 0.07)], 16)
-	s.use(Paint.GOLD, 0.6).lathe(Vector3.ZERO, [Vector2(0.5, 0.072), Vector2(0.42, 0.078)], 16)
-	s.use(Paint.METAL_DARK).lathe(Vector3.ZERO, [Vector2(0.16, 0.12), Vector2(0.1, 0.24)], 12)
-	s.use(Paint.METAL).lathe(Vector3.ZERO, [
-		Vector2(0.12, 0.2), Vector2(0.24, 0.45), Vector2(0.25, 0.9), Vector2(0.17, 1.3)], 16)
-	s.use(Paint.BLUE).lathe(Vector3.ZERO, [Vector2(0.247, 0.5), Vector2(0.253, 0.6)], 16)
-	s.use(Paint.ROOF).lathe(Vector3.ZERO, [Vector2(0.18, 1.28), Vector2(0.1, 1.5), Vector2(0.0, 1.68)], 16)
-	s.use(Paint.WINDOW, 0.9).ball(Vector3(0, 0.95, 0.23), Vector3(0.09, 0.09, 0.04), Vector3.ZERO, 10)
-	for i in 3:
-		var out := Vector3(cos(TAU * i / 3.0 + 0.5), 0, sin(TAU * i / 3.0 + 0.5))
-		s.use(Paint.ROOF).rod(out * 0.2 + Vector3(0, 0.6, 0), out * 0.42 + Vector3(0, 0.08, 0), 0.05, 0.03, 5)
-	for x in [0.44, 0.58]:
-		s.use(Paint.WOOD_DARK).rod(Vector3(x, 0, -0.1), Vector3(x, 1.15, -0.1), 0.022, 0.022, 5)
-	for i in 6:
-		var h := 0.15 + i * 0.18
-		s.use(Paint.WOOD).rod(Vector3(0.44, h, -0.1), Vector3(0.58, h, -0.1), 0.014, 0.014, 4)
-	s.rod(Vector3(0.5, 0.95, -0.1), Vector3(0.2, 0.95, 0), 0.025, 0.025, 5)
-
-
-## A box of flowers under a window.
 static func _flower_box(s: Sculpt, at: Vector3, wide: float) -> void:
 	s.use(Paint.WOOD).box(at, Vector3(wide, 0.05, 0.06), Vector3.ZERO, 0.012)
 	for i in 4:
@@ -556,8 +535,6 @@ static func part_mesh(name: String, way := "") -> ArrayMesh:
 	var s := Sculpt.new()
 	s.coat = Style.COATS.get(way, {})
 	match name:
-		"market", "camp", "torches", "beacon":
-			Style.plot(s, name)
 		"cloth":
 			s.use(Paint.RED).box(Vector3(0.12, 0, 0), Vector3(0.22, 0.17, 0.016), Vector3.ZERO, 0.007)
 			s.use(Paint.GOLD).ball(Vector3(0.11, 0, 0.0), Vector3(0.035, 0.035, 0.014), Vector3.ZERO, 8)
@@ -640,8 +617,6 @@ static func part_mesh(name: String, way := "") -> ArrayMesh:
 			for z in [-0.5, 0.5]:
 				s.use(Paint.WOOD).box(Vector3(0, 0.62, z), Vector3(1.2, 0.035, 0.16), Vector3.ZERO, 0.012)
 				s.use(Paint.WOOD_PALE).rod(Vector3(-0.55, 0.96, z), Vector3(0.55, 0.96, z), 0.022)
-		"rocket":
-			_rocket(s)
 		"barrel":
 			# Points along +z; Arsenal turns it to the other planet.
 			s.use(Paint.METAL_DARK).ball(Vector3.ZERO, Vector3(0.24, 0.24, 0.26), Vector3.ZERO, 14)
@@ -653,37 +628,6 @@ static func part_mesh(name: String, way := "") -> ArrayMesh:
 				s.use(Paint.CRYSTAL, 0.8).rod(Vector3(side * 0.17, 0, 0.14), Vector3(side * 0.14, 0, 0.5), 0.03, 0.03, 6)
 		"lander":
 			_ship(s)
-		"greenhouse":
-			_dome(s, Vector3(-0.1, 0, 0), 0.44, Color(0.62, 0.93, 0.68))
-			_solar(s, Vector3(0.58, 0, 0.1), 0.3)
-			barrel(s, Vector3(0.42, 0, 0.45))
-		"solar":
-			for spot in [Vector3(-0.32, 0, -0.25), Vector3(0.25, 0, -0.3), Vector3(-0.28, 0, 0.3), Vector3(0.3, 0, 0.25)]:
-				_solar(s, spot, 0.2, 1.1)
-		"cargo":
-			for box in [
-				[Vector3(-0.2, 0.12, 0), Paint.BLUE],
-				[Vector3(0.25, 0.12, 0.1), Paint.ROOF],
-				[Vector3(0, 0.36, 0.03), Paint.GOLD],
-			]:
-				s.use(box[1]).box(box[0], Vector3(0.4, 0.22, 0.26), Vector3(0, box[0].x, 0), 0.025)
-				s.use(Paint.METAL).box(box[0], Vector3(0.05, 0.23, 0.27), Vector3(0, box[0].x, 0), 0.01)
-			barrel(s, Vector3(-0.45, 0, 0.35))
-			barrel(s, Vector3(-0.27, 0, 0.42), 0.9)
-			_antenna(s, Vector3(0.5, 0, -0.25), 0.6)
-		"scope":
-			s.use(Paint.STONE).lathe(Vector3.ZERO, [Vector2(0.3, 0.0), Vector2(0.26, 0.16), Vector2(0.0, 0.16)], 12)
-			s.use(Paint.WOOD_DARK).rod(Vector3(0, 0.15, 0), Vector3(0, 0.42, 0), 0.05, 0.04)
-			s.use(Paint.METAL).rod(Vector3(0, 0.34, -0.22), Vector3(0, 0.72, 0.36), 0.075, 0.1, 12)
-			s.use(Paint.GOLD).rod(Vector3(0, 0.68, 0.3), Vector3(0, 0.71, 0.345), 0.108, 0.108, 12)
-			s.use(Paint.CRYSTAL, 0.8).rod(Vector3(0, 0.72, 0.36), Vector3(0, 0.724, 0.365), 0.085, 0.085, 12)
-		"garden":
-			for i in 4:
-				s.use(Color(0.45, 0.33, 0.2)).box(Vector3(0, 0.02, -0.3 + i * 0.2), Vector3(0.9, 0.05, 0.1), Vector3.ZERO, 0.02)
-				for k in 6:
-					s.use([Paint.LEAF_PALE, Paint.RED, Paint.GOLD, Paint.LEAF][i])
-					s.ball(Vector3(-0.38 + k * 0.15, 0.08, -0.3 + i * 0.2), Vector3.ONE * 0.05, Vector3.ZERO, 5)
-			fence(s, [Vector3(-0.55, 0, 0.42), Vector3(-0.55, 0, -0.45), Vector3(0.55, 0, -0.45), Vector3(0.55, 0, 0.42)])
 		"rubble":
 			for i in 9:
 				var a := i * 2.4
