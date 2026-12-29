@@ -161,7 +161,6 @@
 	"Good! A free Glimmer becomes a guard there. A second post beside it and both shoot at once.": "Gut! Ein freier Glimmer wird dort Wächter. Ein zweiter Posten daneben, dann schießen beide zugleich.",
 	"Grey Sparks": "Graue Funken",
 	"Grows fruit and vegetables with water": "Zieht mit Wasser Obst und Gemüse",
-	"Guard": "Wächter",
 	"Gunner": "Kanonier",
 	"Hard Helmets": "Harte Helme",
 	"Hard work: everyone eats and drinks a quarter more often.": "Harte Arbeit: Alle essen und trinken ein Viertel öfter.",
@@ -601,5 +600,8 @@
 	"This is the chain: cutter, racks, sawmill, store. If one link is missing, everything stops.": "Das ist die Kette: Fäller, Gestelle, Sägewerk, Lager. Fehlt ein Glied, steht alles.",
 	"Fells giant mushrooms one by one. They grow back after a while. More mushrooms around, more of them. If food runs out, the fresh ones in the store are eaten.": "Fällt Riesenpilze einzeln. Sie wachsen nach einer Weile nach. Mehr Pilze drumherum, mehr Ertrag. Geht das Essen aus, werden die frischen im Lager gegessen.",
 	"Fresh mushrooms are mostly water. Sun and wind take it out, and what is left is as tough as wood: the timber of this world.": "Frische Pilze sind fast nur Wasser. Sonne und Wind ziehen es heraus, und was bleibt, ist zäh wie Holz: das Bauholz dieser Welt.",
-	"Mushroom Dryer": "Pilztrockner"
+	"Mushroom Dryer": "Pilztrockner",
+	"Warrior": "Krieger",
+	"Empty: a warrior needs a free Glimmer and a portion of food": "Unbesetzt: Ein Krieger braucht einen freien Glimmer und eine Portion Essen",
+	"A Glimmer is training as a warrior. Until then the post does nothing": "Ein Glimmer wird zum Krieger ausgebildet. Bis dahin tut der Turm nichts"
 }

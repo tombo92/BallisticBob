@@ -784,6 +784,10 @@ static func _maker_text(eco: Economy, b: Dictionary, spec: Dictionary) -> String
 
 ## Nobody works here yet, or somebody is still learning how.
 static func _lesson_text(b: Dictionary) -> String:
+	if b["type"] == "outpost":
+		if b["skill"] < 0.0:
+			return Lang.t("Empty: a warrior needs a free Glimmer and a portion of food")
+		return Lang.t("A Glimmer is training as a warrior. Until then the post does nothing")
 	if b["skill"] < 0.0:
 		return Lang.t("Waiting for a free Glimmer. New ones come when there is enough water and food")
 	return Lang.t("A Glimmer is learning this job: ") + Lang.t(People.JOBS[b["type"]])

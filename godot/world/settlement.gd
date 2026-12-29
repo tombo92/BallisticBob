@@ -75,7 +75,7 @@ func _init(view: PlanetView) -> void:
 		for part in Houses.parts(type):
 			crowd.add_kind(part["name"], Houses.part_mesh(part["name"]), Materials.shaded("solid"), true)
 	crowd.add_kind("shroom", Plants.mesh("mushroom0"), Materials.shaded("solid"), true)
-	for name in ["scaffold", "rubble", "cloth", "handcart"]:
+	for name in ["scaffold", "rubble", "cloth", "handcart", "spear"]:
 		crowd.add_kind(name, Houses.part_mesh(name), Materials.shaded("solid"), true)
 	var patch := PlaneMesh.new()
 	patch.size = Vector2.ONE * 2.7
@@ -353,7 +353,10 @@ func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 			var round_tour: float = _clock * 0.35 + b["id"]
 			var post := Vector3(sin(round_tour), 0, cos(round_tour)) * 0.36 + Vector3(0, 1.12, 0)
 			var hop := absf(sin(_clock * 5.0)) * 0.015
-			_worker(at * _spot(post, round_tour), "guard", b["id"], hop, 0.0, Folk.HANG, -1.0, 0.55)
+			var watch := at * _spot(post, round_tour)
+			_worker(watch, "shieldbearer", b["id"], hop, 0.0, Folk.HANG, -1.0, 0.55)
+			if not _absent:
+				crowd.put("spear", watch * Transform3D(Basis.IDENTITY, Vector3(0.14, hop, 0.02)))
 		"cannon", "shipyard":
 			if _arsenal != null:
 				_arsenal.show_parts(b, at, _clock)
