@@ -1,6 +1,7 @@
 class_name Army
 extends RefCounted
-## Warriors and the Fizzer camps on Bob's planet. A watch post with a guard can
+## Warriors and the Fizzer camps on Bob's planet. The tower of a camp shoots at
+## whoever comes near. A watch post with a guard can
 ## drill free Glimmers: shield bearers, throwers or hoppers. Shield beats
 ## thrower, thrower beats hopper, hopper beats shield. The player sends a squad
 ## to a camp and the fight runs by itself; a camp that falls weakens the raids
@@ -18,11 +19,15 @@ const DPS := 0.6
 const STRONG := 2.0  ## how much harder a warrior hits the kind it beats
 const WALK_SPEED := 0.8  ## tiles per second
 const CLAIM := 3  ## tiles of land around a fallen camp
+const RANGE := 2.5  ## tiles of the way the tower of a camp can shoot along
+const SHOT := 1.2  ## seconds between two of its shots
+const BUSY_SHOT := 3.0  ## and once they are at the walls, among its own guards
+const HURT := 0.6  ## what one of them takes
 
 var eco: Economy
 var combat: Combat
 var pool := {"shield": 0, "thrower": 0, "hopper": 0}  ## warriors waiting at home
-var camps: Array[Dictionary] = []  ## {id, tile, guards, loot, razed, hit_at}
+var camps: Array[Dictionary] = []  ## {id, tile, guards, loot, razed, hit_at, reload, shot_at, shot_to}
 var squads: Array[Dictionary] = []  ## {id, camp, path, pos, before, units, fighting}
 
 var _next_id := 0
@@ -40,7 +45,7 @@ func _init(economy: Economy, home_combat: Combat, data: Array) -> void:
 		for key: String in spec.get("loot", {}):
 			loot[Level.WARE_KEYS[key]] = int(spec["loot"][key])
 		camps.append({"id": camps.size(), "tile": tile, "guards": guards, "loot": loot, "razed": false,
-			"hit_at": -INF})
+			"hit_at": -INF, "reload": 0.0, "shot_at": -INF, "shot_to": Vector3.ZERO})
 		eco._occupied[tile] = "camp"
 
 
@@ -139,6 +144,34 @@ func tick() -> void:
 			_drill(b)
 	for squad in squads.duplicate():
 		_march(squad)
+	for camp in camps:
+		if not camp["razed"]:
+			_shoot(camp)
+
+
+## The tower picks the last of the nearest squad in range.
+func _shoot(camp: Dictionary) -> void:
+	camp["reload"] = maxf(0.0, camp["reload"] - Economy.TICK)
+	if camp["reload"] > 0.0:
+		return
+	var prey: Dictionary = {}
+	var near := RANGE
+	for squad in squads:
+		var left: float = squad["path"].size() - 1.6 - squad["pos"]
+		if squad["camp"] == camp["id"] and left <= near:
+			near = left
+			prey = squad
+	if prey.is_empty():
+		return
+	camp["reload"] = BUSY_SHOT if prey["fighting"] else SHOT
+	camp["shot_at"] = eco.time
+	camp["shot_to"] = squad_dir(prey)
+	var units: Array = prey["units"]
+	units[-1]["hp"] -= HURT
+	if units[-1]["hp"] <= 0.0:
+		units.pop_back()
+	if units.is_empty():
+		squads.erase(prey)
 
 
 func _drill(b: Dictionary) -> void:

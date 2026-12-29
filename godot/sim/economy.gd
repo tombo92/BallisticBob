@@ -118,6 +118,7 @@ var cleared := {}  ## tile -> time when forest or rock that was worked away, see
 var time := 0.0
 var flags := {}  ## tile -> Array of ware ids waiting there
 var border: Territory  ## null: the whole planet may be built on
+var blight: Blight  ## ground the Fizzers have poisoned, null if there are none
 var sites: Sites  ## where exactly everything stands, and what neighbours do to each other
 var roads: Array[Dictionary] = []  ## {id, path, a, b, carrier, gone}
 var buildings: Array[Dictionary] = []
@@ -170,6 +171,8 @@ func placement_problem(type: String, tile: int, flag_tile: int) -> String:
 		problem = "tile taken"
 	elif not Land.is_open(self, tile):
 		problem = "not buildable"
+	elif blight != null and blight.holds(tile):
+		problem = "infected ground"
 	elif border != null and not border.holds(tile):
 		problem = "outside border"
 	elif not planet.are_neighbours(tile, flag_tile):
@@ -335,6 +338,8 @@ func site_problem(type: String, tile: int) -> String:
 func _land_problem(tile: int) -> String:
 	if not Land.is_open(self, tile):
 		return "not buildable"
+	if blight != null and blight.holds(tile):
+		return "infected ground"
 	return "" if border == null or border.holds(tile) else "outside border"
 
 

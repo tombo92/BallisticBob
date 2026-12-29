@@ -107,7 +107,7 @@ func _camp() -> Dictionary:
 
 func _attack() -> void:
 	var camp := _camp()
-	if not camp.is_empty() and level.army.squads.is_empty() and level.army.at_home() >= camp["guards"].size() + 2:
+	if not camp.is_empty() and level.army.squads.is_empty() and level.army.at_home() >= camp["guards"].size() + 3:
 		level.army.send(camp["id"], level.army.pool.duplicate())
 
 

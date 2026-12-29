@@ -46,7 +46,9 @@ func dress_later(kind: String, make: Callable) -> void:
 
 ## Glows and bars, which other kinds do not need: see halo() and bar().
 func add_signs() -> void:
-	add_kind("halo", QuadMesh.new(), Materials.shaded("halo"), true, false)
+	var light := Materials.shaded("halo")
+	light.render_priority = 3  # over the tar and the mist, or they paint the lights out
+	add_kind("halo", QuadMesh.new(), light, true, false)
 	add_kind("bar", QuadMesh.new(), Materials.plain_paint(), true, false)
 
 

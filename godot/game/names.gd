@@ -98,6 +98,7 @@ const PROBLEMS := {
 	"no metal yet": "Needs metal: dig ore and melt it first.",
 	"no warriors": "No warriors ready",
 	"outside border": "Outside your border. A watch post widens it.",
+	"infected ground": "Infected ground. Beat the Fizzers, then your Glimmers clean it.",
 	"fort before it": "Capture the tower before it first",
 	"not yet": "That tower has to wait for a later chapter",
 	"shield up": "The shield has to go first",

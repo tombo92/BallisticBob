@@ -11,7 +11,7 @@ extends Globe
 const SPEEDS := [1.0, 3.0]
 
 var eco: Economy
-var warfront: Warfront  ## Fizzer camps and squads, null where there are none
+var warfront: Warfront  ## Fizzer camps, squads and cleaners, null where there are none
 var level: Level  ## set with show_level(); without it the view runs the M0 demo
 var menu_way := ""  ## the look of the village in the menu, see world/style.gd
 var crashed := false  ## the village stands in the crater of Bob's ship
@@ -47,7 +47,7 @@ func _ready() -> void:
 	var war := level.conquest if level != null else null
 	var foe: FoePlanet = FoePlanet.new(look["foe"], war) if look["foe"] != Vector3.ZERO else null
 	_set_up([ground, roads, flora, settlement, timers], Stage.new(look, flora, foe))
-	if level != null and level.army != null:
+	if level != null and (level.army != null or level.eco.blight != null):
 		warfront = Warfront.new(self)
 		add_to_planet(warfront)
 	hand = Hand.new(self)

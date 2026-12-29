@@ -31,8 +31,8 @@ func test_the_right_kind_wins_and_the_wrong_one_does_not() -> void:
 		var lv := _level()
 		lv.combat.waves.clear()
 		lv.army.camps[0]["guards"] = [{"kind": "thrower", "hp": Army.HP}, {"kind": "thrower", "hp": Army.HP}]
-		lv.army.pool["shield" if kind == "thrower" else kind] = 2
-		var wanted := {"shield": 2, "hopper": 2}
+		lv.army.pool["shield" if kind == "thrower" else kind] = 3
+		var wanted := {"shield": 3, "hopper": 3}
 		check(lv.army.send(0, wanted) == "", "they set out")
 		var weaker := lv.combat.weaker
 		lv.advance(60.0)
@@ -43,6 +43,33 @@ func test_the_right_kind_wins_and_the_wrong_one_does_not() -> void:
 		else:
 			check(not lv.army.camps[0]["razed"], "hoppers fail against throwers")
 			check(lv.army.at_home() == 0 and lv.army.squads.is_empty(), "and do not come back")
+
+
+func test_the_tower_of_a_camp_shoots_back() -> void:
+	var lv := _level()
+	lv.combat.waves.clear()
+	lv.army.camps[0]["guards"] = [{"kind": "thrower", "hp": Army.HP}]
+	lv.army.pool["shield"] = 1
+	lv.army.send(0, {"shield": 1})
+	for _i in 600:
+		lv.tick()
+		if lv.army.camps[0]["shot_at"] > 0.0:
+			break
+	check(not lv.army.squads[0]["fighting"], "it shoots before they are at the walls")
+	check(lv.army.squads[0]["units"][0]["hp"] < Army.HP, "and they are hurt")
+
+
+func test_poisoned_ground_is_cleaned_once_the_camp_has_fallen() -> void:
+	var lv := _level()
+	lv.combat.waves.clear()
+	var tile: int = lv.army.camps[0]["tile"]
+	var beside: int = lv.eco.planet.neighbours[tile][0]
+	check(lv.eco.blight.holds(beside), "the ground round a camp is poisoned")
+	lv.advance(30.0)
+	check(lv.eco.blight.holds(beside), "and stays while the camp stands")
+	lv.army.camps[0]["razed"] = true
+	lv.advance(400.0)
+	check(not lv.eco.blight.holds(beside), "the Glimmers clean it")
 
 
 func test_nobody_leaves_an_empty_house() -> void:
@@ -62,7 +89,7 @@ func test_level_two_is_won_with_posts_and_warriors() -> void:
 	lv.advance(60.0)
 	for id in posts:
 		Forge.fit(lv.eco, lv.eco.buildings[id], "twin")
-	for second in 900:
+	for second in 1500:
 		var camp := -1
 		for c in lv.army.camps:
 			if not c["razed"]:
