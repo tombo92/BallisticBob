@@ -51,6 +51,23 @@ func _process(delta: float) -> void:
 		_comet_time = randf_range(6.0, 16.0)
 
 
+## Whether `at` on the screen is the moon, seen by `camera`.
+func hits_moon(camera: Camera3D, at: Vector2) -> bool:
+	var centre := _moon.global_position
+	if camera.is_position_behind(centre):
+		return false
+	var rim := centre + camera.global_basis.x * 0.7
+	var reach := camera.unproject_position(centre).distance_to(camera.unproject_position(rim))
+	return camera.unproject_position(centre).distance_to(at) <= maxf(reach, 30.0)
+
+
+func hop_moon() -> void:
+	var rest := _moon.position
+	var tween := _moon.create_tween()
+	tween.tween_property(_moon, "position", rest + Vector3.UP * 0.8, 0.22).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_moon, "position", rest, 0.5).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
+
 ## Deep space (1) turns into the level's own sky (0), for the opening film.
 func deepen(share: float) -> void:
 	_sky.set_shader_parameter("glow", (_look["glow"] as Color).lerp(DEEP, share))

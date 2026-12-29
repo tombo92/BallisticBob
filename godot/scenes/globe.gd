@@ -39,6 +39,8 @@ var turn_now: Quaternion:
 	get: return _pivot.basis.get_rotation_quaternion()
 var zoom_goal: float:
 	get: return _zoom_goal
+var backdrop: Backdrop:  ## the sky behind it
+	get: return _stage.backdrop
 var camera_place: Transform3D:  ## where the player's camera stands
 	get: return _camera.transform
 var side_shift := 0.0  ## interface pixels the planet moves left, to make room for a panel

@@ -24,7 +24,9 @@ static func tasks(level: Level) -> Array[Dictionary]:
 		if have < int(store[key]):
 			out.append({"kind": "store", "key": key, "have": have, "need": int(store[key])})
 	if not level.combat.waves_done():
-		out.append({"kind": "waves", "key": "", "have": level.combat.waves_beaten(), "need": level.combat.waves.size()})
+		var count: int = level.chapters[level.chapter].get("waves", []).size()
+		var before := level.combat.waves.size() - count
+		out.append({"kind": "waves", "key": "", "have": maxi(0, level.combat.waves_beaten() - before), "need": count})
 	return out
 
 
@@ -43,5 +45,5 @@ static func summary(level: Level) -> String:
 			"forts":
 				parts.append(Lang.t("Towers %d/%d") % [task["have"], task["need"]])
 			"waves":
-				parts.append(Lang.t("Waves %d/%d") % [task["have"], task["need"]])
+				parts.append(Lang.t("Attacks survived %d/%d") % [task["have"], task["need"]])
 	return " · ".join(parts)

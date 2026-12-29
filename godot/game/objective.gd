@@ -46,7 +46,7 @@ static func _chapter(level: Level, guide: Tutorial) -> Dictionary:
 			var ware: int = Level.WARE_KEYS[key]
 			var text := Lang.t("Store up: %s %d/%d") % [Lang.t(Names.WARES[ware]), task["have"], task["need"]]
 			return _out("wait", text, level.eco.capsule()["tile"])
-	return _out("waves", Lang.t("Beat the waves: %d/%d") % [level.combat.waves_beaten(), level.combat.waves.size()],
+	return _out("waves", Lang.t("Survive the attacks: %d/%d") % [task["have"], task["need"]],
 			level.combat.landing_tile)
 
 
