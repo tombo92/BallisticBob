@@ -11,6 +11,7 @@ const BOB := 0.85 * U
 const RUBBLE_TIME := 25.0
 const HEAVY := 1.4  ## size of a Rauscher in armour
 const BOLT_TIME := 0.2  ## seconds a shot flies
+const PUSH := -1.15  ## arms stretched to the handles of a cart
 const STROLLERS := 10  ## most villagers who are just out for a walk
 const WARES := ["log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel"]
 const HEARTS := ["wreck", "wreck_patched", "raised"]  ## Bob's ship after each step of its repair
@@ -73,7 +74,7 @@ func _init(view: PlanetView) -> void:
 		crowd.dress_later(type, Houses.body.bind(_look_name(type)))
 		for part in Houses.parts(type):
 			crowd.add_kind(part["name"], Houses.part_mesh(part["name"]), Materials.shaded("solid"), true)
-	for name in ["scaffold", "rubble", "cloth"]:
+	for name in ["scaffold", "rubble", "cloth", "handcart"]:
 		crowd.add_kind(name, Houses.part_mesh(name), Materials.shaded("solid"), true)
 	var patch := PlaneMesh.new()
 	patch.size = Vector2.ONE * 2.7
@@ -566,8 +567,10 @@ func _walk(who: String, path: PackedInt32Array, before: float, now: float, own: 
 		ahead = (_view.roads.at(path, pos + 0.1) - _view.roads.at(path, pos - 0.1)) * signf(now - before)
 	var frame := Flora.stand(up, at.length() + 0.002, face(who, up, ahead), FOLK)
 	var step := _clock * 8.5 + own * 2.0
-	var hop := absf(sin(step)) * 0.05
-	var pose := Transform3D(Basis(Vector3.BACK, sin(step) * 0.09) * Basis(Vector3.RIGHT, 0.1), Vector3(0, hop, 0))
+	var hop := absf(sin(step)) * 0.02
+	# Waddles: rocks widely from foot to foot and barely leaves the ground.
+	var rock := Basis(Vector3.BACK, sin(step) * 0.24) * Basis(Vector3.UP, sin(step) * 0.12)
+	var pose := Transform3D(rock * Basis(Vector3.RIGHT, 0.08), Vector3(0, hop, 0))
 	var left := -0.75 * sin(step)
 	var right := -left
 	if walking:
@@ -582,9 +585,9 @@ func _walk(who: String, path: PackedInt32Array, before: float, now: float, own: 
 		right = -2.7 + sin(_clock * 14.0) * 0.35 if glad else Folk.HANG
 		var squash := 1.0 + sin(_clock * 2.6 + own) * 0.03
 		pose = Transform3D(Basis.from_scale(Vector3(1.0 / squash, squash, 1.0)), Vector3(0, jump, 0))
-	if loaded:
-		left = Folk.CARRY
-		right = Folk.CARRY
+	if loaded:  # both hands on the cart
+		left = PUSH
+		right = PUSH
 	folk.put(frame * pose, job, own, left, right, step)
 	return frame * pose
 
@@ -597,9 +600,11 @@ func _carrier(i: int) -> void:
 	var loaded: bool = c["ware"] != -1 and _eco.wares.has(c["ware"])
 	var at := _walk("c%d" % i, road["path"], _was.get("c%d" % i, c["pos"]), c["pos"], i, "carrier", loaded)
 	if loaded:
-		var sway := Basis(Vector3.BACK, sin(_clock * 8.5 + i * 2.0 + 0.6) * 0.08)
-		var place := Transform3D(sway * Basis.from_scale(Vector3.ONE * 1.8), Folk.WARE_AT)
-		crowd.put(WARES[_eco.wares[c["ware"]]["type"]], at * place)
+		var cart := at * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.42))
+		crowd.put("handcart", cart)
+		var jolt := Vector3(0, 0.19 + absf(sin(_clock * 17.0 + i)) * 0.012, 0)
+		var load_of := Transform3D(Basis.from_scale(Vector3.ONE * 1.7), jolt)
+		crowd.put(WARES[_eco.wares[c["ware"]]["type"]], cart * load_of)
 
 
 ## Villagers walk up and down the paths, on the side of them, so they never

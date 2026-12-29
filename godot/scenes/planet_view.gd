@@ -20,6 +20,7 @@ var paused := false
 var roads: Roads
 var settlement: Settlement
 var flora: Flora
+var timers: Timers
 var sim_part := 0.0  ## how far the next step of the simulation is, 0..1
 var _sim_time := 0.0
 var _road_nodes: Array[MeshInstance3D] = []  ## one per road of the simulation, null once it is gone
@@ -40,11 +41,12 @@ func _ready() -> void:
 	roads = Roads.new(ground, eco.sites)
 	settlement = Settlement.new(self)
 	flora = Flora.new(eco, ground)
+	timers = Timers.new(self)
 	var look: Dictionary = Palette.LOOKS[level.number % Palette.LOOKS.size() if level != null else 0]
 	settlement.dusk = look["lamps"]
 	var war := level.conquest if level != null else null
 	var foe: FoePlanet = FoePlanet.new(look["foe"], war) if look["foe"] != Vector3.ZERO else null
-	_set_up([ground, roads, flora, settlement], Stage.new(look, flora, foe))
+	_set_up([ground, roads, flora, settlement, timers], Stage.new(look, flora, foe))
 	if level != null and level.army != null:
 		warfront = Warfront.new(self)
 		add_to_planet(warfront)
@@ -81,6 +83,8 @@ func _process(delta: float) -> void:
 	var eye := _camera if film_camera == null else film_camera
 	flora.look_from(turn * eye.position, _sides_of(eye))
 	settlement.show_state(delta, sim_part, turn * eye.position, turn * eye.basis)
+	timers.show_state(eco)
+	timers.visible = film_camera == null
 	if warfront != null:
 		warfront.show_state(delta, sim_part, turn * eye.position, turn * eye.basis)
 

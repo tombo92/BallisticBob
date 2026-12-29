@@ -361,3 +361,10 @@ loaded level; a changed level file drops the save). "Restart" forgets it.
 Fighting tests run on single fights in `tests/fixtures/`;
 `tests/chapter_player.gd` plays the real levels and checks they can be won and
 take at least 30 minutes.
+
+## Looks of border, tar and time
+
+`world/veil.gd` lays a layer over tiles that fades into the rest: mist
+(`mist.gdshader`) beyond the border, tar (`tar.gdshader`) round Fizzer camps and
+the landing site. `world/timers.gd` hangs a dial with the seconds left above
+every house that is being built or is making something.

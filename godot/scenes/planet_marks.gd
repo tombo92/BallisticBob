@@ -23,7 +23,8 @@ var _path_tiles := PackedInt32Array()
 var _ghost: Node3D
 var _ghost_type := ""
 var _chosen_at := Vector3.ZERO  ## where on its tile the chosen spot is, ZERO: where its house stands
-var _border: MultiMeshInstance3D
+var _mist: Veil
+var _tar: Veil
 var _border_tiles := {}
 var _ripples: Array[Dictionary] = []  ## {node, age, tile}
 var _plane := PlaneMesh.new()
@@ -50,16 +51,8 @@ func _init(globe: Globe) -> void:
 	red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	red.albedo_color = Palette.EYE
 	_path = _dots(dot, red)
-	var post := CylinderMesh.new()
-	post.top_radius = 0.015
-	post.bottom_radius = 0.008
-	post.height = 0.065
-	post.radial_segments = 6
-	post.rings = 1
-	var amber := StandardMaterial3D.new()
-	amber.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	amber.albedo_color = Palette.ACCENT
-	_border = _dots(post, amber)
+	_mist = _veil("mist", 0.035, 0)
+	_tar = _veil("tar", 0.012, 1)
 
 
 func _process(delta: float) -> void:
@@ -180,26 +173,29 @@ func mark_area(tiles: PackedInt32Array) -> void:
 		mm.set_instance_transform(i, xf)
 
 
-## Small posts along the edge of the land in `held` (tile -> true).
+## Mist lies over everything that is not in `held` (tile -> true).
 func show_border(held: Dictionary) -> void:
 	if is_same(held, _border_tiles):
 		return
 	_border_tiles = held
-	var planet := view.planet
-	var spots: Array[Transform3D] = []
-	for t: int in held:
-		for n in planet.neighbours[t]:
-			if held.has(n):
-				continue
-			var xf := view.on_tile(t, 1.0, 0.0)
-			var there := view.on_tile(n, 1.0, 0.0)
-			xf.origin = xf.origin.lerp(there.origin, 0.48) * (1.0 + LIFT)
-			xf.basis = xf.basis.orthonormalized()
-			xf.origin += xf.basis.y * 0.028
-			spots.append(xf)
-	_border.multimesh.instance_count = spots.size()
-	for i in spots.size():
-		_border.multimesh.set_instance_transform(i, spots[i])
+	var beyond := {}
+	for t in view.planet.tile_count():
+		if not held.has(t):
+			beyond[t] = true
+	_mist.cover(beyond)
+
+
+## The Fizzers' tar lies on `tiles` (tile -> true).
+func show_tar(tiles: Dictionary) -> void:
+	_tar.cover(tiles)
+
+
+func _veil(look: String, lift: float, order: int) -> Veil:
+	var material := Materials.shaded(look)
+	material.render_priority = order
+	var veil := Veil.new(view, material, lift)
+	add_child(veil)
+	return veil
 
 
 ## Shows the way of the next wave as dots that run along it (empty hides it).
