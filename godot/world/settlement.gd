@@ -6,6 +6,7 @@ extends Node3D
 ## they walk smoothly at any frame rate.
 
 const U := 0.1  ## models are built in tenths of the planet's radius
+const FOOTPRINT := 0.55  ## how far a house reaches from its middle, in model units
 const FOLK := 0.72 * U  ## size of a glimmer
 const BOB := 0.85 * U
 const RUBBLE_TIME := 25.0
@@ -75,7 +76,7 @@ func _init(view: PlanetView) -> void:
 		for part in Houses.parts(type):
 			crowd.add_kind(part["name"], Houses.part_mesh(part["name"]), Materials.shaded("solid"), true)
 	crowd.add_kind("shroom", Plants.mesh("mushroom0"), Materials.shaded("solid"), true)
-	for name in ["scaffold", "rubble", "cloth", "handcart", "spear", "oven"]:
+	for name in ["scaffold", "rubble", "cloth", "handcart", "spear", "oven", "footing"]:
 		crowd.add_kind(name, Houses.part_mesh(name), Materials.shaded("solid"), true)
 	var patch := PlaneMesh.new()
 	patch.size = Vector2.ONE * 2.7
@@ -231,12 +232,32 @@ func home_at(up: Vector3, ahead: Vector3) -> Transform3D:
 	return Flora.stand(up, _view.ground.height_at(up, _view.nearest_tile(up)), ahead, U)
 
 
+## A house on a slope must neither hang in the air nor sink into the hill: it
+## stands near the highest ground under it, on a foundation that reaches down
+## to the lowest. {at, drop}, the drop in model units.
+func seated(at: Transform3D) -> Dictionary:
+	var up := at.origin.normalized()
+	var side := at.basis.x.normalized()
+	var ahead := at.basis.z.normalized()
+	var low := at.origin.length()
+	var high := low
+	for i in 8:
+		var turn := TAU * i / 8.0
+		var dir := (up + (side * cos(turn) + ahead * sin(turn)) * FOOTPRINT * U).normalized()
+		var h := _view.ground.height_at(dir, _view.nearest_tile(dir))
+		low = minf(low, h)
+		high = maxf(high, h)
+	var stand := high - (high - low) * 0.15
+	return {"at": Transform3D(at.basis, up * stand), "drop": (stand - low) / U}
+
+
 func look_of(b: Dictionary) -> Dictionary:
 	if not looks.has(b["id"]):
 		var done: bool = b["state"] == Economy.State.ACTIVE
+		var seat := seated(home(b["tile"], b["flag"]) if b["door"] == Vector3.ZERO \
+				else home_at(_eco.sites.spot(b["tile"]), b["door"]))
 		looks[b["id"]] = {
-			"home": home(b["tile"], b["flag"]) if b["door"] == Vector3.ZERO \
-					else home_at(_eco.sites.spot(b["tile"]), b["door"]), "pop": 1.0 if done else 0.0, "site": null, "shake": 0.0,
+			"home": seat["at"], "drop": seat["drop"], "pop": 1.0 if done else 0.0, "site": null, "shake": 0.0,
 			"hit_at": b["hit_at"], "smoke": randf(), "strike": 0, "gone": 0.0, "lift": 0.0 if done else 0.35,
 			"path": _view.roads.add(PackedInt32Array([b["tile"], b["flag"]]), not done, 0.42),
 		}
@@ -250,6 +271,9 @@ func _building(b: Dictionary) -> void:
 		_ruin(b, look, at)
 		return
 	crowd.put("yard", at * Transform3D(Basis.IDENTITY, Vector3(0, 0.04, 0.05)))
+	if look["drop"] > 0.05:
+		var deep := Basis.from_scale(Vector3(1.0, look["drop"] + 0.1, 1.0))
+		crowd.put("footing", at * Transform3D(deep, Vector3(0, 0.02, 0)))
 	if b["state"] == Economy.State.CONSTRUCTION:
 		_site(b, look, at)
 		return

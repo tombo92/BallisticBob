@@ -6,6 +6,7 @@ extends RefCounted
 ## blocked, and it makes room the moment the player looks at its tile.
 
 const ROOM := 0.11  ## that near nothing else stands
+const LEVEL := 0.12  ## the most the ground may fall under a plot, in model units
 
 var _view: PlanetView
 var _crowd: Crowd
@@ -64,9 +65,13 @@ func _settle(b: Dictionary, kind: String) -> void:
 			continue
 		var up := eco.planet.centers[tile]
 		var ahead := up - eco.planet.centers[b["tile"]]
+		var at := Flora.stand(up, _view.ground.height_at(up, tile), ahead, Settlement.U)
+		# Beds and fences do not lie across a hillside.
+		if _view.settlement.seated(at)["drop"] > LEVEL:
+			continue
 		_plots.append({
 			"tile": tile, "kind": kind, "size": 0.0,
-			"at": Flora.stand(up, _view.ground.height_at(up, tile), ahead, Settlement.U),
+			"at": at,
 		})
 		_view.flora.clear(tile)
 		return

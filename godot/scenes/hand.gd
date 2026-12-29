@@ -111,7 +111,7 @@ func _show_house() -> void:
 		_put(_bad, PackedVector3Array())
 		return
 	var at: Vector3 = site["at"]
-	_view.marks.show_ghost(type, _view.settlement.home_at(at, facing()))
+	_view.marks.show_ghost(type, _view.settlement.seated(_view.settlement.home_at(at, facing()))["at"])
 	_knob.position = _on_ground(at + facing() * KNOB, 1.02)
 	var good := PackedVector3Array()
 	var bad := PackedVector3Array()

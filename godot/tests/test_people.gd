@@ -154,3 +154,19 @@ func test_long_roads_have_flags_on_the_way() -> void:
 	lv.eco.build_with_road("quarry", Tutorial.new(lv).suggest("quarry"))
 	for road in lv.eco.roads:
 		check(road["path"].size() - 1 <= 2 * Economy.LEG, "a carrier walks %d tiles" % (road["path"].size() - 1))
+
+
+## Tom's game of 29.12.: the garden came last, the store ran out of food and
+## nobody was left or came to tend it.
+func test_a_garden_built_last_still_gets_a_gardener() -> void:
+	var lv := Level.load_level(1)
+	for type in ["well", "woodcutter", "dryer", "sawmill", "quarry", "outpost"]:
+		Level._finish_now(lv.eco, _place(lv, type)["id"])
+	lv.advance(12.0)
+	lv.eco.people.free = 0
+	lv.eco.capsule()["stock"][Economy.Ware.FOOD] = 0
+	var farm := _place(lv, "farm")
+	Level._finish_now(lv.eco, farm["id"])
+	farm["skill"] = -1.0  # built, but nobody there yet
+	lv.advance(60.0)
+	check(farm["skill"] >= 1.0, "somebody tends the garden (%d in all)" % lv.eco.people.count())
