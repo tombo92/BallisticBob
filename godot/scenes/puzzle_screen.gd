@@ -145,7 +145,7 @@ func play(id: String) -> void:
 	card.offset_bottom = -8
 	var v := UiKit.column(10)
 	v.add_child(UiKit.label(info["name"], 26, Palette.TEXT, 650))
-	var reward := reward_text(info) if _stage == 1 else Lang.t("Stage %d of 3") % _stage
+	var reward := reward_text(info) if _stage == 1 else Lang.t("Stage %d of 4") % _stage
 	v.add_child(UiKit.paragraph("%s · %s" % [Lang.t(info["topic"]), reward], SIDE - 44, 16, Palette.ACCENT))
 	var words := Lang.t(info["rule"])
 	if _stage > 1:
@@ -215,7 +215,7 @@ func _on_solved() -> void:
 		if not t in _researched:
 			_researched.append(t)
 	solved.emit(info["id"])
-	_banner.text = Lang.t("Researched: %s") % (reward_text(info) if _stage == 1 else Lang.t("Stage %d of 3") % _stage)
+	_banner.text = Lang.t("Researched: %s") % (reward_text(info) if _stage == 1 else Lang.t("Stage %d of 4") % _stage)
 	_banner.visible = true
 	UiKit.arrive(_banner)
 	Sfx.play("win")

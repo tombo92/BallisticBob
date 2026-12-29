@@ -21,6 +21,7 @@ const DUST := Color(0.86, 0.78, 0.62, 0.7)
 const GLOOM := Color(0.42, 0.3, 0.6, 0.8)
 const SOOT := Color(0.25, 0.22, 0.3, 0.75)
 
+var blueprint := -1  ## the building whose next stage is shown as a picture of light
 var effects := Effects.new()
 var dusk := 0.5  ## how strongly lamps and crystals shine
 var looks := {}  ## building id -> what the view remembers about it, see look_of()
@@ -76,8 +77,15 @@ func _init(view: PlanetView) -> void:
 			crowd.add_kind(part["name"], Houses.part_mesh(part["name"]), Materials.shaded("solid"), true)
 	crowd.add_kind("shroom", Plants.mesh("mushroom0"), Materials.shaded("solid"), true)
 	crowd.add_kind("skitter", Creatures.mesh("skitter"), Materials.shaded("solid"), true)
-	for name in ["scaffold", "rubble", "cloth", "handcart", "spear", "oven", "footing", "vacant"]:
+	for name in ["scaffold", "rubble", "cloth", "handcart", "spear", "footing", "vacant"]:
 		crowd.add_kind(name, Houses.part_mesh(name), Materials.shaded("solid"), true)
+	for type: String in StageArt.TYPES:
+		for n in range(2, Upgrades.TOP + 1):
+			# Built when first shown: as a house's stage, or as its blueprint.
+			for pair in [["grow", "solid"], ["plan", "ghost"]]:
+				var kind := "%s_%s_%d" % [pair[0], type, n]
+				crowd.add_kind(kind, null, Materials.shaded(pair[1]), pair[0] == "grow", pair[0] == "grow")
+				crowd.dress_later(kind, StageArt.mesh.bind(type, n))
 	var patch := PlaneMesh.new()
 	patch.size = Vector2.ONE * 2.7
 	crowd.add_kind("yard", patch, Materials.shaded("yard"), false, false)
@@ -299,10 +307,27 @@ func _building(b: Dictionary) -> void:
 		glare *= 0.55  # dark windows: nobody is in
 		_vacant(b, at)
 	crowd.put(b["type"], body, Color(glare, glare, glare))
+	_stages(b, body, Color(glare, glare, glare))
 	_piles(b, at)
 	_parts(b, look, body)
 	_lights(b, body)
 	_damage(b, look, at)
+
+
+## What the house has grown, the scaffold while it grows on, and the blueprint
+## of its next stage while somebody looks at it.
+func _stages(b: Dictionary, body: Transform3D, tint: Color) -> void:
+	if not b["type"] in StageArt.TYPES:
+		return
+	if Upgrades.stage(b) > 1:
+		crowd.put("grow_%s_%d" % [b["type"], Upgrades.stage(b)], body, tint)
+	if Upgrades.is_growing(b):
+		crowd.put("scaffold", body * Transform3D(Basis.from_scale(Vector3(1.0, 0.8, 1.0)), Vector3(0, 0, -0.1)))
+		if randf() < 0.04:
+			effects.dust(body.origin, DUST, 3, 0.02, 0.07)
+	elif b["id"] == blueprint and Upgrades.next(b) != 0:
+		var swell := 1.0 + sin(_clock * 4.0) * 0.015
+		crowd.put("plan_%s_%d" % [b["type"], Upgrades.next(b)], body * Transform3D(Basis.from_scale(Vector3.ONE * swell)))
 
 
 ## Out of order: a sign that hops and swings over a house nobody works in.

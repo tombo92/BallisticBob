@@ -21,7 +21,7 @@ func show_state(eco: Economy) -> void:
 	for b in eco.buildings:
 		if b["state"] == Economy.State.DESTROYED:
 			continue
-		var growing: bool = b.get("upgrading", "") != ""
+		var growing: bool = Upgrades.is_growing(b)
 		var left: float = b["upgrade_left"] / eco.vigor if growing else SidePanel.seconds_left(eco, b)
 		if left < 0.0:
 			continue
@@ -29,7 +29,7 @@ func show_state(eco: Economy) -> void:
 		var site: bool = b["state"] == Economy.State.CONSTRUCTION
 		var share: float = b["progress"] if site else b["timer"] / maxf(spec["cycle"], 1.0)
 		if growing:
-			share = 1.0 - b["upgrade_left"] / Upgrades.takes(b["upgrading"])
+			share = 1.0 - b["upgrade_left"] / Upgrades.takes(Upgrades.stage(b) + 1)
 		var ring := _ring_of(eco, b)
 		(ring["ring"] as ShaderMaterial).set_shader_parameter("share", clampf(share, 0.0, 1.0))
 		(ring["ring"] as ShaderMaterial).set_shader_parameter("tint",
