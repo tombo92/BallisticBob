@@ -119,6 +119,14 @@ func squad_dir(squad: Dictionary, part := 1.0) -> Vector3:
 	return eco.planet.centers[path[i]].slerp(eco.planet.centers[path[i + 1]], pos - i).normalized()
 
 
+## The squad turns round and walks home.
+func recall(id: int) -> void:
+	for squad in squads:
+		if squad["id"] == id:
+			squad["home"] = true
+			squad["fighting"] = false
+
+
 # --- Simulation ----------------------------------------------------------------------
 
 
@@ -158,6 +166,11 @@ func _march(squad: Dictionary) -> void:
 	squad["before"] = squad["pos"]
 	if camp["razed"]:
 		_go_home(squad)
+		return
+	if squad.get("home", false):
+		squad["pos"] = maxf(0.0, squad["pos"] - WALK_SPEED * Economy.TICK * eco.vigor)
+		if squad["pos"] == 0.0:
+			_go_home(squad)
 		return
 	var last: float = squad["path"].size() - 1.6  # they stop in front of the walls
 	squad["pos"] = minf(last, squad["pos"] + WALK_SPEED * Economy.TICK * eco.vigor)

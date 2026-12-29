@@ -486,7 +486,7 @@ func _update_buildings() -> void:
 					known[b["type"]] = known.get(b["type"], 0) + 1
 					_finish(b)
 			continue
-		if spec["output"] == -1 or not Craft.is_manned(self, b):
+		if spec["output"] == -1 or b.get("paused", false) or not Craft.is_manned(self, b):
 			continue
 		if spec["input"] != -1 and b["stock"][spec["input"]] == 0 and b["timer"] == 0.0:
 			continue  # nothing to work on
@@ -497,7 +497,7 @@ func _update_buildings() -> void:
 		if b["timer"] == 0.0 and spec["input"] != -1:
 			b["stock"][spec["input"]] -= 1
 			b["wanted"][spec["input"]] += 1
-		b["timer"] += TICK * work_speed * current * vigor * sites.share(b)
+		b["timer"] += TICK * work_speed * current * vigor * sites.share(b) * Upgrades.work(b)
 		if b["timer"] >= spec["cycle"] - 1e-6:
 			b["timer"] = 0.0
 			b["produced"] += 1

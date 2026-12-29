@@ -205,6 +205,14 @@ func _cards_and_panel_fit_a_phone() -> void:
 		ui.on_tile(lv.eco.capsule()["tile"])
 		lv.eco.damage(lv.eco.capsule_id, 5.0)
 		await _check_fits(ui.panel, "building %d" % (n + 1))
+		# A workshop with its upgrade and rest buttons, and a watch post with its drill.
+		for type in ["sawmill", "outpost"]:
+			var id := DemoLevel.place_near(lv.eco, type, lv.eco.capsule()["tile"])
+			if id == -1:
+				continue
+			Level._finish_now(lv.eco, id)
+			ui.on_tile(lv.eco.buildings[id]["tile"])
+			await _check_fits(ui.panel, "%s %d" % [type, n + 1])
 		for node in [ui, view]:
 			node.queue_free()
 		await tree.process_frame

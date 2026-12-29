@@ -17,7 +17,8 @@ static func wait(b: Dictionary) -> float:
 
 ## Hit points of `b` when nothing is broken.
 static func full_hp(b: Dictionary) -> float:
-	return Economy.TYPES[b["type"]]["hp"] * (FITTINGS[b["fitting"]]["hp"] if b["fitting"] != "" else 1.0)
+	var fitted: float = FITTINGS[b["fitting"]]["hp"] if b["fitting"] != "" else 1.0
+	return Economy.TYPES[b["type"]]["hp"] * fitted * Upgrades.hp(b)
 
 
 ## Why `b` cannot be fitted with anything right now, or "" if it can.

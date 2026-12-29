@@ -31,6 +31,10 @@ var _work: Meter
 var _repair: Button
 var _tear: Button
 var _drill: Dictionary = {}  ## kind -> button, of the watch post that is open
+var _upgrade: Dictionary = {}  ## id -> button, while a workshop can still be upgraded
+var _upgrade_text: Label
+var _picked_upgrade := ""  ## tapped once: a second tap buys it
+var _pause: Button
 var _choice: ChoiceBox  ## fittings of a watch post, or uses of a reactor
 var _fit: Button
 var _ship: ShipBox  ## in the panel of Bob's ship while it is rebuilt
@@ -170,6 +174,9 @@ func _start(icon: String, title: String) -> void:
 	_state = null
 	_repair = null
 	_ship = null
+	_pause = null
+	_drill = {}
+	_upgrade = {}
 	_choice = null
 	_fit = null
 	_shown = ""
@@ -391,8 +398,12 @@ func _fill_detail(problem: String, cost: Dictionary, short: Array, reach: Packed
 	for w in cost:
 		var p := UiKit.pill(Names.WARE_ICONS[w], str(cost[w]), Palette.SHORT if w in short else Palette.TEXT)
 		costs.add_child(p["root"])
+	# Beside the price: what it makes, or whether the store can pay for it.
+	var rate := _rate(type) if short.is_empty() else ""
 	var ready := Lang.t("ready in store") if short.is_empty() else Lang.t("red is missing")
-	costs.add_child(UiKit.label(ready, 16, Palette.TEXT_DIM))
+	var told := UiKit.label(rate if rate != "" else ready, 16 if rate == "" else 14, Palette.TEXT_DIM)
+	told.name = "Rate"
+	costs.add_child(told)
 	_detail.add_child(costs)
 	var text := _info(type)
 	var color := Palette.TEXT_DIM
@@ -423,6 +434,15 @@ func _fill_detail(problem: String, cost: Dictionary, short: Array, reach: Packed
 	keys.add_child(turn)
 	_detail.add_child(keys)
 	_card.reset_size()
+
+
+## What a workshop turns into what, and how often on average ground.
+static func _rate(t: String) -> String:
+	var spec: Dictionary = Economy.TYPES[t]
+	if spec["output"] == -1:
+		return ""
+	var out := "%s %d/min" % [Lang.t(Names.WARES[spec["output"]]), roundi(60.0 / spec["cycle"])]
+	return out if spec["input"] == -1 else "%s → %s" % [Lang.t(Names.WARES[spec["input"]]), out]
 
 
 func _info(t: String) -> String:
@@ -488,6 +508,8 @@ func _open_building(b: Dictionary) -> void:
 	view.marks.mark_area(level.combat.reach_of(b["type"], tile))
 	_add_choice(b)
 	_add_drill(b)
+	_add_upgrade(b)
+	_add_pause(b)
 	if b["id"] != level.eco.capsule_id:
 		_tear = UiKit.action("", "trash", _on_tear)
 	else:
@@ -500,12 +522,69 @@ func _open_building(b: Dictionary) -> void:
 	_refresh_building()
 
 
+## What a workshop is for, and the two ways it can be upgraded.
+func _add_upgrade(b: Dictionary) -> void:
+	_upgrade = {}
+	_upgrade_text = null
+	_picked_upgrade = ""
+	if Economy.TYPES[b["type"]]["output"] == -1 or b["state"] != Economy.State.ACTIVE:
+		return
+	var done: String = b.get("upgrade", "")
+	_upgrade_text = UiKit.paragraph(Lang.t(Names.BUILDING_INFO[b["type"]]), INNER, 14, Palette.TEXT_DIM)
+	_upgrade_text.name = "UpgradeText"
+	_box.add_child(_upgrade_text)
+	if done != "":
+		_upgrade_text.text = "%s: %s" % [Lang.t(Upgrades.ALL[done]["name"]), Lang.t(Upgrades.ALL[done]["text"])]
+		return
+	var row := UiKit.row(6)
+	for id: String in Upgrades.ALL:
+		var one := UiKit.button(Lang.t(Upgrades.ALL[id]["name"]), false, int((INNER - 6) / 2.0))
+		one.name = "Upgrade_" + id
+		one.add_theme_font_size_override("font_size", 16)
+		one.pressed.connect(_on_upgrade.bind(b, id))
+		row.add_child(one)
+		_upgrade[id] = one
+	_box.add_child(row)
+
+
+## The first tap tells what it does and costs, the second one buys it.
+func _on_upgrade(b: Dictionary, id: String) -> void:
+	if _picked_upgrade != id:
+		_picked_upgrade = id
+		for other: String in _upgrade:
+			UiKit.style(_upgrade[other], other == id)
+		_upgrade_text.text = "%s. %s" % [Lang.t(Upgrades.ALL[id]["text"]),
+			Lang.t("Tap again: 2 planks, 2 stone")]
+		Sfx.play("tap")
+		_card.reset_size()
+		return
+	var why := Upgrades.apply(level.eco, b, id)
+	if why != "":
+		message.emit(Names.problem(why), "close")
+		return
+	Sfx.play("forge")
+	message.emit(Lang.t("Upgraded: %s") % Lang.t(Upgrades.ALL[id]["name"]), "hammer")
+	open(tile)
+
+
+## A workshop can be told to rest, so its goods stay for others.
+func _add_pause(b: Dictionary) -> void:
+	_pause = null
+	if Economy.TYPES[b["type"]]["output"] == -1 or b["state"] != Economy.State.ACTIVE:
+		return
+	_pause = UiKit.action("", "pause", func() -> void:
+		b["paused"] = not b.get("paused", false)
+		Sfx.play("tap")
+		_refresh_building())
+	_pause.name = "Rest"
+	_box.add_child(_pause)
+
+
 ## Which warriors a watch post drills, where there are camps to take.
 func _add_drill(b: Dictionary) -> void:
 	_drill = {}
 	if level.army == null or b["type"] != "outpost" or b["state"] != Economy.State.ACTIVE:
 		return
-	_box.add_child(UiKit.label(Lang.t("Drill (1 food, 1 metal)"), 15, Palette.TEXT, 500))
 	var row := UiKit.row(6)
 	for kind: String in Army.KINDS:
 		var one := UiKit.button(Lang.t(Names.KINDS[kind]), false, int((INNER - 12) / 3.0))
@@ -514,7 +593,9 @@ func _add_drill(b: Dictionary) -> void:
 		one.pressed.connect(func() -> void:
 			b["drill"] = "" if b.get("drill", "") == kind else kind
 			Sfx.play("tap")
-			_light_drill(b))
+			_light_drill(b)
+			if b["drill"] != "":
+				message.emit(Lang.t("Drilling: 1 food and 1 metal each"), "hammer"))
 		row.add_child(one)
 		_drill[kind] = one
 	_box.add_child(row)
@@ -541,7 +622,7 @@ func _add_choice(b: Dictionary) -> void:
 		_box.add_child(_choice)
 		_choice.light(Power.use_of(b))
 	elif Forge.problem(level.eco, b) != "no fitting" and "smelter" in level.allowed:
-		_choice = ChoiceBox.new(Names.FITTINGS, INNER)
+		_choice = ChoiceBox.new(Names.FITTINGS, INNER, level.army != null)
 		_choice.picked.connect(func(id: String) -> void:
 			_choice.light(id)
 			_card.reset_size())
@@ -591,6 +672,10 @@ func _refresh_building() -> void:
 	_work.visible = site or spec["output"] != -1 or b["type"] == "reactor"
 	_work.share = b["progress"] if site else b["timer"] / (spec["cycle"] if spec["cycle"] > 0.0 else Power.BURN)
 	_health.share = Combat.health(b)
+	# A watch post has much to show: its health only once it is hurt.
+	_health.visible = _drill.is_empty() or _health.share < 1.0
+	if _pause != null:
+		_pause.text = Lang.t("Resume work") if b.get("paused", false) else Lang.t("Pause work")
 	if _fit != null:
 		var lack := Forge.problem(eco, b)
 		_fit.disabled = lack != ""
@@ -623,6 +708,8 @@ static func status_text(eco: Economy, b: Dictionary) -> String:
 		return _site_text(eco, b)
 	if not Craft.is_manned(eco, b):
 		return _lesson_text(b)
+	if b.get("paused", false):
+		return Lang.t("Paused: it uses nothing and makes nothing")
 	var spec: Dictionary = Economy.TYPES[b["type"]]
 	if b["type"] in ["cannon", "shipyard"]:
 		return _arms_text(b, b["stock"][spec["input"]] == 0)
