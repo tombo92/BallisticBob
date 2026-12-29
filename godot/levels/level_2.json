@@ -80,9 +80,9 @@
 				{"at": 400, "count": 7, "heavy": 2},
 				{"at": 480, "count": 8, "heavy": 2},
 				{"at": 570, "count": 8, "heavy": 2},
-				{"at": 670, "count": 8, "heavy": 3},
-				{"at": 780, "count": 9, "heavy": 3},
-				{"at": 900, "count": 10, "heavy": 3}
+				{"at": 680, "count": 8, "heavy": 3},
+				{"at": 820, "count": 9, "heavy": 3},
+				{"at": 1000, "count": 10, "heavy": 3}
 			]
 		}
 	],
