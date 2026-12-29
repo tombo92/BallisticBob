@@ -9,7 +9,7 @@ const MASTERY := 5  ## buildings of a kind after which nobody gets faster any mo
 
 ## Somebody who knows the job works in `b`, or it needs nobody.
 static func is_manned(eco: Economy, b: Dictionary) -> bool:
-	return eco.people == null or not People.JOBS.has(b["type"]) or b["skill"] >= 1.0
+	return eco.people == null or not People.JOBS.has(b["type"]) or b["skill"] >= 1.0 or People.runs_itself(b)
 
 
 ## Nobody here has built a `type` yet: Bob shows how it is done.

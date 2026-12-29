@@ -39,6 +39,9 @@ const PAGES := [
 	{"id": "hunter", "level": 1, "title": "Skitterlings",
 		"text": "They graze on what falls from the giant mushrooms. Where the woods are felled and nothing " \
 				+ "grows back, they are gone for good."},
+	{"id": "house", "level": 1, "title": "Mushroom House",
+		"text": "A hollow giant mushroom keeps Glimmers warm. More come only to a feast at Bob's fire, and only " \
+				+ "while there is a roof for them. In hunger some move on."},
 	{"id": "farm", "level": 2, "title": "Garden",
 		"text": "Plants make their food from light, water and air. So the garden wants open meadow, the pump " \
 				+ "close by and no dust on its leaves."},

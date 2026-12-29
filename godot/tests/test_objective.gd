@@ -11,7 +11,9 @@ func test_the_bar_walks_through_level_one() -> void:
 		lv.eco.build_with_road(type, guide.suggest(type))
 	next = Objective.of(lv, guide)
 	check(next["kind"] == "wait", "then waiting (%s)" % [next])
-	lv.advance(150.0)
+	for _i in 150:
+		host(lv)
+		lv.advance(1.0)
 	next = Objective.of(lv, guide)
 	check(next["tile"] == lv.eco.capsule()["tile"], "then the ship (%s)" % [next])
 	lv.result = "won"

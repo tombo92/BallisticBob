@@ -16,12 +16,13 @@ const WHY := {
 	"smelter": "It turns ore into metal.",
 	"outpost": "It widens your border and shoots at Fizzers.",
 	"barracks": "It drills Glimmers who go and attack.",
+	"house": "More room, so that more Glimmers can come to a feast.",
 	"wall": "It holds Fizzers up.",
 }
 
 ## Where these go is the player's puzzle: the beam of light shows them only for
 ## the very first house of a level.
-const OWN_CHOICE := ["well", "hunter", "farm", "woodcutter", "dryer", "quarry", "sawmill", "mine",
+const OWN_CHOICE := ["house", "well", "hunter", "farm", "woodcutter", "dryer", "quarry", "sawmill", "mine",
 		"smelter", "pit", "enricher"]
 const LOOK_AT := 6  ## places it compares
 const FURTHER := 0.05  ## what each place further away costs

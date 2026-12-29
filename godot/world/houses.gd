@@ -121,12 +121,31 @@ static func body(type: String, way := "") -> ArrayMesh:
 			"outpost": _outpost(s)
 			"barracks": _barracks(s)
 			"wall": _wall(s)
+			"house": _cottage(s, Vector3(-0.1, 0, -0.1), 1.0, Paint.RED)
 			"cannon": _cannon(s)
 			"shipyard": _shipyard(s)
 		Ways.finish(s, type)
 		Style.adorn(s, type, way)
 		_meshes[key] = s.done()
 	return _meshes[key]
+
+
+## A hollowed giant mushroom to live in: door, round windows, a smoking cap.
+static func _cottage(s: Sculpt, at: Vector3, size: float, cap: Color) -> void:
+	s.use(Paint.PLASTER).lathe(at, [Vector2(0.42 * size, 0.0), Vector2(0.36 * size, 0.3 * size),
+			Vector2(0.38 * size, 0.62 * size), Vector2(0.0, 0.66 * size)], 12)
+	s.use(cap).lathe(at + Vector3(0, 0.6 * size, 0), [Vector2(0.3, -0.05) * size, Vector2(0.72, 0.0) * size,
+			Vector2(0.56, 0.28) * size, Vector2(0.26, 0.42) * size, Vector2(0.0, 0.46) * size], 16)
+	for i in 5:
+		var a := TAU * i / 5.0 + 0.3
+		s.use(Color.WHITE, 0.2).ball(at + Vector3(cos(a) * 0.48, 0.88, sin(a) * 0.48) * size,
+				Vector3(0.09, 0.05, 0.09) * size, Vector3.ZERO, 8)
+	s.use(Paint.WOOD_DARK).box(at + Vector3(0, 0.17, 0.38) * size, Vector3(0.2, 0.34, 0.08) * size, Vector3.ZERO, 0.06)
+	for x in [-0.23, 0.23]:
+		s.use(Color(1.0, 0.82, 0.42), 1.0).ball(at + Vector3(x, 0.36, 0.3) * size, Vector3.ONE * 0.075 * size,
+				Vector3.ZERO, 8)
+	s.use(Paint.STONE).rod(at + Vector3(0.3, 0.8, -0.15) * size, at + Vector3(0.34, 1.12, -0.17) * size,
+			0.06 * size, 0.05 * size, 8)
 
 
 static func parts(type: String) -> Array:

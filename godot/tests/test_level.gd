@@ -24,16 +24,19 @@ func test_level_two_starts_with_an_economy() -> void:
 func test_player_builds_level_one_and_wins() -> void:
 	var lv := Level.load_level(1)
 	var home: int = lv.eco.capsule()["tile"]
-	for type in ["well", "hunter", "woodcutter", "dryer", "sawmill", "quarry", "outpost"]:
+	for type in ["well", "hunter", "woodcutter", "dryer", "sawmill", "house", "quarry", "outpost"]:
 		var placed := false
 		for t in lv.eco.planet.tiles_within(home, 6):
 			if lv.eco.site_problem(type, t) == "" and lv.eco.build_with_road(type, t) == "":
 				placed = true
 				break
 		check(placed, "player can place a %s" % type)
-	lv.advance(200.0)
+	for _i in 200:
+		host(lv)
+		lv.advance(1.0)
 	check(lv.result == "", "the houses alone are not the goal")
 	for _i in 320:
+		host(lv)
 		lv.ship.start()
 		lv.advance(1.0)
 	check(lv.result == "won", "level 1 is won once the ship is whole (result '%s', %s)" % [lv.result, lv.goal_text()])

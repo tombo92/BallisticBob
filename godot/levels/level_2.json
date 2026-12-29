@@ -7,6 +7,7 @@
 	"stock": {"plank": 24, "stone": 20, "water": 8, "food": 8},
 	"start": ["well", "woodcutter"],
 	"allowed": [
+		"house",
 		"outpost",
 		"barracks",
 		"wall",
@@ -30,6 +31,7 @@
 	"council": {"waves": 1},
 	"meeting": {"id": "deserter", "waves": 2},
 	"people": 6,
+	"cap": 40,
 	"after": {"smelter": ["mine"]},
 	"border": 6,
 	"camps": [

@@ -58,6 +58,8 @@ var _seen_fallen := 0
 var _stuck_for := 0.0
 var _meeting_wait := 0.0
 var _next_step: Button  ## what to do next; a tap flies there
+var _feast: Button  ## a feast for more Glimmers
+var _gone := 0
 var _next := {}  ## the Objective shown there
 var _told_chapter := -1  ## the last chapter whose card was shown
 var _bored := 0.0  ## seconds there has been nothing to do
@@ -303,6 +305,10 @@ func _build_left() -> Control:
 	_next_step.name = "NextStep"
 	_next_step.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_next_step.pressed.connect(_show_next)
+	_feast = UiKit.button(Lang.t("Feast: 2 food, 2 water"))
+	_feast.name = "Feast"
+	_feast.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_feast.pressed.connect(_hold_feast)
 	var line := UiKit.row(8)
 	line.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var book := UiKit.icon_button("book")
@@ -314,6 +320,7 @@ func _build_left() -> Control:
 	overview.pressed.connect(_open_overview)
 	line.add_child(overview)
 	line.add_child(_next_step)
+	line.add_child(_feast)
 	left.add_child(line)
 	_wave_card = UiKit.card(10)
 	_wave_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -370,6 +377,7 @@ func _update_left() -> void:
 	_update_power()
 	_goal["label"].text = "%d/%d" % level.progress()
 	_tell_finds()
+	_update_feast()
 
 
 ## A ruin of the first village has just come inside the border.
@@ -384,6 +392,32 @@ func _tell_finds() -> void:
 				notify(Lang.t(spot["text"]), "capsule", 7.0)
 				Sfx.play("bonus")
 	_ruins = level.finds.found()
+
+
+func _hold_feast() -> void:
+	var people := level.eco.people
+	match people.feast_problem():
+		"no room":
+			notify(Lang.t("No room: build a mushroom house first."), "glimmer", 4.0)
+		"no food":
+			notify(Lang.t("Not enough in the store for a feast."), "food", 4.0)
+		"":
+			var came := people.feast()
+			if came == 0:
+				notify(Lang.t("The fire burns, but the woods stay quiet."), "glimmer", 4.0)
+			else:
+				Sfx.play("bonus")
+				notify(Lang.t("Glimmers join the feast: %d") % came, "glimmer", 4.0)
+
+
+## The feast button shows once somebody could be wanted.
+func _update_feast() -> void:
+	var people := level.eco.people
+	_feast.visible = level.eco.buildings.size() > 1 and people.free == 0 and level.result == ""
+	_feast.disabled = people.feast_problem() == "resting"
+	if people.gone > _gone:
+		notify(Lang.t("Hungry Glimmers have moved on."), "food", 5.0)
+	_gone = people.gone
 
 
 func _update_power() -> void:
@@ -600,7 +634,8 @@ func _update_guide(delta: float) -> void:
 
 ## The part of the interface a guide means, null if it is not on the screen.
 func part(name: String) -> Control:
-	var out: Control = {"stock": _stock_card, "supper": _supper, "people": _people["root"], "speed": _speed,
+	var out: Control = {"stock": _stock_card, "supper": _supper, "people": _people["root"], "feast": _feast,
+		"speed": _speed,
 			"call": _call}.get(name)
 	if panel.visible:
 		out = panel.part(name)

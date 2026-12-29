@@ -145,6 +145,9 @@ func test_level_two_is_won_with_posts_and_attackers() -> void:
 	for second in 1500:
 		# A barracks that the raiders pull down is built again.
 		if second % 30 == 0:
+			# Nor does it farm: drills and feasts need the larder filled.
+			for ware in [Economy.Ware.FOOD, Economy.Ware.WATER]:
+				lv.eco.capsule()["stock"][ware] += 2
 			houses = houses.filter(func(id: int) -> bool: return lv.eco.buildings[id]["state"] != Economy.State.DESTROYED)
 			if houses.size() < 2:
 				lv.eco.capsule()["stock"][Economy.Ware.PLANK] += 3  # this fight has no sawmill
@@ -166,6 +169,7 @@ func test_level_two_is_won_with_posts_and_attackers() -> void:
 				i += 2
 			if lv.army.at_home() >= guards.size() + 2 and lv.army.squads.is_empty():
 				lv.army.send(camp, lv.army.pool)
+		host(lv)
 		lv.advance(1.0)
 		if lv.result != "":
 			break

@@ -116,7 +116,7 @@ static func from_data(data: Dictionary) -> Level:
 	lv.needs = Needs.new(lv.eco)
 	if data.has("border"):
 		lv.eco.border = Territory.new(lv.eco, int(data["border"]))
-	lv.eco.people = People.new(lv.eco, int(data["people"]))
+	lv.eco.people = People.new(lv.eco, int(data["people"]), int(data.get("cap", 20)))
 	if data.has("ship"):
 		var steps := []
 		for step: Dictionary in data["ship"]:

@@ -16,11 +16,14 @@ func test_first_guide_teaches_one_thing_at_a_time() -> void:
 	check(guide.step()["point"] == "stock", "then the stock is shown")
 	guide.read("stock")
 	var seen := []
-	for type in ["well", "hunter", "woodcutter", "dryer", "sawmill", "quarry", "outpost"]:
+	for type in ["well", "hunter", "woodcutter", "dryer", "sawmill", "house", "quarry", "outpost"]:
 		var st := guide.step()
-		while st.get("next", false):
-			seen.append(st["id"])
-			guide.read(st["id"])
+		while st.get("next", false) or st["id"] == "feast":
+			if st["id"] == "feast":
+				lv.eco.people.feast()
+			else:
+				seen.append(st["id"])
+				guide.read(st["id"])
 			st = guide.step()
 		check(st["type"] == type, "now a %s (got %s)" % [type, st["type"]])
 		check(lv.eco.site_problem(type, st["tile"]) == "", "the shown tile fits a %s" % type)
@@ -31,9 +34,10 @@ func test_first_guide_teaches_one_thing_at_a_time() -> void:
 	check(seen == ["watch", "speed", "supper", "people", "chain", "around"], "it explains how things work: %s" % [seen])
 	var texts := {}
 	guide.read(guide.step()["id"])  # what the watch post does to the border
-	for _i in 300:
+	for _i in 420:
 		var st := guide.step()
 		texts[st["id"]] = true
+		host(lv)
 		guide.at_ship = st["id"].begins_with("ship")
 		if st.get("point", "") == "ship":
 			check(lv.ship.start() == "", "the lit button works")

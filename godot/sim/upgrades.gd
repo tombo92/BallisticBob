@@ -25,7 +25,7 @@ static func stage(b: Dictionary) -> int:
 
 ## Whether `b` is of a kind that grows at all.
 static func grows(b: Dictionary) -> bool:
-	return b["type"] == "outpost" or Economy.TYPES[b["type"]]["output"] != -1
+	return b["type"] in ["outpost", "house"] or Economy.TYPES[b["type"]]["output"] != -1
 
 
 static func is_growing(b: Dictionary) -> bool:

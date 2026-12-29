@@ -33,6 +33,7 @@ const DPS := 0.6
 const STRONG := 2.0  ## how much harder a warrior hits the kind it beats
 const WALK_SPEED := 0.8  ## tiles per second
 const CLAIM := 3  ## tiles of land around a fallen camp
+const FREED := 3  ## glimmers held in a camp, who come home with its fall
 const RANGE := 2.5  ## tiles of the way the tower of a camp can shoot along
 const SHOT := 1.2  ## seconds between two of its shots
 const BUSY_SHOT := 3.0  ## and once they are at the walls, among its own guards
@@ -324,6 +325,8 @@ func _raze(camp: Dictionary) -> void:
 	for w: int in camp["loot"]:
 		eco.capsule()["stock"][w] += camp["loot"][w]
 	combat.weaker += 1
+	if eco.people != null:
+		eco.people.free += FREED  # they were here all along, beyond what the woods hold
 	if eco.border != null:
 		eco.border.claim_for_good(camp["tile"], CLAIM)
 

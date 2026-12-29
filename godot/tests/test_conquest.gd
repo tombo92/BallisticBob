@@ -100,6 +100,8 @@ func test_level_three_can_be_won_and_repeats_exactly() -> void:
 	for run in 2:
 		var lv := _level()
 		var war := lv.conquest
+		lv.eco.people.free += 8  # this test is about the war, not about where crews come from
+		lv.eco.people.home += 8
 		var plan := ["cannon", "shipyard", "outpost", "woodcutter", "pit", "enricher", "reactor", "cannon", "outpost"]
 		var guide := Tutorial.new(lv)
 		for second in 900:

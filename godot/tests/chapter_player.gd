@@ -45,6 +45,9 @@ func _decide() -> void:
 				Forge.fit(level.eco, b, "twin" if b["id"] % 2 == 0 else "plate")
 		elif b["type"] == "barracks":
 			_drill(b)
+	var people := level.eco.people
+	if people.free < 4 and level.eco.stored(Economy.Ware.FOOD) >= 6 and level.eco.stored(Economy.Ware.WATER) >= 4:
+		people.feast()
 	if _second % EVERY == 0:
 		_build()
 	if _second % 40 == 0:
@@ -87,6 +90,15 @@ func _explore() -> void:
 			return
 
 
+func people_full() -> bool:
+	var people := level.eco.people
+	# A ship takes three at once.
+	var crew := 3 if level.conquest != null else 1
+	return people.free < crew and people.count() >= people.room() and level.count_placed("house") < 8 \
+			and level.count_placed("house") == level.count_active("house") \
+			and (crew > 1 or level.eco.buildings.any(People.needs_somebody))
+
+
 ## What the chapter asks for first, then what keeps the village alive.
 func _build() -> void:
 	var wanted := {"woodcutter": 2, "dryer": 2, "quarry": 2, "sawmill": 2, "farm": 3, "well": 3}
@@ -99,6 +111,13 @@ func _build() -> void:
 	# Watch posts first, as the guide says.
 	wanted["outpost"] = mini(2 + int(level.eco.time / 110.0), 13)
 	var order: Array = ["outpost"] + asked.keys() + wanted.keys()
+	# Without planks nothing is ever built again: that chain comes first.
+	for type: String in ["sawmill", "dryer", "woodcutter"]:
+		if level.count_placed(type) == 0:
+			order.push_front(type)
+	if people_full():
+		wanted["house"] = level.count_placed("house") + 1
+		order.insert(1 + asked.size(), "house")
 	for type: String in order:
 		var need := maxi(int(asked.get(type, 0)), int(wanted.get(type, 0)))
 		if level.count_placed(type) >= need or not type in level.allowed or level.order_problem(type) != "":

@@ -3,9 +3,11 @@ extends RefCounted
 ## The glimmers as the most precious thing of a settlement. Whoever lives in
 ## the village and has no job yet is `free`. A finished building takes one of
 ## them, who learns the job there before the work begins; ships take a whole
-## crew. More glimmers come out of the woods after a good meal, as long as
-## there is water and food for them. A building that goes gives its glimmer
-## back, and what somebody has learned is not forgotten.
+## crew. More glimmers come to a feast at Bob's fire, as long as there is a house
+## for them, and some are freed from Fizzer camps. How many this planet has is
+## a secret: they are few, and once all have come the woods stay quiet. While
+## the village goes hungry, free glimmers move on. A building that goes gives
+## its glimmer back, and what somebody has learned is not forgotten.
 
 const JOBS := {
 	"well": "Pump Keeper", "hunter": "Hunter", "farm": "Gardener", "woodcutter": "Mushroom Cutter",
@@ -22,23 +24,42 @@ const LESSON := 6.0  ## seconds until a job is learned
 ## the recruit takes a portion of food along.
 const DRILL := 10.0
 const RATION := {"outpost": Economy.Ware.FOOD}
-const FEWEST := 6  ## up to here somebody comes even when the store is empty
-const ROOM := 3  ## free glimmers a village has room for
-const YARD_ROOM := 6  ## and more for every shipyard
+const FEWEST := 3  ## up to here somebody comes even without a feast
+const YARD_ROOM := 6  ## room for the crews, for every shipyard
+const SPARE := 4  ## room in the ship beyond those who start there
+const HOUSE_ROOM := [3, 4, 6, 8]  ## what a house holds, by its stage
+const FEAST := {Economy.Ware.FOOD: 2, Economy.Ware.WATER: 2}
+const GUESTS := 3  ## at most so many come to one feast
+const REST := 45.0  ## seconds until the next feast
+const PATIENCE := 2  ## meals missed in a row before somebody moves on
+const TIMBER := ["woodcutter", "dryer", "sawmill"]  ## the way to planks
+## Workshops that run by themselves from this stage on.
+const AUTOMATED := ["well", "dryer", "sawmill", "quarry"]
+const AUTO_STAGE := 3
 
 var free := 0
 var skilled := {}  ## building type -> free glimmers who know its job already
 var soldiers := 0  ## how many have boarded ships
+var cap := 0  ## how many may still come to this planet; never shown
+var home := 0  ## room in Bob's ship
+var rest_until := 0.0  ## when the next feast may be held
+var hungry := 0  ## meals missed in a row
+var gone := 0  ## how many have moved on
 
 var _eco: Economy
 
 
-func _init(eco: Economy, count: int) -> void:
+func _init(eco: Economy, count: int, more: int = 20) -> void:
 	_eco = eco
 	free = count
+	home = count + SPARE
+	cap = more
 
 
 func tick() -> void:
+	for b in _eco.buildings:
+		if b["skill"] >= 0.0 and b["state"] == Economy.State.ACTIVE and runs_itself(b):
+			release(b)
 	var waiting := _eco.buildings.filter(func(b: Dictionary) -> bool: return needs_somebody(b))
 	waiting.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var first := [int(not a["type"] in FIRST), a["id"]]
@@ -60,14 +81,16 @@ func tick() -> void:
 
 
 ## A pump or a garden that nobody is left to tend would starve the village for
-## good: somebody comes out of the woods for it.
+## good, and without planks a house or a feast could never be had again:
+## somebody comes out of the woods for it.
 func _call_a_provider(waiting: Array) -> void:
 	if free > 0:
 		return
 	for b in waiting:
 		var tended := _eco.buildings.any(func(o: Dictionary) -> bool:
 			return o["type"] == b["type"] and o["state"] == Economy.State.ACTIVE and o["skill"] >= 0.0)
-		if b["type"] in FIRST and not tended and skilled.get(b["type"], 0) == 0:
+		var vital: bool = b["type"] in FIRST or (b["type"] in TIMBER and _eco.stored(Economy.Ware.PLANK) == 0)
+		if vital and not tended and skilled.get(b["type"], 0) == 0:
 			free += 1
 			return
 
@@ -84,25 +107,71 @@ func _take_ration(type: String) -> bool:
 
 ## An active building whose job nobody does or learns.
 static func needs_somebody(b: Dictionary) -> bool:
-	return b["state"] == Economy.State.ACTIVE and JOBS.has(b["type"]) and b["skill"] < 0.0
+	return b["state"] == Economy.State.ACTIVE and JOBS.has(b["type"]) and b["skill"] < 0.0 and not runs_itself(b)
 
 
-## After a meal: who is well fed tells others. Every extra portion in the store
-## brings one more.
+static func runs_itself(b: Dictionary) -> bool:
+	return b["type"] in AUTOMATED and Upgrades.stage(b) >= AUTO_STAGE
+
+
+## After a meal. Whoever is well fed stays; a tiny village is never left alone.
 func grow(fed: bool) -> void:
-	var portions := mini(_eco.stored(Economy.Ware.WATER), _eco.stored(Economy.Ware.FOOD))
-	var more := 0
-	if fed and portions >= Needs.LOW:
-		more = 1 + mini(2, (portions - Needs.LOW) / 3)
-	elif count() < FEWEST:
-		more = 1
-	free += clampi(more, 0, maxi(0, room() - free))
+	if fed:
+		hungry = 0
+	if count() < FEWEST:
+		free += 1
+
+
+## A meal that could not be served. After some of these, one moves on.
+func starve() -> void:
+	hungry += 1
+	if hungry >= PATIENCE and free > 0 and count() > FEWEST:
+		free -= 1
+		gone += 1
+		_keep_skills()
 
 
 func room() -> int:
-	var yards := _eco.buildings.filter(func(b: Dictionary) -> bool:
-		return b["type"] == "shipyard" and b["state"] == Economy.State.ACTIVE).size()
-	return ROOM + YARD_ROOM * yards
+	var out := home
+	for b in _eco.buildings:
+		if b["state"] != Economy.State.ACTIVE:
+			continue
+		if b["type"] == "house":
+			out += HOUSE_ROOM[Upgrades.stage(b) - 1]
+		elif b["type"] == "shipyard":
+			out += YARD_ROOM
+	return out
+
+
+## Why no feast can be held now: "resting", "no room", "no food" or "".
+func feast_problem() -> String:
+	if _eco.time < rest_until:
+		return "resting"
+	if count() >= room():
+		return "no room"
+	if not FEAST.keys().all(func(w: int) -> bool: return _eco.stored(w) >= FEAST[w]):
+		return "no food"
+	return ""
+
+
+## Bob lights the fire. Returns how many came; with none, nothing is eaten.
+func feast() -> int:
+	if feast_problem() != "":
+		return 0
+	rest_until = _eco.time + REST
+	var came := welcome(mini(GUESTS, room() - count()))
+	if came > 0:
+		for w: int in FEAST:
+			_eco.capsule()["stock"][w] -= FEAST[w]
+	return came
+
+
+## Up to `n` more glimmers join, as many as the planet still has.
+func welcome(n: int) -> int:
+	var came := clampi(n, 0, cap)
+	cap -= came
+	free += came
+	return came
 
 
 ## Everybody in the village, at work or not.
