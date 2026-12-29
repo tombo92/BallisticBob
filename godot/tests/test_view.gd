@@ -181,6 +181,11 @@ func _cards_and_panel_fit_a_phone() -> void:
 		for page: Dictionary in Notes.pages(n + 1):
 			ui.cards.show_notes(page["id"], "Raise the ship: Planks 4/6, Stone 3/6")
 			await _check_fits(ui.cards, "logbook %d %s" % [n + 1, page["id"]])
+		for i in lv.chapters.size():
+			lv.chapter = i
+			ui.cards.show_chapter()
+			await _check_fits(ui.cards, "chapter %d of level %d" % [i + 1, n + 1])
+		lv.chapter = 0
 		ui.cards.show_stuck()
 		await _check_fits(ui.cards, "stuck %d" % (n + 1))
 		for show in [ui.cards.show_council, ui.cards.show_meeting]:
@@ -446,11 +451,14 @@ func test_the_trip_to_the_other_planet() -> void:
 	main.progress = Progress.new()
 	main.progress.path = "user://test_trip_progress.json"
 	tree.root.add_child(main)
+	Snapshot.forget(3)
 	main.start_level(3)
+	main.ui._told_chapter = 99  # no chapter cards in the way
 	await tree.process_frame
 	var lv: Level = main.current_level
 	var war := lv.conquest
 	var ui: GameUI = main.ui
+	war.limit = 99  # as in the last chapter
 	var foe := ui.foe_view
 	ui.cards.close()
 	var there: Vector2 = main.view._camera.unproject_position(main.view._stage.neighbour.position)
@@ -482,6 +490,8 @@ func test_the_trip_to_the_other_planet() -> void:
 	ui.fly_home()
 	await _until(func() -> bool: return main.view.active)
 	check(main.view.visible and not foe.visible, "and back home")
+	Snapshot.forget(3)
+	main.current_level = null
 	main.queue_free()
 	await tree.process_frame
 
@@ -526,7 +536,9 @@ func test_the_council_changes_the_village() -> void:
 	main.progress = Progress.new()
 	main.progress.path = "user://test_council.json"
 	tree.root.add_child(main)
+	Snapshot.forget(2)
 	main.start_level(2)
+	main.ui._told_chapter = 99  # no chapter cards in the way
 	await tree.process_frame
 	main.ui.cards.close()
 	var lv: Level = main.current_level
@@ -547,5 +559,7 @@ func test_the_council_changes_the_village() -> void:
 	for _i in 5:
 		await tree.process_frame
 	check(main.view.settlement.crowd.count("friend") == 1, "the new neighbour is there")
+	Snapshot.forget(2)
+	main.current_level = null
 	main.queue_free()
 	await tree.process_frame

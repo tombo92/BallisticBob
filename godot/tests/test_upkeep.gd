@@ -8,7 +8,7 @@ func _place(lv: Level, type: String) -> Dictionary:
 
 
 func test_repair_costs_stones_and_needs_calm() -> void:
-	var lv := Level.load_level(2)
+	var lv := skirmish()
 	var mill: Dictionary = lv.eco.buildings[1]
 	var full: float = mill["hp"]
 	check(Upkeep.repair_problem(lv.eco, mill) == "not hurt", "nothing to repair")
@@ -45,7 +45,7 @@ func test_demolish_gives_material_back() -> void:
 
 
 func test_calling_a_wave_moves_all_waves_and_pays() -> void:
-	var lv := Level.load_level(2)
+	var lv := skirmish()
 	lv.advance(20.0)
 	var gap: float = lv.combat.waves[1]["at"] - lv.combat.waves[0]["at"]
 	var planks := lv.eco.stored(Economy.Ware.PLANK)
@@ -59,7 +59,7 @@ func test_calling_a_wave_moves_all_waves_and_pays() -> void:
 
 
 func test_attack_path_leads_to_a_building() -> void:
-	var lv := Level.load_level(2)
+	var lv := skirmish()
 	var path := lv.combat.attack_path()
 	check(path[0] == lv.combat.landing_tile, "starts at the landing site")
 	check(lv.combat._adjacent_building(path[-1]) != -1, "ends next to a building")
@@ -73,7 +73,7 @@ func test_attack_path_leads_to_a_building() -> void:
 ## early earns the time star, which waiting for the timetable never does.
 func test_stars_reward_calling_waves() -> void:
 	for early in [false, true]:
-		var lv := Level.load_level(2)
+		var lv := skirmish()
 		lv.army = null  # the waves alone
 		lv.par = 320.0
 		var guide := WaveGuide.new(lv)
@@ -91,7 +91,7 @@ func test_stars_reward_calling_waves() -> void:
 		check(lv.result == "won", "won (early %s)" % early)
 		check(lv.stars()[2]["earned"] == early, "time star only when waves are called (%.0f s)" % lv.eco.time)
 		check(lv.stars()[1]["earned"], "only one building lost (%d)" % lv.eco.fallen)
-	var lost := Level.load_level(2)
+	var lost := skirmish()
 	lost.advance(400.0)
 	check(lost.star_count() == 0, "no stars for a loss")
 
@@ -155,6 +155,6 @@ func test_stuck_only_when_material_is_really_gone() -> void:
 	check(not lv.is_stuck(), "4 planks and 2 stones start the chain")
 	lv.eco.capsule()["stock"][Economy.Ware.PLANK] = 0
 	check(lv.is_stuck(), "nothing left")
-	var fight := Level.load_level(2)
+	var fight := skirmish()
 	fight.eco.capsule()["stock"][Economy.Ware.PLANK] = 0
 	check(not fight.is_stuck(), "a survival level goes on")

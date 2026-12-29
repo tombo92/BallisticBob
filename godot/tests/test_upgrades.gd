@@ -3,7 +3,7 @@ extends TestCase
 
 
 func test_an_upgrade_costs_and_changes_the_house() -> void:
-	var lv := Level.load_level(2)
+	var lv := skirmish()
 	var mill: Dictionary = lv.eco.buildings.filter(func(b: Dictionary) -> bool: return b["type"] == "sawmill")[0]
 	var planks := lv.eco.stored(Economy.Ware.PLANK)
 	check(Upgrades.apply(lv.eco, mill, "swift") == "", "it can be upgraded")
@@ -14,7 +14,7 @@ func test_an_upgrade_costs_and_changes_the_house() -> void:
 
 
 func test_a_resting_workshop_makes_nothing() -> void:
-	var lv := Level.load_level(2)
+	var lv := skirmish()
 	lv.combat.waves.clear()  # the camps keep the level going
 	var cutter: Dictionary = lv.eco.buildings.filter(func(b: Dictionary) -> bool: return b["type"] == "woodcutter")[0]
 	cutter["paused"] = true
@@ -26,7 +26,7 @@ func test_a_resting_workshop_makes_nothing() -> void:
 
 
 func test_a_squad_comes_back_when_called() -> void:
-	var lv := Level.load_level(2)
+	var lv := skirmish()
 	lv.combat.waves.clear()
 	lv.army.pool["shield"] = 2
 	check(lv.army.send(0, {"shield": 2}) == "", "they set out")

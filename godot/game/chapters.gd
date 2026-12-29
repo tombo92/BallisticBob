@@ -1,0 +1,47 @@
+class_name Chapters
+extends RefCounted
+## What the running chapter of a long level still asks for, see Level.chapters.
+
+
+## What the running chapter still asks for, as {kind, key, have, need}. `kind`
+## is "buildings", "camps", "forts", "store" or "waves"; empty once all is done.
+static func tasks(level: Level) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var want: Dictionary = level.chapters[level.chapter]["goal"]
+	var houses: Dictionary = want.get("buildings", {})
+	for type: String in houses:
+		if level.count_active(type) < int(houses[type]):
+			out.append({"kind": "buildings", "key": type, "have": level.count_placed(type), "need": int(houses[type])})
+	var camps := int(want.get("camps", 0))
+	if level.army != null and level.army.camps.size() - level.army.camps_left() < camps:
+		out.append({"kind": "camps", "key": "", "have": level.army.camps.size() - level.army.camps_left(), "need": camps})
+	var forts := int(want.get("forts", 0))
+	if level.conquest != null and level.conquest.captured() < forts:
+		out.append({"kind": "forts", "key": "", "have": level.conquest.captured(), "need": forts})
+	var store: Dictionary = want.get("store", {})
+	for key: String in store:
+		var have := level.eco.stored(Level.WARE_KEYS[key])
+		if have < int(store[key]):
+			out.append({"kind": "store", "key": key, "have": have, "need": int(store[key])})
+	if not level.combat.waves_done():
+		out.append({"kind": "waves", "key": "", "have": level.combat.waves_beaten(), "need": level.combat.waves.size()})
+	return out
+
+
+## One line on everything the running chapter asks for.
+static func summary(level: Level) -> String:
+	var parts := PackedStringArray()
+	for task in tasks(level):
+		var key: String = task["key"]
+		match task["kind"]:
+			"buildings":
+				parts.append("%s %d/%d" % [Lang.t(Names.BUILDINGS[key]), task["have"], task["need"]])
+			"store":
+				parts.append("%s %d/%d" % [Lang.t(Names.WARES[Level.WARE_KEYS[key]]), task["have"], task["need"]])
+			"camps":
+				parts.append(Lang.t("Fizzer camps %d/%d") % [task["have"], task["need"]])
+			"forts":
+				parts.append(Lang.t("Towers %d/%d") % [task["have"], task["need"]])
+			"waves":
+				parts.append(Lang.t("Waves %d/%d") % [task["have"], task["need"]])
+	return " · ".join(parts)

@@ -3,7 +3,7 @@ extends TestCase
 
 
 func _level() -> Level:
-	return Level.load_level(2)
+	return skirmish()
 
 
 func test_camps_stand_outside_the_border() -> void:

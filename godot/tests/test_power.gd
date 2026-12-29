@@ -4,7 +4,7 @@ extends TestCase
 
 
 func _rich(number: int) -> Level:
-	var lv := Level.load_level(number)
+	var lv := war_level() if number == 3 else skirmish()
 	for w in [Economy.Ware.PLANK, Economy.Ware.STONE, Economy.Ware.METAL]:
 		lv.eco.capsule()["stock"][w] = 40
 	return lv

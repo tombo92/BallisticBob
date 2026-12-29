@@ -15,7 +15,7 @@ func test_every_level_loads() -> void:
 
 
 func test_level_two_starts_with_an_economy() -> void:
-	var lv := Level.load_level(2)
+	var lv := skirmish()
 	check(lv.count_active("sawmill") == 1, "sawmill ready")
 	check(lv.count_active("woodcutter") == 1, "woodcutter ready")
 	check(lv.combat.waves.size() == 4, "four waves")

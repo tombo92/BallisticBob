@@ -1,0 +1,116 @@
+{
+	"id": 2,
+	"title": "Grey Sparks",
+	"intro": "Baron Entropy sends his Fizzers. They land behind the planet and walk to the nearest building.",
+	"planet": {
+		"frequency": 7,
+		"seed": 11
+	},
+	"lake": 4,
+	"stock": {
+		"plank": 12,
+		"stone": 12,
+		"water": 8,
+		"food": 8
+	},
+	"start": [
+		"woodcutter",
+		"quarry",
+		"sawmill",
+		"well",
+		"farm"
+	],
+	"allowed": [
+		"outpost",
+		"wall",
+		"mine",
+		"smelter",
+		"woodcutter",
+		"quarry",
+		"sawmill",
+		"well",
+		"farm"
+	],
+	"goal": {
+		"type": "survive"
+	},
+	"waves": [
+		{
+			"at": 80,
+			"count": 2
+		},
+		{
+			"at": 160,
+			"count": 3
+		},
+		{
+			"at": 240,
+			"count": 5,
+			"heavy": 1
+		},
+		{
+			"at": 325,
+			"count": 7,
+			"heavy": 3
+		}
+	],
+	"par": 450,
+	"briefing": [
+		{
+			"icon": "path",
+			"text": "Red dots show their way"
+		},
+		{
+			"icon": "metal",
+			"text": "Melt metal and strengthen your watch posts"
+		},
+		{
+			"icon": "wave",
+			"text": "Goal: beat four waves and take both Fizzer camps"
+		}
+	],
+	"losses": 1,
+	"guide": "waves",
+	"council": {
+		"waves": 1
+	},
+	"meeting": {
+		"id": "deserter",
+		"waves": 2
+	},
+	"people": 5,
+	"after": {
+		"smelter": [
+			"mine"
+		]
+	},
+	"border": 6,
+	"camps": [
+		{
+			"far": 8,
+			"guards": [
+				"thrower",
+				"thrower",
+				"shield"
+			],
+			"loot": {
+				"metal": 3,
+				"stone": 6
+			}
+		},
+		{
+			"far": 10,
+			"guards": [
+				"shield",
+				"shield",
+				"hopper",
+				"hopper",
+				"thrower"
+			],
+			"loot": {
+				"metal": 4,
+				"plank": 6
+			}
+		}
+	]
+}

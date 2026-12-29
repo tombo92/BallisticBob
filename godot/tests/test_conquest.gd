@@ -3,7 +3,7 @@ extends TestCase
 
 
 func _level() -> Level:
-	return Level.load_level(3)
+	return war_level()
 
 
 func _place(lv: Level, type: String) -> Dictionary:
@@ -127,9 +127,9 @@ func test_level_three_can_be_won_and_repeats_exactly() -> void:
 
 
 func test_the_reward_reaches_further() -> void:
-	var tile: int = Level.load_level(2).eco.capsule()["tile"]
-	var plain := Level.load_level(2).combat.reach_of("outpost", tile).size()
-	check(Level.load_level(2, ["reach"]).combat.reach_of("outpost", tile).size() > plain, "watch posts reach further")
+	var tile: int = skirmish().eco.capsule()["tile"]
+	var plain := skirmish().combat.reach_of("outpost", tile).size()
+	check(skirmish(["reach"]).combat.reach_of("outpost", tile).size() > plain, "watch posts reach further")
 	var p := Progress.new()
 	check(p.perks().is_empty(), "nothing won, no reward")
 	p.best["3"] = 400.0

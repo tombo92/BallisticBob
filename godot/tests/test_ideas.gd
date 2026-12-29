@@ -16,7 +16,7 @@ func test_ideas_do_what_they_say() -> void:
 	check(_time_to_build("carry") < _time_to_build("") * 0.8, "faster carriers and builders finish a house sooner")
 	check(_run_economy("solar") > plain, "faster workshops make more planks")
 	check(_run_economy("market") > plain, "the market adds planks")
-	var lv := Level.load_level(2, ["stout", "lens", "larder"])
+	var lv := skirmish(["stout", "lens", "larder"])
 	check(lv.needs.every > Needs.EVERY, "full larders last longer")
 	var saw := lv.eco.buildings[1]
 	var before: float = saw["hp"]
@@ -24,7 +24,7 @@ func test_ideas_do_what_they_say() -> void:
 	near(before - saw["hp"], 2.0, 0.001, "thick walls take a third less")
 	var home: int = lv.eco.capsule()["tile"]
 	check(lv.combat.reach_of("capsule", home).size() == lv.combat.reach_of("outpost", home).size(), "the lens reaches far")
-	var war := Level.load_level(3, ["crew", "helmet", "comet"]).conquest
+	var war := war_level(["crew", "helmet", "comet"]).conquest
 	check(war.crew == 4 and war.troop_hp == 6.0 and war.shell_power == 2.0, "ships, helmets and shells are better")
 
 
@@ -34,23 +34,23 @@ func test_every_choice_has_a_price() -> void:
 	for id in Meetings.ALL:
 		for answer in Meetings.answers(id):
 			check(Meetings.ALL[id]["answers"][answer].get("but", "") != "", "%s tells what it costs" % answer)
-	var eco := Level.load_level(2, ["carry"]).eco
+	var eco := skirmish(["carry"]).eco
 	check(eco.work_speed < 1.0, "fewer hands in the workshops")
-	eco = Level.load_level(2, ["stout"]).eco
+	eco = skirmish(["stout"]).eco
 	check(eco.build_speed < 1.0, "thick walls take longer to build")
-	eco = Level.load_level(2, ["market"]).eco
+	eco = skirmish(["market"]).eco
 	check(eco.carrier_speed < Economy.CARRIER_SPEED, "the market keeps the carriers busy")
-	check(Level.load_level(2, ["larder"]).eco.carrier_speed < Economy.CARRIER_SPEED, "the way to the larder is longer")
-	check(Level.load_level(2, ["lens"]).eco.work_speed < 1.0, "the lens takes power from the workshops")
-	check(Level.load_level(2, ["solar"]).needs.every < Needs.EVERY, "hard work makes hungry")
-	var war := Level.load_level(3, ["crew", "helmet", "comet"]).conquest
+	check(skirmish(["larder"]).eco.carrier_speed < Economy.CARRIER_SPEED, "the way to the larder is longer")
+	check(skirmish(["lens"]).eco.work_speed < 1.0, "the lens takes power from the workshops")
+	check(skirmish(["solar"]).needs.every < Needs.EVERY, "hard work makes hungry")
+	var war := war_level(["crew", "helmet", "comet"]).conquest
 	check(war.ship_time > Conquest.SHIP_TIME, "full ships fly longer")
 	check(war.walk_speed < Conquest.WALK_SPEED, "helmets are heavy")
 	check(war.shell_wait > Conquest.SHELL_COOLDOWN, "big shells load longer")
 
 
 func test_answers_have_a_price() -> void:
-	var lv := Level.load_level(2)
+	var lv := skirmish()
 	var sizes := range(3).map(func(i: int) -> int: return lv.combat.wave_size(i))
 	Meetings.apply("friend", lv)
 	check(range(3).map(func(i: int) -> int: return lv.combat.wave_size(i) - sizes[i]) == [1, 1, 1], "all waves grow")
@@ -58,7 +58,7 @@ func test_answers_have_a_price() -> void:
 	check(range(3).map(func(i: int) -> int: return lv.combat.wave_size(i) - sizes[i]) == [3, 1, 1], "the next one more")
 	lv.combat.next_wave = 3
 	Meetings.apply("thanks", lv)  # nobody left to come
-	lv = Level.load_level(3)
+	lv = war_level()
 	var guards: int = lv.conquest.forts[0]["guards"].size()
 	Meetings.apply("cargo", lv)
 	check(lv.conquest.forts[0]["guards"].size() == guards + 2, "the noise warns the next fort")
@@ -68,13 +68,13 @@ func test_answers_have_a_price() -> void:
 
 
 func _run_economy(id: String) -> int:
-	var lv := Level.load_level(2, [id])
+	var lv := skirmish([id])
 	lv.eco.advance(100.0)
 	return lv.eco.stored(Economy.Ware.PLANK)
 
 
 func _time_to_build(id: String) -> float:
-	var lv := Level.load_level(2, [id])
+	var lv := skirmish([id])
 	DemoLevel.place_near(lv.eco, "outpost", lv.eco.capsule()["tile"])
 	while lv.eco.time < 120.0 and lv.count_active("outpost") == 0:
 		lv.eco.tick()
@@ -109,7 +109,7 @@ func test_a_choice_is_kept_for_later_levels() -> void:
 
 
 func test_meetings() -> void:
-	var lv := Level.load_level(2)
+	var lv := skirmish()
 	lv.combat.next_wave = 2
 	lv.choose("stout")
 	check(lv.decision() == "meeting", "somebody comes after the second wave")
@@ -124,7 +124,7 @@ func test_meetings() -> void:
 	p.record_win(3, 100.0, 1, "crew", "map")
 	check(Progress.open(p.path).chosen_before(4) == ["stout", "friend", "crew"], "a friend stays, a map is used up")
 	DirAccess.remove_absolute(p.path)
-	lv = Level.load_level(3, ["friend"])
+	lv = war_level(["friend"])
 	check(lv.combat.friend, "it is there in the next level too")
 	var before: int = lv.conquest.forts[0]["guards"].size()
 	lv.choose("map")
@@ -140,7 +140,7 @@ func test_the_main_way() -> void:
 func test_every_mix_wins_level_three() -> void:
 	for first in Ideas.offers(1):
 		for second in Ideas.offers(2):
-			var lv := Level.load_level(3, [first, second])
+			var lv := war_level([first, second])
 			var third: String = Ideas.offers(3)[(Ideas.offers(1).find(first) + Ideas.offers(2).find(second)) % 3]
 			_play(lv, third)
 			check(lv.result == "won", "%s, %s and %s win" % [first, second, third])

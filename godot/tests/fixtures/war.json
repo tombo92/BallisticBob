@@ -1,0 +1,148 @@
+{
+	"id": 3,
+	"title": "Tower by Tower",
+	"intro": "Now we fly to them! The Fizzers' planet hangs above your village.",
+	"planet": {
+		"frequency": 7,
+		"seed": 4
+	},
+	"lake": 4,
+	"stock": {
+		"plank": 20,
+		"stone": 18,
+		"water": 12,
+		"food": 12,
+		"metal": 4
+	},
+	"start": [
+		"woodcutter",
+		"quarry",
+		"sawmill",
+		"well",
+		"farm",
+		"mine",
+		"smelter"
+	],
+	"allowed": [
+		"cannon",
+		"shipyard",
+		"outpost",
+		"wall",
+		"pit",
+		"enricher",
+		"reactor",
+		"mine",
+		"smelter",
+		"woodcutter",
+		"quarry",
+		"sawmill",
+		"well",
+		"farm"
+	],
+	"goal": {
+		"type": "conquer"
+	},
+	"foe": {
+		"frequency": 7,
+		"seed": 5,
+		"forts": [
+			{
+				"shield": 4,
+				"guards": 2
+			},
+			{
+				"shield": 8,
+				"guards": 4,
+				"after": [
+					0
+				]
+			},
+			{
+				"shield": 8,
+				"guards": 4,
+				"after": [
+					0
+				]
+			},
+			{
+				"shield": 14,
+				"guards": 8,
+				"after": [
+					1,
+					2
+				],
+				"keep": true,
+				"hard": true
+			}
+		]
+	},
+	"waves": [
+		{
+			"at": 95,
+			"count": 3
+		},
+		{
+			"at": 165,
+			"count": 5
+		},
+		{
+			"at": 240,
+			"count": 7,
+			"heavy": 1
+		},
+		{
+			"at": 315,
+			"count": 9,
+			"heavy": 2
+		},
+		{
+			"at": 390,
+			"count": 11,
+			"heavy": 3
+		},
+		{
+			"at": 465,
+			"count": 13,
+			"heavy": 4
+		}
+	],
+	"par": 330,
+	"losses": 1,
+	"guide": "conquest",
+	"reward": {
+		"id": "reach",
+		"text": "Loot: Fizzer lenses. From now on your watch posts shoot four tiles far in every level."
+	},
+	"briefing": [
+		{
+			"icon": "cannon",
+			"text": "Cannons break shields, ships carry Glimmers over"
+		},
+		{
+			"icon": "reactor",
+			"text": "Uranium gives the power to break the fortress's shield"
+		},
+		{
+			"icon": "keep",
+			"text": "Goal: capture the fortress"
+		}
+	],
+	"council": {
+		"forts": 1
+	},
+	"meeting": {
+		"id": "trader",
+		"built": "shipyard"
+	},
+	"people": 8,
+	"vein": 4,
+	"after": {
+		"enricher": [
+			"pit"
+		],
+		"reactor": [
+			"enricher"
+		]
+	},
+	"border": 6
+}

@@ -59,6 +59,7 @@ var _stuck_for := 0.0
 var _meeting_wait := 0.0
 var _next_step: Button  ## what to do next; a tap flies there
 var _next := {}  ## the Objective shown there
+var _told_chapter := -1  ## the last chapter whose card was shown
 var _bored := 0.0  ## seconds there has been nothing to do
 var _hurried := false  ## time runs faster because of that
 var _speed_chosen := false  ## the player touched the button: hands off
@@ -130,7 +131,14 @@ func _ready() -> void:
 			_told[b["id"]] = true
 	for w in _stock:
 		_stored[w] = level.eco.stored(w)
-	if greet:
+	_seen_waves = level.combat.next_wave
+	_seen_fallen = level.eco.fallen
+	if level.eco.time > 0.0:
+		# A kept run: nothing is told twice, and it waits for the player.
+		_told_chapter = level.chapter
+		view.paused = true
+		cards.show_pause()
+	elif greet:
 		view.paused = true
 		cards.show_intro()
 	else:
@@ -177,8 +185,20 @@ func _process(delta: float) -> void:
 		Sfx.play("bonus")
 		_meeting_wait = 0.0
 		cards.show_meeting()
+	if level.result == "" and level.chapter > _told_chapter and _free_to_talk() and not level.chapters.is_empty():
+		_tell_chapter()
 	if level.result != "" and not cards.is_open():
 		_finish(delta)
+
+
+func _tell_chapter() -> void:
+	_told_chapter = level.chapter
+	view.paused = true
+	panel.close()
+	_end_road()
+	if level.chapter > 0:
+		Sfx.play("bonus")
+	cards.show_chapter()
 
 
 ## A meeting does not burst into a fight or into what the player is doing.
