@@ -68,6 +68,8 @@ var _path_key := ""
 var foe_view: FoeView  ## the other planet, null in levels without a war
 var fort_panel: FortPanel
 var unit_panel: UnitPanel
+var _ruins := -1  ## ruins found when last looked
+var _ruins_told: Array[int] = []
 var camp_panel: CampPanel  ## null in levels without camps
 var _travel: Button  ## flies to the other planet
 var _home_button: Button
@@ -367,6 +369,21 @@ func _update_left() -> void:
 		_free = free
 	_update_power()
 	_goal["label"].text = "%d/%d" % level.progress()
+	_tell_finds()
+
+
+## A ruin of the first village has just come inside the border.
+func _tell_finds() -> void:
+	if level.finds == null or level.finds.found() == _ruins:
+		return
+	for spot: Dictionary in level.finds.spots:
+		if spot["found"] and not spot["tile"] in _ruins_told:
+			_ruins_told.append(spot["tile"])
+			# A run taken up again has told its ruins before.
+			if _ruins >= 0:
+				notify(Lang.t(spot["text"]), "capsule", 7.0)
+				Sfx.play("bonus")
+	_ruins = level.finds.found()
 
 
 func _update_power() -> void:

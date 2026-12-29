@@ -49,6 +49,8 @@ func _decide() -> void:
 		_build()
 	if _second % 40 == 0:
 		_defend()
+	if _second % 30 == 0 and level.finds != null:
+		_explore()
 	if level.army != null:
 		_attack()
 	if level.conquest != null:
@@ -57,9 +59,31 @@ func _decide() -> void:
 
 ## A post right where Fizzers have got through.
 func _defend() -> void:
+	# The ship first: without it the level is lost.
+	var home: int = level.eco.capsule()["tile"]
+	var close := level.eco.planet.tiles_within(home, 4)
+	if level.combat.enemies.any(func(e: Dictionary) -> bool: return e["tile"] in close) \
+			and DemoLevel.place_near(level.eco, "outpost", home) != -1:
+		return
 	for e in level.combat.enemies:
-		if e["target"] != -1 and level.count_placed("outpost") < 16:
+		if e["target"] != -1 and level.count_placed("outpost") < 16 \
+				and level.eco.buildings[e["target"]]["state"] == Economy.State.ACTIVE:
 			DemoLevel.place_near(level.eco, "outpost", e["tile"])
+			return
+
+
+func _foes_near(tile: int) -> bool:
+	var near := level.eco.planet.tiles_within(tile, 2)
+	return level.combat.enemies.any(func(e: Dictionary) -> bool: return e["tile"] == tile or e["tile"] in near)
+
+
+## A post near the next ruin, so that the border reaches it.
+func _explore() -> void:
+	if level.chapter == 0 or level.count_placed("outpost") >= 18:
+		return
+	for spot in level.finds.spots:
+		if not spot["found"]:
+			DemoLevel.place_near(level.eco, "outpost", spot["tile"])
 			return
 
 
@@ -83,7 +107,8 @@ func _build() -> void:
 		if not cost.keys().all(func(w: int) -> bool: return level.eco.stored(w) >= cost[w]):
 			continue
 		var tile := _posts.best_post() if type == "outpost" else _guide.suggest(type)
-		if tile != -1 and level.eco.build_with_road(type, tile) == "":
+		# A site right beside Fizzers is torn down before it stands.
+		if tile != -1 and not _foes_near(tile) and level.eco.build_with_road(type, tile) == "":
 			return
 
 

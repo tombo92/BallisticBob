@@ -1,0 +1,58 @@
+class_name Finds
+extends RefCounted
+## What the quake left of the first village: ruins spread over the planet.
+## Whoever brings a ruin inside the border (with watch posts) recovers what
+## lies in it, and hears a piece of what happened.
+##
+## Same rules as Economy: fixed tick, no randomness.
+
+var eco: Economy
+var spots: Array[Dictionary] = []  ## {tile, loot, text, found}
+
+
+func _init(economy: Economy, data: Array) -> void:
+	eco = economy
+	for spec: Dictionary in data:
+		var loot := {}
+		for key: String in spec.get("loot", {}):
+			loot[Level.WARE_KEYS[key]] = int(spec["loot"][key])
+		spots.append({"tile": _site(int(spec.get("far", 9))), "loot": loot, "text": spec["text"], "found": false})
+
+
+## A free tile about `far` steps from the ship, as far from other ruins and camps as possible.
+func _site(far: int) -> int:
+	var home: int = eco.capsule()["tile"]
+	var taken := spots.map(func(s: Dictionary) -> int: return s["tile"])
+	for t in eco.planet.centers.size():
+		if eco.tile_use(t) == "camp":
+			taken.append(t)
+	var best := home
+	var room := -1.0
+	for reach: int in [far, far - 1, far + 1, far - 2]:
+		var inner := eco.planet.tiles_within(home, reach - 1)
+		for t in eco.planet.tiles_within(home, reach):
+			if t in inner or t in taken or not eco.planet.is_buildable(t) or eco.tile_use(t) != "":
+				continue
+			var gap := 4.0
+			for other: int in taken:
+				gap = minf(gap, eco.planet.centers[t].distance_to(eco.planet.centers[other]))
+			if gap > room + 1e-6:
+				room = gap
+				best = t
+		if room >= 0.0:
+			break
+	return best
+
+
+func found() -> int:
+	return spots.filter(func(s: Dictionary) -> bool: return s["found"]).size()
+
+
+func tick() -> void:
+	if eco.border == null:
+		return
+	for spot in spots:
+		if not spot["found"] and eco.border.holds(spot["tile"]):
+			spot["found"] = true
+			for w: int in spot["loot"]:
+				eco.capsule()["stock"][w] += spot["loot"][w]
