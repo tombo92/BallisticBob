@@ -9,7 +9,7 @@
 	},
 	"lake": 5,
 	"stock": {
-		"plank": 8,
+		"plank": 10,
 		"stone": 2,
 		"water": 4,
 		"food": 4
@@ -22,18 +22,18 @@
 		"dryer",
 		"sawmill",
 		"quarry",
-		"farm",
+		"hunter",
 		"outpost"
 	],
 	"goal": {
 		"type": "ship",
 		"buildings": {
 			"well": 1,
+			"hunter": 1,
 			"woodcutter": 1,
 			"dryer": 1,
 			"sawmill": 1,
 			"quarry": 1,
-			"farm": 1,
 			"outpost": 1
 		},
 		"raid": 2
@@ -57,10 +57,6 @@
 	],
 	"after": {
 		"quarry": [
-			"sawmill"
-		],
-		"farm": [
-			"well",
 			"sawmill"
 		],
 		"outpost": [

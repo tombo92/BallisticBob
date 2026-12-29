@@ -851,6 +851,8 @@ static func _calm_text(b: Dictionary) -> String:
 static func _maker_text(eco: Economy, b: Dictionary, spec: Dictionary) -> String:
 	if b["timer"] == 0.0 and spec["input"] != -1 and b["stock"][spec["input"]] == 0:
 		return Lang.t("Waiting for ") + Lang.t(Names.WARE_MANY[spec["input"]])
+	if b["type"] == "hunter" and Land.game_near(eco, b) == -1:
+		return Lang.t("No animals left: the mushroom woods are gone")
 	if b["timer"] == 0.0 and Craft.is_idle(eco, b):
 		return Lang.t("On a break: the store is full")
 	if absf(eco.sites.share(b) - 1.0) > 0.01:

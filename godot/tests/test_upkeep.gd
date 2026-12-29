@@ -130,19 +130,17 @@ func _mend(lv: Level, seconds: float) -> void:
 ## nearest free tile whatever grows there, so it takes longer, but it can be won.
 func test_level_one_can_be_won_in_any_order() -> void:
 	var orders := [
-		["well", "woodcutter", "dryer", "sawmill", "quarry", "farm"],
-		["woodcutter", "dryer", "sawmill", "quarry", "well", "farm"],
-		["sawmill", "woodcutter", "dryer", "well", "farm", "quarry"],
-		["woodcutter", "dryer", "well", "sawmill", "farm", "quarry"],
-		["sawmill", "quarry", "woodcutter", "dryer", "well", "farm"],
-		["well", "sawmill", "farm", "quarry", "woodcutter", "dryer"]]
+		["well", "woodcutter", "dryer", "sawmill", "quarry", "hunter"],
+		["woodcutter", "dryer", "sawmill", "quarry", "well", "hunter"],
+		["sawmill", "woodcutter", "dryer", "well", "hunter", "quarry"],
+		["woodcutter", "dryer", "well", "sawmill", "hunter", "quarry"],
+		["sawmill", "quarry", "woodcutter", "dryer", "well", "hunter"],
+		["well", "sawmill", "hunter", "quarry", "woodcutter", "dryer"]]
 	for order: Array in orders:
 		var lv := Level.load_level(1)
-		var home: int = lv.eco.capsule()["tile"]
-		check(lv.build_problem("farm", home).begins_with("needs"), "the garden needs water first")
 		for type in order + ["outpost"]:
 			_place(lv, type)
-		_mend(lv, 800.0)
+		_mend(lv, 1200.0)
 		check(lv.result == "won", "%s wins (%s)" % [order, lv.goal_text()])
 		check(lv.combat.waves.size() == 1 and lv.eco.fallen <= 2,
 				"one small raid, a badly placed post loses at most two houses (%d): %s" % [lv.eco.fallen, order])

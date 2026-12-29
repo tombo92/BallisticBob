@@ -8,6 +8,7 @@ extends RefCounted
 const JOBS := {
 	"carrier": Color(0.3, 0.5, 0.9),
 	"builder": Color(1.0, 0.55, 0.2),
+	"hunter": Color(0.62, 0.42, 0.24),
 	"woodcutter": Color(0.42, 0.72, 0.32),
 	"dryer": Color(0.85, 0.6, 0.2),
 	"sawyer": Color(1.0, 0.8, 0.3),

@@ -8,13 +8,14 @@ extends RefCounted
 ## back, and what somebody has learned is not forgotten.
 
 const JOBS := {
-	"well": "Pump Keeper", "farm": "Gardener", "woodcutter": "Mushroom Cutter", "dryer": "Mushroom Dryer",
+	"well": "Pump Keeper", "hunter": "Hunter", "farm": "Gardener", "woodcutter": "Mushroom Cutter",
+			"dryer": "Mushroom Dryer",
 	"sawmill": "Sawyer",
 	"mine": "Miner", "smelter": "Metalworker", "pit": "Uranium Miner", "enricher": "Lab Worker",
 	"reactor": "Reactor Keeper", "quarry": "Stonemason", "outpost": "Warrior", "cannon": "Gunner",
 	"shipyard": "Shipwright",
 }
-const FIRST := ["well", "farm"]  ## if there are too few, the ones everybody lives on
+const FIRST := ["well", "hunter", "farm"]  ## if there are too few, the ones everybody lives on
 const LESSON := 6.0  ## seconds until a job is learned
 ## A watch post is only held by a trained warrior: the drill takes longer and
 ## the recruit takes a portion of food along.

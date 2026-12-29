@@ -36,7 +36,10 @@ const PAGES := [
 				+ "dust bothers the garden."},
 	{"id": "quarry", "level": 1, "title": "Quarry",
 		"text": "Breaks stone out of the rocks. Rock does not grow back, so what is gone is gone."},
-	{"id": "farm", "level": 1, "title": "Garden",
+	{"id": "hunter", "level": 1, "title": "Skitterlings",
+		"text": "They graze on what falls from the giant mushrooms. Where the woods are felled and nothing " \
+				+ "grows back, they are gone for good."},
+	{"id": "farm", "level": 2, "title": "Garden",
 		"text": "Plants make their food from light, water and air. So the garden wants open meadow, the pump " \
 				+ "close by and no dust on its leaves."},
 	{"id": "fizzers", "level": 2, "title": "The Fizzers",

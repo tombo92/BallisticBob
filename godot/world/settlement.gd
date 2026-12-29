@@ -75,6 +75,7 @@ func _init(view: PlanetView) -> void:
 		for part in Houses.parts(type):
 			crowd.add_kind(part["name"], Houses.part_mesh(part["name"]), Materials.shaded("solid"), true)
 	crowd.add_kind("shroom", Plants.mesh("mushroom0"), Materials.shaded("solid"), true)
+	crowd.add_kind("skitter", Creatures.mesh("skitter"), Materials.shaded("solid"), true)
 	for name in ["scaffold", "rubble", "cloth", "handcart", "spear", "oven", "footing", "vacant"]:
 		crowd.add_kind(name, Houses.part_mesh(name), Materials.shaded("solid"), true)
 	var patch := PlaneMesh.new()
@@ -189,6 +190,7 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 		_stroller(i)
 	for w in _eco.builders:
 		_builder_on_the_way(w)
+	Wildlife.roam(self)
 	if _view.level != null:
 		_enemies()
 		_friend.draw(_clock, _delta, effects)
@@ -382,6 +384,8 @@ func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 				effects.burst("chip", at * Vector3(0.36, 0.3, 0.62), Color(0.55, 0.85, 1.0), 2, 0.006, 0.12, 0.45)
 				if fposmod(_clock, 1.42) < 0.3:
 					hear("splash", 1300)
+		"hunter":
+			Wildlife.hunt(self, b, at, busy)
 		"farm":
 			var grown: float = b["timer"] / Economy.TYPES["farm"]["cycle"] if busy else 0.25
 			var size := Vector3(1.0, 0.35 + 0.65 * smoothstep(0.0, 0.9, grown), 1.0)

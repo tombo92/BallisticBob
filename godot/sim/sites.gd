@@ -25,7 +25,7 @@ const MOST := 2.0
 ## building type -> the ground it takes its goods from, within REACH tiles
 const FED_BY := {
 	"woodcutter": Planet.Terrain.FOREST, "quarry": Planet.Terrain.ROCK, "mine": Planet.Terrain.ROCK,
-	"well": Planet.Terrain.LAKE, "pit": Planet.Terrain.VEIN,
+	"well": Planet.Terrain.LAKE, "pit": Planet.Terrain.VEIN, "hunter": Planet.Terrain.FOREST,
 }
 const REACH := 2
 ## Share of work by how many tiles of that ground are in reach: 0, 1, 2 ...
@@ -39,6 +39,7 @@ const LIKES := {
 	"well": {"farm": 0.3, "quarry": -0.2, "mine": -0.2},
 	"farm": {"well": 0.4, "outpost": 0.2, "sawmill": -0.3, "quarry": -0.3, "mine": -0.3, "smelter": -0.3},
 	"woodcutter": {"sawmill": 0.4},
+	"hunter": {"woodcutter": -0.2},
 	"dryer": {"woodcutter": 0.2, "sawmill": 0.2},
 	"sawmill": {"woodcutter": 0.4},
 	"quarry": {"outpost": 0.2},

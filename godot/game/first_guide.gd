@@ -24,7 +24,7 @@ const TALKS := {
 	"speed": "With nothing to do, time runs faster by itself. Tap 1x to change the speed yourself.",
 	"people": "Free Glimmers are precious: every building needs one who learns the job there. The well fed bring friends.",
 	"chain": "This is the chain: cutter, racks, sawmill, store. If one link is missing, everything stops.",
-	"around": "Good pairs: cutter and mill, pump and garden. Dust harms the garden!",
+	"around": "Good pairs: cutter and mill. But their noise scares the animals, so hunt further off!",
 	"border": "A guard moves in and the border grows: now you may build further out.",
 	"supper": "Everyone eats and drinks from this store. If something runs out, we work only half as fast.",
 }
@@ -34,13 +34,14 @@ const PLACES := {
 	"dryer": "Fresh mushrooms are too soft to saw. Set up drying racks near the cutter and let the sun do it.",
 	"sawmill": "Now build a sawmill close by, it turns the dried stalks into planks.",
 	"quarry": "We still need stone. The more rocks around the quarry, the more it breaks.",
+	"hunter": "Food first! Skitterlings live in the mushroom woods. Put a hunting lodge next to them.",
 	"farm": "And now food! A garden wants open meadow and the pump close by, but no dust.",
 	"outpost": "The yellow posts are your border. A watch post widens it and guards us. Build one near the edge.",
 }
 ## What Bob talks about once a building is placed.
 const AFTER := {
 	"well": ["watch", "speed"], "woodcutter": ["people"], "sawmill": ["chain", "around"],
-	"farm": ["supper"], "outpost": ["border"],
+	"hunter": ["supper"], "farm": ["supper"], "outpost": ["border"],
 }
 
 var turned := 0.0  ## radians the player has turned the planet

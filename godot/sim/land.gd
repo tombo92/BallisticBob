@@ -23,9 +23,9 @@ static func is_open(eco: Economy, tile: int) -> bool:
 ## How much longer `b` takes for a load: the next mushroom or rock is not
 ## always beside the house.
 static func walk(eco: Economy, b: Dictionary) -> float:
-	if not CLEARS.has(b["type"]) or b["type"] == "mine":
+	if b["type"] != "hunter" and (not CLEARS.has(b["type"]) or b["type"] == "mine"):
 		return 1.0
-	var tile := next_to_clear(eco, b)
+	var tile := game_near(eco, b) if b["type"] == "hunter" else next_to_clear(eco, b)
 	if tile == -1:
 		return FAR
 	return NEAR if tile in eco.planet.neighbours[b["tile"]] or tile == b["tile"] else FAR
@@ -54,10 +54,19 @@ static func grow_back(eco: Economy) -> void:
 
 ## The nearest tile that `b` has left to clear, or -1.
 static func next_to_clear(eco: Economy, b: Dictionary) -> int:
+	return _nearest(eco, b, CLEARS[b["type"]], REACH)
+
+
+## The nearest mushroom woods with animals around a hunter, or -1.
+static func game_near(eco: Economy, b: Dictionary) -> int:
+	return _nearest(eco, b, Planet.Terrain.FOREST, Economy.TYPES["hunter"]["reach"])
+
+
+static func _nearest(eco: Economy, b: Dictionary, ground: int, reach: int) -> int:
 	var best := -1
 	var far := INF
-	for t in eco.planet.tiles_within(b["tile"], REACH):
-		if eco.planet.terrain[t] != CLEARS[b["type"]] or eco.cleared.has(t):
+	for t in eco.planet.tiles_within(b["tile"], reach):
+		if eco.planet.terrain[t] != ground or eco.cleared.has(t):
 			continue
 		var gap := eco.planet.centers[t].distance_to(eco.sites.spot(b["tile"]))
 		if gap < far:

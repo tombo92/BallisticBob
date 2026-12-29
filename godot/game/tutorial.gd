@@ -6,6 +6,7 @@ extends RefCounted
 
 const WHY := {
 	"well": "It brings drinking water from the lake.",
+	"hunter": "Animals live where giant mushrooms stand. Fell them all and the hunt is over.",
 	"farm": "Food grows here as long as there is water.",
 	"woodcutter": "It fells giant mushrooms at the forest's edge.",
 	"quarry": "It breaks stone from the rocks.",
@@ -19,7 +20,8 @@ const WHY := {
 
 ## Where these go is the player's puzzle: the beam of light shows them only for
 ## the very first house of a level.
-const OWN_CHOICE := ["well", "farm", "woodcutter", "dryer", "quarry", "sawmill", "mine", "smelter", "pit", "enricher"]
+const OWN_CHOICE := ["well", "hunter", "farm", "woodcutter", "dryer", "quarry", "sawmill", "mine",
+		"smelter", "pit", "enricher"]
 const LOOK_AT := 6  ## places it compares
 const FURTHER := 0.05  ## what each place further away costs
 
@@ -85,7 +87,8 @@ func suggest(type: String) -> int:
 	while head < queue.size():
 		var t: int = queue[head]
 		head += 1
-		if eco.site_problem(type, t) == "" and Upkeep.way_length(eco, eco.flag_for(type, t)) in range(DemoLevel.DETOUR + 1):
+		if eco.site_problem(type, t) == "" and Upkeep.way_length(eco, eco.flag_for(type,
+				t)) in range(DemoLevel.DETOUR + 1):
 			# The first ones are the nearest; good neighbours are worth a few steps.
 			var worth := eco.sites.worth(type, eco.planet.centers[t]) - FURTHER * tried
 			if worth > best + 1e-6:

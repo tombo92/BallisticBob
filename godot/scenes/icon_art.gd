@@ -11,7 +11,8 @@ extends RefCounted
 const NAMES := [
 	"log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel", "dried",
 	"mine", "smelter", "pit", "enricher", "reactor", "power", "field", "plate", "twin",
-	"capsule", "woodcutter", "dryer", "sawmill", "quarry", "well", "farm", "outpost", "wall", "cannon", "shipyard",
+	"capsule", "woodcutter", "dryer", "sawmill", "quarry", "well", "hunter", "farm", "outpost",
+			"wall", "cannon", "shipyard",
 	"tower", "keep", "shield", "foe", "ship", "glimmer",
 	"bob", "hand", "film", "home", "pause", "play", "close", "star", "wave", "path", "tap", "flag", "road",
 	"clock", "hammer", "trash", "sound", "mute", "lock", "check", "retry", "heart", "book",
@@ -26,7 +27,7 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, r: float, tint := Col
 	match name:
 		"log", "dried", "plank", "stone", "water", "food":
 			_ware(pen, name)
-		"well", "farm":
+		"well", "farm", "hunter":
 			_garden(pen, name)
 		_ when name in IconTech.NAMES:
 			IconTech.draw(pen, name)
@@ -71,7 +72,8 @@ static func _ware(p: Pen, name: String) -> void:
 				Vector2(0.8, 0.05), Vector2(0.72, 0.55),
 			]), Palette.WARES[2])
 			if p.r >= SMALL:
-				p.line([Vector2(-0.2, -0.55), Vector2(0.05, -0.05), Vector2(0.7, 0.08)], 0.07, Palette.WARES[2].darkened(0.3))
+				p.line([Vector2(-0.2, -0.55), Vector2(0.05, -0.05), Vector2(0.7, 0.08)], 0.07,
+						Palette.WARES[2].darkened(0.3))
 				p.line([Vector2(0.05, -0.05), Vector2(-0.12, 0.5)], 0.07, Palette.WARES[2].darkened(0.3))
 
 
@@ -97,6 +99,15 @@ static func _garden(p: Pen, name: String) -> void:
 			p.line([Vector2(-0.1, -0.55), Vector2(-0.85, -0.8)], 0.15, Palette.WOOD)
 			p.line([Vector2(-0.05, -0.35), Vector2(0.55, -0.35), Vector2(0.55, -0.1)], 0.17, Palette.METAL)
 			p.solid(_drop(Vector2(0.56, 0.35), 0.26), Palette.WARES[3])
+		"hunter":
+			p.solid(PackedVector2Array([
+				Vector2(-0.8, 0.82), Vector2(-0.15, -0.55), Vector2(0.5, 0.82),
+			]), Palette.WOOD)
+			p.solid(PackedVector2Array([Vector2(-0.3, 0.8), Vector2(-0.15, 0.25), Vector2(0.0, 0.8)]), Palette.ROOF)
+			p.line([Vector2(0.45, 0.8), Vector2(0.72, -0.45)], 0.11, Palette.WOOD)
+			p.solid(PackedVector2Array([
+				Vector2(0.58, -0.4), Vector2(0.82, -0.88), Vector2(0.88, -0.32),
+			]), Palette.METAL)
 		"farm":
 			p.solid(Pen.capsule(Vector2(-0.62, 0.66), Vector2(0.62, 0.66), 0.22), Palette.WARES[0])
 			for x in [-0.5, 0.0, 0.5]:
@@ -177,7 +188,8 @@ static func _building(p: Pen, name: String) -> void:
 				Vector2(-0.26, 0.4), Vector2(0.26, 0.4), Vector2(0.52, 0.66), Vector2(-0.52, 0.66),
 			]), Palette.FLAG)
 			p.solid(PackedVector2Array([
-				Vector2(-0.28, 0.5), Vector2(-0.33, -0.1), Vector2(-0.22, -0.55), Vector2(0, -0.92), Vector2(0.22, -0.55),
+				Vector2(-0.28, 0.5), Vector2(-0.33, -0.1), Vector2(-0.22, -0.55), Vector2(0, -0.92),
+						Vector2(0.22, -0.55),
 				Vector2(0.33, -0.1), Vector2(0.28, 0.5),
 			]), Palette.METAL)
 			p.dot(Vector2(0, -0.12), 0.14, Palette.WINDOW)

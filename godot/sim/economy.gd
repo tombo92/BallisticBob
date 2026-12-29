@@ -60,6 +60,10 @@ const TYPES := {
 		"cost": {Ware.PLANK: 2}, "build_time": 6.0, "input": -1, "output": Ware.WATER, "cycle": 5.0,
 		"needs_terrain": Planet.Terrain.LAKE, "reach": 2, "hp": 8.0,
 	},
+	"hunter": {
+		"cost": {Ware.PLANK: 2}, "build_time": 6.0, "input": -1, "output": Ware.FOOD, "cycle": 5.0,
+		"needs_terrain": Planet.Terrain.FOREST, "reach": 3, "hp": 8.0,
+	},
 	"farm": {
 		"cost": {Ware.PLANK: 2, Ware.STONE: 1}, "build_time": 7.0,
 		"input": Ware.WATER, "output": Ware.FOOD, "cycle": 8.0, "hp": 8.0,
@@ -505,6 +509,8 @@ func _update_buildings() -> void:
 			continue  # flag full: production waits
 		if b["timer"] == 0.0 and Craft.is_idle(self, b):
 			continue
+		if b["timer"] == 0.0 and b["type"] == "hunter" and Land.game_near(self, b) == -1:
+			continue  # the woods are gone, and the animals with them
 		if b["timer"] == 0.0 and spec["input"] != -1:
 			b["stock"][spec["input"]] -= 1
 			b["wanted"][spec["input"]] += 1

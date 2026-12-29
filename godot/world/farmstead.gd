@@ -5,6 +5,33 @@ extends RefCounted
 ## leaves and rope, with a few parts of Bob's ship. Same frame as Houses.
 
 
+## A round tent of hides, a rack with the catch drying and spears by the door.
+static func hunter(s: Sculpt) -> void:
+	var tent := Vector3(-0.2, 0, -0.22)
+	s.use(Color(0.74, 0.55, 0.36)).lathe(tent, [Vector2(0.56, 0.0), Vector2(0.5, 0.26), Vector2(0.24, 0.66),
+			Vector2(0.0, 0.84)], 12)
+	s.use(Color(0.55, 0.3, 0.45)).lathe(tent, [Vector2(0.53, 0.14), Vector2(0.51, 0.24), Vector2(0.0, 0.245)], 12)
+	for i in 6:
+		var a := TAU * i / 6.0 + 0.4
+		s.use(Paint.WOOD_DARK).rod(tent + Vector3(cos(a) * 0.1, 0.72, sin(a) * 0.1),
+				tent + Vector3(-cos(a) * 0.14, 1.04, -sin(a) * 0.14), 0.018, 0.014, 5)
+	s.use(Paint.INK).box(tent + Vector3(0.02, 0.17, 0.5), Vector3(0.2, 0.32, 0.06), Vector3(-0.35, 0, 0), 0.04)
+	for x in [0.28, 0.82]:
+		s.use(Paint.WOOD).rod(Vector3(x, 0, 0.12), Vector3(x, 0.55, 0.12), 0.028, 0.022, 6)
+	s.use(Paint.WOOD_PALE).rod(Vector3(0.25, 0.52, 0.12), Vector3(0.85, 0.52, 0.12), 0.018)
+	for i in 3:
+		s.use(Color(0.3, 0.72, 0.66)).ball(Vector3(0.38 + i * 0.17, 0.4, 0.12), Vector3(0.055, 0.1, 0.04),
+				Vector3.ZERO, 8)
+	for i in 3:
+		var foot := Vector3(-0.68 + i * 0.09, 0, 0.42)
+		var tip := foot + Vector3(0.06, 0.66, -0.14)
+		s.use(Paint.WOOD_DARK).rod(foot, tip, 0.016, 0.014, 5)
+		s.use(Paint.METAL).rod(tip, tip + Vector3(0.012, 0.13, -0.028), 0.038, 0.002, 6)
+	for spot in [[Vector3(0.62, 0.02, 0.56), 0.11, 3], [Vector3(0.44, 0.02, 0.66), 0.08, 7]]:
+		s.use(Paint.STONE).stone(spot[0], Vector3.ONE * spot[1], spot[2])
+	s.use(Color(1.0, 0.55, 0.18), 1.0).rod(Vector3(0.53, 0.02, 0.6), Vector3(0.53, 0.19, 0.6), 0.06, 0.004, 6)
+
+
 ## A pump house with a water wheel, a tank from the ship on stilts, a trough.
 static func well(s: Sculpt) -> void:
 	s.use(Paint.STONE).lathe(Vector3(-0.32, 0, -0.32), [Vector2(0.46, 0.0), Vector2(0.42, 0.14), Vector2(0.0, 0.14)], 12)

@@ -11,6 +11,7 @@ const BUILDINGS := {
 	"sawmill": "Sawmill",
 	"quarry": "Quarry",
 	"well": "Water Pump",
+	"hunter": "Hunting Lodge",
 	"farm": "Garden",
 	"mine": "Ore Mine",
 	"smelter": "Smelter",
@@ -30,6 +31,7 @@ const BUILDING_INFO := {
 	"sawmill": "Saws dried stalks into planks",
 	"quarry": "Breaks stone from the rocks",
 	"well": "Pumps drinking water from the lake",
+	"hunter": "Hunts the skitterlings of the mushroom woods for food",
 	"farm": "Grows fruit and vegetables with water",
 	"mine": "Digs ore from the rocks",
 	"smelter": "Melts ore into metal",
@@ -144,6 +146,7 @@ const ROADS := ["Trail", "Dirt road", "Cobbled road", "Paved road"]
 const FEEDS := {
 	"woodcutter": "Mushrooms", "quarry": "Rocks", "mine": "Rocks", "well": "Lake", "pit": "Uranium",
 	"farm": "Meadow",
+	"hunter": "Mushrooms",
 }
 
 const SHIP := [
