@@ -168,7 +168,7 @@ func _process(delta: float) -> void:
 	_update_next()
 	if level.eco.border != null:
 		view.marks.show_border(level.eco.border.tiles())
-	view.marks.show_tar(_infected())
+	view.marks.show_tar(level.eco.blight.tiles() if level.eco.blight != null else {})
 	_update_speed(delta)
 	_update_music()
 	if foe_view != null:
@@ -204,23 +204,6 @@ func _tell_chapter() -> void:
 	if level.chapter > 0:
 		Sfx.play("bonus")
 	cards.show_chapter()
-
-
-## The ground the Fizzers hold here: round their camps and where they land.
-func _infected() -> Dictionary:
-	var centres := []
-	if level.army != null:
-		for camp in level.army.camps:
-			if not camp["razed"]:
-				centres.append(camp["tile"])
-	if not level.combat.enemies.is_empty() or level.combat.time_to_next_wave() >= 0.0:
-		centres.append(level.combat.landing_tile)
-	var out := {}
-	for tile: int in centres:
-		out[tile] = true
-		for t in level.eco.planet.tiles_within(tile, 2):
-			out[t] = true
-	return out
 
 
 ## A meeting does not burst into a fight or into what the player is doing.

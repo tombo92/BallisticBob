@@ -1,0 +1,101 @@
+class_name Blight
+extends RefCounted
+## Ground the Fizzers have poisoned: round their camps and where they land.
+## Nothing can be built on it. Once the Fizzers there are beaten, the Glimmers
+## clean it tile by tile, from the village outwards, and stop while one is near.
+##
+## Same rules as Economy: fixed tick, no randomness.
+
+const RADIUS := 2  ## tiles round a camp
+const LANDING_RADIUS := 1  ## and round the place where they land
+const CLEAN := 2.5  ## seconds for one tile
+const DANGER := 3  ## a Fizzer this close chases the cleaners away
+const LANDING := -1
+
+var cleaning := -1  ## the tile being cleaned, or -1
+var _eco: Economy
+var _combat: Combat
+var _army: Army
+var _foul := {}  ## tile -> id of the camp it came from, or LANDING
+var _done := 0.0
+
+
+func _init(eco: Economy, combat: Combat, army: Army) -> void:
+	_eco = eco
+	_combat = combat
+	_army = army
+	if _army != null:
+		for camp in _army.camps:
+			_poison(camp["tile"], camp["id"])
+	_land()
+
+
+func holds(tile: int) -> bool:
+	return _foul.has(tile)
+
+
+## All poisoned tiles, as tile -> true or its camp.
+func tiles() -> Dictionary:
+	return _foul
+
+
+func tick() -> void:
+	_land()
+	if cleaning == -1 or not _safe(cleaning):
+		cleaning = _next()
+		_done = 0.0
+	if cleaning == -1:
+		return
+	_done += Economy.TICK * _eco.vigor
+	if _done >= CLEAN - 1e-6:
+		_foul.erase(cleaning)
+		cleaning = -1
+
+
+## The landing place is poisoned as long as Fizzers are there or still to come.
+func _land() -> void:
+	if _busy_landing():
+		_poison(_combat.landing_tile, LANDING)
+
+
+func _busy_landing() -> bool:
+	return not _combat.enemies.is_empty() or _combat.time_to_next_wave() >= 0.0
+
+
+func _poison(center: int, source: int) -> void:
+	_foul[center] = source
+	for t in _eco.planet.tiles_within(center, LANDING_RADIUS if source == LANDING else RADIUS):
+		_foul[t] = source
+
+
+func _next() -> int:
+	var home: Vector3 = _eco.planet.centers[_eco.capsule()["tile"]]
+	var best := -1
+	var near := INF
+	for t: int in _foul:
+		var d := home.distance_to(_eco.planet.centers[t])
+		if d < near and _safe(t):
+			best = t
+			near = d
+	return best
+
+
+## Whether the Glimmers can work on `tile`: whoever poisoned it is beaten and
+## no Fizzer is about.
+func _safe(tile: int) -> bool:
+	if not _foul.has(tile):
+		return false
+	var source: int = _foul[tile]
+	if source == LANDING:
+		if _busy_landing():
+			return false
+	elif not _army.camps[source]["razed"]:
+		return false
+	if _combat.enemies.is_empty():
+		return true
+	var about := _eco.planet.tiles_within(tile, DANGER)
+	return not _combat.enemies.any(func(e: Dictionary) -> bool: return e["tile"] in about)
+
+
+func state_hash() -> int:
+	return str([_foul, cleaning, snappedf(_done, 0.001)]).hash()

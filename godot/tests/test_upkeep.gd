@@ -75,6 +75,7 @@ func test_stars_reward_calling_waves() -> void:
 	for early in [false, true]:
 		var lv := skirmish()
 		lv.army = null  # the waves alone
+		lv.eco.blight = null
 		lv.par = 320.0
 		var guide := WaveGuide.new(lv)
 		for _i in 2:

@@ -141,6 +141,8 @@ static func from_data(data: Dictionary) -> Level:
 		# Calling waves early would skip most of a long level.
 		lv.combat.calls = false
 		lv._open_chapter(0)
+	if lv.army != null or not lv.combat.waves.is_empty():
+		lv.eco.blight = Blight.new(lv.eco, lv.combat, lv.army)
 	return lv
 
 
@@ -237,6 +239,8 @@ func tick() -> void:
 	combat.tick()
 	if army != null:
 		army.tick()
+	if eco.blight != null:
+		eco.blight.tick()
 	if conquest != null:
 		conquest.tick()
 	_check_result()
