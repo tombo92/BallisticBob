@@ -12,10 +12,23 @@ const CLEARS := {
 const LOADS := 3  ## wares a workshop brings out of one tile before it is cleared
 const REGROW := 180.0  ## seconds until mushrooms stand again
 const REACH := 2  ## tiles around the workshop
+const NEAR := 0.8  ## a load from next door comes quicker than one from further out
+const FAR := 1.2  ## a load from two tiles away
 
 
 static func is_open(eco: Economy, tile: int) -> bool:
 	return eco.planet.is_buildable(tile) or eco.cleared.has(tile)
+
+
+## How much longer `b` takes for a load: the next mushroom or rock is not
+## always beside the house.
+static func walk(eco: Economy, b: Dictionary) -> float:
+	if not CLEARS.has(b["type"]) or b["type"] == "mine":
+		return 1.0
+	var tile := next_to_clear(eco, b)
+	if tile == -1:
+		return FAR
+	return NEAR if tile in eco.planet.neighbours[b["tile"]] or tile == b["tile"] else FAR
 
 
 ## `b` has made another ware.

@@ -17,6 +17,10 @@ func test_an_upgrade_costs_and_changes_the_house() -> void:
 	check(Upgrades.options(mill) == ["master"], "then the third stage is next")
 	lv.eco.capsule()["stock"][Economy.Ware.PLANK] = 4
 	lv.eco.capsule()["stock"][Economy.Ware.STONE] = 4
+	lv.eco.capsule()["stock"][Economy.Ware.METAL] = 0
+	lv.eco.known.erase("smelter")
+	check(Upgrades.apply(lv.eco, mill, "master") == "no metal yet", "not before there is metal")
+	lv.eco.capsule()["stock"][Economy.Ware.METAL] = 3
 	check(Upgrades.apply(lv.eco, mill, "master") == "", "a master workshop")
 	Upgrades.advance(mill, Upgrades.MASTER_TAKES)
 	near(Upgrades.work(mill), 1.4 * 1.3, 0.01, "both stages count")

@@ -630,5 +630,7 @@
 	"In the village: %d of %d": "Im Dorf: %d von %d",
 	"Solved!": "Geschafft!",
 	"Back to the village": "Zurück ins Dorf",
-	"All puzzles": "Alle Rätsel"
+	"All puzzles": "Alle Rätsel",
+	"Long way to work: %d%% slower": "Weiter Weg zur Arbeit: %d%% langsamer",
+	"Needs metal: dig ore and melt it first.": "Braucht Metall: erst Erz graben und schmelzen."
 }

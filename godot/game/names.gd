@@ -95,6 +95,7 @@ const PROBLEMS := {
 	"already yours": "Already yours",
 	"no upgrade": "No upgrade possible",
 	"no material": "Not enough material in store",
+	"no metal yet": "Needs metal: dig ore and melt it first.",
 	"no warriors": "No warriors ready",
 	"outside border": "Outside your border. A watch post widens it.",
 	"fort before it": "Capture the tower before it first",

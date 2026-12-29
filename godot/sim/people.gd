@@ -41,6 +41,7 @@ func tick() -> void:
 	waiting.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var first := [int(not a["type"] in FIRST), a["id"]]
 		return first < [int(not b["type"] in FIRST), b["id"]])
+	_call_a_provider(waiting)
 	for b in waiting:
 		if skilled.get(b["type"], 0) > 0:
 			skilled[b["type"]] -= 1
@@ -54,6 +55,19 @@ func tick() -> void:
 		if b["skill"] >= 0.0 and b["skill"] < 1.0 and b["state"] == Economy.State.ACTIVE:
 			var takes := DRILL if RATION.has(b["type"]) else LESSON
 			b["skill"] = minf(1.0, b["skill"] + Economy.TICK * _eco.vigor / takes)
+
+
+## A pump or a garden that nobody is left to tend would starve the village for
+## good: somebody comes out of the woods for it.
+func _call_a_provider(waiting: Array) -> void:
+	if free > 0:
+		return
+	for b in waiting:
+		var tended := _eco.buildings.any(func(o: Dictionary) -> bool:
+			return o["type"] == b["type"] and o["state"] == Economy.State.ACTIVE and o["skill"] >= 0.0)
+		if b["type"] in FIRST and not tended and skilled.get(b["type"], 0) == 0:
+			free += 1
+			return
 
 
 func _take_ration(type: String) -> bool:
