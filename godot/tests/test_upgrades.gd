@@ -8,9 +8,20 @@ func test_an_upgrade_costs_and_changes_the_house() -> void:
 	var planks := lv.eco.stored(Economy.Ware.PLANK)
 	check(Upgrades.apply(lv.eco, mill, "swift") == "", "it can be upgraded")
 	check(lv.eco.stored(Economy.Ware.PLANK) == planks - 2, "and is paid for")
+	near(Upgrades.work(mill), 1.0, 0.01, "but it takes its time")
+	check(Upgrades.apply(lv.eco, mill, "sturdy") == "no upgrade", "one thing at a time")
+	Upgrades.advance(mill, Upgrades.TAKES)
 	near(Forge.full_hp(mill), Economy.TYPES["sawmill"]["hp"] * 0.5, 0.01, "swift is fragile")
 	near(Combat.health(mill), 1.0, 0.01, "but unhurt")
-	check(Upgrades.apply(lv.eco, mill, "sturdy") == "no upgrade", "only once")
+	check(Upgrades.apply(lv.eco, mill, "sturdy") == "no upgrade", "only one direction")
+	check(Upgrades.options(mill) == ["master"], "then the third stage is next")
+	lv.eco.capsule()["stock"][Economy.Ware.PLANK] = 4
+	lv.eco.capsule()["stock"][Economy.Ware.STONE] = 4
+	check(Upgrades.apply(lv.eco, mill, "master") == "", "a master workshop")
+	Upgrades.advance(mill, Upgrades.MASTER_TAKES)
+	near(Upgrades.work(mill), 1.4 * 1.3, 0.01, "both stages count")
+	check(Upgrades.options(mill).is_empty(), "nothing further")
+	check(Upgrades.options({"state": Economy.State.ACTIVE, "type": "dryer"}) == ["oven"], "racks become an oven")
 
 
 func test_a_resting_workshop_makes_nothing() -> void:

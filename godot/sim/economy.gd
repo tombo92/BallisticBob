@@ -490,6 +490,7 @@ func _update_buildings() -> void:
 					known[b["type"]] = known.get(b["type"], 0) + 1
 					_finish(b)
 			continue
+		Upgrades.advance(b, TICK * vigor)
 		if spec["output"] == -1 or b.get("paused", false) or not Craft.is_manned(self, b):
 			continue
 		if spec["input"] != -1 and b["stock"][spec["input"]] == 0 and b["timer"] == 0.0:
