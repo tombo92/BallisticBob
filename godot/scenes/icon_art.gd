@@ -56,10 +56,11 @@ static func _ware(p: Pen, name: String) -> void:
 				p.dot(Vector2(-0.3, -0.35), 0.12, Palette.MUSHROOM_STEM)
 				p.dot(Vector2(0.28, -0.25), 0.1, Palette.MUSHROOM_STEM)
 		"dried":
-			p.solid(Pen.capsule(Vector2(-0.45, 0.3), Vector2(0.35, -0.2), 0.4), Palette.WARES[9])
-			p.solid(Pen.oval(Vector2(0.4, -0.23), Vector2(0.3, 0.4), 0.5), Palette.MUSHROOM_STEM)
+			p.line([Vector2(-0.7, 0.5), Vector2(-0.3, 0.25), Vector2(0.0, 0.2), Vector2(0.3, -0.12)], 0.3, Palette.WARES[9])
+			p.solid(Pen.oval(Vector2(0.4, -0.3), Vector2(0.3, 0.46), 0.75), Palette.WARES[0].darkened(0.35))
 			if p.r >= SMALL:
-				p.ring(Vector2(0.4, -0.23), 0.16, Palette.WARES[9])
+				for x in [-0.45, -0.1]:
+					p.line([Vector2(x - 0.08, 0.2), Vector2(x + 0.08, 0.45)], 0.07, Palette.WARES[9].darkened(0.3))
 		"plank":
 			for i in 3:
 				var y := 0.42 - i * 0.4

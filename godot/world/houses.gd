@@ -162,13 +162,10 @@ static func window(s: Sculpt, at: Vector3, size := 0.15) -> void:
 	s.box(at + Vector3(0, 0, 0.04), Vector3(size, 0.02, 0.02), Vector3.ZERO, 0.005)
 
 
+## Dried mushroom stalks, stacked.
 static func pile(s: Sculpt, at: Vector3, length := 0.42) -> void:
 	for spot in [Vector2(-0.085, 0.07), Vector2(0.085, 0.07), Vector2(0.0, 0.21)]:
-		var a := at + Vector3(-length / 2.0, spot.y, spot.x)
-		var b := at + Vector3(length / 2.0, spot.y, spot.x)
-		s.use(Paint.LOG).rod(a, b, 0.08, 0.08, 9)
-		s.use(Paint.WOOD_PALE).rod(b, b + Vector3(0.008, 0, 0), 0.062, 0.062, 9)
-		s.rod(a, a - Vector3(0.008, 0, 0), 0.062, 0.062, 9)
+		Creatures.stalk(s, at + Vector3(-length * 0.08, spot.y, spot.x), length * 0.86, 0.068)
 
 
 static func barrel(s: Sculpt, at: Vector3, size := 1.0) -> void:
@@ -378,8 +375,8 @@ static func _woodcutter(s: Sculpt) -> void:
 	barrel(s, Vector3(-0.62, 0, 0.32))
 	_antenna(s, Vector3(-0.05, 1.16, -0.05), 0.35)
 	_solar(s, Vector3(-0.72, 0, -0.45), 0.3)
-	# The chopping block; the axe is a moving part.
-	s.use(Paint.LOG).rod(Vector3(0.62, 0, 0.3), Vector3(0.62, 0.2, 0.3), 0.13, 0.12, 10)
+	# The chopping block, the foot of a felled mushroom; the axe is a moving part.
+	s.use(Paint.STEM.darkened(0.12)).rod(Vector3(0.62, 0, 0.3), Vector3(0.62, 0.2, 0.3), 0.13, 0.12, 10)
 	s.use(Paint.WOOD_PALE).rod(Vector3(0.62, 0.2, 0.3), Vector3(0.62, 0.21, 0.3), 0.1, 0.1, 10)
 	s.use(Paint.WOOD_PALE).box(Vector3(0.38, 0.03, 0.42), Vector3(0.12, 0.05, 0.05), Vector3(0, 0.7, 0), 0.02)
 	s.box(Vector3(0.8, 0.03, 0.45), Vector3(0.12, 0.05, 0.05), Vector3(0, -0.5, 0), 0.02)
@@ -619,9 +616,11 @@ static func part_mesh(name: String, way := "") -> ArrayMesh:
 			s.rod(Vector3(-0.012, 0, 0), Vector3(0.012, 0, 0), 0.2, 0.2, 18)
 			s.use(Paint.RED).rod(Vector3(-0.03, 0, 0), Vector3(0.03, 0, 0), 0.05)
 		"trunk":
-			s.use(Paint.LOG).rod(Vector3(0, 0, -0.26), Vector3(0, 0, 0.26), 0.085, 0.085, 10)
-			s.use(Paint.WOOD_PALE).rod(Vector3(0, 0, 0.26), Vector3(0, 0, 0.268), 0.066, 0.066, 10)
-			s.rod(Vector3(0, 0, -0.26), Vector3(0, 0, -0.268), 0.066, 0.066, 10)
+			# A big dried mushroom on the saw bench, cap away from the blade.
+			var lying := Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3.ZERO)
+			s.inside(lying)
+			Creatures.stalk(s, Vector3.ZERO, 0.48, 0.07)
+			s.inside(Transform3D.IDENTITY)
 		"crane":
 			s.use(Paint.WOOD_DARK).rod(Vector3.ZERO, Vector3(0, 0.95, 0), 0.055, 0.045)
 			s.use(Paint.WOOD).rod(Vector3(-0.12, 0.84, -0.12), Vector3(0.3, 1.02, 0.38), 0.045, 0.03)

@@ -32,8 +32,8 @@ const PAGES := [
 		"text": "Fresh mushrooms are mostly water. Sun and wind take it out, and what is left is as tough as " \
 				+ "wood: the timber of this world."},
 	{"id": "sawmill", "level": 1, "title": "Sawmill",
-		"text": "Turns logs into planks, which nearly every house needs. Next to the cutter both work faster. Its " \
-				+ "dust bothers the garden."},
+		"text": "Saws dried mushroom stalks into planks, which nearly every house needs. Next to the cutter both " \
+				+ "work faster. Its dust bothers the garden."},
 	{"id": "quarry", "level": 1, "title": "Quarry",
 		"text": "Breaks stone out of the rocks. Rock does not grow back, so what is gone is gone."},
 	{"id": "hunter", "level": 1, "title": "Skitterlings",

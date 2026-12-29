@@ -74,9 +74,6 @@ static func dry(village: Settlement, b: Dictionary, at: Transform3D, busy: bool)
 		village.crowd.put("slices", at * Transform3D(shrunk, hang), shade)
 		var back := hang + Vector3(0, 0.2, -0.35)
 		village.crowd.put("slices", at * Transform3D(shrunk, back), Color(0.62, 0.55, 0.42))
-	# From the craft age on it dries in a kiln of its own.
-	if Upgrades.stage(b) > 1 and busy and randf() < 0.06:
-		village.effects.smoke(at * Vector3(0.66, 0.94, -0.3), Settlement.SMOKE, 0.014)
 	for i in mini(int(b["stock"][spec["input"]]), 3):
 		var spot := Vector3(0.66, 0.2 + 0.06 * i, 0.45)
 		village.crowd.put("log", at * Transform3D(Basis(Vector3.UP, i * 2.1), spot))
