@@ -157,8 +157,10 @@ static func count(ware: int, n: int) -> String:
 
 
 ## Seconds as m:ss.
+## `seconds` of village time as the time it takes on the player's clock.
 static func clock(seconds: float) -> String:
-	return "%d:%02d" % [int(seconds) / 60, int(seconds) % 60]
+	var real := int(seconds / Economy.PACE)
+	return "%d:%02d" % [real / 60, real % 60]
 
 
 static func problem(code: String) -> String:

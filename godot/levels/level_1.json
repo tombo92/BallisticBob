@@ -11,8 +11,8 @@
 	"stock": {
 		"plank": 8,
 		"stone": 2,
-		"water": 6,
-		"food": 6
+		"water": 4,
+		"food": 4
 	},
 	"start": [],
 	"crashed": true,
@@ -39,7 +39,7 @@
 		"raid": 2
 	},
 	"waves": [],
-	"par": 420,
+	"par": 720,
 	"frugal": 8,
 	"briefing": [
 		{
@@ -74,16 +74,16 @@
 	"natives": true,
 	"ship": [
 		{
-			"plank": 6
+			"plank": 10
 		},
 		{
-			"plank": 6,
-			"stone": 6
+			"plank": 10,
+			"stone": 10
 		},
 		{
-			"stone": 6,
-			"water": 10,
-			"food": 8
+			"stone": 8,
+			"water": 12,
+			"food": 12
 		}
 	],
 	"people": 3,

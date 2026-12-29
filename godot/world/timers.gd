@@ -34,7 +34,7 @@ func show_state(eco: Economy) -> void:
 		(ring["ring"] as ShaderMaterial).set_shader_parameter("share", clampf(share, 0.0, 1.0))
 		(ring["ring"] as ShaderMaterial).set_shader_parameter("tint",
 				Palette.ACCENT if site or growing else Palette.CRYSTAL)
-		var words := str(ceili(left))
+		var words := str(ceili(left / Economy.PACE))
 		if (ring["text"] as Label3D).text != words:
 			ring["text"].text = words
 		ring["node"].visible = true

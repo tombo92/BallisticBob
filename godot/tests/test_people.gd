@@ -119,13 +119,13 @@ func test_the_ship_is_rebuilt_step_by_step() -> void:
 	check(lv.ship.problem() == "ship later", "first the village has to live")
 	for type in lv.goal["buildings"]:
 		Level._finish_now(lv.eco, _place(lv, type)["id"])
-	lv.eco.capsule()["stock"][Economy.Ware.PLANK] = 6
+	lv.eco.capsule()["stock"][Economy.Ware.PLANK] = 10
 	lv.eco.work_speed = 0.0
 	lv.tick()
 	check(lv.ship.problem() == "", "then the first step can be paid")
 	var planks := lv.eco.stored(Economy.Ware.PLANK)
 	check(lv.ship.start() == "" and lv.ship.start() == "ship in work", "one step at a time")
-	check(lv.eco.stored(Economy.Ware.PLANK) == planks - 6, "it takes its material")
+	check(lv.eco.stored(Economy.Ware.PLANK) == planks - 10, "it takes its material")
 	lv.advance(Shipwright.WORK + 0.2)
 	check(lv.ship.done == 1 and lv.progress() == [1, 3], "one of three")
 	check(lv.ship.start() == "ship material", "then material is missing")

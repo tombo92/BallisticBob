@@ -624,5 +624,11 @@
 	"The Glimmer does a little dance for you. The others pretend they have not seen it.": "Der Glimmer tanzt kurz für dich. Die anderen tun so, als hätten sie es nicht gesehen.",
 	"Bob's old radio crackles: a faraway song, then silence. Somebody out there still listens.": "Bobs altes Funkgerät knackt: ein fernes Lied, dann Stille. Da draußen hört noch jemand zu.",
 	"The moon hops, as if somebody had tickled it.": "Der Mond hüpft, als hätte ihn jemand gekitzelt.",
-	"Secret %d of %d.": "Geheimnis %d von %d."
+	"Secret %d of %d.": "Geheimnis %d von %d.",
+	"Store holds %s more": "Das Lager fasst %s mehr",
+	"%s more wait inside": "%s mehr warten im Haus",
+	"In the village: %d of %d": "Im Dorf: %d von %d",
+	"Solved!": "Geschafft!",
+	"Back to the village": "Zurück ins Dorf",
+	"All puzzles": "Alle Rätsel"
 }

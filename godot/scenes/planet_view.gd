@@ -66,7 +66,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_clock += delta
 	if not paused:
-		_sim_time += minf(delta, 0.25) * SPEEDS[speed_index]
+		_sim_time += minf(delta, 0.25) * Economy.PACE * SPEEDS[speed_index]
 		while _sim_time >= Economy.TICK:
 			_sim_time -= Economy.TICK
 			settlement.remember()
