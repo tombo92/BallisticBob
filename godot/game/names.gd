@@ -3,7 +3,10 @@ extends RefCounted
 ## Names shown in the game (German ones: game/german.json). Code and saves
 ## use the ids.
 
-const KINDS := {"shield": "Shields", "thrower": "Throwers", "hopper": "Hoppers"}
+const KINDS := {
+	"raider": "Raiders", "ram": "Battering rams", "catapult": "Catapults",
+	"shield": "Shields", "thrower": "Throwers", "hopper": "Hoppers",
+}
 const BUILDINGS := {
 	"capsule": "Bob's Ship",
 	"woodcutter": "Mushroom Cutter",
@@ -19,6 +22,7 @@ const BUILDINGS := {
 	"enricher": "Centrifuge",
 	"reactor": "Reactor",
 	"outpost": "Watch Post",
+	"barracks": "Barracks",
 	"wall": "Crater Wall",
 	"cannon": "Cannon",
 	"shipyard": "Shipyard",
@@ -39,6 +43,7 @@ const BUILDING_INFO := {
 	"enricher": "Spins uranium until it becomes fuel rods",
 	"reactor": "Turns fuel rods into power. If it falls, it blows up",
 	"outpost": "Shoots at Fizzers up to three tiles away",
+	"barracks": "Drills Glimmers for an attack",
 	"wall": "Holds Fizzers up so that watch posts can hit them",
 	"cannon": "Fires stone at the Fizzers' planet",
 	"shipyard": "Builds a ship for three Glimmers from three planks",

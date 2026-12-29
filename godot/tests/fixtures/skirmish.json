@@ -23,6 +23,7 @@
 	"allowed": [
 		"dryer",
 		"outpost",
+		"barracks",
 		"wall",
 		"mine",
 		"smelter",

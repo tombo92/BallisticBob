@@ -28,7 +28,7 @@ const ALL: Array[Dictionary] = [
 		"unlocks": ["farm"],
 		"rule": "Breed the wanted flower. Colour: RR red, Rr pink, rr white. Size: one G is enough to be tall."},
 	{"id": "light", "name": "Light Path", "topic": "Optics", "level": 1, "cost": 3, "icon": "h_outpost",
-		"unlocks": ["outpost"],
+		"unlocks": ["outpost", "barracks"],
 		"rule": "Drag three mirrors onto the field. Every crystal needs light of its colour. Filters colour the " \
 			+ "beam, the splitter makes two of one."},
 	{"id": "sonar", "name": "Echo Sounder", "topic": "Geophysics", "level": 2, "cost": 2, "icon": "ore",

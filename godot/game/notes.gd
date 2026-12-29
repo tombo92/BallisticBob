@@ -49,8 +49,8 @@ const PAGES := [
 		"text": "Only land inside your border may be built on. A watch post with a guard widens it, and it shoots at " \
 				+ "Fizzers that pass."},
 	{"id": "army", "level": 2, "title": "Warriors",
-		"text": "A watch post drills free Glimmers. Shields beat throwers, throwers beat hoppers, hoppers beat " \
-				+ "shields. Tap a Fizzer camp to send them."},
+		"text": "A barracks drills attackers: raiders beat throwers, rams beat shields and take the tower's shots, " \
+				+ "catapults beat hoppers from behind. Tap a Fizzer camp to send them."},
 	{"id": "mine", "level": 2, "title": "Ore and metal",
 		"text": "A mine digs ore from the rock. In the smelter heat and carbon take the oxygen out of it, and " \
 				+ "metal is left. Mine and smelter belong together."},
@@ -63,7 +63,8 @@ const PAGES := [
 ]
 ## Buildings and steps that share a page.
 const SAME := {
-	"smelter": "mine", "pit": "reactor", "enricher": "reactor", "wall": "outpost", "cannon": "conquest",
+	"smelter": "mine", "pit": "reactor", "enricher": "reactor", "wall": "outpost", "barracks": "army",
+	"cannon": "conquest",
 	"shipyard": "conquest",
 }
 

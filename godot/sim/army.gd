@@ -1,16 +1,24 @@
 class_name Army
 extends RefCounted
 ## Warriors and the Fizzer camps on Bob's planet. The tower of a camp shoots at
-## whoever comes near. A watch post with a guard can
-## drill free Glimmers: shield bearers, throwers or hoppers. Shield beats
-## thrower, thrower beats hopper, hopper beats shield. The player sends a squad
-## to a camp and the fight runs by itself; a camp that falls weakens the raids
-## and its land is yours.
+## whoever comes near. An attack needs a barracks, which drills free Glimmers:
+## raiders, battering rams and catapults. The player sends a squad to a camp and
+## the fight runs by itself; a camp that falls weakens the raids and its land is
+## yours. Watch posts keep their guards for the defence.
 ##
 ## Same rules as Economy: fixed tick, no randomness.
 
-const KINDS := ["shield", "thrower", "hopper"]
-const BEATS := {"shield": "thrower", "thrower": "hopper", "hopper": "shield"}
+## The attackers that a barracks drills, and what the camps guard themselves
+## with. Each attacker beats one guard and is beaten by another.
+const KINDS := ["raider", "ram", "catapult"]
+const GUARDS := ["shield", "thrower", "hopper"]
+const BEATS := {
+	"raider": "thrower", "ram": "shield", "catapult": "hopper",
+	"shield": "raider", "thrower": "catapult", "hopper": "ram",
+}
+const RAM_HULL := 0.35  ## what a shot of the tower takes from a ram, as a factor
+const AFAR := 0.5  ## how hard a guard hits a catapult, which throws from behind
+const RUSH := 1.5  ## how much faster a squad of nothing but raiders walks
 const COST := {Economy.Ware.FOOD: 1, Economy.Ware.METAL: 1}
 const DRILL := 10.0  ## seconds until a warrior is ready
 const CAP := 12  ## warriors at home and on the way together
@@ -26,7 +34,7 @@ const HURT := 0.6  ## what one of them takes
 
 var eco: Economy
 var combat: Combat
-var pool := {"shield": 0, "thrower": 0, "hopper": 0}  ## warriors waiting at home
+var pool := {"raider": 0, "ram": 0, "catapult": 0}  ## warriors waiting at home
 var camps: Array[Dictionary] = []  ## {id, tile, guards, loot, razed, hit_at, reload, shot_at, shot_to}
 var squads: Array[Dictionary] = []  ## {id, camp, path, pos, before, units, fighting}
 
@@ -85,7 +93,7 @@ func camp_at(tile: int) -> int:
 
 
 func at_home() -> int:
-	return pool["shield"] + pool["thrower"] + pool["hopper"]
+	return pool["raider"] + pool["ram"] + pool["catapult"]
 
 
 ## Warriors at home, on the way and in the drill.
@@ -140,7 +148,7 @@ func tick() -> void:
 	if eco.lost:
 		return
 	for b in eco.buildings:
-		if b["type"] == "outpost" and b["state"] == Economy.State.ACTIVE:
+		if b["type"] == "barracks" and b["state"] == Economy.State.ACTIVE:
 			_drill(b)
 	for squad in squads.duplicate():
 		_march(squad)
@@ -167,9 +175,14 @@ func _shoot(camp: Dictionary) -> void:
 	camp["shot_at"] = eco.time
 	camp["shot_to"] = squad_dir(prey)
 	var units: Array = prey["units"]
-	units[-1]["hp"] -= HURT
-	if units[-1]["hp"] <= 0.0:
-		units.pop_back()
+	# A ram goes in front and takes the shots on its hull.
+	var hit: Dictionary = units[-1]
+	for u: Dictionary in units:
+		if u["kind"] == "ram":
+			hit = u
+	hit["hp"] -= HURT * (RAM_HULL if hit["kind"] == "ram" else 1.0)
+	if hit["hp"] <= 0.0:
+		units.erase(hit)
 	if units.is_empty():
 		squads.erase(prey)
 
@@ -206,7 +219,8 @@ func _march(squad: Dictionary) -> void:
 			_go_home(squad)
 		return
 	var last: float = squad["path"].size() - 1.6  # they stop in front of the walls
-	squad["pos"] = minf(last, squad["pos"] + WALK_SPEED * Economy.TICK * eco.vigor)
+	var rush := RUSH if squad["units"].all(func(u: Dictionary) -> bool: return u["kind"] == "raider") else 1.0
+	squad["pos"] = minf(last, squad["pos"] + WALK_SPEED * rush * Economy.TICK * eco.vigor)
 	squad["fighting"] = squad["pos"] >= last
 	if squad["fighting"]:
 		_fight(squad, camp)
@@ -223,7 +237,8 @@ func _fight(squad: Dictionary, camp: Dictionary) -> void:
 			break
 	camp["hit_at"] = eco.time
 	guard["hp"] -= DPS * Economy.TICK * (STRONG if BEATS[fighter["kind"]] == guard["kind"] else 1.0)
-	fighter["hp"] -= DPS * Economy.TICK * (STRONG if BEATS[guard["kind"]] == fighter["kind"] else 1.0)
+	var back := AFAR if fighter["kind"] == "catapult" else 1.0
+	fighter["hp"] -= DPS * Economy.TICK * back * (STRONG if BEATS[guard["kind"]] == fighter["kind"] else 1.0)
 	if fighter["hp"] <= 0.0:
 		units.erase(fighter)
 	if guard["hp"] <= 0.0:

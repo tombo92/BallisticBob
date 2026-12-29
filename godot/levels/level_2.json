@@ -22,7 +22,7 @@
 		"farm"
 	],
 	"allowed": [
-		"outpost",
+		"outpost", "barracks",
 		"wall",
 		"mine",
 		"smelter",

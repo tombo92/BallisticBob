@@ -4,8 +4,10 @@ extends Node3D
 ## Glimmer who cleans the poisoned ground, drawn every frame. Each kind of warrior has its colour, shown on
 ## the suit and as a light over the head.
 
-const TINT := {"shield": Color(0.35, 0.65, 1.0), "thrower": Color(1.0, 0.82, 0.25), "hopper": Color(1.0, 0.45, 0.75)}
-const JOB := {"shield": "shieldbearer", "thrower": "thrower", "hopper": "hopper"}
+const TINT := {"shield": Color(0.35, 0.65, 1.0), "thrower": Color(1.0, 0.82, 0.25), "hopper": Color(1.0, 0.45, 0.75),
+	"raider": Color(1.0, 0.45, 0.75), "ram": Color(0.35, 0.65, 1.0), "catapult": Color(1.0, 0.82, 0.25)}
+const JOB := {"raider": "hopper", "ram": "shieldbearer", "catapult": "thrower"}
+const ENGINES := ["ram", "catapult"]  ## pushed ahead by their Glimmer
 const TOWER := 0.14
 const SHOT_FLIES := 0.4  ## seconds a shot of a tower is in the air
 
@@ -24,6 +26,8 @@ func _init(view: PlanetView) -> void:
 	for name in ["foe_tower", "rauscher", "rauscher_eye", "rubble"]:
 		var mesh: Mesh = Houses.part_mesh(name) if name == "rubble" else Creatures.mesh(name)
 		_crowd.add_kind(name, mesh, Materials.shaded("solid"), true)
+	for kind: String in ENGINES:
+		_crowd.add_kind("engine_" + kind, Houses.part_mesh("engine_" + kind), Materials.shaded("solid"), true)
 	_crowd.add_signs()
 
 
@@ -135,4 +139,10 @@ func _squad(squad: Dictionary, part: float, eye: Vector3) -> void:
 			_folk.put(frame * Transform3D(Basis.IDENTITY, Vector3(0, blow * 0.3, blow)), JOB[kind], row, -1.6, -1.6)
 		else:
 			_folk.put(frame, JOB[kind], row, sin(step) * 0.6, -sin(step) * 0.6, step)
+		if kind in ENGINES:
+			var swing: float = maxf(0.0, sin(_clock * 4.0 + row)) if squad["fighting"] else 0.0
+			var shift := Vector3(0, 0, 0.62 + (swing * 0.3 if kind == "ram" else 0.0))
+			_crowd.put("engine_" + kind, frame * Transform3D(Basis.IDENTITY, shift))
+			if kind == "catapult" and swing > 0.6:
+				_crowd.halo(at + up * (0.06 + swing * 0.06) + ahead * 0.05, TINT[kind], 0.03, 1.4, eye)
 		_crowd.halo(at + up * 0.085, TINT[kind], 0.035, 1.0, eye)

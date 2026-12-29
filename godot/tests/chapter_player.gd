@@ -43,6 +43,7 @@ func _decide() -> void:
 		elif b["type"] == "outpost":
 			if level.eco.stored(Economy.Ware.METAL) >= Forge.COST + 3 and b["fitting"] == "":
 				Forge.fit(level.eco, b, "twin" if b["id"] % 2 == 0 else "plate")
+		elif b["type"] == "barracks":
 			_drill(b)
 	if _second % EVERY == 0:
 		_build()
@@ -68,6 +69,8 @@ func _build() -> void:
 	if level.chapter > 0:
 		wanted["mine"] = 1
 		wanted["smelter"] = 1
+	if level.army != null and level.chapter >= 2:
+		wanted["barracks"] = 2
 	var asked: Dictionary = level.chapters[level.chapter]["goal"].get("buildings", {})
 	# Watch posts first, as the guide says.
 	wanted["outpost"] = mini(2 + int(level.eco.time / 110.0), 13)

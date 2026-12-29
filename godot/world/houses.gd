@@ -119,6 +119,7 @@ static func body(type: String, way := "") -> ArrayMesh:
 			"sawmill": _sawmill(s)
 			"quarry": _quarry(s)
 			"outpost": _outpost(s)
+			"barracks": _barracks(s)
 			"wall": _wall(s)
 			"cannon": _cannon(s)
 			"shipyard": _shipyard(s)
@@ -468,6 +469,34 @@ static func _quarry(s: Sculpt) -> void:
 
 
 ## A round tower with a balcony; the crystal hovers above it.
+static func _wheels(s: Sculpt, wide: float, long: float) -> void:
+	for x in [-wide, wide]:
+		for z in [-long, long]:
+			s.use(Paint.METAL_DARK).rod(Vector3(x - 0.03, 0.1, z), Vector3(x + 0.03, 0.1, z), 0.1, 0.1, 10)
+
+
+## A long hall with a red roof, a rack of spears, a banner and a drill post.
+static func _barracks(s: Sculpt) -> void:
+	s.use(Paint.STONE_DARK).box(Vector3(0, 0.07, -0.15), Vector3(1.3, 0.14, 0.75), Vector3.ZERO, 0.03)
+	s.use(Paint.PLASTER).box(Vector3(0, 0.38, -0.15), Vector3(1.2, 0.5, 0.66), Vector3.ZERO, 0.04)
+	for side in [-1.0, 1.0]:
+		s.use(Paint.RED).box(Vector3(0, 0.76, -0.15 + side * 0.2), Vector3(1.34, 0.07, 0.5),
+				Vector3(side * 0.62, 0, 0), 0.02)
+	s.use(Paint.WOOD_DARK).rod(Vector3(-0.68, 0.9, -0.15), Vector3(0.68, 0.9, -0.15), 0.035)
+	door(s, Vector3(0, 0.1, 0.19), 0.34)
+	for x in [-0.38, 0.38]:
+		window(s, Vector3(x, 0.42, 0.18), 0.1)
+	s.use(Paint.WOOD_DARK).rod(Vector3(0.66, 0, 0.28), Vector3(0.66, 1.25, 0.28), 0.025, 0.02, 6)
+	s.use(Paint.BLUE).box(Vector3(0.79, 1.08, 0.28), Vector3(0.24, 0.28, 0.015), Vector3.ZERO, 0.006)
+	s.use(Paint.WOOD).rod(Vector3(-0.78, 0.3, 0.35), Vector3(-0.34, 0.3, 0.35), 0.018)
+	for i in 3:
+		var foot := Vector3(-0.72 + i * 0.16, 0, 0.38)
+		s.use(Paint.WOOD_DARK).rod(foot, foot + Vector3(0, 0.6, -0.04), 0.014, 0.014, 5)
+		s.use(Paint.METAL).rod(foot + Vector3(0, 0.58, -0.038), foot + Vector3(0, 0.7, -0.048), 0.032, 0.003, 5)
+	s.use(Paint.WOOD_PALE).rod(Vector3(0.36, 0, 0.55), Vector3(0.36, 0.42, 0.55), 0.035, 0.03, 7)
+	s.use(Paint.GOLD).ball(Vector3(0.36, 0.48, 0.55), Vector3.ONE * 0.08, Vector3.ZERO, 10)
+
+
 static func _outpost(s: Sculpt) -> void:
 	s.use(Paint.STONE_DARK).lathe(Vector3.ZERO, [
 		Vector2(0.5, 0.0), Vector2(0.46, 0.1), Vector2(0.38, 0.16)], 14)
@@ -552,6 +581,17 @@ static func part_mesh(name: String, way := "") -> ArrayMesh:
 		"axe":
 			s.use(Paint.WOOD_PALE).rod(Vector3(0, -0.02, 0.32), Vector3.ZERO, 0.022)
 			s.use(Paint.METAL).box(Vector3(0, -0.05, 0.02), Vector3(0.035, 0.17, 0.1), Vector3.ZERO, 0.015)
+		"engine_ram":
+			# A log with an iron head, slung on two pairs of wheels.
+			s.use(Paint.WOOD_DARK).rod(Vector3(0, 0.22, -0.3), Vector3(0, 0.22, 0.3), 0.08, 0.08, 8)
+			s.use(Paint.METAL).rod(Vector3(0, 0.22, 0.28), Vector3(0, 0.22, 0.42), 0.11, 0.04, 8)
+			_wheels(s, 0.17, 0.2)
+		"engine_catapult":
+			# A frame on wheels with a throwing arm and a stone in its cup.
+			s.use(Paint.WOOD).box(Vector3(0, 0.13, 0), Vector3(0.3, 0.07, 0.5), Vector3.ZERO, 0.02)
+			s.use(Paint.WOOD_DARK).rod(Vector3(0, 0.15, 0.1), Vector3(0, 0.52, -0.22), 0.035, 0.028, 6)
+			s.use(Paint.STONE_DARK).ball(Vector3(0, 0.57, -0.26), Vector3.ONE * 0.085, Vector3.ZERO, 8)
+			_wheels(s, 0.18, 0.18)
 		"vacant":
 			# A round sign with a bar across: closed.
 			s.use(Paint.RED, 0.35).ball(Vector3.ZERO, Vector3(0.21, 0.21, 0.04), Vector3.ZERO, 16)

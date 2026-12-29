@@ -83,8 +83,9 @@ static func _camps(level: Level) -> Dictionary:
 	var target: Dictionary = army.camps.filter(func(c: Dictionary) -> bool: return not c["razed"])[0]
 	if army.at_home() == 0 and army.squads.is_empty():
 		for b in level.eco.buildings:
-			if b["type"] == "outpost" and b["state"] == Economy.State.ACTIVE:
-				return _out("army", Lang.t("Drill warriors at a watch post"), b["tile"])
+			if b["type"] == "barracks" and b["state"] == Economy.State.ACTIVE:
+				return _out("army", Lang.t("Drill attackers at the barracks"), b["tile"])
+		return _out("army", Lang.t("Build a barracks to attack the camps"), target["tile"])
 	var done := army.camps.size() - army.camps_left()
 	return _out("army", Lang.t("Destroy the Fizzer camps: %d/%d") % [done, army.camps.size()], target["tile"])
 
