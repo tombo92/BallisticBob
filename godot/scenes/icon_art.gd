@@ -14,7 +14,7 @@ const NAMES := [
 	"capsule", "woodcutter", "dryer", "sawmill", "quarry", "well", "hunter", "farm", "outpost",
 			"wall", "cannon", "shipyard",
 	"tower", "keep", "shield", "foe", "ship", "glimmer",
-	"bob", "hand", "film", "home", "pause", "play", "close", "star", "wave", "path", "tap", "flag", "road",
+	"bob", "hand", "film", "home", "chart", "pause", "play", "close", "star", "wave", "path", "tap", "flag", "road",
 	"clock", "hammer", "trash", "sound", "mute", "lock", "check", "retry", "heart", "book",
 ]
 const SMALL := 12.0
@@ -340,6 +340,10 @@ static func _sign(p: Pen, name: String) -> void:
 		"close":
 			p.line([Vector2(-0.5, -0.5), Vector2(0.5, 0.5)], 0.24, p.tint)
 			p.line([Vector2(0.5, -0.5), Vector2(-0.5, 0.5)], 0.24, p.tint)
+		"chart":
+			for i in 3:
+				var x := -0.55 + i * 0.55
+				p.line([Vector2(x, 0.65), Vector2(x, 0.25 - i * 0.45)], 0.3, p.tint)
 		"check":
 			p.line([Vector2(-0.6, 0.05), Vector2(-0.15, 0.5), Vector2(0.65, -0.5)], 0.26, p.tint)
 		"clock":

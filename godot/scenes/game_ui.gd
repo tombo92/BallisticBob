@@ -307,6 +307,10 @@ func _build_left() -> Control:
 	book.name = "Logbook"
 	book.pressed.connect(_open_notes)
 	line.add_child(book)
+	var overview := UiKit.icon_button("chart")
+	overview.name = "Overview"
+	overview.pressed.connect(_open_overview)
+	line.add_child(overview)
 	line.add_child(_next_step)
 	left.add_child(line)
 	_wave_card = UiKit.card(10)
@@ -427,6 +431,14 @@ func _open_notes() -> void:
 	panel.close()
 	view.paused = true
 	cards.show_notes(Notes.page_for(level, _next), _next.get("text", ""))
+
+
+func _open_overview() -> void:
+	if level.result != "" or cards.is_open():
+		return
+	panel.close()
+	view.paused = true
+	cards.show_overview()
 
 
 func _show_next() -> void:
