@@ -9,7 +9,7 @@
 	},
 	"lake": 5,
 	"stock": {
-		"plank": 6,
+		"plank": 8,
 		"stone": 2,
 		"water": 6,
 		"food": 6
@@ -19,6 +19,7 @@
 	"allowed": [
 		"well",
 		"woodcutter",
+		"dryer",
 		"sawmill",
 		"quarry",
 		"farm",
@@ -29,6 +30,7 @@
 		"buildings": {
 			"well": 1,
 			"woodcutter": 1,
+			"dryer": 1,
 			"sawmill": 1,
 			"quarry": 1,
 			"farm": 1,
@@ -37,8 +39,8 @@
 		"raid": 2
 	},
 	"waves": [],
-	"par": 390,
-	"frugal": 7,
+	"par": 420,
+	"frugal": 8,
 	"briefing": [
 		{
 			"icon": "water",

@@ -368,3 +368,10 @@ take at least 30 minutes.
 (`mist.gdshader`) beyond the border, tar (`tar.gdshader`) round Fizzer camps and
 the landing site. `world/timers.gd` hangs a dial with the seconds left above
 every house that is being built or is making something.
+
+## Pilzkette
+
+Pilzfäller → Trockengestelle (`dryer`) → Sägewerk: frische Pilze (`Ware.LOG`) werden zu trockenen
+Stielen (`Ware.DRIED`), erst diese lassen sich sägen. Fehlt Essen im Lager, werden frische Pilze
+gegessen (`sim/needs.gd`). Gang in den Wald, Axthiebe und Gestelle sind reine Darstellung
+(`world/timber.gd`), die Simulation zählt nur die Waren.

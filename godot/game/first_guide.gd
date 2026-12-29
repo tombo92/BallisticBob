@@ -23,15 +23,16 @@ const TALKS := {
 	"watch": "I show it once and everyone watches. After that they can do it themselves, a little faster every time.",
 	"speed": "With nothing to do, time runs faster by itself. Tap 1x to change the speed yourself.",
 	"people": "Free Glimmers are precious: every building needs one who learns the job there. The well fed bring friends.",
-	"chain": "This is the chain: cutter, log, sawmill, plank, store. If one link is missing, everything stops.",
+	"chain": "This is the chain: cutter, racks, sawmill, store. If one link is missing, everything stops.",
 	"around": "Good pairs: cutter and mill, pump and garden. Dust harms the garden!",
 	"border": "A guard moves in and the border grows: now you may build further out.",
 	"supper": "Everyone eats and drinks from this store. If something runs out, we work only half as fast.",
 }
 const PLACES := {
 	"well": "Water first! Tap the beam of light by the lake, that's where we build a pump.",
-	"woodcutter": "Now wood. Find a meadow with many giant mushrooms around: the more, the more logs.",
-	"sawmill": "Logs alone won't help. Build a sawmill close to the cutter, then both work faster.",
+	"woodcutter": "Now wood. Find a meadow with many giant mushrooms around: the more, the more you get.",
+	"dryer": "Fresh mushrooms are too soft to saw. Set up drying racks near the cutter and let the sun do it.",
+	"sawmill": "Now build a sawmill close by, it turns the dried stalks into planks.",
 	"quarry": "We still need stone. The more rocks around the quarry, the more it breaks.",
 	"farm": "And now food! A garden wants open meadow and the pump close by, but no dust.",
 	"outpost": "The yellow posts are your border. A watch post widens it and guards us. Build one near the edge.",
@@ -97,7 +98,7 @@ func _talk(id: String) -> Dictionary:
 		"stock", "speed", "people", "supper":
 			more["point"] = id
 		"chain":
-			more["chain"] = ["woodcutter", "log", "sawmill", "plank", "capsule"]
+			more["chain"] = ["woodcutter", "log", "dryer", "dried", "sawmill", "plank", "capsule"]
 	return _tell(id, TALKS[id], more)
 
 

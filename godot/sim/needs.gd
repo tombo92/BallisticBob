@@ -46,6 +46,9 @@ func lasts(ware: int) -> float:
 
 
 func _take(ware: int) -> bool:
+	# Without food in the store, fresh mushrooms fill the bowls. Dried ones are timber.
+	if ware == Economy.Ware.FOOD and _eco.stored(ware) < 1:
+		ware = Economy.Ware.LOG
 	if _eco.stored(ware) < 1:
 		return false
 	_eco.capsule()["stock"][ware] -= 1

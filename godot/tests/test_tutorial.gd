@@ -16,7 +16,7 @@ func test_first_guide_teaches_one_thing_at_a_time() -> void:
 	check(guide.step()["point"] == "stock", "then the stock is shown")
 	guide.read("stock")
 	var seen := []
-	for type in ["well", "woodcutter", "sawmill", "quarry", "farm", "outpost"]:
+	for type in ["well", "woodcutter", "dryer", "sawmill", "quarry", "farm", "outpost"]:
 		var st := guide.step()
 		while st.get("next", false):
 			seen.append(st["id"])
@@ -75,8 +75,9 @@ func test_level_two_guide_covers_the_way() -> void:
 		seen[st["id"]] = true
 		if st["id"] == "call":
 			guide.read("call")
+		# The player fits them once the guide has said so.
 		for b in lv.eco.buildings:
-			if b["type"] == "outpost":
+			if seen.has("fit") and b["type"] == "outpost":
 				Forge.fit(lv.eco, b, "twin")
 		if lv.result == "":
 			lv.advance(1.0)

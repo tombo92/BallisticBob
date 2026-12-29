@@ -41,7 +41,7 @@ func test_a_squad_comes_back_when_called() -> void:
 func test_a_house_tells_what_it_holds_and_how_long_it_takes() -> void:
 	var lv := skirmish()
 	var mill: Dictionary = lv.eco.buildings.filter(func(b: Dictionary) -> bool: return b["type"] == "sawmill")[0]
-	mill["stock"][Economy.Ware.LOG] = 2
+	mill["stock"][Economy.Ware.DRIED] = 2
 	check("2" in SidePanel.holds_text(lv.eco, mill), "the logs in the house are named")
 	var seen := -1.0
 	for _i in 120:

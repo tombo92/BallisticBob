@@ -8,7 +8,8 @@ extends RefCounted
 ## back, and what somebody has learned is not forgotten.
 
 const JOBS := {
-	"well": "Pump Keeper", "farm": "Gardener", "woodcutter": "Mushroom Cutter", "sawmill": "Sawyer",
+	"well": "Pump Keeper", "farm": "Gardener", "woodcutter": "Mushroom Cutter", "dryer": "Mushroom Dryer",
+	"sawmill": "Sawyer",
 	"mine": "Miner", "smelter": "Metalworker", "pit": "Uranium Miner", "enricher": "Lab Worker",
 	"reactor": "Reactor Keeper", "quarry": "Stonemason", "outpost": "Guard", "cannon": "Gunner",
 	"shipyard": "Shipwright",

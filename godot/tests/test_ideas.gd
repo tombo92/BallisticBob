@@ -69,6 +69,8 @@ func test_answers_have_a_price() -> void:
 
 func _run_economy(id: String) -> int:
 	var lv := skirmish([id])
+	# The old fight starts without drying racks, so the sawmill needs them first.
+	DemoLevel.place_near(lv.eco, "dryer", lv.eco.capsule()["tile"])
 	lv.eco.advance(100.0)
 	return lv.eco.stored(Economy.Ware.PLANK)
 

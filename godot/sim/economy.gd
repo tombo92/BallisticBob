@@ -13,10 +13,10 @@ extends RefCounted
 ## Deterministic: fixed tick, no clock, no randomness, ordered iteration.
 ## Plain data, no nodes, so tests run it headless.
 
-enum Ware { LOG, PLANK, STONE, WATER, FOOD, ORE, METAL, URANIUM, FUEL }
+enum Ware { LOG, PLANK, STONE, WATER, FOOD, ORE, METAL, URANIUM, FUEL, DRIED }
 enum State { CONSTRUCTION, ACTIVE, DESTROYED }
 
-const WARE_NAMES := ["log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel"]
+const WARE_NAMES := ["log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel", "dried"]
 const TICK := 0.1
 const FLAG_AWAY := 0.14  ## planet radii from a house to the flag before its door
 const LEG := 2  ## tiles from flag to flag on a long road
@@ -28,11 +28,11 @@ const MAKER_LEAVES := 3  ## room at its flag that a workshop leaves for wares pa
 ## nobody needs would block the ones a building waits for.
 const FULL := {
 	Ware.LOG: 6, Ware.PLANK: 40, Ware.STONE: 40, Ware.WATER: 14, Ware.FOOD: 14, Ware.ORE: 4, Ware.METAL: 20,
-	Ware.URANIUM: 4, Ware.FUEL: 6,
+	Ware.URANIUM: 4, Ware.FUEL: 6, Ware.DRIED: 6,
 }
 const CAPSULE_LEAVES := 2  ## room at its flag for wares that come in
 const INPUT_BUFFER := 2
-const PLANK_CHAIN := ["woodcutter", "sawmill"]  ## without them nothing else can be built
+const PLANK_CHAIN := ["woodcutter", "dryer", "sawmill"]  ## without them nothing else can be built
 
 ## Building types. `cost` is ware -> count, `needs_terrain` a Planet.Terrain
 ## within `reach` tiles, `input`/`output` a Ware or -1, `cycle` seconds,
@@ -43,9 +43,13 @@ const TYPES := {
 		"cost": {Ware.PLANK: 2}, "build_time": 6.0, "input": -1, "output": Ware.LOG, "cycle": 6.0,
 		"needs_terrain": Planet.Terrain.FOREST, "reach": 2, "hp": 8.0,
 	},
+	# Racks in the sun: fresh mushrooms turn into stalks a saw can cut.
+	"dryer": {
+		"cost": {Ware.PLANK: 2}, "build_time": 7.0, "input": Ware.LOG, "output": Ware.DRIED, "cycle": 5.0, "hp": 8.0,
+	},
 	"sawmill": {
 		"cost": {Ware.PLANK: 2, Ware.STONE: 2}, "build_time": 8.0,
-		"input": Ware.LOG, "output": Ware.PLANK, "cycle": 5.0, "hp": 10.0,
+		"input": Ware.DRIED, "output": Ware.PLANK, "cycle": 5.0, "hp": 10.0,
 	},
 	"quarry": {
 		"cost": {Ware.PLANK: 2}, "build_time": 6.0, "input": -1, "output": Ware.STONE, "cycle": 7.0,

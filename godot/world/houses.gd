@@ -8,6 +8,7 @@ extends RefCounted
 const PARTS := {
 	"capsule": [{"name": "dish", "at": Vector3(-0.62, 0.66, -0.52)}],
 	"woodcutter": [{"name": "axe", "at": Vector3(0.62, 0.3, 0.3)}],
+	"dryer": [{"name": "slices", "at": Vector3(0.05, 0.62, 0.3)}],
 	"sawmill": [
 		{"name": "blade", "at": Vector3(0.6, 0.3, 0.05)},
 		{"name": "trunk", "at": Vector3(0.6, 0.3, 0.05)},
@@ -38,6 +39,7 @@ const LIGHTS := {
 		{"at": Vector3(0.62, 0.3, 0.4), "color": Paint.WINDOW, "size": 0.7},
 		{"at": Vector3(0.95, 0.95, 0.1), "color": Color(1.0, 0.4, 0.15), "size": 0.5},
 	],
+	"dryer": [{"at": Vector3(-0.45, 0.38, -0.02), "color": Paint.WINDOW, "size": 0.4}],
 	"woodcutter": [{"at": Vector3(-0.17, 0.42, 0.42), "color": Paint.WINDOW, "size": 0.45}],
 	"sawmill": [{"at": Vector3(-0.2, 0.42, 0.42), "color": Paint.WINDOW, "size": 0.5}],
 	"quarry": [{"at": Vector3(-0.3, 0.35, 0.34), "color": Paint.WINDOW, "size": 0.45}],
@@ -112,6 +114,7 @@ static func body(type: String, way := "") -> ArrayMesh:
 			"enricher": Foundry.enricher(s)
 			"reactor": Foundry.reactor(s)
 			"woodcutter": _woodcutter(s)
+			"dryer": _dryer(s)
 			"sawmill": _sawmill(s)
 			"quarry": _quarry(s)
 			"outpost": _outpost(s)
@@ -401,6 +404,24 @@ static func _woodcutter(s: Sculpt) -> void:
 	s.box(Vector3(0.8, 0.03, 0.45), Vector3(0.12, 0.05, 0.05), Vector3(0, -0.5, 0), 0.02)
 
 
+## Two racks in the sun and a little shed for what is dry.
+static func _dryer(s: Sculpt) -> void:
+	s.use(Paint.STONE).box(Vector3(0, 0.02, 0.05), Vector3(1.5, 0.04, 1.2), Vector3.ZERO, 0.02)
+	for z in [0.3, -0.05]:
+		var high := 0.62 if z > 0.0 else 0.82
+		s.use(Paint.WOOD_DARK)
+		for x in [-0.4, 0.5]:
+			s.rod(Vector3(x, 0, z + 0.1), Vector3(x, high + 0.04, z), 0.028, 0.022, 6)
+			s.rod(Vector3(x, 0, z - 0.1), Vector3(x, high + 0.04, z), 0.028, 0.022, 6)
+		s.use(Paint.WOOD_PALE).rod(Vector3(-0.46, high, z), Vector3(0.56, high, z), 0.022, 0.022, 6)
+	s.use(Paint.PLASTER).box(Vector3(-0.45, 0.27, -0.32), Vector3(0.5, 0.46, 0.4), Vector3.ZERO, 0.04)
+	Ways.roof(s, Vector3(-0.45, 0.5, -0.32), Vector3(0.66, 0.3, 0.58), 3)
+	door(s, Vector3(-0.45, 0.06, -0.11), 0.24)
+	barrel(s, Vector3(-0.66, 0, 0.42), 0.9)
+	crate(s, Vector3(0.66, 0, 0.45), 0.18, 0.3)
+	pile(s, Vector3(0.45, 0, -0.45), 0.36)
+
+
 ## A timber hall with an open shed for the saw.
 static func _sawmill(s: Sculpt) -> void:
 	s.use(Paint.STONE).box(Vector3(-0.2, 0.06, 0), Vector3(0.86, 0.12, 0.84), Vector3.ZERO, 0.04)
@@ -553,6 +574,13 @@ static func part_mesh(name: String, way := "") -> ArrayMesh:
 		"axe":
 			s.use(Paint.WOOD_PALE).rod(Vector3(0, -0.02, 0.32), Vector3.ZERO, 0.022)
 			s.use(Paint.METAL).box(Vector3(0, -0.05, 0.02), Vector3(0.035, 0.17, 0.1), Vector3.ZERO, 0.015)
+		"slices":
+			# Cut mushrooms on a string, hanging from the rail.
+			for i in 4:
+				var x := (i - 1.5) * 0.19
+				s.use(Paint.METAL_DARK).rod(Vector3(x, 0.0, 0), Vector3(x, -0.07, 0), 0.006, 0.006, 4)
+				s.use(Paint.CAPS[0]).ball(Vector3(x, -0.13, 0), Vector3(0.075, 0.075, 0.028), Vector3.ZERO, 10)
+				s.use(Paint.STEM).ball(Vector3(x, -0.2, 0), Vector3(0.028, 0.06, 0.022), Vector3.ZERO, 8)
 		"blade":
 			s.use(Paint.METAL)
 			for i in 14:

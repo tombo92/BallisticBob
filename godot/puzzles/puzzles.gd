@@ -18,7 +18,7 @@ const ALL: Array[Dictionary] = [
 		"rule": "Drag gears onto the pegs to connect the motor with the saw. It has to turn the way of the arrow. " \
 			+ "Every gear on a peg has to move. One gear is left over."},
 	{"id": "trees", "name": "Felling Plan", "topic": "Statics", "level": 1, "cost": 1, "icon": "shroom0",
-		"unlocks": ["woodcutter"],
+		"unlocks": ["woodcutter", "dryer"],
 		"rule": "Swipe from a mushroom towards where it shall fall. Its number says how far it reaches and takes others " \
 			+ "with it. No house may be hit. Three blows."},
 	{"id": "seesaw", "name": "Seesaw", "topic": "Law of the lever", "level": 1, "cost": 1, "icon": "block",

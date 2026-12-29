@@ -21,6 +21,7 @@
 		"farm"
 	],
 	"allowed": [
+		"dryer",
 		"outpost",
 		"wall",
 		"mine",
