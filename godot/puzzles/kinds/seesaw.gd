@@ -7,6 +7,7 @@ const NOTCHES := [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]
 
 var _fixed := {}  ## notch -> weight
 var _solution := {}
+var _apart := false  ## no two stones on neighbouring notches
 var _tray: Array[Dictionary] = []  ## {m, notch (0: not on the beam), home}
 var _held := {}
 var _tilt := 0.0
@@ -19,8 +20,12 @@ func setup(task: Dictionary) -> void:
 		_fixed[int(pair[0])] = int(pair[1])
 	for pair: Array in task["solution"]:
 		_solution[int(pair[0])] = int(pair[1])
-	for i in task["tray"].size():
-		_tray.append({"m": int(task["tray"][i]), "notch": 0, "home": Vector2(230 + i * 120, 416)})
+	_apart = task.get("apart", false)
+	var n: int = task["tray"].size()
+	for i in n:
+		var home := Vector2(340 + (i - (n - 1) / 2.0) * (120 if n < 4 else 90), 416)
+		_tray.append({"m": int(task["tray"][i]), "notch": 0,
+				"home": home})
 
 
 func torque() -> int:
@@ -38,6 +43,12 @@ func _spot(n: int) -> Vector2:
 
 static func _width(m: int) -> float:
 	return 38.0 + m * 4.0
+
+
+## Whether a stone already hangs next to notch `n`.
+func _beside(n: int) -> bool:
+	return _fixed.keys().any(func(o: int) -> bool: return absi(o - n) == 1) \
+			or _tray.any(func(s: Dictionary) -> bool: return s["notch"] != 0 and absi(s["notch"] - n) == 1)
 
 
 func press(at: Vector2) -> void:
@@ -65,7 +76,8 @@ func release(at: Vector2) -> void:
 	var near := STEP
 	for n: int in NOTCHES:
 		var d := absf(_spot(n).x - at.x)
-		if d < near and not _fixed.has(n) and _tray.all(func(s: Dictionary) -> bool: return s["notch"] != n):
+		if d < near and not _fixed.has(n) and not (_apart and _beside(n)) \
+				and _tray.all(func(s: Dictionary) -> bool: return s["notch"] != n):
 			best = n
 			near = d
 	if best != 0:

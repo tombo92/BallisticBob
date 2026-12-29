@@ -19,4 +19,14 @@ check("Zentrifuge (genau eine Lösung)", L.genRotor, p => L.rotorSolutions(p).le
 check("Lampen (genau eine Lösung)", L.genCircuit, p => L.circuitSolutions(p).length === 1 && L.circuitWon(p, p.solution));
 check("Baudrohne (Programm passt in die Plätze)", L.genDrone, p => L.flight(p, p.solution).won && L.shortest(p, [0, 1, 2, 3, 4]).length === p.slots);
 check("Reaktor (genau eine Lösung)", L.genReactor, p => L.reactorSolutions(p).length === 1 && L.reactorWon(p, p.solution));
+check("Rohre 2 (gekoppelt, lösbar)", L.genPipesLinked, p => L.pipesWon(p.solution) && p.links.every(([a, b]) => [1, 2, 3].some(k => [a, b].every(i => { let m = p.solution[i]; for (let t = 0; t < k; t++) m = L.turn(m); return m === p.start[i]; }))));
+check("Rohre 3 (Drehungen reichen)", L.genPipesCounted, p => L.pipeSolutions(p.start).length === 1 && L.pipeTurns(p.start, p.solution) <= p.turns);
+check("Fällplan 2 (alter Pilz bleibt)", L.genTreesOld, p => !!L.fellRuled(p.cells, 3, p.keep, false) && !L.fellRuled(p.cells, 2, p.keep, false));
+check("Fällplan 3 (jede Richtung einmal)", L.genTreesWind, p => !!L.fellRuled(p.cells, 3, -1, true));
+check("Wippe 2 (mit Abstand, eine Lösung)", L.genSeesaw2, p => L.seesawSolutions(p).filter(put => L.apart(p.fixed, put)).length === 1);
+check("Wippe 3 (vier Steine, eine Lösung)", L.genSeesaw3, p => L.seesawSolutions(p).filter(put => L.apart(p.fixed, put)).length === 1);
+check("Zahnräder 2 (ungleiche, eine Lösung)", L.genGears2, p => L.gearRuled(p).solutions.length === 1 && L.unlike(L.wheelsOf(p, p.solution)));
+check("Zahnräder 3 (fünf Räder, eine Lösung)", L.genGears3, p => L.gearRuled(p).solutions.length === 1 && L.unlike(L.wheelsOf(p, p.solution)));
+check("Blumen 2 (ohne Selbstbestäubung lösbar)", L.genGarden2, p => L.breedApart(p.start, p.target, p.crosses) > 0);
+check("Blumen 3 (keine Kreuzung übrig)", L.genGarden3, p => L.breedApart(p.start, p.target, p.crosses) === p.crosses);
 process.exit(bad ? 1 : 0);

@@ -493,7 +493,7 @@
 	"Tap a pipe to turn it. The water has to reach every piece and may not leak anywhere.": "Tippe auf ein Rohr, um es zu drehen. Das Wasser muss jedes Stück erreichen und darf nirgends auslaufen.",
 	"Drag gears onto the pegs to connect the motor with the saw. It has to turn the way of the arrow. Every gear on a peg has to move. One gear is left over.": "Zieh Zahnräder auf die Zapfen und verbinde den Motor mit der Säge. Sie muss in Pfeilrichtung drehen. Jedes Rad, das steckt, muss mitlaufen. Ein Rad bleibt übrig.",
 	"Swipe from a mushroom towards where it shall fall. Its number says how far it reaches and takes others with it. No house may be hit. Three blows.": "Wisch von einem Pilz in die Richtung, in die er fallen soll. Seine Zahl sagt, wie weit er reicht und andere mitreißt. Häuser dürfen nichts abbekommen. Drei Hiebe.",
-	"Drag all three stones onto the beam until it rests level. Further out, a stone weighs more.": "Zieh alle drei Steine auf den Balken, bis er waagrecht liegt. Weiter außen wirkt ein Stein stärker.",
+	"Drag all the stones onto the beam until it rests level. Further out, a stone weighs more.": "Zieh alle Steine auf den Balken, bis er waagrecht liegt. Weiter außen wirkt ein Stein stärker.",
 	"Breed the wanted flower. Colour: RR red, Rr pink, rr white. Size: one G is enough to be tall.": "Züchte die gesuchte Blume. Farbe: RR rot, Rr rosa, rr weiß. Größe: schon ein G macht groß.",
 	"Drag three mirrors onto the field. Every crystal needs light of its colour. Filters colour the beam, the splitter makes two of one.": "Zieh drei Spiegel aufs Feld. Jeder Kristall braucht Licht in seiner Farbe. Filter färben den Strahl, der Teiler macht aus einem zwei.",
 	"Find three ore veins. A knock tells how many steps the nearest vein is away (not diagonal), found ones too. Digging brings it up.": "Finde drei Erzadern. Klopfen zeigt, wie viele Schritte es zur nächsten Ader sind (nicht schräg), auch zu gefundenen. Graben holt sie heraus.",
@@ -612,5 +612,18 @@
 	"Nothing to upgrade here": "Hier gibt es nichts auszubauen",
 	"Being upgraded: %s": "Wird ausgebaut: %s",
 	"Stage %d of 3": "Stufe %d von 3",
-	"Tap again: %s, takes %s": "Nochmal tippen: %s, dauert %s"
+	"Tap again: %s, takes %s": "Nochmal tippen: %s, dauert %s",
+	"Linked valves: two pipes with the same dot turn together.": "Gekoppelte Ventile: Zwei Rohre mit gleichem Punkt drehen sich zusammen.",
+	"Every turn counts: only a few are left.": "Jede Drehung zählt: Es bleiben nur wenige.",
+	"The old mushroom in the green ring has to stay standing.": "Der alte Pilz im grünen Ring muss stehen bleiben.",
+	"The wind turns: every blow has to fall in another direction.": "Der Wind dreht: Jeder Hieb muss in eine andere Richtung fallen.",
+	"The beam is cracked: no two stones may hang side by side.": "Der Balken ist rissig: Keine zwei Steine nebeneinander.",
+	"Four stones now, and still no two side by side.": "Jetzt vier Steine, und weiter keine zwei nebeneinander.",
+	"%d turns left": "noch %d Drehungen",
+	"Tap again to solve its puzzle first.": "Nochmal tippen: zuerst das Rätsel lösen.",
+	"Worn teeth: two wheels of the same size may not touch.": "Abgenutzte Zähne: Zwei gleich große Räder dürfen sich nicht berühren.",
+	"Five wheels now, and still no two equal ones may touch.": "Jetzt fünf Räder, und weiter dürfen sich keine zwei gleichen berühren.",
+	"The bee never pollinates a flower with itself: cross two different ones.": "Die Biene bestäubt keine Blume mit sich selbst: Kreuze zwei verschiedene.",
+	"Still two different flowers, and not one crossing to spare.": "Weiter zwei verschiedene Blumen, und keine Kreuzung übrig.",
+	"Two wheels of the same size touch": "Zwei gleich große Räder berühren sich"
 }

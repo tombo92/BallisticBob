@@ -10,6 +10,8 @@ var _now: Array = []
 var _solution: Array = []
 var _spin: Array = []
 var _level: Array = []
+var _links := {}  ## cell -> the cell whose valve turns with it
+var _turns := -1  ## turns left, -1: as many as you like
 
 
 func setup(task: Dictionary) -> void:
@@ -17,6 +19,10 @@ func setup(task: Dictionary) -> void:
 	backdrop = "bg_pipes"
 	_now = ints(task["start"])
 	_solution = ints(task["solution"])
+	for pair: Array in task.get("links", []):
+		_links[int(pair[0])] = int(pair[1])
+		_links[int(pair[1])] = int(pair[0])
+	_turns = int(task.get("turns", -1))
 	_spin.resize(16)
 	_spin.fill(0.0)
 	_level.resize(16)
@@ -61,10 +67,12 @@ static func solved_by(s: Array) -> bool:
 
 func press(at: Vector2) -> void:
 	var i := cell_at(at, ORIGIN, SIDE, 4, 4)
-	if i < 0:
+	if i < 0 or _turns == 0:
 		return
-	_now[i] = turned(_now[i])
-	_spin[i] = -PI / 2.0
+	_turns -= int(_turns > 0)
+	for k: int in [i, _links.get(i, i)] if _links.has(i) else [i]:
+		_now[k] = turned(_now[k])
+		_spin[k] = -PI / 2.0
 	Sfx.play("tap")
 
 
@@ -72,18 +80,24 @@ func is_won() -> bool:
 	return solved_by(_now) and _level.all(func(v: float) -> bool: return v >= 1.0)
 
 
+func is_lost() -> bool:
+	return _turns == 0 and not solved_by(_now)
+
+
 func hint() -> bool:
 	for i in 16:
 		if _now[i] != _solution[i]:
-			_now[i] = _solution[i]
-			_spin[i] = -PI
+			for k: int in [i, _links.get(i, i)] if _links.has(i) else [i]:
+				_now[k] = _solution[k]
+				_spin[k] = -PI
 			burst(cell_mid(i, ORIGIN, SIDE, 4), Color("ffc964"), 20, 90.0)
 			return true
 	return false
 
 
 func status() -> String:
-	return Lang.t("%d of 16 basins filled") % wet(_now).size()
+	var text := Lang.t("%d of 16 basins filled") % wet(_now).size()
+	return text + (" · " + Lang.t("%d turns left") % _turns if _turns >= 0 else "")
 
 
 func tick(delta: float) -> void:
@@ -140,5 +154,9 @@ func paint() -> void:
 				brush.line([at, end], Color(0.11, 0.64, 0.95, 0.9), SIDE * 0.18)
 				brush.flow(at, end, Color("d9f6ff"), 3.0, 17.0, 40.0)
 			brush.circle(at, SIDE * 0.11, Color("38b6ff"))
+		if _links.has(i):
+			# Linked valves wear a dot of the same colour.
+			var colour := Color("ffc964") if mini(i, _links[i]) == _links.keys().min() else Color("ff8aa0")
+			brush.circle(at + Vector2(30, -30), 9, colour, Color("3b2416"), 2)
 	brush.spr("h_well", Vector2(40, 74), 84)
 	brush.mascot("pumper", Vector2(40, 390), 62, cheering())

@@ -30,6 +30,8 @@ var guide := ""  ## which guide leads through the level: "", "first", "waves" or
 var reward := {}  ## {id, text}: what winning gives in every level from then on
 var result := ""  ## "", "won" or "lost"
 var par := 0.0  ## seconds for the time star; time is a bonus, never a way to lose
+## What has been researched, for the stages of buildings; null: nothing asks for it.
+var research: Variant = null
 var frugal := 0  ## most buildings for the second star, 0: that star is about losses
 var losses := 0  ## most buildings that may fall for the second star
 var ideas: Array = []  ## ids of game/ideas.gd that work in this level, oldest first
