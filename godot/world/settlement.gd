@@ -66,8 +66,9 @@ func _init(view: PlanetView) -> void:
 	folk = Folk.new(crowd)
 	folk.native = view.level != null and view.level.natives
 	teacher = Teacher.new(self, view)
-	for name in ["rauscher", "rauscher_eye", "pod", "flag"] + WARES:
+	for name in ["pod", "flag"] + WARES:
 		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true)
+	TarFoe.add_kinds(crowd)
 	for name in ["flame", "bolt"]:
 		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true, false)
 	for type in Economy.TYPES:
@@ -178,6 +179,7 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 	_delta = delta
 	_clock += delta
 	folk.clock = _clock
+	folk.age = Upgrades.age(_eco)
 	_part = part
 	_eye = eye
 	_screen = screen
@@ -834,8 +836,7 @@ func _enemies() -> void:
 		var mind: Dictionary = _rauscher[id]
 		mind["dying"] += _delta
 		if mind["dying"] < BOLT_TIME and mind.has("pose"):
-			crowd.put("rauscher", mind["pose"])
-			crowd.put("rauscher_eye", mind["pose"])
+			TarFoe.put(crowd, mind["pose"], _clock, id, Transform3D.IDENTITY)
 			if mind.has("armour"):
 				crowd.put("armour", mind["pose"])
 		else:
@@ -906,8 +907,7 @@ func _stomp(e: Dictionary, mind: Dictionary, at: Vector3, up: Vector3, moved: Ve
 		mind["armour"] = true
 		crowd.put("armour", frame * pose, Color(glare, glare, glare))
 	mind["pose"] = frame * pose
-	crowd.put("rauscher", frame * pose, Color(glare, glare, glare))
-	crowd.put("rauscher_eye", frame * pose * folk.blink(own * 1.9, 0.25))
+	TarFoe.put(crowd, frame * pose, _clock, own, folk.blink(own * 1.9, 0.25), Color(glare, glare, glare))
 	_halo(frame * pose * Vector3(0, 0.25, 0.2), Paint.EYE, 0.055, 0.55 + 0.2 * sin(_clock * 5.0 + own))
 	var whole: float = Combat.ENEMY_HP * (Combat.HEAVY["hp"] if e["heavy"] else 1.0)
 	if e["hp"] < whole:
@@ -930,7 +930,7 @@ func _shot(shot: Dictionary) -> void:
 	var from: Vector3 = shot["from"] * 1.2
 	var to: Vector3 = shot["to"] * 1.03
 	var fly := clampf(k / 0.6, 0.0, 1.0)
-	var at := from.lerp(to, fly)
+	var at := from.lerp(to, fly) + from.normalized() * sin(fly * PI) * (0.07 if folk.age < 3 else 0.0)
 	var seen := {}
 	for known in _bolts:
 		if is_same(known["shot"], shot):
@@ -939,7 +939,9 @@ func _shot(shot: Dictionary) -> void:
 		seen = {"shot": shot, "landed": false}
 		_bolts.append(seen)
 		effects.flash(from, Paint.CRYSTAL, 0.2, 0.25)
-	if fly < 1.0:
+	if fly < 1.0 and folk.age >= 4:
+		Garde.shot(crowd, from, to, fly, folk.age, Paint.CRYSTAL, _eye)
+	elif fly < 1.0:
 		var ahead := (to - from).normalized()
 		var side := ahead.cross(at).normalized()
 		crowd.put("bolt", Transform3D(Basis(side * U, ahead.cross(side) * -U, ahead * U * 1.6), at))

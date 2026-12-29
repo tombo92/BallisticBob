@@ -29,6 +29,8 @@ const COST := {Economy.Ware.FOOD: 1, Economy.Ware.METAL: 1}
 const DRILL := 10.0  ## seconds until a warrior is ready
 const CAP := 12  ## warriors at home and on the way together
 const HP := 3.0
+const CHIEF_HP := 2.0  ## how much more the chieftain of a camp stands, as a factor
+const THICK_SKIN := 0.75  ## what hits a chieftain who is not his weakness, as a factor
 const DPS := 0.6
 const STRONG := 2.0  ## how much harder a warrior hits the kind it beats
 const WALK_SPEED := 0.8  ## tiles per second
@@ -56,6 +58,9 @@ func _init(economy: Economy, home_combat: Combat, data: Array) -> void:
 		var guards := []
 		for kind: String in spec["guards"]:
 			guards.append({"kind": kind, "hp": HP})
+		# The last to stand is their chieftain.
+		guards[-1]["hp"] = HP * CHIEF_HP
+		guards[-1]["chief"] = true
 		var tile := _site(int(spec.get("far", 9)))
 		var loot := {}
 		for key: String in spec.get("loot", {}):
@@ -305,7 +310,8 @@ func _fight(squad: Dictionary, camp: Dictionary) -> void:
 			fighter = u
 			break
 	camp["hit_at"] = eco.time
-	guard["hp"] -= DPS * Economy.TICK * (STRONG if BEATS[fighter["kind"]] == guard["kind"] else 1.0)
+	var bite := STRONG if BEATS[fighter["kind"]] == guard["kind"] else THICK_SKIN if guard.get("chief", false) else 1.0
+	guard["hp"] -= DPS * Economy.TICK * bite
 	var back := AFAR if fighter["kind"] == "catapult" else 1.0
 	fighter["hp"] -= DPS * Economy.TICK * back * (STRONG if BEATS[guard["kind"]] == fighter["kind"] else 1.0)
 	if fighter["hp"] <= 0.0:
@@ -329,6 +335,20 @@ func _raze(camp: Dictionary) -> void:
 		eco.people.free += FREED  # they were here all along, beyond what the woods hold
 	if eco.border != null:
 		eco.border.claim_for_good(camp["tile"], CLAIM)
+
+
+## The attacker that beats the guard `kind`.
+static func weakness(kind: String) -> String:
+	for attacker: String in KINDS:
+		if BEATS[attacker] == kind:
+			return attacker
+	return ""
+
+
+## Hit points all guards of `camp` have when fresh.
+static func full_strength(camp: Dictionary) -> float:
+	var chief: bool = not camp["guards"].is_empty() and camp["guards"][-1].get("chief", false)
+	return (camp["guards"].size() + (CHIEF_HP - 1.0 if chief else 0.0)) * HP
 
 
 ## Whoever is left is back in the pool.

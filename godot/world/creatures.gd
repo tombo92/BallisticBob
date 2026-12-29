@@ -5,6 +5,7 @@ extends RefCounted
 ## feet stand at the origin.
 
 const LAVA := Color(1.0, 0.33, 0.22)
+const BLISTER := Color(1.0, 0.38, 0.78)  ## on the backs of the Rauscher
 
 static var _meshes := {}
 
@@ -67,6 +68,13 @@ static func mesh(name: String) -> ArrayMesh:
 			s.use(Color.WHITE, 0.4).ball(Vector3(0, 0.25, 0.185), Vector3(0.09, 0.09, 0.05), Vector3.ZERO, 12)
 			s.use(Paint.INK).ball(Vector3(0, 0.245, 0.225), Vector3(0.045, 0.05, 0.015), Vector3.ZERO, 10)
 			s.use(Color.WHITE, 1.0).ball(Vector3(-0.02, 0.275, 0.237), Vector3(0.016, 0.016, 0.008), Vector3.ZERO, 6)
+		"tar_bubble":
+			s.use(Paint.RAUSCHER, 0.3).ball(Vector3.ZERO, Vector3.ONE * 0.05, Vector3.ZERO, 8)
+			s.use(Color(1.0, 0.75, 1.0), 0.8).ball(Vector3(-0.016, 0.02, 0.035), Vector3.ONE * 0.013, Vector3.ZERO, 6)
+		"tar_puddle":
+			_tar_puddle(s)
+		"chief_crown":
+			_crown(s)
 		"rauscher_eye":
 			s.use(Paint.EYE, 1.0).ball(Vector3(0, 0.25, 0.185), Vector3(0.085, 0.085, 0.05), Vector3.ZERO, 12)
 			s.use(Color.WHITE, 1.0).ball(Vector3(-0.025, 0.28, 0.225), Vector3(0.02, 0.02, 0.012), Vector3.ZERO, 6)
@@ -346,25 +354,64 @@ static func _skitter(s: Sculpt) -> void:
 	s.use(Color(0.5, 1.0, 0.85), 1.0).ball(Vector3(0, 0.25, -0.27), Vector3.ONE * 0.03, Vector3.ZERO, 8)
 
 
+## A lump of bubbling tar with one big eye and too many teeth: soft, glossy and
+## dripping. TarFoe makes it wobble and boil.
 static func _rauscher(s: Sculpt) -> void:
-	for side in [-1.0, 1.0]:
-		s.use(Paint.RAUSCHER_DARK).ball(Vector3(side * 0.1, 0.03, 0.03), Vector3(0.06, 0.035, 0.09), Vector3.ZERO, 8)
-	s.use(Paint.RAUSCHER).ball(Vector3(0, 0.22, 0), Vector3(0.21, 0.195, 0.2), Vector3.ZERO, 16)
-	for i in 17:
-		var y := 1.0 - 1.45 * i / 16.0
-		var r := sqrt(1.0 - y * y)
-		var a := i * 2.4
-		var dir := Vector3(cos(a) * r, y, sin(a) * r)
-		if dir.z > 0.45 and dir.y < 0.75:
+	var tar: Color = Paint.RAUSCHER
+	var skin: Color = Paint.RAUSCHER_DARK
+	# A broad foot that has sagged, the belly and a lolling tip.
+	s.use(tar, 0.18).lathe(Vector3.ZERO, [
+		Vector2(0.0, 0.0), Vector2(0.24, 0.015), Vector2(0.215, 0.07), Vector2(0.19, 0.16), Vector2(0.195, 0.24),
+		Vector2(0.165, 0.33), Vector2(0.095, 0.39), Vector2(0.0, 0.405)], 16)
+	s.use(tar, 0.05).ball(Vector3(-0.035, 0.405, -0.02), Vector3(0.07, 0.06, 0.065), Vector3.ZERO, 10)
+	s.ball(Vector3(-0.07, 0.46, -0.035), Vector3(0.036, 0.042, 0.034), Vector3.ZERO, 8)
+	for i in 9:
+		var a := i * 2.4 + 0.5
+		var at := Vector3(cos(a) * 0.19, 0.07 + 0.033 * (i % 6), sin(a) * 0.19)
+		if at.z > 0.08 and at.y > 0.08:
 			continue  # the face stays free
-		var foot := Vector3(0, 0.22, 0) + dir * 0.17
-		s.use(Paint.RAUSCHER_DARK).rod(foot, foot + dir * (0.15 + 0.05 * (i % 3)) + Vector3(0, 0.02, -0.03), 0.045, 0.003, 6)
-	s.use(Paint.RAUSCHER_DARK).ball(Vector3(0, 0.25, 0.165), Vector3(0.115, 0.11, 0.05), Vector3.ZERO, 14)
-	s.box(Vector3(0, 0.345, 0.185), Vector3(0.21, 0.045, 0.07), Vector3(0.3, 0, 0.12), 0.02)
-	s.use(Paint.INK).ball(Vector3(0, 0.115, 0.165), Vector3(0.09, 0.035, 0.03), Vector3.ZERO, 10)
+		s.use(skin if i % 3 == 0 else tar, 0.15).ball(at, Vector3.ONE * (0.045 + 0.012 * (i % 3)), Vector3.ZERO, 10)
+	# Blisters that glow, so the back shows against the tar it stands on.
+	for i in 5:
+		var a := PI + (i - 2) * 0.62
+		var at := Vector3(sin(a + PI) * 0.175, 0.13 + 0.055 * (i % 3), cos(a) * 0.185)
+		s.use(BLISTER, 0.85).ball(at, Vector3.ONE * (0.026 + 0.008 * (i % 2)), Vector3.ZERO, 8)
+	s.use(BLISTER, 0.85).ball(Vector3(-0.07, 0.5, -0.035), Vector3.ONE * 0.022, Vector3.ZERO, 8)
+	# Stubby arms that drip.
+	for side in [-1.0, 1.0]:
+		var hand := Vector3(side * 0.27, 0.12, 0.07)
+		s.use(tar, 0.05).rod(Vector3(side * 0.16, 0.21, 0.02), hand, 0.05, 0.035, 8)
+		s.ball(hand, Vector3.ONE * 0.048, Vector3.ZERO, 10)
+		s.use(skin, 0.2).ball(hand + Vector3(0, -0.06, 0), Vector3(0.016, 0.028, 0.016), Vector3.ZERO, 6)
+	# Wet light on top.
+	s.use(Color(0.95, 0.75, 1.0), 0.7)
+	s.ball(Vector3(-0.1, 0.34, 0.08), Vector3(0.028, 0.02, 0.012), Vector3(-0.5, -0.7, 0), 8)
+	s.ball(Vector3(-0.135, 0.3, 0.09), Vector3.ONE * 0.01, Vector3.ZERO, 6)
+	s.use(skin, 0.1).ball(Vector3(0, 0.25, 0.165), Vector3(0.115, 0.11, 0.05), Vector3.ZERO, 14)
+	s.use(tar).box(Vector3(0, 0.345, 0.185), Vector3(0.21, 0.045, 0.07), Vector3(0.3, 0, 0.12), 0.02)
+	s.use(Paint.INK).ball(Vector3(0, 0.115, 0.175), Vector3(0.095, 0.042, 0.035), Vector3.ZERO, 10)
 	for i in 4:
 		var x := -0.055 + i * 0.037
-		s.use(Paint.STEM).rod(Vector3(x, 0.138, 0.188), Vector3(x, 0.1, 0.194), 0.015, 0.002, 5)
+		s.use(Paint.STEM).rod(Vector3(x, 0.145, 0.205), Vector3(x, 0.1, 0.212), 0.015, 0.002, 5)
+
+
+static func _tar_puddle(s: Sculpt) -> void:
+	s.use(Paint.RAUSCHER_DARK.darkened(0.25), 0.05).ball(Vector3.ZERO, Vector3(0.29, 0.016, 0.27), Vector3.ZERO, 14)
+	for i in 5:
+		var a := i * 2.4
+		var out := Vector3(cos(a), 0, sin(a)) * (0.27 + 0.04 * (i % 2))
+		s.ball(out, Vector3(0.07, 0.014, 0.065), Vector3.ZERO, 8)
+
+
+## What only the chieftain of a camp wears.
+static func _crown(s: Sculpt) -> void:
+	s.use(Paint.GOLD, 0.25).lathe(Vector3.ZERO, [Vector2(0.115, 0.375), Vector2(0.125, 0.41), Vector2(0.11, 0.42)], 14)
+	for i in 7:
+		var a := TAU * i / 7.0 + PI / 2.0
+		var out := Vector3(cos(a), 0, sin(a))
+		var tip := out * 0.165 + Vector3(0, 0.54, 0)
+		s.use(Paint.GOLD, 0.25).rod(out * 0.118 + Vector3(0, 0.405, 0), tip, 0.028, 0.004, 6)
+		s.use(Color(1.0, 0.35, 0.45), 0.9).ball(tip, Vector3.ONE * 0.017, Vector3.ZERO, 6)
 
 
 static func _pod(s: Sculpt) -> void:
