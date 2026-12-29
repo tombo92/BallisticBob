@@ -159,12 +159,12 @@ static func _pump_works(s: Sculpt, n: int) -> void:
 
 ## Glass houses with lamps.
 static func _glass_houses(s: Sculpt, n: int) -> void:
-	Houses._dome(s, Vector3(0.62, 0, -0.45), 0.42, GLASS)
+	Houses._dome(s, Vector3(0.66, 0, -0.45), 0.4, GLASS)
 	if n >= 3:
-		Houses._dome(s, Vector3(-0.66, 0, -0.5), 0.5, GLASS)
+		Houses._dome(s, Vector3(0.02, 0, -0.82), 0.4, GLASS)
 	if n == 4:
-		Houses._dome(s, Vector3(0.05, 0.02, -0.7), 0.66, Color(1.0, 0.75, 0.9))
-		Houses._solar(s, Vector3(0.85, 0, 0.45), -0.4, 0.8)
+		Houses._dome(s, Vector3(-0.9, 0, 0.12), 0.32, Color(1.0, 0.75, 0.9))
+		Houses._solar(s, Vector3(0.95, 0, 0.05), -0.4, 0.8)
 		s.use(Paint.METAL_DARK).rod(Vector3(-0.8, 0, 0.45), Vector3(-0.8, 0.9, 0.45), 0.025, 0.02, 5)
 		s.use(Paint.METAL).lathe(Vector3(-0.8, 0.96, 0.45), [Vector2(0.15, 0.0), Vector2(0.0, 0.09)], 10)
 	for i in n - 1:
