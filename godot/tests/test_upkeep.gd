@@ -100,7 +100,7 @@ func test_level_one_teaches_the_chain() -> void:
 	var lv := Level.load_level(1)
 	var guide := Tutorial.new(lv)
 	check(not lv.only_waiting(), "there is something to do at first")
-	for _i in 6:
+	for _i in 7:
 		var st := guide.step()
 		while Economy.TYPES[st["type"]]["cost"].keys().any(func(w: int) -> bool: return lv.eco.stored(w) < 2):
 			lv.advance(1.0)
@@ -128,10 +128,13 @@ func _mend(lv: Level, seconds: float) -> void:
 ## the sites must not starve each other of the scarce planks. These stand on the
 ## nearest free tile whatever grows there, so it takes longer, but it can be won.
 func test_level_one_can_be_won_in_any_order() -> void:
-	var orders := [["well", "woodcutter", "sawmill", "quarry", "farm"], ["woodcutter", "sawmill", "quarry", "well",
-			"farm"],
-		["sawmill", "woodcutter", "well", "farm", "quarry"], ["woodcutter", "well", "sawmill", "farm", "quarry"],
-		["sawmill", "quarry", "woodcutter", "well", "farm"], ["well", "sawmill", "farm", "quarry", "woodcutter"]]
+	var orders := [
+		["well", "woodcutter", "dryer", "sawmill", "quarry", "farm"],
+		["woodcutter", "dryer", "sawmill", "quarry", "well", "farm"],
+		["sawmill", "woodcutter", "dryer", "well", "farm", "quarry"],
+		["woodcutter", "dryer", "well", "sawmill", "farm", "quarry"],
+		["sawmill", "quarry", "woodcutter", "dryer", "well", "farm"],
+		["well", "sawmill", "farm", "quarry", "woodcutter", "dryer"]]
 	for order: Array in orders:
 		var lv := Level.load_level(1)
 		var home: int = lv.eco.capsule()["tile"]
@@ -140,7 +143,8 @@ func test_level_one_can_be_won_in_any_order() -> void:
 			_place(lv, type)
 		_mend(lv, 500.0)
 		check(lv.result == "won", "%s wins (%s)" % [order, lv.goal_text()])
-		check(lv.combat.waves.size() == 1 and lv.eco.fallen <= 1, "one small raid, at most one house falls")
+		check(lv.combat.waves.size() == 1 and lv.eco.fallen <= 2,
+				"one small raid, a badly placed post loses at most two houses (%d): %s" % [lv.eco.fallen, order])
 	for type in ["well", "sawmill", "quarry"]:
 		check(Names.PROBLEMS.has("needs %s first" % type), "%s has a text" % type)
 
@@ -148,11 +152,11 @@ func test_level_one_can_be_won_in_any_order() -> void:
 func test_stuck_only_when_material_is_really_gone() -> void:
 	var lv := Level.load_level(1)
 	check(not lv.is_stuck(), "not at the start")
-	lv.eco.capsule()["stock"][Economy.Ware.PLANK] = 3
-	check(lv.is_stuck(), "3 planks cannot pay for a sawmill and a woodcutter")
-	lv.eco.capsule()["stock"][Economy.Ware.PLANK] = 4
+	lv.eco.capsule()["stock"][Economy.Ware.PLANK] = 5
+	check(lv.is_stuck(), "5 planks cannot pay for cutter, racks and sawmill")
+	lv.eco.capsule()["stock"][Economy.Ware.PLANK] = 6
 	lv.eco.capsule()["stock"][Economy.Ware.STONE] = 2
-	check(not lv.is_stuck(), "4 planks and 2 stones start the chain")
+	check(not lv.is_stuck(), "6 planks and 2 stones start the chain")
 	lv.eco.capsule()["stock"][Economy.Ware.PLANK] = 0
 	check(lv.is_stuck(), "nothing left")
 	var fight := skirmish()

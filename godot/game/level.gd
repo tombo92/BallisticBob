@@ -7,7 +7,8 @@ extends RefCounted
 const COUNT := 3
 const RAID_WARNING := 9.0  ## seconds from the last building to the Rauscher of a build level
 const WARE_KEYS := {"log": Economy.Ware.LOG, "plank": Economy.Ware.PLANK, "stone": Economy.Ware.STONE,
-		"water": Economy.Ware.WATER, "food": Economy.Ware.FOOD, "metal": Economy.Ware.METAL}
+		"water": Economy.Ware.WATER, "food": Economy.Ware.FOOD, "metal": Economy.Ware.METAL,
+		"dried": Economy.Ware.DRIED}
 
 var number := 0
 var title := ""
@@ -334,7 +335,9 @@ func is_stuck() -> bool:
 	var stones: int = have[Economy.Ware.STONE]
 	# A producer that works or can still be paid for ends the shortage.
 	var more_stone := standing.has("quarry") or planks >= 2
-	var chain := (0 if standing.has("woodcutter") else 2) + (0 if standing.has("sawmill") else 2)
+	var chain := 0
+	for type in Economy.PLANK_CHAIN:
+		chain += 0 if standing.has(type) else 2
 	var more_planks := planks >= chain and (standing.has("sawmill") or stones >= 2 or more_stone)
 	return (planks < need[Economy.Ware.PLANK] and not more_planks) \
 			or (stones < need[Economy.Ware.STONE] and not more_stone)

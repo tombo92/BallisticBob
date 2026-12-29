@@ -64,7 +64,7 @@ func _defend() -> void:
 
 ## What the chapter asks for first, then what keeps the village alive.
 func _build() -> void:
-	var wanted := {"woodcutter": 2, "quarry": 2, "sawmill": 2, "farm": 3, "well": 3}
+	var wanted := {"woodcutter": 2, "dryer": 2, "quarry": 2, "sawmill": 2, "farm": 3, "well": 3}
 	if level.chapter > 0:
 		wanted["mine"] = 1
 		wanted["smelter"] = 1

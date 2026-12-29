@@ -7,6 +7,7 @@ const KINDS := {"shield": "Shields", "thrower": "Throwers", "hopper": "Hoppers"}
 const BUILDINGS := {
 	"capsule": "Bob's Ship",
 	"woodcutter": "Mushroom Cutter",
+	"dryer": "Drying Racks",
 	"sawmill": "Sawmill",
 	"quarry": "Quarry",
 	"well": "Water Pump",
@@ -25,7 +26,8 @@ const BUILDINGS := {
 const BUILDING_INFO := {
 	"capsule": "Bob's home and store. If it falls, the level is lost.",
 	"woodcutter": "Fells giant mushrooms at the forest's edge",
-	"sawmill": "Saws mushroom logs into planks",
+	"dryer": "Dries fresh mushrooms into hard stalks",
+	"sawmill": "Saws dried stalks into planks",
 	"quarry": "Breaks stone from the rocks",
 	"well": "Pumps drinking water from the lake",
 	"farm": "Grows fruit and vegetables with water",
@@ -40,13 +42,16 @@ const BUILDING_INFO := {
 	"shipyard": "Builds a ship for three Glimmers from three planks",
 }
 
-const WARE_ICONS := ["log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel"]
+const WARE_ICONS := ["log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel", "dried"]
 const WARES := [
-	"Mushroom logs", "Mushroom planks", "Stone", "Water", "Food", "Ore", "Metal", "Uranium", "Fuel rods",
+	"Fresh mushrooms", "Mushroom planks", "Stone", "Water", "Food", "Ore", "Metal", "Uranium", "Fuel rods",
+	"Dried stalks",
 ]
-const WARE_ONE := ["log", "plank", "stone", "bucket of water", "basket of food", "ore", "metal", "uranium", "fuel rod"]
+const WARE_ONE := ["fresh mushroom", "plank", "stone", "bucket of water", "basket of food", "ore", "metal", "uranium",
+		"fuel rod", "dried stalk"]
 const WARE_MANY := [
-	"logs", "planks", "stones", "buckets of water", "baskets of food", "ore", "metal", "uranium", "fuel rods",
+	"fresh mushrooms", "planks", "stones", "buckets of water", "baskets of food", "ore", "metal", "uranium", "fuel rods",
+	"dried stalks",
 ]
 
 const TERRAIN := ["Meadow", "Mushroom forest", "Rock", "Ice", "Lake", "Uranium rock"]

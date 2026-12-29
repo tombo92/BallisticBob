@@ -24,7 +24,7 @@ func test_level_two_starts_with_an_economy() -> void:
 func test_player_builds_level_one_and_wins() -> void:
 	var lv := Level.load_level(1)
 	var home: int = lv.eco.capsule()["tile"]
-	for type in ["well", "woodcutter", "sawmill", "quarry", "farm", "outpost"]:
+	for type in ["well", "woodcutter", "dryer", "sawmill", "quarry", "farm", "outpost"]:
 		var placed := false
 		for t in lv.eco.planet.tiles_within(home, 6):
 			if lv.eco.site_problem(type, t) == "" and lv.eco.build_with_road(type, t) == "":

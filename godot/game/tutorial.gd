@@ -9,7 +9,8 @@ const WHY := {
 	"farm": "Food grows here as long as there is water.",
 	"woodcutter": "It fells giant mushrooms at the forest's edge.",
 	"quarry": "It breaks stone from the rocks.",
-	"sawmill": "It turns logs into new planks.",
+	"dryer": "Fresh mushrooms are soft. Dried ones can be sawn.",
+	"sawmill": "It turns dried stalks into new planks.",
 	"mine": "It digs ore from the rocks.",
 	"smelter": "It turns ore into metal.",
 	"outpost": "It widens your border and shoots at Fizzers.",
@@ -18,7 +19,7 @@ const WHY := {
 
 ## Where these go is the player's puzzle: the beam of light shows them only for
 ## the very first house of a level.
-const OWN_CHOICE := ["well", "farm", "woodcutter", "quarry", "sawmill", "mine", "smelter", "pit", "enricher"]
+const OWN_CHOICE := ["well", "farm", "woodcutter", "dryer", "quarry", "sawmill", "mine", "smelter", "pit", "enricher"]
 const LOOK_AT := 6  ## places it compares
 const FURTHER := 0.05  ## what each place further away costs
 

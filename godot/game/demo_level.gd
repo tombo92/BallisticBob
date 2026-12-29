@@ -12,7 +12,7 @@ const START_STOCK := {Economy.Ware.PLANK: 14, Economy.Ware.STONE: 6}
 ## Order matters: each building is linked by road to the nearest flag that
 ## already exists. The capsule is placed separately.
 const DETOUR := 7  ## no house where the road to it would be longer
-const BUILD_ORDER := ["woodcutter", "quarry", "sawmill", "outpost"]
+const BUILD_ORDER := ["woodcutter", "dryer", "quarry", "sawmill", "outpost"]
 
 
 static func build() -> Economy:

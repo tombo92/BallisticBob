@@ -39,6 +39,7 @@ const LIKES := {
 	"well": {"farm": 0.3, "quarry": -0.2, "mine": -0.2},
 	"farm": {"well": 0.4, "outpost": 0.2, "sawmill": -0.3, "quarry": -0.3, "mine": -0.3, "smelter": -0.3},
 	"woodcutter": {"sawmill": 0.4},
+	"dryer": {"woodcutter": 0.2, "sawmill": 0.2},
 	"sawmill": {"woodcutter": 0.4},
 	"quarry": {"outpost": 0.2},
 	"mine": {"smelter": 0.4},

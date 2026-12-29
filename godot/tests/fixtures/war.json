@@ -21,7 +21,8 @@
 		"well",
 		"farm",
 		"mine",
-		"smelter"
+		"smelter",
+		"dryer"
 	],
 	"allowed": [
 		"cannon",
@@ -34,6 +35,7 @@
 		"mine",
 		"smelter",
 		"woodcutter",
+		"dryer",
 		"quarry",
 		"sawmill",
 		"well",
@@ -134,7 +136,7 @@
 		"id": "trader",
 		"built": "shipyard"
 	},
-	"people": 8,
+	"people": 9,
 	"vein": 4,
 	"after": {
 		"enricher": [

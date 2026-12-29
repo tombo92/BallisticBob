@@ -75,6 +75,12 @@ static func mesh(name: String) -> ArrayMesh:
 			s.use(Color(1.0, 0.55, 0.2), 1.0).rod(Vector3.ZERO, Vector3(0, -0.75, 0), 0.17, 0.005, 9)
 			s.use(Color(1.0, 0.93, 0.65), 1.0).rod(Vector3(0, 0.02, 0), Vector3(0, -0.4, 0), 0.1, 0.005, 8)
 		"log":
+			# A young mushroom as it was felled, lying on its side.
+			s.use(Paint.STEM).rod(Vector3(-0.11, 0.05, 0), Vector3(0.05, 0.05, 0), 0.028, 0.036, 8)
+			s.use(Paint.CAPS[0]).ball(Vector3(0.08, 0.06, 0), Vector3(0.055, 0.085, 0.085), Vector3.ZERO, 10)
+			s.use(Color(1.0, 0.96, 0.9)).ball(Vector3(0.12, 0.1, 0.02), Vector3.ONE * 0.018, Vector3.ZERO, 6)
+			s.ball(Vector3(0.11, 0.07, -0.06), Vector3.ONE * 0.015, Vector3.ZERO, 6)
+		"dried":
 			s.use(Paint.LOG).rod(Vector3(-0.13, 0.05, 0), Vector3(0.13, 0.05, 0), 0.05, 0.05, 9)
 			s.use(Paint.WOOD_PALE).rod(Vector3(0.13, 0.05, 0), Vector3(0.136, 0.05, 0), 0.038, 0.038, 9)
 			s.rod(Vector3(-0.13, 0.05, 0), Vector3(-0.136, 0.05, 0), 0.038, 0.038, 9)

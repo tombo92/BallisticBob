@@ -15,6 +15,7 @@
 	},
 	"start": [
 		"woodcutter",
+		"dryer",
 		"quarry",
 		"sawmill",
 		"well",
@@ -26,6 +27,7 @@
 		"mine",
 		"smelter",
 		"woodcutter",
+		"dryer",
 		"quarry",
 		"sawmill",
 		"well",
@@ -55,7 +57,7 @@
 		"id": "deserter",
 		"waves": 2
 	},
-	"people": 5,
+	"people": 6,
 	"after": {
 		"smelter": [
 			"mine"

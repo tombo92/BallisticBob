@@ -9,9 +9,9 @@ extends RefCounted
 ## Contact sheet: tools/icon_sheet.gd. Tests draw each icon at every size.
 
 const NAMES := [
-	"log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel",
+	"log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel", "dried",
 	"mine", "smelter", "pit", "enricher", "reactor", "power", "field", "plate", "twin",
-	"capsule", "woodcutter", "sawmill", "quarry", "well", "farm", "outpost", "wall", "cannon", "shipyard",
+	"capsule", "woodcutter", "dryer", "sawmill", "quarry", "well", "farm", "outpost", "wall", "cannon", "shipyard",
 	"tower", "keep", "shield", "foe", "ship", "glimmer",
 	"bob", "hand", "film", "home", "pause", "play", "close", "star", "wave", "path", "tap", "flag", "road",
 	"clock", "hammer", "trash", "sound", "mute", "lock", "check", "retry", "heart", "book",
@@ -24,13 +24,13 @@ const SMALL := 12.0
 static func draw(ci: CanvasItem, name: String, c: Vector2, r: float, tint := Color.WHITE) -> void:
 	var pen := Pen.new(ci, c, r, tint)
 	match name:
-		"log", "plank", "stone", "water", "food":
+		"log", "dried", "plank", "stone", "water", "food":
 			_ware(pen, name)
 		"well", "farm":
 			_garden(pen, name)
 		_ when name in IconTech.NAMES:
 			IconTech.draw(pen, name)
-		"capsule", "woodcutter", "sawmill", "quarry", "outpost", "wall", "cannon", "shipyard":
+		"capsule", "woodcutter", "dryer", "sawmill", "quarry", "outpost", "wall", "cannon", "shipyard":
 			_building(pen, name)
 		"tower", "keep", "shield", "foe", "ship", "glimmer":
 			_war(pen, name)
@@ -47,10 +47,18 @@ static func _ware(p: Pen, name: String) -> void:
 		"water", "food":
 			_supper(p, name)
 		"log":
-			p.solid(Pen.capsule(Vector2(-0.45, 0.3), Vector2(0.35, -0.2), 0.4), Palette.WARES[0])
+			p.solid(Pen.capsule(Vector2(-0.05, 0.55), Vector2(0.05, -0.1), 0.34), Palette.MUSHROOM_STEM)
+			p.solid(PackedVector2Array([
+				Vector2(-0.85, 0.0), Vector2(-0.6, -0.5), Vector2(0.0, -0.78), Vector2(0.6, -0.5), Vector2(0.85, 0.0),
+			]), Palette.WARES[0])
+			if p.r >= SMALL:
+				p.dot(Vector2(-0.3, -0.35), 0.12, Palette.MUSHROOM_STEM)
+				p.dot(Vector2(0.28, -0.25), 0.1, Palette.MUSHROOM_STEM)
+		"dried":
+			p.solid(Pen.capsule(Vector2(-0.45, 0.3), Vector2(0.35, -0.2), 0.4), Palette.WARES[9])
 			p.solid(Pen.oval(Vector2(0.4, -0.23), Vector2(0.3, 0.4), 0.5), Palette.MUSHROOM_STEM)
 			if p.r >= SMALL:
-				p.ring(Vector2(0.4, -0.23), 0.16, Palette.WARES[0])
+				p.ring(Vector2(0.4, -0.23), 0.16, Palette.WARES[9])
 		"plank":
 			for i in 3:
 				var y := 0.42 - i * 0.4
@@ -115,6 +123,12 @@ static func _building(p: Pen, name: String) -> void:
 			]), Palette.ROOF)
 			p.solid(Pen.capsule(Vector2(0, -0.45), Vector2(0, 0.25), 0.46), Palette.METAL)
 			p.solid(Pen.oval(Vector2(0, -0.35), Vector2(0.22, 0.22)), Palette.GLIMMER)
+		"dryer":
+			for x in [-0.7, 0.7]:
+				p.solid(Pen.capsule(Vector2(x, 0.85), Vector2(x, -0.55), 0.16), Palette.WOOD)
+			p.solid(Pen.capsule(Vector2(-0.8, -0.5), Vector2(0.8, -0.5), 0.16), Palette.WOOD)
+			for x in [-0.38, 0.0, 0.38]:
+				p.solid(Pen.oval(Vector2(x, -0.05), Vector2(0.17, 0.3)), Palette.WARES[0])
 		"woodcutter":
 			p.solid(PackedVector2Array([
 				Vector2(-0.2, 0.85), Vector2(-0.13, -0.1), Vector2(0.13, -0.1), Vector2(0.24, 0.85),

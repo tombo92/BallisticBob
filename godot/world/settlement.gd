@@ -13,7 +13,7 @@ const HEAVY := 1.4  ## size of a Rauscher in armour
 const BOLT_TIME := 0.2  ## seconds a shot flies
 const PUSH := -1.15  ## arms stretched to the handles of a cart
 const STROLLERS := 10  ## most villagers who are just out for a walk
-const WARES := ["log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel"]
+const WARES := ["log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel", "dried"]
 const HEARTS := ["wreck", "wreck_patched", "raised"]  ## Bob's ship after each step of its repair
 const SMOKE := Color(1.0, 0.98, 1.0, 0.85)
 const DUST := Color(0.86, 0.78, 0.62, 0.7)
@@ -74,6 +74,7 @@ func _init(view: PlanetView) -> void:
 		crowd.dress_later(type, Houses.body.bind(_look_name(type)))
 		for part in Houses.parts(type):
 			crowd.add_kind(part["name"], Houses.part_mesh(part["name"]), Materials.shaded("solid"), true)
+	crowd.add_kind("shroom", Plants.mesh("mushroom0"), Materials.shaded("solid"), true)
 	for name in ["scaffold", "rubble", "cloth", "handcart"]:
 		crowd.add_kind(name, Houses.part_mesh(name), Materials.shaded("solid"), true)
 	var patch := PlaneMesh.new()
@@ -294,14 +295,9 @@ func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 			if heart == "wreck":
 				_smoulder(look, at)
 		"woodcutter":
-			var blow := _blow(look, 1.15, busy)
-			var stump := Vector3(0.62, 0.3, 0.3)
-			var grip := Transform3D(Basis(Vector3.RIGHT, blow * 1.5), stump + Vector3(0, 0, 0.32))
-			crowd.put("axe", at * grip * Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.32)))
-			_worker(at * _spot(Vector3(0.62, 0.0, 0.8), PI), "woodcutter", b["id"], 0.0, 0.2 - blow * 0.25, -0.9 - blow)
-			if _struck(look, blow, busy):
-				hear("chop")
-				effects.burst("chip", at * stump, Color(0.93, 0.78, 0.55), 5, 0.007, 0.2)
+			Timber.fell(self, b, look, at, busy)
+		"dryer":
+			Timber.dry(self, b, at, busy)
 		"sawmill":
 			var saw := Vector3(0.6, 0.3, 0.05)
 			var fed: float = b["timer"] / Economy.TYPES["sawmill"]["cycle"]
@@ -517,6 +513,11 @@ static func is_working(b: Dictionary) -> bool:
 
 
 # --- Bob's people -------------------------------------------------------------------
+
+
+## The mushroom a cutter is felling, on top of what grows there anyway.
+func _shroom(at: Transform3D) -> void:
+	crowd.put("shroom", at)
 
 
 ## A place inside a building's frame, turned by `turn`.

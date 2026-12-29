@@ -30,9 +30,10 @@ const SCAFFOLD := Color(0.9, 0.78, 0.5)
 const BOB := Color(1.0, 0.973, 0.925)
 const GLIMMER := Color(1.0, 0.86, 0.45)
 const BUILDER_HAT := Color(1.0, 0.55, 0.2)
-const WARES := [Color(0.62, 0.42, 0.3), Color(0.92, 0.8, 0.55), Color(0.7, 0.7, 0.72),
+const WARES := [Color(0.93, 0.45, 0.33), Color(0.92, 0.8, 0.55), Color(0.7, 0.7, 0.72),
 	Color(0.36, 0.76, 0.98), Color(0.95, 0.42, 0.36),
-	Color(0.72, 0.45, 0.32), Color(0.62, 0.72, 0.86), Color(0.45, 0.92, 0.4), Color(0.6, 1.0, 0.45)]
+	Color(0.72, 0.45, 0.32), Color(0.62, 0.72, 0.86), Color(0.45, 0.92, 0.4), Color(0.6, 1.0, 0.45),
+	Color(0.62, 0.42, 0.3)]
 const CRYSTAL := Color(0.55, 0.9, 1.0)
 const WALL := Color(0.62, 0.58, 0.6)
 const RUBBLE := Color(0.5, 0.46, 0.44)
