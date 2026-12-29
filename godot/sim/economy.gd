@@ -18,7 +18,7 @@ enum State { CONSTRUCTION, ACTIVE, DESTROYED }
 
 const WARE_NAMES := ["log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel", "dried"]
 const TICK := 0.1
-const PACE := 0.7  ## seconds of village time in a second on the clock, at 1x
+const PACE := 0.55  ## seconds of village time in a second on the clock, at 1x
 const FLAG_AWAY := 0.14  ## planet radii from a house to the flag before its door
 const LEG := 2  ## tiles from flag to flag on a long road
 const CARRIER_SPEED := 1.8  ## tiles per second
@@ -503,7 +503,9 @@ func _update_buildings() -> void:
 		if b["timer"] == 0.0 and spec["input"] != -1:
 			b["stock"][spec["input"]] -= 1
 			b["wanted"][spec["input"]] += 1
-		b["timer"] += TICK * work_speed * current * vigor * sites.share(b) * Upgrades.work(b)
+		if b["timer"] == 0.0:
+			b["walk"] = Land.walk(self, b)
+		b["timer"] += TICK * work_speed * current * vigor * sites.share(b) * Upgrades.work(b) / b.get("walk", 1.0)
 		if b["timer"] >= spec["cycle"] - 1e-6:
 			b["timer"] = 0.0
 			b["produced"] += 1

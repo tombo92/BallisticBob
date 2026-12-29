@@ -76,7 +76,7 @@ func _init(view: PlanetView) -> void:
 		for part in Houses.parts(type):
 			crowd.add_kind(part["name"], Houses.part_mesh(part["name"]), Materials.shaded("solid"), true)
 	crowd.add_kind("shroom", Plants.mesh("mushroom0"), Materials.shaded("solid"), true)
-	for name in ["scaffold", "rubble", "cloth", "handcart", "spear", "oven", "footing"]:
+	for name in ["scaffold", "rubble", "cloth", "handcart", "spear", "oven", "footing", "vacant"]:
 		crowd.add_kind(name, Houses.part_mesh(name), Materials.shaded("solid"), true)
 	var patch := PlaneMesh.new()
 	patch.size = Vector2.ONE * 2.7
@@ -298,10 +298,42 @@ func _building(b: Dictionary) -> void:
 	look["shake"] = maxf(0.0, look["shake"] - _delta)
 	body = body * Transform3D(Basis(Vector3.BACK, sin(_clock * 55.0) * 0.12 * look["shake"] / 0.3), Vector3.ZERO)
 	var glare: float = 1.0 + look["shake"] * 1.6
+	if People.needs_somebody(b):
+		glare *= 0.55  # dark windows: nobody is in
+		_vacant(b, at)
 	crowd.put(b["type"], body, Color(glare, glare, glare))
+	_piles(b, at)
 	_parts(b, look, body)
 	_lights(b, body)
 	_damage(b, look, at)
+
+
+## Out of order: a sign that hops and swings over a house nobody works in.
+func _vacant(b: Dictionary, at: Transform3D) -> void:
+	var beat: float = _clock * 3.0 + b["id"]
+	var swing := Basis(Vector3.BACK, sin(beat) * 0.3)
+	var lift := 1.7 + absf(sin(beat * 0.7)) * 0.14
+	crowd.put("vacant", at * Transform3D(swing.scaled(Vector3.ONE * 0.6), Vector3(0, lift, 0)))
+
+
+## Goods that lie here waiting: what a workshop has not used yet beside its
+## door, and the village's stores round Bob's ship.
+func _piles(b: Dictionary, at: Transform3D) -> void:
+	var heart: bool = b["type"] == "capsule"
+	var row := 0
+	for ware: int in b["stock"]:
+		var count: int = b["stock"][ware]
+		if count <= 0 or (not heart and ware != Economy.TYPES[b["type"]]["input"]):
+			continue
+		var turn := Basis(Vector3.UP, 0.75 * row - 1.9 if heart else -0.9)
+		var far := 0.95 if heart else 0.62
+		@warning_ignore("integer_division")
+		var shown := mini(6, (count + 3) / 4) if heart else mini(3, count)
+		for i in shown:
+			@warning_ignore("integer_division")
+			var spot := Vector3((i % 2) * 0.14 - 0.07, 0.04 + (i / 2) * 0.1, far)
+			crowd.put(WARES[ware], at * Transform3D(turn, turn * spot))
+		row += 1
 
 
 ## Moving parts, and whoever works there.
@@ -594,7 +626,7 @@ func _walk(who: String, path: PackedInt32Array, before: float, now: float, own: 
 	if walking:
 		ahead = (_view.roads.at(path, pos + 0.1) - _view.roads.at(path, pos - 0.1)) * signf(now - before)
 	var frame := Flora.stand(up, at.length() + 0.002, face(who, up, ahead), FOLK)
-	var step := _clock * 8.5 + own * 2.0
+	var step := _clock * 6.0 + own * 2.0
 	var hop := absf(sin(step)) * 0.02
 	# Waddles: rocks widely from foot to foot and barely leaves the ground.
 	var rock := Basis(Vector3.BACK, sin(step) * 0.24) * Basis(Vector3.UP, sin(step) * 0.12)

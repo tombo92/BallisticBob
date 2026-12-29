@@ -8,7 +8,7 @@ extends Globe
 ## also while the player looks at the other planet; this node only reads its
 ## state each frame.
 
-const SPEEDS := [1.0, 3.0, 8.0]
+const SPEEDS := [1.0, 3.0]
 
 var eco: Economy
 var warfront: Warfront  ## Fizzer camps and squads, null where there are none

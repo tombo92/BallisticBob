@@ -12,7 +12,8 @@ const ALL := {
 	"master": {"name": "Master workshop", "text": "Another 30% faster and a bit tougher", "work": 1.3, "hp": 1.25},
 }
 const COST := {Economy.Ware.PLANK: 2, Economy.Ware.STONE: 2}
-const MASTER_COST := {Economy.Ware.PLANK: 4, Economy.Ware.STONE: 4}
+const OVEN_COST := {Economy.Ware.PLANK: 2, Economy.Ware.STONE: 2, Economy.Ware.METAL: 2}
+const MASTER_COST := {Economy.Ware.PLANK: 4, Economy.Ware.STONE: 4, Economy.Ware.METAL: 3}
 const MORE_INPUT := 2  ## wares more that a stage holds in the house
 const TAKES := 60.0  ## seconds for stage 2
 const MASTER_TAKES := 180.0  ## and for stage 3
@@ -34,6 +35,8 @@ static func offers(b: Dictionary) -> bool:
 
 
 static func cost(id: String) -> Dictionary:
+	if id == "oven":
+		return OVEN_COST
 	return MASTER_COST if id == "master" else COST
 
 
@@ -46,7 +49,15 @@ static func problem(eco: Economy, b: Dictionary, id: String) -> String:
 	if not id in options(b):
 		return "no upgrade"
 	var price := cost(id)
-	return "" if price.keys().all(func(w: int) -> bool: return eco.stored(w) >= price[w]) else "no material"
+	if price.keys().all(func(w: int) -> bool: return eco.stored(w) >= price[w]):
+		return ""
+	return "no metal yet" if lacks_metal(eco, id) else "no material"
+
+
+## `id` wants metal, and the village has not learned to win it.
+static func lacks_metal(eco: Economy, id: String) -> bool:
+	return cost(id).has(Economy.Ware.METAL) and eco.stored(Economy.Ware.METAL) < cost(id)[Economy.Ware.METAL] \
+			and not eco.known.has("smelter")
 
 
 ## Pays for `id` and starts the work.

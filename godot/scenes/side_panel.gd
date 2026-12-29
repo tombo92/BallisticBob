@@ -615,6 +615,8 @@ func _on_upgrade(b: Dictionary, id: String) -> void:
 			price.append(Names.count(w, Upgrades.cost(id)[w]))
 		_upgrade_text.text = "%s. %s. %s" % [Lang.t(Upgrades.ALL[id]["text"]), room_text(b),
 			Lang.t("Tap again: %s, takes %s") % [", ".join(price), Names.clock(Upgrades.takes(id))]]
+		if Upgrades.lacks_metal(level.eco, id):
+			_upgrade_text.text += ". " + Lang.t("Needs metal: dig ore and melt it first.")
 		if lock != "":
 			_upgrade_text.text += ". " + Lang.t("Tap again to solve its puzzle first.")
 		Sfx.play("tap")
@@ -743,6 +745,8 @@ func _refresh_building() -> void:
 	if made != -1 and b["state"] == Economy.State.ACTIVE:
 		_holds.text += ("\n" if _holds.text != "" else "") + Lang.t("In the village: %d of %d") % [eco.stored(made),
 			Upgrades.store_room(eco, made)]
+		if b.get("walk", 1.0) > 1.0:
+			_holds.text += "\n" + Lang.t("Long way to work: %d%% slower") % roundi((1.0 - 1.0 / b["walk"]) * 100.0)
 	_holds.visible = _holds.text != ""
 	if _upgrade_text != null and b.get("upgrading", "") != "":
 		_upgrade_text.text = "%s · %s" % [_stage_text(b), Names.clock(b["upgrade_left"])]
@@ -786,7 +790,7 @@ static func seconds_left(eco: Economy, b: Dictionary) -> float:
 		var built: float = b["progress"]
 		pace = eco.build_speed * eco.vigor
 		return (1.0 - built) * spec["build_time"] / pace if built > 0.0 and pace > 0.0 else -1.0
-	pace *= eco.work_speed * eco.current * Upgrades.work(b)
+	pace *= eco.work_speed * eco.current * Upgrades.work(b) / b.get("walk", 1.0)
 	if spec["output"] == -1 or b["timer"] <= 0.0 or b.get("paused", false) or pace <= 0.0:
 		return -1.0
 	return maxf(0.0, spec["cycle"] - b["timer"]) / pace

@@ -580,6 +580,11 @@ static func part_mesh(name: String, way := "") -> ArrayMesh:
 			s.use(Paint.STONE_DARK).rod(Vector3(0.1, 0.38, -0.05), Vector3(0.1, 0.62, -0.05), 0.055, 0.05, 8)
 			s.use(Color(1.0, 0.6, 0.2), 1.0).box(Vector3(0, 0.17, 0.175), Vector3(0.18, 0.14, 0.02), Vector3.ZERO, 0.03)
 			s.use(Paint.INK).rod(Vector3(-0.2, 0.05, 0), Vector3(-0.5, 0.02, 0.2), 0.012, 0.012, 4)
+		"vacant":
+			# A round sign with a bar across: closed.
+			s.use(Paint.RED, 0.35).ball(Vector3.ZERO, Vector3(0.21, 0.21, 0.04), Vector3.ZERO, 16)
+			s.use(Color.WHITE, 0.6).box(Vector3(0, 0, 0.04), Vector3(0.25, 0.07, 0.02), Vector3.ZERO, 0.01)
+			s.box(Vector3(0, 0, -0.04), Vector3(0.25, 0.07, 0.02), Vector3.ZERO, 0.01)
 		"footing":
 			# A round dry-stone wall that hangs one unit down from the floor.
 			s.use(Paint.STONE).lathe(Vector3(0, -1.0, 0), [Vector2(0.66, 0.0), Vector2(0.58, 0.96), Vector2(0.54, 1.0),
