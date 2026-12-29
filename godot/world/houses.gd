@@ -108,6 +108,7 @@ static func body(type: String, way := "") -> ArrayMesh:
 				_stores(s)
 			"well": Farmstead.well(s)
 			"farm": Farmstead.farm(s)
+			"hunter": Farmstead.hunter(s)
 			"mine": Foundry.mine(s)
 			"smelter": Foundry.smelter(s)
 			"pit": Foundry.pit(s)

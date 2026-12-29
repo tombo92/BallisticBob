@@ -16,7 +16,7 @@ func test_first_guide_teaches_one_thing_at_a_time() -> void:
 	check(guide.step()["point"] == "stock", "then the stock is shown")
 	guide.read("stock")
 	var seen := []
-	for type in ["well", "woodcutter", "dryer", "sawmill", "quarry", "farm", "outpost"]:
+	for type in ["well", "hunter", "woodcutter", "dryer", "sawmill", "quarry", "outpost"]:
 		var st := guide.step()
 		while st.get("next", false):
 			seen.append(st["id"])
@@ -28,7 +28,7 @@ func test_first_guide_teaches_one_thing_at_a_time() -> void:
 		check(guide.step()["point"] == "build", "in the menu it points at the button")
 		guide.choosing = ""
 		check(lv.eco.build_with_road(type, st["tile"]) == "", "building on the shown tile works")
-	check(seen == ["watch", "speed", "people", "chain", "around", "supper"], "it explains how things work: %s" % [seen])
+	check(seen == ["watch", "speed", "supper", "people", "chain", "around"], "it explains how things work: %s" % [seen])
 	var texts := {}
 	guide.read(guide.step()["id"])  # what the watch post does to the border
 	for _i in 300:

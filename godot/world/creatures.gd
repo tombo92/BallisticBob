@@ -15,6 +15,8 @@ static func mesh(name: String) -> ArrayMesh:
 	var s := Sculpt.new()
 	s.plain = Grain.Kind.CLOTH
 	match name:
+		"skitter":
+			_skitter(s)
 		"suit":
 			_suit(s)
 		"suit_trim":
@@ -322,6 +324,27 @@ static func _shell(s: Sculpt) -> void:
 
 
 ## A knot of noise: spikes, one eye, too many teeth.
+## A small grazer of the woods: six legs, two eyes on stalks, a lit tail.
+static func _skitter(s: Sculpt) -> void:
+	var hide := Color(0.3, 0.72, 0.66)
+	s.use(hide).ball(Vector3(0, 0.13, 0), Vector3(0.12, 0.09, 0.16), Vector3.ZERO, 12)
+	for i in 3:
+		s.use(Color(0.72, 0.42, 0.9)).ball(Vector3(0, 0.21 - i * 0.012, 0.06 - i * 0.07), Vector3.ONE * 0.03,
+				Vector3.ZERO, 8)
+	for side in [-1.0, 1.0]:
+		for i in 3:
+			var hip := Vector3(side * 0.08, 0.11, 0.09 - i * 0.09)
+			var knee := hip + Vector3(side * 0.09, 0.05, 0)
+			s.use(hide.darkened(0.3)).rod(hip, knee, 0.022, 0.018, 6)
+			s.rod(knee, Vector3(side * 0.2, 0.0, hip.z), 0.018, 0.008, 6)
+		var eye := Vector3(side * 0.06, 0.27, 0.17)
+		s.use(hide).rod(Vector3(side * 0.035, 0.17, 0.12), eye, 0.016, 0.012, 6)
+		s.use(Color(1.0, 0.92, 0.5), 0.9).ball(eye, Vector3.ONE * 0.033, Vector3.ZERO, 8)
+		s.use(Paint.INK).ball(eye + Vector3(0, 0, 0.028), Vector3.ONE * 0.013, Vector3.ZERO, 6)
+	s.use(hide.darkened(0.2)).rod(Vector3(0, 0.14, -0.14), Vector3(0, 0.24, -0.26), 0.026, 0.01, 6)
+	s.use(Color(0.5, 1.0, 0.85), 1.0).ball(Vector3(0, 0.25, -0.27), Vector3.ONE * 0.03, Vector3.ZERO, 8)
+
+
 static func _rauscher(s: Sculpt) -> void:
 	for side in [-1.0, 1.0]:
 		s.use(Paint.RAUSCHER_DARK).ball(Vector3(side * 0.1, 0.03, 0.03), Vector3(0.06, 0.035, 0.09), Vector3.ZERO, 8)
