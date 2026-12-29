@@ -48,7 +48,7 @@ func _ready() -> void:
 	var war := level.conquest if level != null else null
 	var foe: FoePlanet = FoePlanet.new(look["foe"], war) if look["foe"] != Vector3.ZERO else null
 	_set_up([ground, roads, flora, settlement, timers], Stage.new(look, flora, foe))
-	if level.finds != null:
+	if level != null and level.finds != null:
 		ruins = Ruins.new(self)
 		add_to_planet(ruins)
 	if level != null and (level.army != null or level.eco.blight != null):
