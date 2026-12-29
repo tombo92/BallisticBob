@@ -36,3 +36,15 @@ func test_a_squad_comes_back_when_called() -> void:
 	lv.army.recall(lv.army.squads[0]["id"])
 	lv.advance(20.0)
 	check(lv.army.squads.is_empty() and lv.army.pool["shield"] == 2, "all home again")
+
+
+func test_a_house_tells_what_it_holds_and_how_long_it_takes() -> void:
+	var lv := skirmish()
+	var mill: Dictionary = lv.eco.buildings.filter(func(b: Dictionary) -> bool: return b["type"] == "sawmill")[0]
+	mill["stock"][Economy.Ware.LOG] = 2
+	check("2" in SidePanel.holds_text(lv.eco, mill), "the logs in the house are named")
+	var seen := -1.0
+	for _i in 120:
+		lv.advance(0.5)
+		seen = maxf(seen, SidePanel.seconds_left(lv.eco, mill))
+	check(seen > 0.0 and seen <= 20.0, "and the seconds to the next plank (%s)" % seen)

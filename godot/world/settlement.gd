@@ -349,7 +349,9 @@ func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 			if b["fitting"] != "":
 				industry.show_fitting(b, at, _aim_of(b))
 			var hover := Vector3(0, 2.02 + sin(_clock * 2.0) * 0.05, 0)
-			crowd.put("crystal", at * Transform3D(Basis(Vector3.UP, _clock * 1.3), hover))
+			# Crystal and watchman only where somebody is on duty.
+			if Craft.is_manned(_eco, b):
+				crowd.put("crystal", at * Transform3D(Basis(Vector3.UP, _clock * 1.3), hover))
 			crowd.put("pennant", at * Transform3D(Basis(Vector3.UP, sin(_clock * 2.3) * 0.5), Vector3(0.33, 1.22, 0.0)))
 			var round_tour: float = _clock * 0.35 + b["id"]
 			var post := Vector3(sin(round_tour), 0, cos(round_tour)) * 0.36 + Vector3(0, 1.12, 0)
@@ -563,7 +565,7 @@ func _walk(who: String, path: PackedInt32Array, before: float, now: float, own: 
 	if walking:
 		ahead = (_view.roads.at(path, pos + 0.1) - _view.roads.at(path, pos - 0.1)) * signf(now - before)
 	var frame := Flora.stand(up, at.length() + 0.002, face(who, up, ahead), FOLK)
-	var step := _clock * 13.0 + own * 2.0
+	var step := _clock * 8.5 + own * 2.0
 	var hop := absf(sin(step)) * 0.05
 	var pose := Transform3D(Basis(Vector3.BACK, sin(step) * 0.09) * Basis(Vector3.RIGHT, 0.1), Vector3(0, hop, 0))
 	var left := -0.75 * sin(step)
@@ -595,8 +597,8 @@ func _carrier(i: int) -> void:
 	var loaded: bool = c["ware"] != -1 and _eco.wares.has(c["ware"])
 	var at := _walk("c%d" % i, road["path"], _was.get("c%d" % i, c["pos"]), c["pos"], i, "carrier", loaded)
 	if loaded:
-		var sway := Basis(Vector3.BACK, sin(_clock * 13.0 + i * 2.0 + 0.6) * 0.08)
-		var place := Transform3D(sway * Basis.from_scale(Vector3.ONE * 1.25), Folk.WARE_AT)
+		var sway := Basis(Vector3.BACK, sin(_clock * 8.5 + i * 2.0 + 0.6) * 0.08)
+		var place := Transform3D(sway * Basis.from_scale(Vector3.ONE * 1.8), Folk.WARE_AT)
 		crowd.put(WARES[_eco.wares[c["ware"]]["type"]], at * place)
 
 
@@ -608,9 +610,9 @@ func _stroller(i: int) -> void:
 		return
 	var path: PackedInt32Array = road["path"]
 	var long := path.size() - 1.0
-	var way := _clock * (0.42 + 0.05 * (i % 4)) + i * 2.7
+	var way := _clock * (0.24 + 0.03 * (i % 4)) + i * 2.7
 	var pos := pingpong(way, long)
-	var before := pingpong(way - 0.02, long)
+	var before := pingpong(way - 0.012, long)
 	var aside := 0.011 if i % 2 == 0 else -0.011
 	_walk("s%d" % i, path, lerpf(pos, before, 0.5), pos, i + 0.5, "villager%d" % (i % 3), false, aside)
 
@@ -636,8 +638,9 @@ func _flag(tile: int) -> void:
 	for i in waiting.size():
 		if not _eco.wares.has(waiting[i]):
 			continue
-		var spot := Vector3(0.3 if i % 4 < 2 else -0.28, 0.02 + 0.1 * (i / 4), 0.2 if i % 2 == 0 else -0.2)
-		crowd.put(WARES[_eco.wares[waiting[i]]["type"]], at * Transform3D(Basis(Vector3.UP, i * 1.1), spot))
+		var spot := Vector3(0.34 if i % 4 < 2 else -0.32, 0.03 + 0.15 * (i / 4), 0.24 if i % 2 == 0 else -0.24)
+		var big := Basis(Vector3.UP, i * 1.1) * Basis.from_scale(Vector3.ONE * 1.5)
+		crowd.put(WARES[_eco.wares[waiting[i]]["type"]], at * Transform3D(big, spot))
 
 
 func _celebrate() -> void:

@@ -20,8 +20,8 @@ const WARE_NAMES := ["log", "plank", "stone", "water", "food", "ore", "metal", "
 const TICK := 0.1
 const FLAG_AWAY := 0.14  ## planet radii from a house to the flag before its door
 const LEG := 2  ## tiles from flag to flag on a long road
-const CARRIER_SPEED := 2.5  ## tiles per second
-const BUILDER_SPEED := 2.0  ## tiles per second
+const CARRIER_SPEED := 1.8  ## tiles per second
+const BUILDER_SPEED := 1.5  ## tiles per second
 const FLAG_CAPACITY := 8
 const MAKER_LEAVES := 3  ## room at its flag that a workshop leaves for wares passing by
 ## What the store holds before the makers rest: roads full of wares that

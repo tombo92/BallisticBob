@@ -588,5 +588,8 @@
 	"The two towers": "Die zwei Türme",
 	"Two towers guard the way to the fortress. Take both while the village holds.": "Zwei Türme bewachen den Weg zur Festung. Nehmt beide, während das Dorf standhält.",
 	"The fortress": "Die Festung",
-	"The last shield is the strongest. Feed the reactor, fill the store and land when it falls.": "Der letzte Schild ist der stärkste. Versorgt den Reaktor, füllt das Lager und landet, wenn er fällt."
+	"The last shield is the strongest. Feed the reactor, fill the store and land when it falls.": "Der letzte Schild ist der stärkste. Versorgt den Reaktor, füllt das Lager und landet, wenn er fällt.",
+	"%d s": "%d s",
+	"Inside: %s": "Im Haus: %s",
+	"At the flag: %s": "An der Flagge: %s"
 }
