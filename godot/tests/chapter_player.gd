@@ -70,7 +70,7 @@ func _build() -> void:
 		wanted["smelter"] = 1
 	var asked: Dictionary = level.chapters[level.chapter]["goal"].get("buildings", {})
 	# Watch posts first, as the guide says.
-	wanted["outpost"] = mini(2 + int(level.eco.time / 140.0), 13)
+	wanted["outpost"] = mini(2 + int(level.eco.time / 110.0), 13)
 	var order: Array = ["outpost"] + asked.keys() + wanted.keys()
 	for type: String in order:
 		var need := maxi(int(asked.get(type, 0)), int(wanted.get(type, 0)))

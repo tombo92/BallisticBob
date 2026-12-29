@@ -574,6 +574,9 @@ static func part_mesh(name: String, way := "") -> ArrayMesh:
 		"axe":
 			s.use(Paint.WOOD_PALE).rod(Vector3(0, -0.02, 0.32), Vector3.ZERO, 0.022)
 			s.use(Paint.METAL).box(Vector3(0, -0.05, 0.02), Vector3(0.035, 0.17, 0.1), Vector3.ZERO, 0.015)
+		"spear":
+			s.use(Paint.WOOD_DARK).rod(Vector3.ZERO, Vector3(0, 0.46, 0), 0.012, 0.012, 5)
+			s.use(Paint.METAL).rod(Vector3(0, 0.45, 0), Vector3(0, 0.56, 0), 0.028, 0.002, 5)
 		"slices":
 			# Cut mushrooms on a string, hanging from the rail.
 			for i in 4:

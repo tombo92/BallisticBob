@@ -11,11 +11,15 @@ const JOBS := {
 	"well": "Pump Keeper", "farm": "Gardener", "woodcutter": "Mushroom Cutter", "dryer": "Mushroom Dryer",
 	"sawmill": "Sawyer",
 	"mine": "Miner", "smelter": "Metalworker", "pit": "Uranium Miner", "enricher": "Lab Worker",
-	"reactor": "Reactor Keeper", "quarry": "Stonemason", "outpost": "Guard", "cannon": "Gunner",
+	"reactor": "Reactor Keeper", "quarry": "Stonemason", "outpost": "Warrior", "cannon": "Gunner",
 	"shipyard": "Shipwright",
 }
 const FIRST := ["well", "farm"]  ## if there are too few, the ones everybody lives on
 const LESSON := 6.0  ## seconds until a job is learned
+## A watch post is only held by a trained warrior: the drill takes longer and
+## the recruit takes a portion of food along.
+const DRILL := 10.0
+const RATION := {"outpost": Economy.Ware.FOOD}
 const FEWEST := 6  ## up to here somebody comes even when the store is empty
 const ROOM := 3  ## free glimmers a village has room for
 const YARD_ROOM := 6  ## and more for every shipyard
@@ -42,13 +46,24 @@ func tick() -> void:
 			skilled[b["type"]] -= 1
 			free -= 1
 			b["skill"] = 1.0
-		elif free > 0:
+		elif free > 0 and _take_ration(b["type"]):
 			free -= 1
 			b["skill"] = 0.0
 			_keep_skills()
 	for b in _eco.buildings:
 		if b["skill"] >= 0.0 and b["skill"] < 1.0 and b["state"] == Economy.State.ACTIVE:
-			b["skill"] = minf(1.0, b["skill"] + Economy.TICK * _eco.vigor / LESSON)
+			var takes := DRILL if RATION.has(b["type"]) else LESSON
+			b["skill"] = minf(1.0, b["skill"] + Economy.TICK * _eco.vigor / takes)
+
+
+func _take_ration(type: String) -> bool:
+	if not RATION.has(type):
+		return true
+	var ware: int = RATION[type]
+	if _eco.stored(ware) < 1:
+		return false
+	_eco.capsule()["stock"][ware] -= 1
+	return true
 
 
 ## An active building whose job nobody does or learns.
