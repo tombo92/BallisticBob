@@ -592,8 +592,32 @@ func _walk(who: String, path: PackedInt32Array, before: float, now: float, own: 
 	if loaded:  # both hands on the cart
 		left = PUSH
 		right = PUSH
+	var quirk := {} if loaded else Quirks.now(_clock, own)
+	if not quirk.is_empty():
+		var odd := _odd(frame, up, quirk, walking, own)
+		pose = odd["pose"]
+		left = odd["left"]
+		right = odd["right"]
+		step = odd["step"]
 	folk.put(frame * pose, job, own, left, right, step)
 	return frame * pose
+
+
+## The odd thing a Glimmer is up to, with what flies off it.
+func _odd(frame: Transform3D, up: Vector3, quirk: Dictionary, walking: bool, own: float) -> Dictionary:
+	var kind: String = quirk["kind"]
+	var t: float = quirk["t"]
+	if kind == "nap" and walking:
+		kind = "spin"  # nobody falls asleep on the march
+	var out := Quirks.act(kind, t, _clock + own)
+	if kind == "sneeze" and t > 0.62 and t < 0.68:
+		effects.add("puff", frame * Vector3(0, 0.35, 0.2), up * 0.02, DUST, 0.02, 0.06, 0.6)
+	elif kind == "nap" and randf() < _delta * 2.0:
+		effects.add("spark", frame * Vector3(0.1, 0.45, 0), up * 0.06, Color(0.75, 0.85, 1.0), 0.008, 0.02, 1.0)
+	elif kind == "hat" and t > 0.1 and t < 0.9:
+		var cap := Transform3D(Basis.from_scale(Vector3.ONE * 0.55), Vector3(0, 0.46, 0))
+		crowd.put("shroom", frame * cap)
+	return out
 
 
 func _carrier(i: int) -> void:
