@@ -574,6 +574,12 @@ static func part_mesh(name: String, way := "") -> ArrayMesh:
 		"axe":
 			s.use(Paint.WOOD_PALE).rod(Vector3(0, -0.02, 0.32), Vector3.ZERO, 0.022)
 			s.use(Paint.METAL).box(Vector3(0, -0.05, 0.02), Vector3(0.035, 0.17, 0.1), Vector3.ZERO, 0.015)
+		"oven":
+			# A brick kiln with a glowing door and a cable from the panels.
+			s.use(Paint.RED.darkened(0.25)).box(Vector3(0, 0.2, 0), Vector3(0.42, 0.4, 0.34), Vector3.ZERO, 0.08)
+			s.use(Paint.STONE_DARK).rod(Vector3(0.1, 0.38, -0.05), Vector3(0.1, 0.62, -0.05), 0.055, 0.05, 8)
+			s.use(Color(1.0, 0.6, 0.2), 1.0).box(Vector3(0, 0.17, 0.175), Vector3(0.18, 0.14, 0.02), Vector3.ZERO, 0.03)
+			s.use(Paint.INK).rod(Vector3(-0.2, 0.05, 0), Vector3(-0.5, 0.02, 0.2), 0.012, 0.012, 4)
 		"spear":
 			s.use(Paint.WOOD_DARK).rod(Vector3.ZERO, Vector3(0, 0.46, 0), 0.012, 0.012, 5)
 			s.use(Paint.METAL).rod(Vector3(0, 0.45, 0), Vector3(0, 0.56, 0), 0.028, 0.002, 5)

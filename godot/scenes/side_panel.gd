@@ -34,6 +34,8 @@ var _tear: Button
 var _drill: Dictionary = {}  ## kind -> button, of the watch post that is open
 var _upgrade: Dictionary = {}  ## id -> button, while a workshop can still be upgraded
 var _upgrade_text: Label
+var _pages := {}  ## "store", "up", "info" -> the box of that tab
+var _tabs := {}  ## the same -> its button
 var _picked_upgrade := ""  ## tapped once: a second tap buys it
 var _pause: Button
 var _choice: ChoiceBox  ## fittings of a watch post, or uses of a reactor
@@ -180,6 +182,8 @@ func _start(icon: String, title: String) -> void:
 	_upgrade = {}
 	_choice = null
 	_fit = null
+	_pages = {}
+	_tabs = {}
 	_shown = ""
 	_title = UiKit.heading(_box, icon, title, close)
 
@@ -500,65 +504,116 @@ func _open_building(b: Dictionary) -> void:
 	if b["id"] == level.eco.capsule_id and level.ship != null:
 		_open_ship()
 		return
+	_add_tabs(b)
+	var store: VBoxContainer = _pages["store"]
 	_state = UiKit.paragraph("", INNER, 18, Palette.TEXT)
-	_box.add_child(_state)
+	store.add_child(_state)
 	_work = Meter.new("hammer" if b["state"] == Economy.State.CONSTRUCTION else "clock", Palette.ACCENT, INNER)
-	_box.add_child(_work)
+	store.add_child(_work)
 	_holds = UiKit.label("", 14, Palette.TEXT, 500)
 	_holds.name = "Holds"
-	_box.add_child(_holds)
-	_health = Meter.new("heart", Palette.GOOD, INNER)
-	_box.add_child(_health)
+	store.add_child(_holds)
 	view.marks.mark_area(level.combat.reach_of(b["type"], tile))
 	_add_choice(b)
 	_add_drill(b)
 	_add_upgrade(b)
 	_add_pause(b)
+	var about := UiKit.paragraph(Lang.t(Names.BUILDING_INFO[b["type"]]), INNER, 14, Palette.TEXT_DIM)
+	_pages["info"].add_child(about)
+	_health = Meter.new("heart", Palette.GOOD, INNER)
+	_pages["info"].add_child(_health)
 	if b["id"] != level.eco.capsule_id:
 		_tear = UiKit.action("", "trash", _on_tear)
+		_tear.set_meta("sure", false)
+		_pages["info"].add_child(_tear)
 	else:
 		_tear = null
 	_repair = UiKit.action("", "hammer", _on_repair, true)
 	_box.add_child(_repair)
-	if _tear != null:
-		_tear.set_meta("sure", false)
-		_box.add_child(_tear)
+	# A watch post that can be fitted opens at its fittings.
+	_show_tab("up" if _fit != null else "store")
 	_refresh_building()
 
 
-## What a workshop is for, and the two ways it can be upgraded.
+## The three tabs of a finished house: what is in it, how it grows, what it is.
+## A construction site has nothing to choose yet.
+func _add_tabs(b: Dictionary) -> void:
+	_pages = {}
+	_tabs = {}
+	var row := UiKit.row(6)
+	for id: Array in [["store", Lang.t("Store")], ["up", Lang.t("Upgrade")], ["info", Lang.t("Info")]]:
+		var tab := UiKit.button(id[1], false, int((INNER - 12) / 3.0))
+		tab.name = "Tab_" + id[0]
+		tab.add_theme_font_size_override("font_size", 14)
+		tab.pressed.connect(func() -> void:
+			Sfx.play("tap")
+			_show_tab(id[0]))
+		_tabs[id[0]] = tab
+		row.add_child(tab)
+	row.visible = b["state"] == Economy.State.ACTIVE
+	_box.add_child(row)
+	for id: String in _tabs:
+		_pages[id] = UiKit.column(9)
+		_box.add_child(_pages[id])
+
+
+func _show_tab(tab: String) -> void:
+	for id: String in _pages:
+		_pages[id].visible = id == tab
+		UiKit.style(_tabs[id], id == tab)
+	_card.reset_size()
+
+
+## The next stage of a workshop: what it brings, costs and how long it takes.
 func _add_upgrade(b: Dictionary) -> void:
 	_upgrade = {}
 	_upgrade_text = null
 	_picked_upgrade = ""
-	if Economy.TYPES[b["type"]]["output"] == -1 or b["state"] != Economy.State.ACTIVE:
+	if b["state"] != Economy.State.ACTIVE:
 		return
-	var done: String = b.get("upgrade", "")
-	_upgrade_text = UiKit.paragraph(Lang.t(Names.BUILDING_INFO[b["type"]]), INNER, 14, Palette.TEXT_DIM)
+	_upgrade_text = UiKit.paragraph(_stage_text(b), INNER, 14, Palette.TEXT_DIM)
 	_upgrade_text.name = "UpgradeText"
-	_box.add_child(_upgrade_text)
-	if done != "":
-		_upgrade_text.text = "%s: %s" % [Lang.t(Upgrades.ALL[done]["name"]), Lang.t(Upgrades.ALL[done]["text"])]
+	_pages["up"].add_child(_upgrade_text)
+	var options := Upgrades.options(b)
+	if options.is_empty():
 		return
 	var row := UiKit.row(6)
-	for id: String in Upgrades.ALL:
-		var one := UiKit.button(Lang.t(Upgrades.ALL[id]["name"]), false, int((INNER - 6) / 2.0))
+	for id: String in options:
+		var wide := int((INNER - 6 * (options.size() - 1)) / float(options.size()))
+		var one := UiKit.button(Lang.t(Upgrades.ALL[id]["name"]), false, wide)
 		one.name = "Upgrade_" + id
 		one.add_theme_font_size_override("font_size", 16)
 		one.pressed.connect(_on_upgrade.bind(b, id))
 		row.add_child(one)
 		_upgrade[id] = one
-	_box.add_child(row)
+	_pages["up"].add_child(row)
 
 
-## The first tap tells what it does and costs, the second one buys it.
+static func _stage_text(b: Dictionary) -> String:
+	if Economy.TYPES[b["type"]]["output"] == -1:
+		return Lang.t("Nothing to upgrade here")
+	var id: String = b.get("upgrading", "")
+	if id != "":
+		return Lang.t("Being upgraded: %s") % Lang.t(Upgrades.ALL[id]["name"])
+	if b.get("master", false):
+		return Lang.t("Stage %d of 3") % 3 + ". " + Lang.t(Upgrades.ALL["master"]["name"])
+	var done: String = b.get("upgrade", "")
+	if done != "":
+		return Lang.t("Stage %d of 3") % 2 + ". " + Lang.t(Upgrades.ALL[done]["name"])
+	return Lang.t("Stage %d of 3") % 1
+
+
+## The first tap tells what it does and costs, the second one starts it.
 func _on_upgrade(b: Dictionary, id: String) -> void:
 	if _picked_upgrade != id:
 		_picked_upgrade = id
 		for other: String in _upgrade:
 			UiKit.style(_upgrade[other], other == id)
+		var price := []
+		for w: int in Upgrades.cost(id):
+			price.append(Names.count(w, Upgrades.cost(id)[w]))
 		_upgrade_text.text = "%s. %s" % [Lang.t(Upgrades.ALL[id]["text"]),
-			Lang.t("Tap again: 2 planks, 2 stone")]
+			Lang.t("Tap again: %s, takes %s") % [", ".join(price), Names.clock(Upgrades.takes(id))]]
 		Sfx.play("tap")
 		_card.reset_size()
 		return
@@ -566,9 +621,10 @@ func _on_upgrade(b: Dictionary, id: String) -> void:
 	if why != "":
 		message.emit(Names.problem(why), "close")
 		return
-	Sfx.play("forge")
-	message.emit(Lang.t("Upgraded: %s") % Lang.t(Upgrades.ALL[id]["name"]), "hammer")
+	Sfx.play("build")
+	message.emit(Lang.t("Being upgraded: %s") % Lang.t(Upgrades.ALL[id]["name"]), "hammer")
 	open(tile)
+	_show_tab("up")
 
 
 ## A workshop can be told to rest, so its goods stay for others.
@@ -581,7 +637,7 @@ func _add_pause(b: Dictionary) -> void:
 		Sfx.play("tap")
 		_refresh_building())
 	_pause.name = "Rest"
-	_box.add_child(_pause)
+	_pages["store"].add_child(_pause)
 
 
 ## Which warriors a watch post drills, where there are camps to take.
@@ -602,7 +658,7 @@ func _add_drill(b: Dictionary) -> void:
 				message.emit(Lang.t("Drilling: 1 food and 1 metal each"), "hammer"))
 		row.add_child(one)
 		_drill[kind] = one
-	_box.add_child(row)
+	_pages["store"].add_child(row)
 	_light_drill(b)
 
 
@@ -623,17 +679,17 @@ func _add_choice(b: Dictionary) -> void:
 			Sfx.play("power")
 			message.emit(Lang.t("Power for: %s") % Lang.t(Names.POWER[id]["name"]), Names.POWER[id]["icon"])
 			_card.reset_size())
-		_box.add_child(_choice)
+		_pages["up"].add_child(_choice)
 		_choice.light(Power.use_of(b))
 	elif Forge.problem(level.eco, b) != "no fitting" and "smelter" in level.allowed:
 		_choice = ChoiceBox.new(Names.FITTINGS, INNER, level.army != null)
 		_choice.picked.connect(func(id: String) -> void:
 			_choice.light(id)
 			_card.reset_size())
-		_box.add_child(_choice)
+		_pages["up"].add_child(_choice)
 		_choice.light("plate")
 		_fit = UiKit.action("", "metal", _on_fit, true)
-		_box.add_child(_fit)
+		_pages["up"].add_child(_fit)
 
 
 ## A phone has no room for a repair and a decision at once: first things first.
@@ -641,8 +697,6 @@ func _make_room(hurt: bool) -> void:
 	if _fit != null:
 		_choice.visible = not hurt
 		_fit.visible = not hurt
-	elif _choice != null:
-		_tear.visible = not hurt
 
 
 func _on_fit() -> void:
@@ -680,8 +734,12 @@ func _refresh_building() -> void:
 	_work.note(Lang.t("%d s") % ceili(left) if left >= 0.0 else "")
 	_holds.text = holds_text(eco, b)
 	_holds.visible = _holds.text != ""
-	# Its health is only worth a line once it is hurt.
-	_health.visible = _health.share < 1.0
+	if _upgrade_text != null and b.get("upgrading", "") != "":
+		_upgrade_text.text = "%s · %s" % [_stage_text(b), Names.clock(b["upgrade_left"])]
+	# A stage that is done shows the next one.
+	if _upgrade_text != null and b.get("upgrading", "") == "" and _upgrade.is_empty() and Upgrades.offers(b):
+		open(tile)
+		return
 	if _pause != null:
 		_pause.text = Lang.t("Resume work") if b.get("paused", false) else Lang.t("Pause work")
 	if _fit != null:
@@ -739,7 +797,7 @@ static func holds_text(eco: Economy, b: Dictionary) -> String:
 		var goods := PackedStringArray()
 		for type: int in pair[1]:
 			if pair[1][type] > 0:
-				goods.append("%d %s" % [pair[1][type], Lang.t(Names.WARES[type])])
+				goods.append(Names.count(type, pair[1][type]))
 		if not goods.is_empty():
 			parts.append(pair[0] % ", ".join(goods))
 	return " · ".join(parts)

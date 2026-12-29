@@ -74,6 +74,11 @@ static func dry(village: Settlement, b: Dictionary, at: Transform3D, busy: bool)
 		village.crowd.put("slices", at * Transform3D(shrunk, hang), shade)
 		var back := hang + Vector3(0, 0.2, -0.35)
 		village.crowd.put("slices", at * Transform3D(shrunk, back), Color(0.62, 0.55, 0.42))
+	if b.get("upgrade", "") == "oven":
+		var kiln := at * Transform3D(Basis.IDENTITY, Vector3(0.52, 0.02, 0.02))
+		village.crowd.put("oven", kiln)
+		if busy and randf() < 0.06:
+			village.effects.smoke(kiln * Vector3(0.1, 0.66, -0.05), Settlement.SMOKE, 0.014)
 	for i in mini(int(b["stock"][spec["input"]]), 3):
 		var spot := Vector3(0.66, 0.2 + 0.06 * i, 0.45)
 		village.crowd.put("log", at * Transform3D(Basis(Vector3.UP, i * 2.1), spot))

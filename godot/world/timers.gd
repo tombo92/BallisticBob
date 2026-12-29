@@ -21,16 +21,19 @@ func show_state(eco: Economy) -> void:
 	for b in eco.buildings:
 		if b["state"] == Economy.State.DESTROYED:
 			continue
-		var left := SidePanel.seconds_left(eco, b)
+		var growing: bool = b.get("upgrading", "") != ""
+		var left: float = b["upgrade_left"] / eco.vigor if growing else SidePanel.seconds_left(eco, b)
 		if left < 0.0:
 			continue
 		var spec: Dictionary = Economy.TYPES[b["type"]]
 		var site: bool = b["state"] == Economy.State.CONSTRUCTION
-		var share: float = b["progress"] if site else b["timer"] / spec["cycle"]
+		var share: float = b["progress"] if site else b["timer"] / maxf(spec["cycle"], 1.0)
+		if growing:
+			share = 1.0 - b["upgrade_left"] / Upgrades.takes(b["upgrading"])
 		var ring := _ring_of(eco, b)
 		(ring["ring"] as ShaderMaterial).set_shader_parameter("share", clampf(share, 0.0, 1.0))
 		(ring["ring"] as ShaderMaterial).set_shader_parameter("tint",
-				Palette.ACCENT if site else Palette.CRYSTAL)
+				Palette.ACCENT if site or growing else Palette.CRYSTAL)
 		var words := str(ceili(left))
 		if (ring["text"] as Label3D).text != words:
 			ring["text"].text = words
