@@ -35,3 +35,23 @@ func test_a_post_falls_with_its_last_warrior() -> void:
 			break
 	check(post["state"] == Economy.State.DESTROYED, "without warriors the post falls")
 	check(lv.eco.blight == null or lv.eco.blight.holds(post["tile"]), "and leaves poisoned ground")
+
+
+func test_an_old_spot_grows_into_a_nest() -> void:
+	var lv := skirmish()
+	lv.combat.waves.clear()
+	lv.eco.blight = Blight.new(lv.eco, lv.combat, null)
+	lv.eco.people.staff({"cleaner": 0})
+	var tile := lv.combat.far_tile()
+	lv.eco.blight.foul(tile)
+	check(lv.eco.blight.nests().is_empty(), "a fresh spot is only poisoned")
+	lv.advance(Blight.RIPEN + 1.0)
+	check(lv.eco.blight.nests() == [tile], "left alone it grows a nest")
+	var before := lv.combat.enemies.size()
+	lv.combat._land(1, 0)
+	var here := lv.combat.enemies.slice(before)
+	check(here.any(func(e: Dictionary) -> bool: return e["tile"] == tile), "a Fizzer rises out of it")
+	lv.eco.people.crew["cleaner"] = 3
+	lv.combat.enemies.clear()
+	lv.advance(120.0)
+	check(lv.eco.blight.nests().is_empty(), "cleaned, the nest is gone")

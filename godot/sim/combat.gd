@@ -200,6 +200,11 @@ func _land(count: int, heavy: int) -> void:
 		})
 		_next_enemy += 1
 		placed += 1
+	# One more out of every nest, nearer to the village than the landing.
+	for nest: int in eco.blight.nests() if eco.blight != null else []:
+		enemies.append({"id": _next_enemy, "tile": nest, "next": -1, "step": 0.0, "hp": ENEMY_HP, "heavy": false,
+			"phase": Phase.LANDING, "timer": LANDING_TIME, "target": -1})
+		_next_enemy += 1
 
 
 func _update_enemies() -> void:

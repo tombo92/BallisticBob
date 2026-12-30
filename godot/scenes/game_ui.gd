@@ -55,6 +55,7 @@ var _road_text: Label
 var _seen_waves := 0
 var _told := {}  ## ids of buildings that were finished and announced
 var _seen_fallen := 0
+var _seen_nests := 0
 var _stuck_for := 0.0
 var _meeting_wait := 0.0
 var _next_step: Button  ## what to do next; a tap flies there
@@ -676,6 +677,11 @@ func _update_events() -> void:
 		notify(Lang.t("Wave %d of %d is landing") % [_seen_waves, combat.waves.size()], "wave", 4.0)
 	if not combat.shots.is_empty() and combat.shots[-1]["age"] < Economy.TICK * 1.5:
 		Sfx.play("shot", 180)
+	var nests := level.eco.blight.nests().size() if level.eco.blight != null else 0
+	if nests > _seen_nests:
+		Sfx.play("no")
+		notify(Lang.t("A Fizzer nest has grown: clean the spot"), "wave", 4.0)
+	_seen_nests = nests
 	if level.eco.fallen > _seen_fallen:
 		_seen_fallen = level.eco.fallen
 		Sfx.play("fall")
