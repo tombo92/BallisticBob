@@ -19,10 +19,12 @@ static var _meshes := {}
 static var _parts := {}
 
 
-static func mesh(type: String, stage: int) -> ArrayMesh:
-	var key := "%s%d" % [type, stage]
+## `way` paints it as the rest of the house is painted, see Style.COATS.
+static func mesh(type: String, stage: int, way := "") -> ArrayMesh:
+	var key := "%s%d%s" % [type, stage, way]
 	if not _meshes.has(key):
 		var s := Sculpt.new()
+		s.coat = Style.COATS.get(way, {})
 		_grow(s, type, stage)
 		_meshes[key] = s.done()
 	return _meshes[key]

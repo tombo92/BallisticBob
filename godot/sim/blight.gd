@@ -11,6 +11,9 @@ const LANDING_RADIUS := 1  ## and round the place where they land
 const CLEAN := 2.5  ## seconds for one tile
 const DANGER := 3  ## a Fizzer this close chases the cleaners away
 const LANDING := -1
+const FALLEN := -2  ## where a watch post was lost
+const RIPEN := 120.0  ## seconds until a spot of a lost post becomes a nest
+const NESTS := 3  ## so many nests at most send Fizzers along
 
 var cleaning := -1  ## the tile being cleaned, or -1
 var _eco: Economy
@@ -18,6 +21,7 @@ var _combat: Combat
 var _army: Army
 var _foul := {}  ## tile -> id of the camp it came from, or LANDING
 var _done := 0.0
+var _spots := {}  ## tile of a lost post -> seconds it has lain there
 
 
 func _init(eco: Economy, combat: Combat, army: Army) -> void:
@@ -39,14 +43,37 @@ func tiles() -> Dictionary:
 	return _foul
 
 
+## The ground where a watch post was lost.
+func foul(center: int) -> void:
+	_poison(center, FALLEN)
+	_spots[center] = 0.0
+
+
+## Spots left so long that a nest has grown in them: each adds a Fizzer to
+## every attack, out of the spot itself, until its middle is cleaned.
+func nests() -> Array:
+	return _spots.keys().filter(func(t: int) -> bool: return _spots[t] >= RIPEN - 1e-6).slice(0, NESTS)
+
+
+func _ripen() -> void:
+	for t: int in _spots.keys():
+		if _foul.has(t):
+			_spots[t] += Economy.TICK
+		else:
+			_spots.erase(t)
+
+
+## Every glimmer of the cleaning crew speeds the work; with none it rests.
 func tick() -> void:
 	_land()
+	_ripen()
+	var hands := Crew.limit(_eco, "cleaner") if Crew.manned(_eco) else 1
 	if cleaning == -1 or not _safe(cleaning):
 		cleaning = _next()
 		_done = 0.0
-	if cleaning == -1:
+	if cleaning == -1 or hands == 0:
 		return
-	_done += Economy.TICK * _eco.vigor
+	_done += Economy.TICK * _eco.vigor * hands
 	if _done >= CLEAN - 1e-6:
 		_foul.erase(cleaning)
 		cleaning = -1
@@ -64,7 +91,7 @@ func _busy_landing() -> bool:
 
 func _poison(center: int, source: int) -> void:
 	_foul[center] = source
-	for t in _eco.planet.tiles_within(center, LANDING_RADIUS if source == LANDING else RADIUS):
+	for t in _eco.planet.tiles_within(center, RADIUS if source >= 0 else LANDING_RADIUS):
 		_foul[t] = source
 
 
@@ -89,7 +116,7 @@ func _safe(tile: int) -> bool:
 	if source == LANDING:
 		if _busy_landing():
 			return false
-	elif not _army.camps[source]["razed"]:
+	elif source != FALLEN and not _army.camps[source]["razed"]:
 		return false
 	if _combat.enemies.is_empty():
 		return true
@@ -98,4 +125,4 @@ func _safe(tile: int) -> bool:
 
 
 func state_hash() -> int:
-	return str([_foul, cleaning, snappedf(_done, 0.001)]).hash()
+	return str([_foul, cleaning, snappedf(_done, 0.001), _spots.keys()]).hash()

@@ -50,6 +50,8 @@ func claim_for_good(tile: int, radius: int) -> void:
 
 
 func _manned(b: Dictionary) -> bool:
+	if _eco.garrison != null:
+		return b["state"] == Economy.State.ACTIVE and Garrison.inside(b) > 0
 	return b["state"] == Economy.State.ACTIVE and (_eco.people == null or b["skill"] >= 0.0)
 
 

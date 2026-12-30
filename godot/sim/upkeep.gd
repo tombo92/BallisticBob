@@ -7,15 +7,18 @@ const REPAIR_STONES := 3  ## stones a repair from (nearly) zero costs
 const REPAIR_CALM := 3.0  ## seconds without a hit before a building can be repaired
 
 
-## What the player gets back for tearing `b` down: everything that was
-## delivered to a construction site, half (rounded down) of a finished building.
+## What the player gets back for tearing `b` down: half (rounded down) of what
+## was built in, and all that still waits for an ordered stage.
 static func refund(b: Dictionary) -> Dictionary:
 	var back := {}
 	var cost: Dictionary = Economy.TYPES[b["type"]]["cost"]
 	for w in cost:
-		var n: int = b["delivered"][w] if b["state"] == Economy.State.CONSTRUCTION else cost[w] / 2
-		if n > 0:
-			back[w] = n
+		var n: int = b["delivered"][w] if b["state"] == Economy.State.CONSTRUCTION else cost[w]
+		if n / 2 > 0:
+			back[w] = n / 2
+	if Upgrades.is_ordered(b):
+		for w: int in b["order"]["got"]:
+			back[w] = back.get(w, 0) + b["order"]["got"][w]
 	return back
 
 

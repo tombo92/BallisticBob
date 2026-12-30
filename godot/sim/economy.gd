@@ -131,12 +131,15 @@ var market_every := 0.0  ## seconds between gifts of one plank and one stone, 0:
 var market_at := 0.0
 var planet: Planet
 var cleared := {}  ## tile -> time when forest or rock that was worked away, see sim/land.gd
+var _turn := 0  ## which road a free carrier looks at first
+var first_ware := -1  ## the ware carriers take before all others, -1: none
 var bridged := {}  ## tile -> true: water a bridge has been built over
 var hunted := {}  ## tile -> time when its animal was hunted
 var time := 0.0
 var report := Report.new()  ## what was made, used and done lately
 var flags := {}  ## tile -> Array of ware ids waiting there
 var border: Territory  ## null: the whole planet may be built on
+var garrison: Garrison  ## warriors in the watch posts, null where posts are held by one glimmer
 var blight: Blight  ## ground the Fizzers have poisoned, null if there are none
 var sites: Sites  ## where exactly everything stands, and what neighbours do to each other
 var roads: Array[Dictionary] = []  ## {id, path, a, b, carrier, gone}
@@ -507,7 +510,21 @@ func tick() -> void:
 	_update_carriers()
 
 
+## Whoever builds goes where something can be done, the favoured house first.
+func _assign_builders() -> void:
+	var waiting := buildings.filter(func(b: Dictionary) -> bool:
+		return Upgrades.is_ordered(b) or (b["state"] == State.CONSTRUCTION and not b["builder_here"]))
+	waiting.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return [int(not a.get("first", false)), a["id"]] < [int(not b.get("first", false)), b["id"]])
+	for b in waiting:
+		if b["state"] == State.ACTIVE:
+			_call_builder(b)
+		elif Crew.manned(self) and not _has_builder(b["id"]):
+			_send_builder(b)
+
+
 func _update_buildings() -> void:
+	_assign_builders()
 	if market_every > 0.0 and time >= market_at:
 		market_at += market_every
 		for w in [Ware.PLANK, Ware.STONE]:
@@ -523,6 +540,7 @@ func _update_buildings() -> void:
 				if b["progress"] >= 1.0:
 					b["state"] = State.ACTIVE
 					known[b["type"]] = known.get(b["type"], 0) + 1
+					b.erase("first")
 					_finish(b)
 					if b["type"] == "bridge":
 						_open_bridge(b)
@@ -567,6 +585,19 @@ func _used_up(b: Dictionary) -> bool:
 		b["prey"] = Land.game_near(self, b)
 		return b["prey"] == -1
 	return b["type"] == "quarry" and Land.next_to_clear(self, b) == -1
+
+
+## Once the wares of an ordered stage are there, a builder walks over.
+func _call_builder(b: Dictionary) -> void:
+	if not Orders.ready(self, b) or _has_builder(b["id"]):
+		return
+	if b.get("builder_called", false) and b["builder_here"]:
+		b.erase("builder_called")
+		Orders.begin(b)
+		return
+	b["builder_called"] = true
+	b["builder_here"] = false
+	_send_builder(b)
 
 
 ## The bridge is done: it stops being a building and becomes a way over.
@@ -635,7 +666,7 @@ func _consumer_for(type: int, from_flag: int) -> int:
 		var d := _distance(from_flag, b["flag"])
 		if d == INF:
 			continue
-		var key: float = d
+		var key: float = d - (10000.0 if b.get("first", false) else 0.0)
 		if b["state"] == State.ACTIVE:
 			key += 2000.0
 		elif TYPES[b["type"]]["output"] == -1:
@@ -658,7 +689,11 @@ func _dispatch_from_capsule() -> void:
 		return
 	var cap := capsule()
 	var out: Array = flags[cap["flag"]]
-	for w in Ware.values():
+	var wares_in_turn := Ware.values()
+	if first_ware != -1:
+		wares_in_turn.erase(first_ware)
+		wares_in_turn.push_front(first_ware)
+	for w: int in wares_in_turn:
 		while cap["stock"][w] > reserve.get(w, 0) and out.size() < FLAG_CAPACITY - CAPSULE_LEAVES:
 			var dest := _consumer_for(w, cap["flag"])
 			if dest == -1:
@@ -684,19 +719,27 @@ func _update_flags() -> void:
 func _deliver(b: Dictionary, type: int) -> void:
 	if b["state"] == State.CONSTRUCTION:
 		b["delivered"][type] += 1
+	elif Orders.missing(b, type) > 0:
+		b["order"]["got"][type] = b["order"]["got"].get(type, 0) + 1
 	else:
 		b["stock"][type] += 1
 
 
 func _update_carriers() -> void:
-	for road in roads:
+	var limit := Crew.limit(self, "carrier")
+	var busy := Crew.busy(self, "carrier") if Crew.manned(self) else 0
+	# With fewer carriers than roads they take turns, so no road is forgotten.
+	_turn = (_turn + 1) % maxi(1, roads.size()) if Crew.manned(self) else 0
+	for i in roads.size():
+		var road: Dictionary = roads[(i + _turn) % roads.size()]
 		if road["gone"]:
 			continue
 		var c: Dictionary = road["carrier"]
 		var last: float = road["path"].size() - 1
 		var pace: float = carrier_speed * vigor * Roadworks.PACE[Roadworks.level_of(road)]
-		if c["target"] < 0.0:
+		if c["target"] < 0.0 and busy < limit:
 			_pick_job(road)
+			busy += int(c["target"] >= 0.0)
 		if c["target"] < 0.0:
 			# Idle carriers drift back to the middle of their road.
 			c["pos"] = move_toward(c["pos"], last / 2.0, pace * TICK)
@@ -716,7 +759,8 @@ func _update_carriers() -> void:
 			# one that goes the other way. Without that two full flags with a road
 			# between them would wait for each other forever.
 			var full := drop.size() >= FLAG_CAPACITY and not home
-			if full and _waiting_for(road, at_flag) == 0:
+			c["stuck"] = full and _waiting_for(road, at_flag) == 0
+			if c["stuck"]:
 				continue
 			ware["carried"] = false
 			ware["flag"] = at_flag
@@ -733,13 +777,15 @@ func _pick_up(road: Dictionary, at_flag: int) -> void:
 	var c: Dictionary = road["carrier"]
 	c["target"] = -1.0
 	var best := -1
+	var best_rank := -1
 	for id in flags[at_flag]:
 		if _next_road(wares[id], at_flag) != road["id"]:
 			continue
-		if wares[id]["dest"] != capsule_id:
+		# The favoured ware first, then whatever somebody waits for: the store can wait.
+		var rank := int(wares[id]["type"] == first_ware) * 2 + int(wares[id]["dest"] != capsule_id)
+		if rank > best_rank:
 			best = id
-			break  # somebody waits for it, the store can wait
-		best = id if best == -1 else best
+			best_rank = rank
 	if best == -1:
 		return
 	(flags[at_flag] as Array).erase(best)
@@ -787,6 +833,10 @@ func _has_builder(building_id: int) -> bool:
 
 func _send_builder(b: Dictionary) -> void:
 	if capsule_id < 0:
+		return
+	# With only so many builders, none waits at a site for its wares.
+	if Crew.manned(self) and (Crew.busy(self, "builder") >= Crew.limit(self, "builder")
+			or (b["state"] == State.CONSTRUCTION and not _materials_complete(b))):
 		return
 	if _routes_dirty:
 		_rebuild_routes()

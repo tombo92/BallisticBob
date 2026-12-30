@@ -64,8 +64,23 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 	var blight := _view.eco.blight
 	if blight != null and blight.cleaning != -1:
 		_cleaner(blight.cleaning, eye)
+	if blight != null:
+		for nest: int in blight.nests():
+			_nest(nest)
 	_crowd.finish()
 	effects.update(delta)
+
+
+## A spot that has grown into a nest: a wide puddle with swelling bubbles.
+func _nest(tile: int) -> void:
+	var up: Vector3 = _view.planet.centers[tile]
+	var side: Vector3 = Flora.tangent(up)
+	var at := Transform3D(Basis(side, up, side.cross(up)).scaled(Vector3.ONE * 0.16), _ground(up))
+	_crowd.put("tar_puddle", at * Transform3D(Basis.from_scale(Vector3(2.2, 1.4, 2.2)), Vector3.ZERO))
+	for i in 5:
+		var k := fposmod(_clock * 0.5 + i * 0.2, 1.0)
+		var spot := Vector3(cos(i * 2.4) * 0.3, 0.1 + k * 0.1, sin(i * 2.4) * 0.3)
+		_crowd.put("tar_bubble", at * Transform3D(Basis.from_scale(Vector3.ONE * (0.8 + sin(k * PI))), spot))
 
 
 func _ground(up: Vector3) -> Vector3:

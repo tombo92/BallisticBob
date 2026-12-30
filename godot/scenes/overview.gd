@@ -236,7 +236,7 @@ static func picture(type: String, stage: int, way: String) -> Control:
 	for part in Houses.parts(type):
 		pieces.append([Houses.part_mesh(part["name"]), part["at"]])
 	if stage > 1 and type in StageArt.TYPES:
-		pieces.append([StageArt.mesh(type, stage), Vector3.ZERO])
+		pieces.append([StageArt.mesh(type, stage, way), Vector3.ZERO])
 		for moving: Array in StageArt.moving(type, stage, 0.0, 0.0):
 			var extra := MeshInstance3D.new()
 			extra.mesh = StageArt.part(moving[0])

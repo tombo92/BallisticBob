@@ -41,6 +41,10 @@ func _decide() -> void:
 		if b["type"] == "reactor":
 			b["use"] = "cannons"
 		elif b["type"] == "outpost":
+			# Warriors to the posts, a few stay with the ship.
+			var garrison := level.eco.garrison
+			if garrison != null and garrison.home.size() > 2:
+				garrison.move(b, 1)
 			if level.eco.stored(Economy.Ware.METAL) >= Forge.COST + 3 and b["fitting"] == "":
 				Forge.fit(level.eco, b, "twin" if b["id"] % 2 == 0 else "plate")
 		elif b["type"] == "barracks":
@@ -96,7 +100,12 @@ func people_full() -> bool:
 	var crew := 3 if level.conquest != null else 1
 	return people.free < crew and people.count() >= people.room() and level.count_placed("house") < 8 \
 			and level.count_placed("house") == level.count_active("house") \
-			and (crew > 1 or level.eco.buildings.any(People.needs_somebody))
+			and (crew > 1 or level.eco.buildings.any(People.needs_somebody) or _recruiting())
+
+
+## A barracks that waits for a glimmer to drill.
+func _recruiting() -> bool:
+	return level.eco.garrison != null and level.count_active("barracks") > 0
 
 
 func _dry(b: Dictionary) -> bool:
@@ -109,7 +118,7 @@ func _build() -> void:
 	if level.chapter > 0:
 		wanted["mine"] = 1
 		wanted["smelter"] = 1
-	if level.army != null and level.chapter >= 2:
+	if level.army != null and level.chapter >= (2 if level.eco.garrison == null else 1):
 		wanted["barracks"] = 2
 	var asked: Dictionary = level.chapters[level.chapter]["goal"].get("buildings", {})
 	# Watch posts first, as the guide says.
@@ -140,6 +149,10 @@ func _build() -> void:
 
 
 func _drill(b: Dictionary) -> void:
+	var garrison := level.eco.garrison
+	if garrison != null and garrison.home.size() < 3 and (b["id"] % 2 == 0 or level.chapter < 2):
+		b["drill"] = "guard"
+		return
 	var camp := _camp()
 	if camp.is_empty() or level.chapter < 2:
 		b["drill"] = ""
