@@ -17,6 +17,7 @@
 	"start": [],
 	"crashed": true,
 	"allowed": [
+		"house",
 		"well",
 		"woodcutter",
 		"dryer",
@@ -33,6 +34,7 @@
 			"woodcutter": 1,
 			"dryer": 1,
 			"sawmill": 1,
+			"house": 1,
 			"quarry": 1,
 			"outpost": 1
 		},
@@ -83,5 +85,6 @@
 		}
 	],
 	"people": 3,
+	"cap": 10,
 	"border": 6
 }

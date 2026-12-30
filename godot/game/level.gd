@@ -24,6 +24,7 @@ var power: Power
 var needs: Needs
 var ship: Shipwright  ## Bob's ship as a goal, null where it already stands
 var natives := false  ## the glimmers here have never seen a machine, see world/folk.gd
+var finds: Finds  ## ruins to be recovered, null where there are none
 var army: Army  ## warriors and Fizzer camps on this planet, null where there are none
 var conquest: Conquest  ## the war on the other planet, null where there is none
 var guide := ""  ## which guide leads through the level: "", "first", "waves" or "conquest"
@@ -115,7 +116,7 @@ static func from_data(data: Dictionary) -> Level:
 	lv.needs = Needs.new(lv.eco)
 	if data.has("border"):
 		lv.eco.border = Territory.new(lv.eco, int(data["border"]))
-	lv.eco.people = People.new(lv.eco, int(data["people"]))
+	lv.eco.people = People.new(lv.eco, int(data["people"]), int(data.get("cap", 20)))
 	if data.has("ship"):
 		var steps := []
 		for step: Dictionary in data["ship"]:
@@ -134,6 +135,8 @@ static func from_data(data: Dictionary) -> Level:
 		lv.conquest = Conquest.new(lv.eco, lv.combat, data["foe"])
 	if data.has("camps"):
 		lv.army = Army.new(lv.eco, lv.combat, data["camps"])
+	if data.has("finds"):
+		lv.finds = Finds.new(lv.eco, data["finds"])
 	lv.power = Power.new(lv.eco, lv.conquest)
 	lv.chapters = data.get("chapters", [])
 	if not lv.chapters.is_empty():
@@ -237,6 +240,8 @@ func tick() -> void:
 		ship.allowed = ship.done > 0 or _built_enough()
 		ship.tick()
 	combat.tick()
+	if finds != null:
+		finds.tick()
 	if army != null:
 		army.tick()
 	if eco.blight != null:

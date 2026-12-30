@@ -14,6 +14,16 @@ func test_camps_stand_outside_the_border() -> void:
 		check(lv.army.camp_at(camp["tile"]) == camp["id"], "found where it stands")
 
 
+func test_every_camp_has_a_chieftain_with_a_weakness() -> void:
+	var lv := _level()
+	for camp in lv.army.camps:
+		var chiefs: Array = camp["guards"].filter(func(g: Dictionary) -> bool: return g.get("chief", false))
+		check(chiefs.size() == 1 and chiefs[0] == camp["guards"][-1], "one chieftain, who stands last")
+		check(chiefs[0]["hp"] == Army.HP * Army.CHIEF_HP, "who stands longer")
+		check(Army.BEATS[Army.weakness(chiefs[0]["kind"])] == chiefs[0]["kind"], "and has a weakness")
+		check(Army.full_strength(camp) == camp["guards"].size() * Army.HP + Army.HP, "the bar counts him twice")
+
+
 func test_a_barracks_drills_what_it_is_told() -> void:
 	var lv := _level()
 	var house := DemoLevel.place_near(lv.eco, "barracks", lv.eco.capsule()["tile"])
@@ -145,6 +155,9 @@ func test_level_two_is_won_with_posts_and_attackers() -> void:
 	for second in 1500:
 		# A barracks that the raiders pull down is built again.
 		if second % 30 == 0:
+			# Nor does it farm: drills and feasts need the larder filled.
+			for ware in [Economy.Ware.FOOD, Economy.Ware.WATER]:
+				lv.eco.capsule()["stock"][ware] += 2
 			houses = houses.filter(func(id: int) -> bool: return lv.eco.buildings[id]["state"] != Economy.State.DESTROYED)
 			if houses.size() < 2:
 				lv.eco.capsule()["stock"][Economy.Ware.PLANK] += 3  # this fight has no sawmill
@@ -166,6 +179,7 @@ func test_level_two_is_won_with_posts_and_attackers() -> void:
 				i += 2
 			if lv.army.at_home() >= guards.size() + 2 and lv.army.squads.is_empty():
 				lv.army.send(camp, lv.army.pool)
+		host(lv)
 		lv.advance(1.0)
 		if lv.result != "":
 			break

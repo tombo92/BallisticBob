@@ -101,12 +101,14 @@ func test_level_one_teaches_the_chain() -> void:
 	var lv := Level.load_level(1)
 	var guide := Tutorial.new(lv)
 	check(not lv.only_waiting(), "there is something to do at first")
-	for _i in 7:
+	for _i in 8:
 		var st := guide.step()
 		while Economy.TYPES[st["type"]]["cost"].keys().any(func(w: int) -> bool: return lv.eco.stored(w) < 2):
+			host(lv)
 			lv.advance(1.0)
 			check(not lv.is_stuck(), "following the guide never gets stuck")
 		check(lv.eco.build_with_road(st["type"], st["tile"]) == "", "%s fits where the guide says" % st["type"])
+		host(lv)
 		lv.advance(5.0)
 	check(lv.only_waiting(), "then only waiting is left")
 	_mend(lv, 300.0)
@@ -121,6 +123,7 @@ func test_level_one_teaches_the_chain() -> void:
 ## Starts every step of the ship as soon as it can be paid.
 func _mend(lv: Level, seconds: float) -> void:
 	for _i in roundi(seconds):
+		host(lv)
 		lv.ship.start()
 		lv.advance(1.0)
 
@@ -140,7 +143,7 @@ func test_level_one_can_be_won_in_any_order() -> void:
 		var lv := Level.load_level(1)
 		for type in order + ["outpost"]:
 			_place(lv, type)
-		_mend(lv, 1200.0)
+		_mend(lv, 1500.0)
 		check(lv.result == "won", "%s wins (%s)" % [order, lv.goal_text()])
 		check(lv.combat.waves.size() == 1 and lv.eco.fallen <= 2,
 				"one small raid, a badly placed post loses at most two houses (%d): %s" % [lv.eco.fallen, order])

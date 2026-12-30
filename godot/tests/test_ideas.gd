@@ -176,6 +176,7 @@ func _play(lv: Level, idea: String) -> void:
 			var enough: bool = war.force_for(next) > war.forts[next]["guards"].size()
 			if war.landing_problem(next) == "" and enough and war.on_the_way(next) == 0:
 				war.land(next)
+		host(lv, 3)
 		lv.advance(1.0)
 		if lv.result != "":
 			lv.choose(idea)

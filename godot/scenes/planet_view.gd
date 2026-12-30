@@ -11,6 +11,8 @@ extends Globe
 const SPEEDS := [1.0, 3.0]
 
 var eco: Economy
+var campfire: Campfire  ## null behind the menu
+var ruins: Ruins  ## null in levels without ruins
 var warfront: Warfront  ## Fizzer camps, squads and cleaners, null where there are none
 var level: Level  ## set with show_level(); without it the view runs the M0 demo
 var menu_way := ""  ## the look of the village in the menu, see world/style.gd
@@ -47,6 +49,12 @@ func _ready() -> void:
 	var war := level.conquest if level != null else null
 	var foe: FoePlanet = FoePlanet.new(look["foe"], war) if look["foe"] != Vector3.ZERO else null
 	_set_up([ground, roads, flora, settlement, timers], Stage.new(look, flora, foe))
+	if level != null and level.eco.people != null:
+		campfire = Campfire.new(self)
+		add_to_planet(campfire)
+	if level != null and level.finds != null:
+		ruins = Ruins.new(self)
+		add_to_planet(ruins)
 	if level != null and (level.army != null or level.eco.blight != null):
 		warfront = Warfront.new(self)
 		add_to_planet(warfront)
@@ -85,6 +93,10 @@ func _process(delta: float) -> void:
 	settlement.show_state(delta, sim_part, turn * eye.position, turn * eye.basis)
 	timers.show_state(eco)
 	timers.visible = film_camera == null
+	if campfire != null:
+		campfire.show_state(delta, turn * eye.position)
+	if ruins != null:
+		ruins.show_state(delta, turn * eye.position)
 	if warfront != null:
 		warfront.show_state(delta, sim_part, turn * eye.position, turn * eye.basis)
 

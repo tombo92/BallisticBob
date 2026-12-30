@@ -45,6 +45,11 @@ func open(id: int) -> void:
 			guards.append("%s %d" % [Lang.t(Names.KINDS[kind]), n])
 	var told := UiKit.paragraph(Lang.t("Guards: %s") % ", ".join(guards), SidePanel.INNER, 16, Palette.TEXT)
 	box.add_child(told)
+	var chief: Array = army.camps[id]["guards"].filter(func(g: Dictionary) -> bool: return g.get("chief", false))
+	if not chief.is_empty():
+		var weak: String = Army.weakness(chief[0]["kind"])
+		box.add_child(UiKit.paragraph(Lang.t("Their chieftain's weakness: %s") % Lang.t(Names.KINDS[weak]),
+				SidePanel.INNER, 16, Warfront.TINT[weak]))
 	for kind: String in Army.KINDS:
 		box.add_child(_row(kind))
 	_go = UiKit.action("", "wave", _send, true)

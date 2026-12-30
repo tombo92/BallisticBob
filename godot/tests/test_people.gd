@@ -86,17 +86,38 @@ func test_a_crew_takes_its_skills_along() -> void:
 	check(people.skilled["outpost"] + people.skilled["mine"] == 2, "and not three skills")
 
 
-func test_who_is_fed_brings_friends() -> void:
+func test_a_feast_brings_friends_while_there_is_room_and_somebody_left() -> void:
 	var lv := skirmish()
-	lv.eco.people.free = 0
+	var people := lv.eco.people
+	people.free = 0
+	people.home = people.count() + 4
+	people.cap = 4
 	for w in Needs.WARES:
 		lv.eco.capsule()["stock"][w] = 12
-	var before := lv.eco.people.count()
-	lv.eco.people.grow(true)
-	check(lv.eco.people.count() > before, "new ones come")
-	lv.eco.people.grow(true)
-	lv.eco.people.grow(true)
-	check(lv.eco.people.free <= lv.eco.people.room(), "as many as there is room for")
+	check(people.feast() == 3, "three come to the feast")
+	check(lv.eco.stored(Economy.Ware.FOOD) == 10, "which eats from the store")
+	check(people.feast_problem() == "resting", "not at once again")
+	people.rest_until = 0.0
+	check(people.feast() == 1, "one roof left")
+	people.rest_until = 0.0
+	check(people.feast_problem() == "no room", "then a house is needed")
+	people.home += 9
+	check(people.feast() == 0 and lv.eco.stored(Economy.Ware.FOOD) == 8, "the woods are quiet, nothing is eaten")
+
+
+func test_the_hungry_move_on_and_machines_free_their_glimmer() -> void:
+	var lv := skirmish()
+	var people := lv.eco.people
+	people.free = 8
+	people.starve()
+	check(people.gone == 0, "one missed meal is forgiven")
+	people.starve()
+	check(people.gone == 1 and people.free == 7, "after the second one leaves")
+	var mill: Dictionary = lv.eco.buildings.filter(func(b: Dictionary) -> bool: return b["type"] == "sawmill")[0]
+	mill["skill"] = 1.0
+	mill["stage"] = People.AUTO_STAGE
+	people.tick()
+	check(mill["skill"] < 0.0 and Craft.is_manned(lv.eco, mill), "the mill runs by itself")
 
 
 func test_ships_need_a_crew() -> void:

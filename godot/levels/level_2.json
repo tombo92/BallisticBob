@@ -2,23 +2,14 @@
 	"id": 2,
 	"title": "Grey Sparks",
 	"intro": "A quake swallowed the first village. Start again here: a pump and a cutter are all that could be saved. Baron Entropy's Fizzers are on their way.",
-	"planet": {
-		"frequency": 7,
-		"seed": 11
-	},
+	"planet": {"frequency": 7, "seed": 11},
 	"lake": 4,
-	"stock": {
-		"plank": 24,
-		"stone": 20,
-		"water": 8,
-		"food": 8
-	},
-	"start": [
-		"well",
-		"woodcutter"
-	],
+	"stock": {"plank": 24, "stone": 20, "water": 8, "food": 8},
+	"start": ["well", "woodcutter"],
 	"allowed": [
-		"outpost", "barracks",
+		"house",
+		"outpost",
+		"barracks",
 		"wall",
 		"mine",
 		"smelter",
@@ -31,61 +22,33 @@
 	],
 	"par": 2100,
 	"briefing": [
-		{
-			"icon": "path",
-			"text": "Red dots show their way"
-		},
-		{
-			"icon": "metal",
-			"text": "Melt metal and strengthen your watch posts"
-		},
-		{
-			"icon": "wave",
-			"text": "Goal: push back the Fizzer tribe"
-		}
+		{"icon": "path", "text": "Red dots show their way"},
+		{"icon": "metal", "text": "Melt metal and strengthen your watch posts"},
+		{"icon": "wave", "text": "Goal: find the lost village and push back the tribe"}
 	],
 	"losses": 3,
 	"guide": "waves",
-	"council": {
-		"waves": 1
-	},
-	"meeting": {
-		"id": "deserter",
-		"waves": 2
-	},
+	"council": {"waves": 1},
+	"meeting": {"id": "deserter", "waves": 2},
 	"people": 6,
-	"after": {
-		"smelter": [
-			"mine"
-		]
-	},
+	"cap": 40,
+	"after": {"smelter": ["mine"]},
 	"border": 6,
 	"camps": [
 		{
 			"far": 8,
-			"guards": [
-				"thrower",
-				"thrower",
-				"shield"
-			],
-			"loot": {
-				"metal": 3,
-				"stone": 6
-			}
+			"guards": ["thrower", "thrower", "shield"],
+			"loot": {"metal": 3, "stone": 6}
 		},
 		{
 			"far": 10,
-			"guards": [
-				"shield",
-				"shield",
-				"hopper",
-				"hopper",
-				"thrower"
-			],
-			"loot": {
-				"metal": 4,
-				"plank": 6
-			}
+			"guards": ["shield", "shield", "hopper", "hopper", "thrower"],
+			"loot": {"metal": 4, "plank": 6}
+		},
+		{
+			"far": 12,
+			"guards": ["hopper", "shield", "thrower", "hopper", "shield"],
+			"loot": {"metal": 8, "stone": 10}
 		}
 	],
 	"chapters": [
@@ -93,108 +56,58 @@
 			"title": "First sparks",
 			"text": "Small groups come first. Watch posts next to the red dots are enough, if two can shoot at once.",
 			"goal": {},
-			"waves": [
-				{
-					"at": 190,
-					"count": 2
-				},
-				{
-					"at": 290,
-					"count": 3
-				},
-				{
-					"at": 410,
-					"count": 4
-				}
-			]
+			"waves": [{"at": 120, "count": 2}, {"at": 200, "count": 3}, {"at": 290, "count": 4}]
 		},
 		{
 			"title": "Armour",
-			"text": "Some Fizzers wear armour now. Dig ore, melt metal and put a store of it aside.",
-			"goal": {
-				"buildings": {
-					"mine": 1,
-					"smelter": 1
-				},
-				"store": {
-					"metal": 10
-				}
-			},
+			"text": "Some Fizzers wear armour now. Melt metal and put a store aside. The quake scattered the old village: search its ruins.",
+			"goal": {"buildings": {"mine": 1, "smelter": 1}, "store": {"metal": 8}, "finds": 2},
 			"waves": [
-				{
-					"at": 110,
-					"count": 4
-				},
-				{
-					"at": 220,
-					"count": 5,
-					"heavy": 1
-				},
-				{
-					"at": 330,
-					"count": 6,
-					"heavy": 2
-				}
+				{"at": 90, "count": 4},
+				{"at": 180, "count": 5, "heavy": 1},
+				{"at": 260, "count": 6, "heavy": 2},
+				{"at": 350, "count": 6, "heavy": 2},
+				{"at": 430, "count": 7, "heavy": 2}
 			]
 		},
 		{
 			"title": "Push back the tribe",
-			"text": "Now it is your village. Survive ten attacks and drive the Fizzers out of both camps. How you do it is up to you.",
-			"goal": {
-				"camps": 2
-			},
+			"text": "Now it is your village. Survive ten attacks, find all four ruins and drive the Fizzers out of three camps. How you do it is up to you.",
+			"goal": {"camps": 3, "finds": 4},
 			"waves": [
-				{
-					"at": 140,
-					"count": 6,
-					"heavy": 2
-				},
-				{
-					"at": 280,
-					"count": 7,
-					"heavy": 2
-				},
-				{
-					"at": 400,
-					"count": 8,
-					"heavy": 3
-				},
-				{
-					"at": 500,
-					"count": 6,
-					"heavy": 2
-				},
-				{
-					"at": 590,
-					"count": 8,
-					"heavy": 3
-				},
-				{
-					"at": 680,
-					"count": 9,
-					"heavy": 3
-				},
-				{
-					"at": 770,
-					"count": 9,
-					"heavy": 3
-				},
-				{
-					"at": 910,
-					"count": 8,
-					"heavy": 2
-				},
-				{
-					"at": 1040,
-					"count": 9,
-					"heavy": 3
-				},
-				{
-					"at": 1170,
-					"count": 11,
-					"heavy": 4
-				}
+				{"at": 90, "count": 6, "heavy": 1},
+				{"at": 170, "count": 6, "heavy": 1},
+				{"at": 250, "count": 7, "heavy": 2},
+				{"at": 320, "count": 7, "heavy": 2},
+				{"at": 400, "count": 7, "heavy": 2},
+				{"at": 480, "count": 8, "heavy": 2},
+				{"at": 570, "count": 8, "heavy": 2},
+				{"at": 680, "count": 8, "heavy": 3},
+				{"at": 820, "count": 9, "heavy": 3},
+				{"at": 1015, "count": 10, "heavy": 3}
 			]
+		}
+	],
+	"finds": [
+		{
+			"far": 8,
+			"loot": {"plank": 10, "stone": 6},
+			"text": "The old storehouse! Beams and blocks, still good."
+		},
+		{
+			"far": 9,
+			"loot": {"food": 6, "water": 6},
+			"text": "The old cellar: jars of dried food. A child's drawing shows Bob's ship."
+		},
+		{
+			"far": 11,
+			"loot": {"metal": 8},
+			"text": "The old forge. Somebody had learned to melt metal before the quake took it."
+		},
+		{
+			"far": 12,
+			"loot": {"metal": 6, "plank": 8},
+			"text": "The old meeting stone. Scratched into it: many Glimmers fled north, and Fizzers followed."
 		}
 	]
 }

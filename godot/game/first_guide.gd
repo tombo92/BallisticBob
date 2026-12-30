@@ -34,6 +34,7 @@ const PLACES := {
 	"dryer": "Fresh mushrooms are too soft to saw. Set up drying racks near the cutter and let the sun do it.",
 	"sawmill": "Now build a sawmill close by, it turns the dried stalks into planks.",
 	"quarry": "We still need stone. The more rocks around the quarry, the more it breaks.",
+	"house": "Glimmers need a roof. A mushroom house gives three more of them room.",
 	"hunter": "Food first! Skitterlings live in the mushroom woods. Put a hunting lodge next to them.",
 	"farm": "And now food! A garden wants open meadow and the pump close by, but no dust.",
 	"outpost": "The yellow posts are your border. A watch post widens it and guards us. Build one near the edge.",
@@ -59,6 +60,11 @@ func read(id: String) -> void:
 
 
 func step() -> Dictionary:
+	var crowd := _more_hands()
+	return crowd if not crowd.is_empty() else _lesson()
+
+
+func _lesson() -> Dictionary:
 	if level.result != "":
 		return _tell("", "", {"done": true})
 	if level.eco.buildings.size() == 1:
@@ -76,6 +82,19 @@ func step() -> Dictionary:
 		var seen: String = Lang.t("The ship flies again, but the Fizzers have seen it! Your watch post holds them off.")
 		return _tell("raid", seen, {})
 	return _ship()
+
+
+## A job waits and nobody is free: a house if the village is full, then a feast.
+func _more_hands() -> Dictionary:
+	var people := level.eco.people
+	if level.result != "" or people.free > 0 or not level.eco.buildings.any(People.needs_somebody):
+		return {}
+	if people.count() >= people.room():
+		return _place("house") if level.count_placed("house") == level.count_active("house") else {}
+	if people.feast_problem() != "":
+		return {}
+	return _tell("feast", Lang.t("Nobody is free. Hold a feast: the fire draws Glimmers out of the woods."),
+		{"point": "feast"})
 
 
 func _passed(id: String) -> bool:

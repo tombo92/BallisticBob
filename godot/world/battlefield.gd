@@ -36,7 +36,7 @@ func _init(view: FoeView) -> void:
 	add_child(_crowd)
 	add_child(effects)
 	_folk = Folk.new(_crowd)
-	for name in ["foe_tower", "keep", "banner", "rauscher", "rauscher_eye"]:
+	for name in ["foe_tower", "keep", "banner"]:
 		_crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true)
 	for name in ["shell", "flame", "bolt"]:
 		_crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true, false)
@@ -46,6 +46,7 @@ func _init(view: FoeView) -> void:
 	dome.height = 2.0
 	_crowd.add_kind("shield", dome, Materials.shaded("shield"), true, false)
 	_crowd.add_signs()
+	TarFoe.add_kinds(_crowd)
 	for f in _war.forts:
 		_state.append(_look(f))
 
@@ -67,6 +68,7 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 	_delta = delta
 	_clock += delta
 	_folk.clock = _clock
+	_folk.age = Upgrades.age(_war.eco)
 	_eye = eye
 	_screen = screen
 	_crowd.begin()
@@ -177,8 +179,7 @@ func _guards(f: Dictionary, _foot: Vector3, up: Vector3) -> void:
 		var at := _ground(spot)
 		var frame := Flora.stand(spot, at.length() + 0.002, front - spot, U * 0.92)
 		var pose := Transform3D(Basis(Vector3.RIGHT, push * 0.6), Vector3(0, hop * 0.08, push))
-		_crowd.put("rauscher", frame * pose)
-		_crowd.put("rauscher_eye", frame * pose * _folk.blink(i * 1.9, 0.25))
+		TarFoe.put(_crowd, frame * pose, _clock, i * 1.9 + f["id"], _folk.blink(i * 1.9, 0.25))
 		if i == 0 and f["guards"][0] < Conquest.GUARD_HP:
 			_crowd.bar(at + spot * 0.095, f["guards"][0] / Conquest.GUARD_HP, 0.05, _screen, Palette.HURT)
 
@@ -338,9 +339,7 @@ func _glimmer(t: Dictionary, row: int, part: float) -> void:
 	var hand := frame * Vector3(0.0, 0.24, 0.24)
 	var goal := _ground(_guard_spot(fort, way, 0)) * 1.025
 	if beat < 0.3:
-		var fly := hand.lerp(goal, beat / 0.3)
-		_crowd.put("bolt", Transform3D(Basis.looking_at(-(goal - hand), up) * Basis.from_scale(Vector3.ONE * U * 0.7), fly))
-		_crowd.halo(fly, Paint.CRYSTAL, 0.05, 0.9, _eye)
+		Garde.shot(_crowd, hand, goal, beat / 0.3, _folk.age, Paint.CRYSTAL, _eye)
 	elif beat - _delta / BLOW < 0.3:
 		effects.flash(goal, Paint.CRYSTAL, 0.1, 0.2)
 		effects.burst("spark", goal, Paint.CRYSTAL, 3, 0.018, 0.18, 0.35)

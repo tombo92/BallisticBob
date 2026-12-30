@@ -19,6 +19,7 @@
 		"woodcutter"
 	],
 	"allowed": [
+		"house",
 		"cannon",
 		"shipyard",
 		"outpost",
@@ -98,6 +99,7 @@
 		"built": "shipyard"
 	},
 	"people": 9,
+	"cap": 44,
 	"vein": 4,
 	"after": {
 		"enricher": [

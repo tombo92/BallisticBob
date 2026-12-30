@@ -17,6 +17,21 @@ func war_level(perks: Array = []) -> Level:
 	return Level.load_level(3, perks, "res://tests/fixtures/war.json")
 
 
+## For test players that are not about people: a house when the village is
+## full, a feast when nobody is free.
+func host(lv: Level, spare := 0) -> void:
+	var people := lv.eco.people
+	if people == null or people.free > spare or lv.result != "":
+		return
+	if people.feast_problem() == "":
+		people.feast()
+	elif people.count() >= people.room() and lv.count_placed("house") == lv.count_active("house") \
+			and lv.eco.stored(Economy.Ware.PLANK) >= 3:
+		var tile := Tutorial.new(lv).suggest("house")
+		if tile != -1:
+			lv.eco.build_with_road("house", tile)
+
+
 func check(cond: bool, msg: String) -> void:
 	if not cond:
 		failures.append(msg)

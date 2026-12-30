@@ -12,7 +12,7 @@ const NAMES := [
 	"log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel", "dried",
 	"mine", "smelter", "pit", "enricher", "reactor", "power", "field", "plate", "twin",
 	"capsule", "woodcutter", "dryer", "sawmill", "quarry", "well", "hunter", "farm", "outpost", "barracks",
-			"wall", "cannon", "shipyard",
+			"house", "wall", "cannon", "shipyard",
 	"tower", "keep", "shield", "foe", "ship", "glimmer",
 	"bob", "hand", "film", "home", "chart", "pause", "play", "close", "star", "wave", "path", "tap", "flag", "road",
 	"clock", "hammer", "trash", "sound", "mute", "lock", "check", "retry", "heart", "book",
@@ -31,7 +31,7 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, r: float, tint := Col
 			_garden(pen, name)
 		_ when name in IconTech.NAMES:
 			IconTech.draw(pen, name)
-		"capsule", "woodcutter", "dryer", "sawmill", "quarry", "outpost", "barracks", "wall", "cannon", "shipyard":
+		"capsule", "woodcutter", "dryer", "sawmill", "quarry", "outpost", "barracks", "house", "wall", "cannon", "shipyard":
 			_building(pen, name)
 		"tower", "keep", "shield", "foe", "ship", "glimmer":
 			_war(pen, name)
@@ -174,6 +174,14 @@ static func _building(p: Pen, name: String) -> void:
 			]), Palette.CRYSTAL)
 			if p.r >= SMALL:
 				p.solid(Pen.dome(Vector2(0, 0.88), 0.17, 0.45), Palette.DOOR)
+		"house":
+			p.solid(Pen.capsule(Vector2(0.0, 0.72), Vector2(0.0, 0.2), 0.42), Palette.MUSHROOM_STEM)
+			p.solid(PackedVector2Array([
+				Vector2(-0.88, 0.05), Vector2(-0.6, -0.55), Vector2(0.0, -0.82), Vector2(0.6, -0.55), Vector2(0.88, 0.05),
+			]), Palette.ROOF)
+			p.solid(Pen.capsule(Vector2(0.0, 0.78), Vector2(0.0, 0.5), 0.17), Palette.WOOD)
+			p.dot(Vector2(-0.35, -0.32), 0.13, Palette.MUSHROOM_STEM)
+			p.dot(Vector2(0.3, -0.25), 0.11, Palette.MUSHROOM_STEM)
 		"barracks":
 			p.solid(PackedVector2Array([
 				Vector2(-0.72, 0.82), Vector2(-0.72, -0.05), Vector2(0.5, -0.05), Vector2(0.5, 0.82),

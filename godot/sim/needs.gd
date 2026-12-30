@@ -13,6 +13,8 @@ var every := EVERY
 var missing: Array = []  ## wares of WARES that are missing right now
 var next_at := EVERY
 
+var _next_miss := 0.0  ## when the hunger counts again, 0 while everybody is fed
+
 var _eco: Economy
 
 
@@ -32,6 +34,13 @@ func tick() -> void:
 	else:
 		return
 	_eco.vigor = 1.0 if missing.is_empty() else WEAK
+	if missing.is_empty():
+		_next_miss = 0.0
+	elif _eco.people != null and _eco.time >= _next_miss:
+		# The first call only starts the clock: a late meal is no reason to leave.
+		if _next_miss > 0.0:
+			_eco.people.starve()
+		_next_miss = _eco.time + every
 	if missing.is_empty():
 		next_at = _eco.time + every
 		if _eco.people != null:

@@ -40,6 +40,7 @@ const WARE_AT := Vector3(0, 0.45, 0)  ## where a carried ware lies
 var clock := 0.0
 var skilled := false  ## with tool belt and goggles, set before put()
 var native := false  ## they still live as they always did: leaves, beads and bare feet
+var age := 1  ## of the village, 1..4: what the warriors wear
 var _crowd: Crowd
 
 
@@ -47,6 +48,8 @@ func _init(crowd: Crowd) -> void:
 	_crowd = crowd
 	for name in KINDS:
 		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true, name not in SMALL)
+	for name: String in Garde.KINDS:
+		crowd.add_kind(name, Garde.mesh(name), Materials.shaded("solid"), true, false)
 
 
 ## Draws one glimmer standing in `at`. `left` and `right` are arm angles (0
@@ -58,14 +61,34 @@ func put(at: Transform3D, job: String, own: float, left := HANG, right := HANG, 
 	if native and skilled:
 		_crowd.put("gear", at)
 	_crowd.put("face", at * blink(own, 0.33))
+	var held: Array = Garde.ARMS.get(job, [])
+	if not held.is_empty():
+		_crowd.put("garde%d" % clampi(age, 1, 4), at)
+		_crowd.put("garde_trim", at, tint)
 	for side in [-1.0, 1.0]:
 		var arm := _arm(at, side, left if side < 0.0 else right)
 		_crowd.put("paw" if native else "arm", arm)
 		if not native:
 			_crowd.put("glove", arm, tint)
+		_hold(arm, held, side, tint)
 		var swing: float = sin(step) * side
 		var boot := Vector3(side * 0.06, maxf(0.0, cos(step) * side) * 0.035 * float(step != 0.0), swing * 0.055)
 		_crowd.put("foot" if native else "boot", at * Transform3D(Basis.IDENTITY, boot))
+
+
+## What a warrior has in the hand on `side`.
+func _hold(arm: Transform3D, held: Array, side: float, tint: Color) -> void:
+	var blade := "blade_power" if age >= 4 else "blade"
+	if side < 0.0:
+		if "shield" in held:
+			_crowd.put("shield", arm)
+			_crowd.put("shield_rim", arm, tint)
+		elif "blade_left" in held:
+			_crowd.put(blade, arm)
+	elif "blade" in held:
+		_crowd.put(blade, arm)
+	elif "sling" in held:
+		_crowd.put("sling", arm)
 
 
 ## The hammer in the right hand; `blow` 1 is up, 0 has hit.

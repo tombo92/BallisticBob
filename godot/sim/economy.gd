@@ -60,6 +60,9 @@ const TYPES := {
 		"cost": {Ware.PLANK: 2}, "build_time": 6.0, "input": -1, "output": Ware.WATER, "cycle": 5.0,
 		"needs_terrain": Planet.Terrain.LAKE, "reach": 2, "hp": 8.0,
 	},
+	"house": {
+		"cost": {Ware.PLANK: 3}, "build_time": 7.0, "input": -1, "output": -1, "cycle": 0.0, "hp": 8.0,
+	},
 	"hunter": {
 		"cost": {Ware.PLANK: 2}, "build_time": 6.0, "input": -1, "output": Ware.FOOD, "cycle": 5.0,
 		"needs_terrain": Planet.Terrain.FOREST, "reach": 3, "hp": 8.0,

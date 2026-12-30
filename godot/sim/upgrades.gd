@@ -23,9 +23,18 @@ static func stage(b: Dictionary) -> int:
 	return int(b.get("stage", 1))
 
 
+## The age the village has reached: that of its most advanced house.
+static func age(eco: Economy) -> int:
+	var best := 1
+	for b in eco.buildings:
+		if b["state"] != Economy.State.DESTROYED:
+			best = maxi(best, stage(b))
+	return best
+
+
 ## Whether `b` is of a kind that grows at all.
 static func grows(b: Dictionary) -> bool:
-	return b["type"] == "outpost" or Economy.TYPES[b["type"]]["output"] != -1
+	return b["type"] in ["outpost", "house"] or Economy.TYPES[b["type"]]["output"] != -1
 
 
 static func is_growing(b: Dictionary) -> bool:

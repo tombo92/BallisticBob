@@ -56,6 +56,16 @@ static func _grow(s: Sculpt, type: String, n: int) -> void:
 			_cooling(s, n)
 		"hunter":
 			_lookout(s, n)
+		"house":
+			_neighbours(s, n)
+
+
+## Every stage adds a smaller mushroom home beside the first.
+static func _neighbours(s: Sculpt, n: int) -> void:
+	var caps := [Color(0.3, 0.72, 0.8), Color(0.82, 0.42, 0.78), Color(0.95, 0.7, 0.25)]
+	var spots := [Vector3(0.66, 0, 0.3), Vector3(-0.74, 0, 0.34), Vector3(0.5, 0, -0.66)]
+	for i in n - 1:
+		Houses._cottage(s, spots[i], 0.55, caps[i])
 
 
 ## The house turns into a giant mushroom.

@@ -10,31 +10,50 @@ const JOB := {"raider": "hopper", "ram": "shieldbearer", "catapult": "thrower"}
 const ENGINES := ["ram", "catapult"]  ## pushed ahead by their Glimmer
 const TOWER := 0.14
 const SHOT_FLIES := 0.4  ## seconds a shot of a tower is in the air
+const BLOW := 1.1  ## seconds of one swing in close combat
+const HIT := 0.56  ## share of the swing at which it lands
+const CHARGE := 0.6  ## seconds the front rank takes to close in
+const FRONT := 4  ## warriors of a squad who fight man to man
+const CHIEF := 1.9  ## size of a chieftain
+const STAR := Color(1.0, 0.88, 0.45)
+
+var effects := Effects.new()
 
 var _view: PlanetView
 var _army: Army
 var _crowd := Crowd.new()
 var _folk: Folk
 var _clock := 0.0
-
+var _delta := 0.0
+var _since := {}  ## squad id -> when its fight began
+var _guards := {}  ## camp id -> guards seen last, to notice who falls
+var _knocked := {}  ## guard (camp id, index) -> seconds since a blow landed on it
 
 func _init(view: PlanetView) -> void:
 	_view = view
 	_army = view.level.army
 	add_child(_crowd)
+	add_child(effects)
 	_folk = Folk.new(_crowd)
-	for name in ["foe_tower", "rauscher", "rauscher_eye", "rubble"]:
+	_crowd.add_kind("bolt", Creatures.mesh("bolt"), Materials.shaded("solid"), true, false)
+	_crowd.add_kind("chief_crown", Creatures.mesh("chief_crown"), Materials.shaded("solid"), true)
+	for name in ["foe_tower", "rubble"]:
 		var mesh: Mesh = Houses.part_mesh(name) if name == "rubble" else Creatures.mesh(name)
 		_crowd.add_kind(name, mesh, Materials.shaded("solid"), true)
 	for kind: String in ENGINES:
 		_crowd.add_kind("engine_" + kind, Houses.part_mesh("engine_" + kind), Materials.shaded("solid"), true)
 	_crowd.add_signs()
+	TarFoe.add_kinds(_crowd)
 
 
 func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 	_clock += delta
+	_delta = delta
 	_folk.clock = _clock
+	_folk.age = Upgrades.age(_view.eco)
 	_crowd.begin()
+	for key in _knocked:
+		_knocked[key] += delta
 	if _army != null:
 		for camp in _army.camps:
 			_camp(camp, eye, screen)
@@ -46,6 +65,7 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 	if blight != null and blight.cleaning != -1:
 		_cleaner(blight.cleaning, eye)
 	_crowd.finish()
+	effects.update(delta)
 
 
 func _ground(up: Vector3) -> Vector3:
@@ -56,33 +76,82 @@ func _camp(camp: Dictionary, eye: Vector3, screen: Basis) -> void:
 	var up: Vector3 = _view.planet.centers[camp["tile"]]
 	var foot: Vector3 = _ground(up)
 	var side: Vector3 = Flora.tangent(up)
+	_fallen(camp)
 	if camp["razed"]:
 		_crowd.put("rubble", Flora.stand(up, foot.length(), side, 0.2))
 		return
 	_crowd.put("foe_tower", Flora.stand(up, foot.length(), side, TOWER))
 	var fight: bool = _view.eco.time - camp["hit_at"] < 0.3
 	for i in camp["guards"].size():
-		var spot: Vector3 = (up + side.rotated(up, i * TAU / 6.0 + i / 6 * 0.5) * (0.085 + 0.025 * (i / 6))).normalized()
-		var hop: float = absf(sin(_clock * (7.0 if fight else 2.4) + i * 1.7)) * 0.08
-		var facing: Vector3 = spot - up
-		var lunge := 0.0
-		if fight:
-			var foe := _nearest_squad(camp)
-			if foe != Vector3.ZERO:
-				facing = foe - spot
-				lunge = maxf(0.0, sin(_clock * 9.0 + i * 2.0)) * 0.3
-		var frame: Transform3D = Flora.stand(spot, _ground(spot).length() + 0.002, facing, Settlement.U * 0.85)
-		var at := frame * Transform3D(Basis.IDENTITY, Vector3(0, hop, lunge))
-		_crowd.put("rauscher", at)
-		_crowd.put("rauscher_eye", at * _folk.blink(i * 1.9, 0.25))
-		var kind: String = camp["guards"][i]["kind"]
-		_crowd.halo(_ground(spot) + spot * 0.085, TINT[kind], 0.035, 1.0, eye)
+		_guard(camp, i, fight, eye)
 	_shot(camp, foot + up * 0.26, eye)
 	if fight:
 		var left := 0.0
 		for guard in camp["guards"]:
 			left += guard["hp"]
-		_crowd.bar(foot + up * 0.27, left / (camp["guards"].size() * Army.HP), 0.11, screen, Palette.HURT)
+		_crowd.bar(foot + up * 0.27, left / Army.full_strength(camp), 0.11, screen, Palette.HURT)
+
+
+## Where guard `i` of the camp stands.
+func _guard_spot(camp: Dictionary, i: int) -> Vector3:
+	var up: Vector3 = _view.planet.centers[camp["tile"]]
+	var turn := i * TAU / 6.0 + i / 6 * 0.5
+	var far := 0.085 + 0.025 * (i / 6)
+	# The one in front of the squad is the one it fights.
+	var squad := _nearest_squad(camp)
+	var ahead := Flora.tangent(up)
+	if squad != Vector3.ZERO:
+		ahead = (squad - up).slide(up).normalized()
+		turn = ((i + 1) / 2) * (0.6 if i % 2 == 0 else -0.6)
+	return (up + ahead.rotated(up, turn) * far).normalized()
+
+
+func _guard(camp: Dictionary, i: int, fight: bool, eye: Vector3) -> void:
+	var up: Vector3 = _view.planet.centers[camp["tile"]]
+	var guard: Dictionary = camp["guards"][i]
+	var chief: bool = guard.get("chief", false)
+	var spot := _guard_spot(camp, i)
+	var hop: float = absf(sin(_clock * (7.0 if fight else 2.4) + i * 1.7)) * 0.08
+	var facing: Vector3 = spot - up
+	var lunge := 0.0
+	if fight:
+		var foe := _nearest_squad(camp)
+		if foe != Vector3.ZERO:
+			facing = foe - spot
+			lunge = Garde.blow(fposmod(_clock / BLOW + i * 0.27 + 0.5, 1.0))
+	var since: float = _knocked.get(Vector2i(camp["id"], i), 9.0)
+	var knock := maxf(0.0, 1.0 - since * 4.0)
+	var size: float = Settlement.U * 0.85 * (CHIEF if chief else 1.0)
+	var frame: Transform3D = Flora.stand(spot, _ground(spot).length() + 0.002, facing, size)
+	var squash := Basis.from_scale(Vector3(1.0 + knock * 0.3, 1.0 - knock * 0.3, 1.0 + knock * 0.3))
+	var pose := Transform3D(Basis(Vector3.RIGHT, -knock * 0.35) * squash, Vector3(0, hop, lunge * 0.4 - knock * 0.35))
+	var at := frame * pose
+	var glare: float = 1.0 + maxf(0.0, 1.0 - since * 7.0) * 1.6
+	TarFoe.put(_crowd, at, _clock, i * 1.9 + camp["id"], _folk.blink(i * 1.9, 0.25), Color(glare, glare, glare))
+	var high := 0.085
+	if chief:
+		_crowd.put("chief_crown", at)
+		high = 0.135
+	_crowd.halo(_ground(spot) + spot * high, TINT[guard["kind"]], 0.05 if chief else 0.035, 1.0, eye)
+
+
+## Bursts what was a guard a moment ago; the chieftain goes with a bang.
+func _fallen(camp: Dictionary) -> void:
+	var now: int = camp["guards"].size()
+	var before: int = _guards.get(camp["id"], now)
+	_guards[camp["id"]] = now
+	if now >= before:
+		return
+	var spot := _guard_spot(camp, 0)
+	var heart := _ground(spot) + spot * 0.03
+	var chief := now == 0
+	effects.flash(heart, Color(0.75, 0.55, 1.0), 0.45 if chief else 0.22, 0.35)
+	effects.burst("chip", heart, Paint.RAUSCHER, 24 if chief else 9, 0.016 if chief else 0.01, 0.34, 0.9)
+	Sfx.play("break" if chief else "fall", 200)
+	if chief:
+		effects.confetti(heart + spot * 0.08)
+		effects.firework(heart + spot * 0.25)
+		_view.shake(0.012)
 
 
 func _nearest_squad(camp: Dictionary) -> Vector3:
@@ -139,24 +208,77 @@ func _post(post: Dictionary, eye: Vector3) -> void:
 
 func _squad(squad: Dictionary, part: float, eye: Vector3) -> void:
 	var way: Vector3 = _army.squad_dir(squad, part)
-	var goal: Vector3 = _view.planet.centers[_army.camps[squad["camp"]]["tile"]]
+	var camp: Dictionary = _army.camps[squad["camp"]]
+	var goal: Vector3 = _view.planet.centers[camp["tile"]]
 	var ahead: Vector3 = (goal - way).slide(way).normalized()
+	var fight: bool = squad["fighting"] and not camp["guards"].is_empty()
+	var charged := 0.0
+	if fight:
+		if not _since.has(squad["id"]):
+			_since[squad["id"]] = _clock
+		charged = smoothstep(0.0, CHARGE, _clock - _since[squad["id"]])
+	else:
+		_since.erase(squad["id"])
 	for row in squad["units"].size():
 		var kind: String = squad["units"][row]["kind"]
 		var side: Vector3 = way.cross(ahead) * ((row % 4) - 1.5) * 0.045
 		var up: Vector3 = (way + side - ahead * (row / 4) * 0.05).normalized()
+		if fight and row < FRONT and kind != "catapult":
+			_duel(camp, row, kind, up, charged, eye)
+			continue
 		var at := _ground(up)
 		var frame: Transform3D = Flora.stand(up, at.length() + 0.002, ahead, Settlement.FOLK * 1.15)
 		var step: float = _clock * 12.0 + row * 2.0
-		if squad["fighting"]:
-			var blow: float = maxf(0.0, sin(_clock * 9.0 + row)) * 0.35
-			_folk.put(frame * Transform3D(Basis.IDENTITY, Vector3(0, blow * 0.3, blow)), JOB[kind], row, -1.6, -1.6)
+		if fight:
+			var cheer := absf(sin(_clock * 5.0 + row * 1.3))
+			var jump := frame * Transform3D(Basis.IDENTITY, Vector3(0, cheer * 0.12, 0))
+			_folk.put(jump, JOB[kind], row, -2.6 * cheer, -2.6 * cheer)
 		else:
 			_folk.put(frame, JOB[kind], row, sin(step) * 0.6, -sin(step) * 0.6, step)
 		if kind in ENGINES:
-			var swing: float = maxf(0.0, sin(_clock * 4.0 + row)) if squad["fighting"] else 0.0
-			var shift := Vector3(0, 0, 0.62 + (swing * 0.3 if kind == "ram" else 0.0))
-			_crowd.put("engine_" + kind, frame * Transform3D(Basis.IDENTITY, shift))
-			if kind == "catapult" and swing > 0.6:
-				_crowd.halo(at + up * (0.06 + swing * 0.06) + ahead * 0.05, TINT[kind], 0.03, 1.4, eye)
+			_engine(camp, kind, row, frame, at, up, fight, eye)
 		_crowd.halo(at + up * 0.085, TINT[kind], 0.035, 1.0, eye)
+
+
+## A ram beside its Glimmer swings, a catapult throws.
+func _engine(camp: Dictionary, kind: String, row: int, frame: Transform3D, at: Vector3, up: Vector3, fight: bool,
+		eye: Vector3) -> void:
+	var k := fposmod(_clock / (BLOW * 1.6) + row * 0.21, 1.0)
+	var swing := Garde.blow(k) if fight else 0.0
+	var shift := Vector3(0, 0, 0.62 + (swing * 0.4 if kind == "ram" else 0.0))
+	_crowd.put("engine_" + kind, frame * Transform3D(Basis.IDENTITY, shift))
+	if kind != "catapult" or not fight or k < HIT or k > HIT + 0.3:
+		return
+	var spot := _guard_spot(camp, 0)
+	Garde.shot(_crowd, at + up * 0.075, _ground(spot) + spot * 0.03, (k - HIT) / 0.3, _folk.age, TINT[kind], eye)
+
+
+## One of the front rank against a guard: draws back, strikes, and the guard
+## flies back in a star of sparks.
+func _duel(camp: Dictionary, row: int, kind: String, from: Vector3, charged: float, eye: Vector3) -> void:
+	var i: int = row % camp["guards"].size()
+	var mark := _guard_spot(camp, i)
+	var big: float = CHIEF if camp["guards"][i].get("chief", false) else 1.0
+	var out := (from - mark).slide(mark).normalized()
+	out = out.rotated(mark, (row / camp["guards"].size()) * 0.9)
+	var close := (mark + out * 0.03 * (0.6 + 0.4 * big)).normalized()
+	var up := from.slerp(close, charged).normalized()
+	var at := _ground(up)
+	var k := fposmod(_clock / BLOW + i * 0.27 + row * 0.05, 1.0)
+	var push := Garde.blow(k) * charged
+	var frame: Transform3D = Flora.stand(up, at.length() + 0.002, (mark - up).slide(up), Settlement.FOLK * 1.15)
+	var lean := Transform3D(Basis(Vector3.RIGHT, push * 0.55), Vector3(0, maxf(0.0, push) * 0.12, push * 0.45))
+	var arm := -2.9 if push < 0.0 else lerpf(-2.9, -0.7, clampf(push / 0.55, 0.0, 1.0))
+	var step := _clock * 16.0 if charged < 1.0 else 0.0
+	_folk.put(frame * lean, JOB[kind], row, -1.3, arm, step)
+	_crowd.halo(at + up * 0.085, TINT[kind], 0.035, 1.0, eye)
+	if kind == "ram":
+		_crowd.put("engine_ram", frame * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.3 + push * 0.5)))
+	if charged < 1.0 or k < HIT or k - _delta / BLOW >= HIT:
+		return
+	_knocked[Vector2i(camp["id"], i)] = 0.0
+	var contact := _ground(mark.slerp(up, 0.4)) + mark * 0.035 * big
+	effects.flash(contact, STAR, 0.14 * big, 0.16)
+	effects.burst("spark", contact, STAR, 8, 0.022, 0.3, 0.3)
+	effects.dust(_ground(mark), Settlement.DUST, 3, 0.014, 0.08)
+	Sfx.play("bite", 180)
