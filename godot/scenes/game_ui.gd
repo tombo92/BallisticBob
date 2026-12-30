@@ -27,6 +27,7 @@ var cards: Cards
 var _stock := {}  ## ware -> its pill
 var _people: Dictionary  ## the pill with the glimmers who have no job yet
 var _free := 0
+var _warriors: Dictionary  ## the pill with the warriors at home, {} without any
 var _power: Dictionary  ## the pill of the reactor, hidden until one stands
 var _powered := false
 var _first_row: HBoxContainer
@@ -288,6 +289,10 @@ func _build_left() -> Control:
 	_free = level.eco.people.free
 	_people = UiKit.pill("glimmer", str(_free))
 	row.add_child(_people["root"])
+	_warriors = {}
+	if level.eco.garrison != null:
+		_warriors = UiKit.pill("shield", "")
+		row.add_child(_warriors["root"])
 	_power = UiKit.pill("power", "")
 	_power["root"].visible = false
 	row.add_child(_power["root"])
@@ -388,6 +393,9 @@ func _update_left() -> void:
 		_free = free
 	if _crew != null and _crew.visible:
 		_crew.refresh()
+	if not _warriors.is_empty():
+		var ready := level.eco.garrison.home.size() + (level.army.at_home() if level.army != null else 0)
+		_warriors["label"].text = str(ready)
 	_update_power()
 	_goal["label"].text = "%d/%d" % level.progress()
 	_tell_finds()
@@ -552,12 +560,12 @@ func _build_system() -> Control:
 	return _system
 
 
-## With metal there are too many pills for one row of a phone.
+## With metal or warriors there are too many pills for one row of a phone.
 func _wrap_stock(two_rows: bool) -> void:
 	if two_rows == _second_row.visible:
 		return
 	_second_row.visible = two_rows
-	for pill in [_people, _power, _goal]:
+	for pill in [_people, _warriors, _power, _goal].filter(func(p: Dictionary) -> bool: return not p.is_empty()):
 		pill["root"].reparent(_second_row if two_rows else _first_row, false)
 	_stock_card.reset_size()
 
@@ -606,7 +614,7 @@ func _update_layout() -> void:
 		left = 120.0
 	var aside_camp := camp_panel.taken() if camp_panel != null else 0.0
 	view.side_shift = (maxf(maxf(panel.taken(), aside_camp), unit_panel.taken()) - left) / 2.0
-	_wrap_stock(narrow and _stock.has(Economy.Ware.METAL))
+	_wrap_stock(narrow and (_stock.has(Economy.Ware.METAL) or not _warriors.is_empty()))
 	var toast: Control = _toast["root"]
 	var aside := panel.taken() if panel.visible else 0.0
 	toast.position.x = (_system.get_viewport_rect().size.x - aside - toast.size.x) / 2.0 - toast.get_parent().offset_left

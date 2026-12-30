@@ -161,8 +161,14 @@ func _play(lv: Level, idea: String) -> void:
 			var post: bool = plan[0] == "outpost"  # where the red points are
 			lv.eco.build_with_road(plan[0], guide.best_post() if post else guide.suggest(plan[0]))
 			plan.pop_front()
-		if plan.is_empty() and lv.count_placed("cannon") == 0:
-			plan.append("cannon")  # what falls is built again
+		# What falls is built again: a site is gone at the first blow.
+		if plan.is_empty():
+			for type: String in ["cannon", "reactor", "enricher", "pit", "shipyard", "woodcutter"]:
+				if lv.count_placed(type) == 0:
+					plan.append(type)
+					break
+			if plan.is_empty() and lv.count_placed("outpost") < 3:
+				plan.append("outpost")
 		for b in lv.eco.buildings:
 			if b["type"] == "reactor":
 				b["use"] = "cannons"

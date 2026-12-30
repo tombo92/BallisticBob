@@ -13,6 +13,7 @@ const SHOT_FLIES := 0.4  ## seconds a shot of a tower is in the air
 const BLOW := 1.1  ## seconds of one swing in close combat
 const HIT := 0.56  ## share of the swing at which it lands
 const CHARGE := 0.6  ## seconds the front rank takes to close in
+const RANK := 0.42  ## tiles from one pair of a squad to the next
 const FRONT := 4  ## warriors of a squad who fight man to man
 const CHIEF := 1.9  ## size of a chieftain
 const STAR := Color(1.0, 0.88, 0.45)
@@ -225,7 +226,7 @@ func _squad(squad: Dictionary, part: float, eye: Vector3) -> void:
 	var way: Vector3 = _army.squad_dir(squad, part)
 	var camp: Dictionary = _army.camps[squad["camp"]]
 	var goal: Vector3 = _view.planet.centers[camp["tile"]]
-	var ahead: Vector3 = (goal - way).slide(way).normalized()
+	var to_camp: Vector3 = (goal - way).slide(way).normalized()
 	var fight: bool = squad["fighting"] and not camp["guards"].is_empty()
 	var charged := 0.0
 	if fight:
@@ -235,9 +236,15 @@ func _squad(squad: Dictionary, part: float, eye: Vector3) -> void:
 	else:
 		_since.erase(squad["id"])
 	for row in squad["units"].size():
+		var ahead := to_camp
 		var kind: String = squad["units"][row]["kind"]
-		var side: Vector3 = way.cross(ahead) * ((row % 4) - 1.5) * 0.045
-		var up: Vector3 = (way + side - ahead * (row / 4) * 0.05).normalized()
+		# Two abreast, each pair a little behind the one before, along the way.
+		var march := _march(squad, part, row)
+		if march.is_empty():
+			continue  # not out of the ship yet
+		var up: Vector3 = march[0]
+		if not fight:
+			ahead = march[1]
 		if fight and row < FRONT and kind != "catapult":
 			_duel(camp, row, kind, up, charged, eye)
 			continue
@@ -253,6 +260,34 @@ func _squad(squad: Dictionary, part: float, eye: Vector3) -> void:
 		if kind in ENGINES:
 			_engine(camp, kind, row, frame, at, up, fight, eye)
 		_crowd.halo(at + up * 0.085, TINT[kind], 0.035, 1.0, eye)
+
+
+## Where warrior `row` of the squad walks and where he looks: [up, ahead], or
+## empty while he has not set off.
+func _march(squad: Dictionary, part: float, row: int) -> Array:
+	var path: PackedInt32Array = squad["path"]
+	var home: bool = squad.get("home", false)
+	@warning_ignore("integer_division")
+	var lag := (row / 2) * RANK
+	var at: float = lerpf(squad["before"], squad["pos"], part) + (lag if home else -lag)
+	if at < 0.0 or at > path.size() - 1.0:
+		return []
+	var here := _on_way(path, at)
+	var ahead := (_on_way(path, at + 0.35) - _on_way(path, at - 0.35)).slide(here).normalized()
+	if home:
+		ahead = -ahead
+	var side := here.cross(ahead) * (0.024 if row % 2 == 0 else -0.024)
+	return [(here + side).normalized(), ahead]
+
+
+## The way with its corners rounded off.
+func _on_way(path: PackedInt32Array, at: float) -> Vector3:
+	var sum := Vector3.ZERO
+	for off: float in [-0.5, 0.0, 0.5]:
+		var pos := clampf(at + off, 0.0, path.size() - 1.0)
+		var i := mini(int(pos), path.size() - 2)
+		sum += _view.planet.centers[path[i]].slerp(_view.planet.centers[path[i + 1]], pos - i)
+	return sum.normalized()
 
 
 ## A ram beside its Glimmer swings, a catapult throws.

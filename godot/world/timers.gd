@@ -22,7 +22,10 @@ func show_state(eco: Economy) -> void:
 		if b["state"] == Economy.State.DESTROYED:
 			continue
 		var growing: bool = Upgrades.is_growing(b)
+		var drilling: bool = b.get("training", "") != "" and b["state"] == Economy.State.ACTIVE
 		var left: float = b["upgrade_left"] / eco.vigor if growing else SidePanel.seconds_left(eco, b)
+		if drilling and not growing:
+			left = (Army.DRILL - b["drilled"]) / eco.vigor
 		if left < 0.0:
 			continue
 		var spec: Dictionary = Economy.TYPES[b["type"]]
@@ -30,6 +33,8 @@ func show_state(eco: Economy) -> void:
 		var share: float = b["progress"] if site else b["timer"] / maxf(spec["cycle"], 1.0)
 		if growing:
 			share = 1.0 - b["upgrade_left"] / Upgrades.takes(Upgrades.stage(b) + 1)
+		elif drilling:
+			share = b["drilled"] / Army.DRILL
 		var ring := _ring_of(eco, b)
 		(ring["ring"] as ShaderMaterial).set_shader_parameter("share", clampf(share, 0.0, 1.0))
 		(ring["ring"] as ShaderMaterial).set_shader_parameter("tint",

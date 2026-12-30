@@ -35,8 +35,29 @@ func test_only_so_many_carry_and_build_at_once() -> void:
 	var most_building := 0
 	for i in 600:
 		lv.advance(0.5)
-		most_carrying = maxi(most_carrying, Crew.busy(lv.eco, "carrier"))
+		most_carrying = maxi(most_carrying, lv.eco.roads.filter(func(r: Dictionary) -> bool:
+			return not r["gone"] and r["carrier"].get("manned", false) and not r["carrier"].get("stuck", false)).size())
 		most_building = maxi(most_building, Crew.busy(lv.eco, "builder"))
 	check(most_carrying <= 2, "two carry (%d)" % most_carrying)
 	check(most_building == 1, "one builds (%d)" % most_building)
 	check(lv.count_active("woodcutter") >= 4, "and all get built, one after the other")
+
+
+func test_a_carrier_keeps_its_road() -> void:
+	var lv := _village()
+	for tile in lv.eco.planet.centers.size():
+		if lv.eco.build_with_road("woodcutter", tile) == "":
+			break
+	lv.advance(60.0)
+	var served := func() -> Array:
+		return lv.eco.roads.filter(func(r: Dictionary) -> bool:
+			return not r["gone"] and r["carrier"].get("manned", false)).map(func(r: Dictionary) -> int: return r["id"])
+	var before: Array = served.call()
+	check(before.size() == mini(2, lv.eco.roads.size()), "both have a road")
+	var changes := 0
+	for i in 120:
+		lv.advance(0.5)
+		if served.call() != before:
+			before = served.call()
+			changes += 1
+	check(changes <= 6, "they do not hop about (%d changes in a minute)" % changes)

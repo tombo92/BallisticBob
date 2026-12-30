@@ -131,7 +131,7 @@ var market_every := 0.0  ## seconds between gifts of one plank and one stone, 0:
 var market_at := 0.0
 var planet: Planet
 var cleared := {}  ## tile -> time when forest or rock that was worked away, see sim/land.gd
-var _turn := 0  ## which road a free carrier looks at first
+var porters: Array[Dictionary] = []  ## carriers on their way to another road, see Porters
 var first_ware := -1  ## the ware carriers take before all others, -1: none
 var bridged := {}  ## tile -> true: water a bridge has been built over
 var hunted := {}  ## tile -> time when its animal was hunted
@@ -335,7 +335,7 @@ func build_with_road(type: String, tile: int, at := Vector3.ZERO, door := Vector
 	sites.put(tile, at)
 	if not had_flag:
 		sites.ease_aside(flag, (at + door * FLAG_AWAY).normalized() if door != Vector3.ZERO else Vector3.ZERO)
-	if not had_flag and not link_to_network(flag):
+	if not _on_network(flag) and not link_to_network(flag):
 		return "no road"  # stands, but the player has to draw a road
 	return ""
 
@@ -354,7 +354,13 @@ func site_problem(type: String, tile: int) -> String:
 		return terrain
 	if sites.fit(tile, planet.centers[tile]) == Vector3.ZERO:
 		return "too close"
-	return "" if flag_for(type, tile) != -1 else "no room for its flag"
+	return "" if flag_for(type, tile) != -1 else _no_flag(type, tile)
+
+
+## Why no neighbour of `tile` can be the flag of `type`.
+func _no_flag(type: String, tile: int) -> String:
+	var roomy := Array(planet.neighbours[tile]).any(func(f: int) -> bool: return placement_problem(type, tile, f) == "")
+	return "no way there" if roomy else "no room for its flag"
 
 
 ## Whether the ground of `tile` can carry a `type` at all: a house wants open
@@ -383,10 +389,10 @@ func flag_for(type: String, tile: int, at := Vector3.ZERO, door := Vector3.ZERO)
 	var options := Array(planet.neighbours[tile])
 	options.sort()
 	for f in options:
-		if flags.has(f) and placement_problem(type, tile, f) == "":
+		if flags.has(f) and placement_problem(type, tile, f) == "" and _can_reach(f, tile):
 			return f
 	for f in options:
-		if placement_problem(type, tile, f) == "":
+		if placement_problem(type, tile, f) == "" and _can_reach(f, tile):
 			return f
 	return -1
 
@@ -395,7 +401,7 @@ func _flag_before(type: String, tile: int, at: Vector3, door: Vector3) -> int:
 	var best := -1
 	var most := -INF
 	for f in planet.neighbours[tile]:
-		if placement_problem(type, tile, f) != "":
+		if placement_problem(type, tile, f) != "" or not _can_reach(f, tile):
 			continue
 		var fits := (sites.spot(f) - at).normalized().dot(door) + (0.15 if flags.has(f) else 0.0)
 		if fits > most:
@@ -410,9 +416,20 @@ func link_to_network(flag: int) -> bool:
 	return to != -1 and connect_flags(flag, to) != -1
 
 
-## The first other flag that a walk over free tiles from `flag` comes to.
-func _nearest_flag(flag: int) -> int:
-	var seen := {flag: true}
+## Whether a carrier can walk from the ship to the flag on `tile`.
+func _on_network(tile: int) -> bool:
+	return capsule_id < 0 or (flags.has(tile) and _distance(capsule()["flag"], tile) != INF)
+
+
+## Whether a flag on `flag` for a house on `tile` is, or can be, linked to the ship.
+func _can_reach(flag: int, tile: int) -> bool:
+	return _on_network(flag) or _nearest_flag(flag, tile) != -1
+
+
+## The first flag of the ship's network that a walk over free tiles from `flag`
+## comes to, not leading over `taken`.
+func _nearest_flag(flag: int, taken := -1) -> int:
+	var seen := {flag: true, taken: true}
 	var queue := [flag]
 	var head := 0
 	while head < queue.size():
@@ -424,8 +441,10 @@ func _nearest_flag(flag: int) -> int:
 				continue
 			seen[n] = true
 			if flags.has(n):
-				return n
-			if not _occupied.has(n) and Land.is_open(self, n):
+				if _on_network(n):
+					return n
+				continue
+			if Roadworks.is_free(self, n):
 				queue.append(n)
 	return -1
 
@@ -453,7 +472,9 @@ func damage(building_id: int, amount: float) -> bool:
 	var b: Dictionary = buildings[building_id]
 	if b["state"] == State.DESTROYED:
 		return false
-	b["hp"] = maxf(0.0, b["hp"] - amount * softness * screen)
+	# What is still being built has no walls yet: the first blow brings it down.
+	var blow: float = b["hp"] if b["state"] == State.CONSTRUCTION else amount * softness * screen
+	b["hp"] = maxf(0.0, b["hp"] - blow)
 	b["hit_at"] = time
 	if b["hp"] > 0.0:
 		return false
@@ -726,20 +747,16 @@ func _deliver(b: Dictionary, type: int) -> void:
 
 
 func _update_carriers() -> void:
-	var limit := Crew.limit(self, "carrier")
-	var busy := Crew.busy(self, "carrier") if Crew.manned(self) else 0
-	# With fewer carriers than roads they take turns, so no road is forgotten.
-	_turn = (_turn + 1) % maxi(1, roads.size()) if Crew.manned(self) else 0
-	for i in roads.size():
-		var road: Dictionary = roads[(i + _turn) % roads.size()]
+	Porters.tick(self)
+	var everyone := not Crew.manned(self)
+	for road in roads:
 		if road["gone"]:
 			continue
 		var c: Dictionary = road["carrier"]
 		var last: float = road["path"].size() - 1
 		var pace: float = carrier_speed * vigor * Roadworks.PACE[Roadworks.level_of(road)]
-		if c["target"] < 0.0 and busy < limit:
+		if c["target"] < 0.0 and (everyone or c.get("manned", false)):
 			_pick_job(road)
-			busy += int(c["target"] >= 0.0)
 		if c["target"] < 0.0:
 			# Idle carriers drift back to the middle of their road.
 			c["pos"] = move_toward(c["pos"], last / 2.0, pace * TICK)

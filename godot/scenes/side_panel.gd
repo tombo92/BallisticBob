@@ -131,7 +131,11 @@ func open(at: int, point := Vector3.ZERO) -> void:
 	tile = at
 	view.mark_tile(at)
 	view.marks.mark_area(PackedInt32Array())
-	if use == "" and Land.is_open(eco, at):
+	# A river under the finger offers the bridge.
+	var river: bool = eco.planet.river.has(at) and eco.planet.terrain[at] == Planet.Terrain.LAKE \
+			and "bridge" in level.allowed
+	if use == "" and (river or Land.is_open(eco, at)):
+		type = "bridge" if river else "" if type == "bridge" else type
 		_wish = point if point != Vector3.ZERO else eco.planet.centers[at]
 		_open_build_menu()
 	else:

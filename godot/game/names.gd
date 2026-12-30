@@ -109,6 +109,7 @@ const PROBLEMS := {
 	"no metal yet": "Needs metal: dig ore and melt it first.",
 	"no power yet": "Needs power: a reactor has to burn.",
 	"no warriors": "No warriors ready",
+	"no way there": "No way leads there. A river needs a bridge",
 	"outside border": "Outside your border. A watch post widens it.",
 	"infected ground": "Infected ground. Beat the Fizzers, then your Glimmers clean it.",
 	"fort before it": "Capture the tower before it first",

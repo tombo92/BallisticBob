@@ -107,7 +107,7 @@
 		"built": "shipyard"
 	},
 	"people": 9,
-	"crew": {"carrier": 12, "builder": 3, "cleaner": 1},
+	"crew": {"carrier": 30, "builder": 4, "cleaner": 1},
 	"warriors": 18,
 	"cap": 120,
 	"vein": 4,
