@@ -30,6 +30,9 @@ var _work: Meter
 var _holds: Label  ## what lies in the house and at its flag
 var _repair: Button
 var _tear: Button
+var _chips: HFlowContainer
+var _tab := "store"
+var _built_for := ""  ## see GrowSigns.state_key
 var _drill: Dictionary = {}  ## kind -> button, of the watch post that is open
 var _upgrade: Button  ## while the house can still grow
 var _upgrade_text: Label
@@ -522,6 +525,11 @@ func _open_building(b: Dictionary) -> void:
 	_add_drill(b)
 	_add_upgrade(b)
 	_add_pause(b)
+	if Economy.TYPES[b["type"]]["output"] != -1 and b["state"] == Economy.State.ACTIVE:
+		_pages["store"].add_child(GrowSigns.carry_button(level.eco, b, _reopen))
+	if b["state"] == Economy.State.CONSTRUCTION:
+		store.add_child(GrowSigns.first_button(level.eco, b, _reopen))
+	_built_for = GrowSigns.state_key(b)
 	var about := UiKit.paragraph(Lang.t(Names.BUILDING_INFO[b["type"]]), INNER, 14, Palette.TEXT_DIM)
 	_pages["info"].add_child(about)
 	_health = Meter.new("heart", Palette.GOOD, INNER)
@@ -562,6 +570,7 @@ func _add_tabs(b: Dictionary) -> void:
 
 
 func _show_tab(tab: String) -> void:
+	_tab = tab
 	for id: String in _pages:
 		_pages[id].visible = id == tab
 		UiKit.style(_tabs[id], id == tab)
@@ -569,18 +578,35 @@ func _show_tab(tab: String) -> void:
 	_card.reset_size()
 
 
-## The next stage of a house: what it brings, costs and how long it takes.
+## The next stage of a house: signs for what it brings and costs. Once ordered,
+## for what is still missing.
 func _add_upgrade(b: Dictionary) -> void:
 	_upgrade = null
 	_upgrade_text = null
+	_chips = null
 	_asked = false
 	if b["state"] != Economy.State.ACTIVE:
 		return
-	_upgrade_text = UiKit.paragraph(_stage_text(b), INNER, 14, Palette.TEXT_DIM)
+	_upgrade_text = UiKit.paragraph(GrowSigns.stage_text(b), INNER, 14, Palette.TEXT_DIM)
 	_upgrade_text.name = "UpgradeText"
 	_pages["up"].add_child(_upgrade_text)
-	# Under a watch post's fittings there is no room for it until it is asked for.
-	_upgrade_text.visible = _choice == null or Upgrades.is_growing(b)
+	_chips = HFlowContainer.new()
+	_chips.name = "Price"
+	_chips.custom_minimum_size.x = INNER
+	_chips.add_theme_constant_override("h_separation", 5)
+	_chips.add_theme_constant_override("v_separation", 5)
+	_pages["up"].add_child(_chips)
+	if Upgrades.is_ordered(b):
+		_growable = b["id"]
+		_pages["up"].add_child(GrowSigns.first_button(level.eco, b, _reopen))
+		var back := UiKit.action(Lang.t("Cancel order"), "close", func() -> void:
+			Orders.cancel(level.eco, b)
+			Sfx.play("tap")
+			_reopen())
+		back.name = "Cancel"
+		back.add_theme_font_size_override("font_size", 16)
+		_pages["up"].add_child(back)
+		return
 	var to := Upgrades.next(b)
 	if to == 0:
 		return
@@ -590,70 +616,48 @@ func _add_upgrade(b: Dictionary) -> void:
 	_upgrade.add_theme_font_size_override("font_size", 16)
 	_upgrade.pressed.connect(_on_upgrade.bind(b))
 	if _choice != null:
-		# Tight under the fittings: a phone is not tall.
+		# Under a watch post's fittings there is no room until it is asked for.
+		_upgrade_text.hide()
+		_chips.hide()
 		_pages["up"].add_theme_constant_override("separation", 3)
 		_upgrade.custom_minimum_size.y = 40
 	_pages["up"].add_child(_upgrade)
 
 
-static func _stage_text(b: Dictionary) -> String:
-	if not Upgrades.grows(b):
-		return Lang.t("Nothing to upgrade here")
-	var at := Upgrades.stage(b)
-	var text := Lang.t("Stage %d of 4") % at
-	if at > 1:
-		text += ". " + Lang.t(Upgrades.STAGES[at]["name"])
-	if Upgrades.is_growing(b):
-		text += ". " + Lang.t("Growing: resting until it is done")
-	return text
+## Rebuilds the panel on the tab it shows.
+func _reopen() -> void:
+	var tab := _tab
+	open(tile)
+	if _pages.has(tab):
+		_show_tab(tab)
 
 
-## The first tap tells what it brings and costs, the second one starts it.
+## One tap orders it. A watch post shows the price first: its page is full.
 func _on_upgrade(b: Dictionary) -> void:
-	var to := Upgrades.next(b)
-	if to == 0:
+	if Upgrades.next(b) == 0:
 		return
 	var lock: String = Puzzles.stage_lock(b, level.research) if level.research != null else ""
-	if not _asked:
+	if _choice != null and not _asked:
 		_asked = true
 		UiKit.style(_upgrade, true)
-		_upgrade_text.visible = true
-		if _choice != null:
-			_choice.hide()
-			_fit.hide()
-		_upgrade_text.text = _offer_text(b, to, lock)
+		_upgrade_text.show()
+		_chips.show()
+		_choice.hide()
+		_fit.hide()
 		Sfx.play("tap")
 		_card.reset_size()
 		return
 	if lock != "":
 		research_wanted.emit(lock)
 		return
-	var why := Upgrades.apply(level.eco, b)
+	var why := Orders.order(b)
 	if why != "":
 		message.emit(Names.problem(why), "close")
 		return
 	Sfx.play("build")
-	message.emit(Lang.t("Growing: resting until it is done"), "hammer")
-	open(tile)
+	message.emit(Lang.t("Ordered"), "hammer")
+	_reopen()
 	_show_tab("up")
-
-
-func _offer_text(b: Dictionary, to: int, lock: String) -> String:
-	var price := []
-	for w: int in Upgrades.cost(to):
-		price.append(Names.count(w, Upgrades.cost(to)[w]))
-	var text := Lang.t("Much tougher")
-	if b["type"] != "outpost":
-		var gain := roundi((float(Upgrades.STAGES[to]["work"]) - 1.0) * 100.0)
-		text = "%s. %s" % [Lang.t("Works %d%% faster and is tougher") % gain, room_text(b)]
-	text += ". " + Lang.t("Tap again: %s, takes %s") % [", ".join(price), Names.clock(Upgrades.takes(to))]
-	if Upgrades.lacks_metal(level.eco, to):
-		text += ". " + Lang.t("Needs metal: dig ore and melt it first.")
-	if Upgrades.lacks_power(level.eco, to):
-		text += ". " + Lang.t("Needs power: a reactor has to burn.")
-	if lock != "":
-		text += ". " + Lang.t("Tap again to solve the puzzle of this age first.")
-	return text
 
 
 ## A workshop can be told to rest, so its goods stay for others.
@@ -769,13 +773,16 @@ func _refresh_building() -> void:
 		if b.get("walk", 1.0) > 1.0:
 			_holds.text += "\n" + Lang.t("Long way to work: %d%% slower") % roundi((1.0 - 1.0 / b["walk"]) * 100.0)
 	_holds.visible = _holds.text != ""
-	if _upgrade_text != null and Upgrades.is_growing(b):
-		_upgrade_text.text = "%s · %s" % [_stage_text(b), Names.clock(b["upgrade_left"])]
-	# A stage that is done shows the next one.
-	if _upgrade_text != null and _upgrade == null and (Upgrades.next(b) != 0
-			or (Upgrades.stage(b) == Upgrades.TOP and _upgrade_text.text != _stage_text(b))):
-		open(tile)
+	if _built_for != GrowSigns.state_key(b):
+		_reopen()
 		return
+	if _upgrade_text != null and Upgrades.is_growing(b):
+		_upgrade_text.text = "%s · %s" % [GrowSigns.stage_text(b), Names.clock(b["upgrade_left"])]
+	if _chips != null:
+		if Upgrades.is_growing(b):
+			_chips.hide()
+		else:
+			GrowSigns.fill(_chips, level, b)
 	if _pause != null:
 		_pause.text = Lang.t("Resume work") if b.get("paused", false) else Lang.t("Pause work")
 	if _fit != null:

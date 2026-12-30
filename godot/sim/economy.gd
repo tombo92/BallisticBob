@@ -131,6 +131,7 @@ var market_every := 0.0  ## seconds between gifts of one plank and one stone, 0:
 var market_at := 0.0
 var planet: Planet
 var cleared := {}  ## tile -> time when forest or rock that was worked away, see sim/land.gd
+var first_ware := -1  ## the ware carriers take before all others, -1: none
 var bridged := {}  ## tile -> true: water a bridge has been built over
 var hunted := {}  ## tile -> time when its animal was hunted
 var time := 0.0
@@ -523,10 +524,13 @@ func _update_buildings() -> void:
 				if b["progress"] >= 1.0:
 					b["state"] = State.ACTIVE
 					known[b["type"]] = known.get(b["type"], 0) + 1
+					b.erase("first")
 					_finish(b)
 					if b["type"] == "bridge":
 						_open_bridge(b)
 			continue
+		if Upgrades.is_ordered(b):
+			_call_builder(b)
 		Upgrades.advance(b, TICK * vigor)
 		if spec["output"] == -1 or b.get("paused", false) or Upgrades.is_growing(b) or not Craft.is_manned(self, b):
 			continue
@@ -567,6 +571,19 @@ func _used_up(b: Dictionary) -> bool:
 		b["prey"] = Land.game_near(self, b)
 		return b["prey"] == -1
 	return b["type"] == "quarry" and Land.next_to_clear(self, b) == -1
+
+
+## Once the wares of an ordered stage are there, a builder walks over.
+func _call_builder(b: Dictionary) -> void:
+	if not Orders.ready(self, b) or _has_builder(b["id"]):
+		return
+	if b.get("builder_called", false) and b["builder_here"]:
+		b.erase("builder_called")
+		Orders.begin(b)
+		return
+	b["builder_called"] = true
+	b["builder_here"] = false
+	_send_builder(b)
 
 
 ## The bridge is done: it stops being a building and becomes a way over.
@@ -635,7 +652,7 @@ func _consumer_for(type: int, from_flag: int) -> int:
 		var d := _distance(from_flag, b["flag"])
 		if d == INF:
 			continue
-		var key: float = d
+		var key: float = d - (10000.0 if b.get("first", false) else 0.0)
 		if b["state"] == State.ACTIVE:
 			key += 2000.0
 		elif TYPES[b["type"]]["output"] == -1:
@@ -658,7 +675,11 @@ func _dispatch_from_capsule() -> void:
 		return
 	var cap := capsule()
 	var out: Array = flags[cap["flag"]]
-	for w in Ware.values():
+	var wares_in_turn := Ware.values()
+	if first_ware != -1:
+		wares_in_turn.erase(first_ware)
+		wares_in_turn.push_front(first_ware)
+	for w: int in wares_in_turn:
 		while cap["stock"][w] > reserve.get(w, 0) and out.size() < FLAG_CAPACITY - CAPSULE_LEAVES:
 			var dest := _consumer_for(w, cap["flag"])
 			if dest == -1:
@@ -684,6 +705,8 @@ func _update_flags() -> void:
 func _deliver(b: Dictionary, type: int) -> void:
 	if b["state"] == State.CONSTRUCTION:
 		b["delivered"][type] += 1
+	elif Orders.missing(b, type) > 0:
+		b["order"]["got"][type] = b["order"]["got"].get(type, 0) + 1
 	else:
 		b["stock"][type] += 1
 
@@ -733,13 +756,15 @@ func _pick_up(road: Dictionary, at_flag: int) -> void:
 	var c: Dictionary = road["carrier"]
 	c["target"] = -1.0
 	var best := -1
+	var best_rank := -1
 	for id in flags[at_flag]:
 		if _next_road(wares[id], at_flag) != road["id"]:
 			continue
-		if wares[id]["dest"] != capsule_id:
+		# The favoured ware first, then whatever somebody waits for: the store can wait.
+		var rank := int(wares[id]["type"] == first_ware) * 2 + int(wares[id]["dest"] != capsule_id)
+		if rank > best_rank:
 			best = id
-			break  # somebody waits for it, the store can wait
-		best = id if best == -1 else best
+			best_rank = rank
 	if best == -1:
 		return
 	(flags[at_flag] as Array).erase(best)

@@ -41,9 +41,14 @@ static func is_growing(b: Dictionary) -> bool:
 	return b.get("growing", false)
 
 
+## Ordered and waiting: for wares, power or the builder. The house still works.
+static func is_ordered(b: Dictionary) -> bool:
+	return b.has("order")
+
+
 ## The stage `b` can grow to now, or 0 if none.
 static func next(b: Dictionary) -> int:
-	if b["state"] != Economy.State.ACTIVE or is_growing(b) or not grows(b) or stage(b) >= TOP:
+	if b["state"] != Economy.State.ACTIVE or is_growing(b) or is_ordered(b) or not grows(b) or stage(b) >= TOP:
 		return 0
 	return stage(b) + 1
 
@@ -54,21 +59,6 @@ static func cost(to: int) -> Dictionary:
 
 static func takes(to: int) -> float:
 	return STAGES[to]["takes"]
-
-
-## Why `b` cannot grow right now, or "" if it can.
-static func problem(eco: Economy, b: Dictionary) -> String:
-	var to := next(b)
-	if to == 0:
-		return "no upgrade"
-	if lacks_metal(eco, to):
-		return "no metal yet"
-	if lacks_power(eco, to):
-		return "no power yet"
-	var price := cost(to)
-	if price.keys().all(func(w: int) -> bool: return eco.stored(w) >= price[w]):
-		return ""
-	return "no material"
 
 
 ## Stage `to` wants metal, and the village has not learned to win it.
@@ -83,19 +73,6 @@ static func lacks_power(eco: Economy, to: int) -> bool:
 	return to == TOP and not eco.powered
 
 
-## Pays for the next stage of `b` and starts the work.
-static func apply(eco: Economy, b: Dictionary) -> String:
-	var why := problem(eco, b)
-	if why != "":
-		return why
-	var to := next(b)
-	for w: int in cost(to):
-		eco.capsule()["stock"][w] -= cost(to)[w]
-	b["growing"] = true
-	b["upgrade_left"] = takes(to)
-	return ""
-
-
 ## `seconds` of work on the next stage have passed.
 static func advance(b: Dictionary, seconds: float) -> void:
 	if not is_growing(b) or b["state"] != Economy.State.ACTIVE:
@@ -105,6 +82,7 @@ static func advance(b: Dictionary, seconds: float) -> void:
 		return
 	var old := hp(b)
 	b["growing"] = false
+	b.erase("first")
 	b["stage"] = stage(b) + 1
 	b["hp"] *= hp(b) / old
 	if Economy.TYPES[b["type"]]["input"] != -1:
