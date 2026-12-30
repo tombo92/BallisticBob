@@ -47,6 +47,8 @@ static func mesh(name: String) -> ArrayMesh:
 			s.use(Color(0.7, 0.64, 0.61)).rock(Vector3(0, 0.2, 0), Vector3(0.25, 0.5, 0.23), 11, 12)
 			s.use(Color(0.62, 0.57, 0.57)).rock(Vector3(-0.2, 0.1, 0.06), Vector3(0.18, 0.29, 0.17), 12, 10)
 			s.use(Color(0.66, 0.61, 0.6)).rock(Vector3(0.19, 0.04, 0.16), Vector3(0.14, 0.14, 0.13), 13)
+		"jetty":
+			_jetty(s)
 		"crystal":
 			s.use(Color(0.55, 0.5, 0.58)).rock(Vector3(0, 0.03, 0), Vector3(0.2, 0.1, 0.18), 21)
 			_shards(s, Color(0.72, 0.5, 1.0), 0.6)
@@ -226,3 +228,23 @@ static func _shards(s: Sculpt, color: Color, glow: float) -> void:
 		s.use(color.lightened(0.12 * (i % 3)), glow).rod(foot.lerp(tip, 0.3), foot.lerp(tip, 0.74), thick * 1.08,
 			thick * 1.1, 6)
 		s.use(color.lightened(0.45), glow).rod(foot.lerp(tip, 0.74), tip, thick * 1.1, 0.002, 6)
+
+
+## A landing stage running out along +z, with a boat tied to it.
+static func _jetty(s: Sculpt) -> void:
+	for i in 9:
+		s.use(Paint.WOOD if i % 3 else Paint.WOOD_PALE)
+		s.box(Vector3(0.01 * (i % 2), 0.11, 0.05 + i * 0.12), Vector3(0.42, 0.035, 0.11), Vector3.ZERO, 0.01)
+	for z in [0.08, 0.56, 1.06]:
+		for x in [-0.22, 0.22]:
+			s.use(Paint.WOOD_DARK).rod(Vector3(x, -0.2, z), Vector3(x, 0.19, z), 0.034, 0.03, 7)
+	Houses.lantern(s, Vector3(-0.22, 0.14, 1.06))
+	Houses.crate(s, Vector3(0.11, 0.13, 0.22), 0.13, 0.4)
+	Houses.barrel(s, Vector3(-0.11, 0.13, 0.4), 0.85)
+	var boat := Vector3(0.46, 0.04, 0.82)
+	s.use(Paint.WOOD_DARK).ball(boat, Vector3(0.16, 0.085, 0.38), Vector3.ZERO, 12)
+	s.use(Paint.WOOD_PALE).ball(boat + Vector3(0, 0.045, 0), Vector3(0.12, 0.05, 0.31), Vector3.ZERO, 12)
+	s.use(Paint.WOOD_DARK).box(boat + Vector3(0, 0.1, 0), Vector3(0.23, 0.02, 0.07), Vector3.ZERO, 0.006)
+	s.use(Paint.WOOD).rod(boat + Vector3(0, 0.1, -0.1), boat + Vector3(0, 0.55, -0.1), 0.017)
+	s.use(Paint.PLASTER).box(boat + Vector3(0, 0.36, -0.09), Vector3(0.012, 0.28, 0.2), Vector3(0, 0.5, 0), 0.004)
+	s.use(Paint.STONE).rod(Vector3(0.22, 0.17, 0.56), boat + Vector3(-0.1, 0.07, -0.1), 0.007, 0.007, 4)

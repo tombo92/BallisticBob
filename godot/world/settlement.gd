@@ -80,6 +80,10 @@ func _init(view: PlanetView) -> void:
 	crowd.add_kind("skitter", Creatures.mesh("skitter"), Materials.shaded("solid"), true)
 	for name in ["scaffold", "rubble", "cloth", "handcart", "spear", "footing", "vacant", "bridge_deck"]:
 		crowd.add_kind(name, Houses.part_mesh(name), Materials.shaded("solid"), true)
+	for name: String in BuildingSite.PIECES:
+		crowd.add_kind(name, BuildingSite.mesh(name), Materials.shaded("solid"), true)
+	for name: String in Homestead.PIECES:
+		crowd.add_kind(name, Homestead.mesh(name), Materials.shaded("solid"), true)
 	for piece: String in StageArt.PIECES:
 		crowd.add_kind("moving_" + piece, StageArt.part(piece), Materials.shaded("solid"), true, false)
 	for type: String in StageArt.TYPES:
@@ -324,6 +328,7 @@ func _building(b: Dictionary) -> void:
 		_vacant(b, at)
 	crowd.put(b["type"], body, Color(glare, glare, glare))
 	_stages(b, body, Color(glare, glare, glare))
+	Homestead.put(crowd, b, at)
 	_piles(b, at)
 	_parts(b, look, body)
 	_lights(b, body)
@@ -567,7 +572,7 @@ func _bar(at: Vector3, share: float, wide: float) -> void:
 	crowd.bar(at, share, wide, _screen, Palette.HURT.lerp(Palette.HEALTHY, share))
 
 
-## Scaffold, delivered wares, the house growing inside, the builder hammering.
+## The frame going up, delivered wares, the house growing inside, the builder.
 func _site(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 	var tall := Houses.body(b["type"], style).get_aabb().end.y
 	if look["site"] == null:
@@ -580,10 +585,11 @@ func _site(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 		add_child(node)
 		look["site"] = node
 		effects.dust(at.origin, DUST, 7, 0.025, 0.09)
-	(look["site"].material_override as ShaderMaterial).set_shader_parameter("reveal", tall * b["progress"])
+	(look["site"].material_override as ShaderMaterial).set_shader_parameter("reveal",
+			BuildingSite.revealed(b["type"], b["progress"], tall))
 	look["lift"] = minf(1.0, look["lift"] + _delta * 2.5)
-	var frame := Basis.from_scale(Vector3(1.0, look["lift"] * (1.35 if tall > 1.5 else 1.0), 1.0))
-	crowd.put("scaffold", at * Transform3D(frame, Vector3.ZERO))
+	var risen := Basis.from_scale(Vector3(1.0, look["lift"], 1.0))
+	BuildingSite.put(crowd, b["type"], at * Transform3D(risen, Vector3.ZERO), b["progress"])
 	var pile := 0
 	for ware in b["delivered"]:
 		var left := roundi(b["delivered"][ware] * (1.0 - b["progress"]))
