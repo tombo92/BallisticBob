@@ -78,7 +78,7 @@ func _init(view: PlanetView) -> void:
 			crowd.add_kind(part["name"], Houses.part_mesh(part["name"]), Materials.shaded("solid"), true)
 	crowd.add_kind("shroom", Plants.mesh("mushroom0"), Materials.shaded("solid"), true)
 	crowd.add_kind("skitter", Creatures.mesh("skitter"), Materials.shaded("solid"), true)
-	for name in ["scaffold", "rubble", "cloth", "handcart", "spear", "footing", "vacant"]:
+	for name in ["scaffold", "rubble", "cloth", "handcart", "spear", "footing", "vacant", "bridge_deck"]:
 		crowd.add_kind(name, Houses.part_mesh(name), Materials.shaded("solid"), true)
 	for piece: String in StageArt.PIECES:
 		crowd.add_kind("moving_" + piece, StageArt.part(piece), Materials.shaded("solid"), true, false)
@@ -195,6 +195,8 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 			_flag(tile)
 	if _welcome != null:
 		_welcome.show_all(delta, _clock, eye, landed)
+	for tile: int in _eco.bridged:
+		_bridge(tile)
 	for i in _eco.roads.size():
 		_carrier(i)
 	var idle := _eco.people.free if _eco.people != null else STROLLERS
@@ -277,7 +279,9 @@ func _building(b: Dictionary) -> void:
 	var look := look_of(b)
 	var at: Transform3D = look["home"]
 	if b["state"] == Economy.State.DESTROYED:
-		_ruin(b, look, at)
+		# A finished bridge has not fallen: it is part of the land now.
+		if b["type"] != "bridge" or b["hp"] <= 0.0:
+			_ruin(b, look, at)
 		return
 	crowd.put("yard", at * Transform3D(Basis.IDENTITY, Vector3(0, 0.04, 0.05)))
 	if look["drop"] > 0.05:
@@ -754,6 +758,25 @@ func _builder_on_the_way(w: Dictionary) -> void:
 		return  # Bob goes himself
 	var who := "w%d" % w["building"]
 	_walk(who, w["route"], _was.get(who, w["pos"]), w["pos"], w["building"], "builder")
+
+
+## The planks and rails over `tile`, from one bank to the other.
+func _bridge(tile: int) -> void:
+	var planet := _eco.planet
+	var up := planet.centers[tile]
+	var along := Vector3.ZERO
+	var far := 0.0
+	for a in planet.neighbours[tile]:
+		for b in planet.neighbours[tile]:
+			if planet.is_walkable(a) and planet.is_walkable(b):
+				var gap := planet.centers[a].distance_squared_to(planet.centers[b])
+				if gap > far:
+					far = gap
+					along = (planet.centers[b] - planet.centers[a]).normalized()
+	along = (along - up * along.dot(up)).normalized()
+	var frame := Flora.stand(up, Roads.DECK, along, 1.0)
+	frame.basis.z *= 1.25  # the water laps a little over its tile
+	crowd.put("bridge_deck", frame)
 
 
 ## The pole stands beside the crossing, the wares lie around it.

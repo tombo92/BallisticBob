@@ -4,6 +4,12 @@
 	"intro": "A quake swallowed the first village. Start again here: a pump and a cutter are all that could be saved. Baron Entropy's Fizzers are on their way.",
 	"planet": {"frequency": 7, "seed": 11},
 	"lake": 4,
+	"landscape": {
+		"theme": "alpine",
+		"clear": 5,
+		"rivers": [[[1.47, 0.53], [1.18, 1.41], [0.27, 1.54], [-0.63, 1.73], [-1.2, 1.01], [-1.81, 0.32], [-1.47, -0.53]]],
+		"ranges": [[[-1.06, -0.75], [-0.84, -1.0], [-0.55, -1.18], [-0.23, -1.28]], [[0.44, -1.22], [0.78, -1.04], [1.04, -0.78], [1.22, -0.44]]]
+	},
 	"stock": {"plank": 24, "stone": 20, "water": 8, "food": 8},
 	"start": ["well", "woodcutter"],
 	"allowed": [
@@ -11,6 +17,7 @@
 		"outpost",
 		"barracks",
 		"wall",
+		"bridge",
 		"mine",
 		"smelter",
 		"woodcutter",

@@ -121,6 +121,7 @@ static func body(type: String, way := "") -> ArrayMesh:
 			"outpost": _outpost(s)
 			"barracks": _barracks(s)
 			"wall": _wall(s)
+			"bridge": _bridge_start(s)
 			"house": _cottage(s, Vector3(-0.1, 0, -0.1), 1.0, Paint.RED)
 			"cannon": _cannon(s)
 			"shipyard": _shipyard(s)
@@ -532,6 +533,34 @@ static func _watch_turret(s: Sculpt, foot: Vector3) -> void:
 	s.use(Paint.WINDOW, 1.0).ball(foot + Vector3(0, 0.66, 0.175), Vector3(0.035, 0.07, 0.02), Vector3.ZERO, 8)
 
 
+## What stands in the river while a bridge is being built: its posts.
+static func _bridge_start(s: Sculpt) -> void:
+	for x in [-0.3, 0.3]:
+		for z in [-0.6, 0.0, 0.6]:
+			s.use(Paint.WOOD_DARK).rod(Vector3(x, -0.3, z), Vector3(x, 0.16, z), 0.06, 0.05, 7)
+	s.use(Paint.WOOD_PALE).box(Vector3(0, 0.08, -0.55), Vector3(0.7, 0.06, 0.34), Vector3.ZERO, 0.02)
+
+
+## A finished bridge in the planet's own measure: z runs from bank to bank.
+static func _deck(s: Sculpt) -> void:
+	for i in 11:
+		var z := (i - 5) * 0.017
+		var rise := 0.014 * (1.0 - pow(z / 0.093, 2.0))
+		s.use(Paint.WOOD if i % 3 else Paint.WOOD_PALE).box(Vector3(0, rise - 0.004, z),
+				Vector3(0.062, 0.006, 0.0158), Vector3.ZERO, 0.002)
+	for side in [-1.0, 1.0]:
+		for i in 5:
+			var z := (i - 2) * 0.042
+			var rise := 0.014 * (1.0 - pow(z / 0.093, 2.0))
+			var foot := Vector3(side * 0.031, rise - 0.03, z)
+			s.use(Paint.STONE_DARK).rod(foot, foot + Vector3(0, 0.052, 0), 0.0036, 0.003, 6)
+			if i < 4:
+				var next := 0.014 * (1.0 - pow((z + 0.042) / 0.093, 2.0))
+				s.use(Paint.WOOD_DARK).rod(Vector3(side * 0.031, rise + 0.02, z),
+						Vector3(side * 0.031, next + 0.02, z + 0.042), 0.0022, 0.0022, 5)
+		s.use(Paint.WINDOW, 1.0).ball(Vector3(side * 0.031, 0.02, -0.086), Vector3.ONE * 0.0045, Vector3.ZERO, 7)
+
+
 static func _outpost(s: Sculpt) -> void:
 	s.use(Paint.STONE_DARK).lathe(Vector3.ZERO, [
 		Vector2(0.5, 0.0), Vector2(0.46, 0.1), Vector2(0.38, 0.16)], 14)
@@ -600,6 +629,8 @@ static func part_mesh(name: String, way := "") -> ArrayMesh:
 	var s := Sculpt.new()
 	s.coat = Style.COATS.get(way, {})
 	match name:
+		"bridge_deck":
+			_deck(s)
 		"cloth":
 			s.use(Paint.RED).box(Vector3(0.12, 0, 0), Vector3(0.22, 0.17, 0.016), Vector3.ZERO, 0.007)
 			s.use(Paint.GOLD).ball(Vector3(0.11, 0, 0.0), Vector3(0.035, 0.035, 0.014), Vector3.ZERO, 8)

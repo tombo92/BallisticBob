@@ -103,6 +103,8 @@ static func from_data(data: Dictionary) -> Level:
 		DemoLevel.add_lake(lv.eco.planet, home, int(data["lake"]))
 	if data.has("vein"):
 		DemoLevel.add_vein(lv.eco.planet, home, int(data["vein"]))
+	if data.has("landscape"):
+		Landscape.apply(lv.eco.planet, home, data["landscape"])
 	var stock: Dictionary = data.get("stock", {})
 	for key in stock:
 		lv.eco.capsule()["stock"][WARE_KEYS[key]] = int(stock[key])

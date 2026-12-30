@@ -39,6 +39,10 @@ const PLANK_CHAIN := ["woodcutter", "dryer", "sawmill"]  ## without them nothing
 ## within `reach` tiles, `input`/`output` a Ware or -1, `cycle` seconds,
 ## `hp` hit points against attackers.
 const TYPES := {
+	# Built on a river from either bank; once done it is ground to walk on.
+	"bridge": {
+		"cost": {Ware.PLANK: 4, Ware.STONE: 2}, "build_time": 8.0, "input": -1, "output": -1, "cycle": 0.0, "hp": 8.0,
+	},
 	"capsule": {"cost": {}, "build_time": 0.0, "input": -1, "output": -1, "cycle": 0.0, "hp": 30.0},
 	"woodcutter": {
 		"cost": {Ware.PLANK: 2}, "build_time": 6.0, "input": -1, "output": Ware.LOG, "cycle": 6.0,
@@ -127,6 +131,7 @@ var market_every := 0.0  ## seconds between gifts of one plank and one stone, 0:
 var market_at := 0.0
 var planet: Planet
 var cleared := {}  ## tile -> time when forest or rock that was worked away, see sim/land.gd
+var bridged := {}  ## tile -> true: water a bridge has been built over
 var hunted := {}  ## tile -> time when its animal was hunted
 var time := 0.0
 var report := Report.new()  ## what was made, used and done lately
@@ -158,7 +163,8 @@ func _init(p: Planet) -> void:
 
 
 func can_place_flag(tile: int) -> bool:
-	if flags.has(tile) or _occupied.has(tile) or not Land.is_open(self, tile):
+	if flags.has(tile) or _occupied.has(tile) or not Land.is_open(self, tile) \
+			or planet.terrain[tile] == Planet.Terrain.FORD:
 		return false
 	for n in planet.neighbours[tile]:
 		if flags.has(n):
@@ -183,7 +189,7 @@ func placement_problem(type: String, tile: int, flag_tile: int) -> String:
 		problem = "unknown building"
 	elif flags.has(tile) or _occupied.has(tile):
 		problem = "tile taken"
-	elif not Land.is_open(self, tile):
+	elif not _takes(type, tile):
 		problem = "not buildable"
 	elif blight != null and blight.holds(tile):
 		problem = "infected ground"
@@ -337,7 +343,7 @@ func site_problem(type: String, tile: int) -> String:
 		return "unknown building"
 	if flags.has(tile) or _occupied.has(tile):
 		return "tile taken"
-	var ground := _land_problem(tile)
+	var ground := _land_problem(type, tile)
 	if ground != "":
 		return ground
 	var terrain := _terrain_problem(TYPES[type], tile)
@@ -348,9 +354,17 @@ func site_problem(type: String, tile: int) -> String:
 	return "" if flag_for(type, tile) != -1 else "no room for its flag"
 
 
+## Whether the ground of `tile` can carry a `type` at all: a house wants open
+## land, a bridge a river with a bank on two sides.
+func _takes(type: String, tile: int) -> bool:
+	if type != "bridge":
+		return Land.is_open(self, tile) and planet.terrain[tile] != Planet.Terrain.FORD
+	return planet.river.has(tile) and planet.terrain[tile] == Planet.Terrain.LAKE and planet.has_two_banks(tile)
+
+
 ## Water, rock and the like, or land that is not yours; "" if a house may stand.
-func _land_problem(tile: int) -> String:
-	if not Land.is_open(self, tile):
+func _land_problem(type: String, tile: int) -> String:
+	if not _takes(type, tile):
 		return "not buildable"
 	if blight != null and blight.holds(tile):
 		return "infected ground"
@@ -510,6 +524,8 @@ func _update_buildings() -> void:
 					b["state"] = State.ACTIVE
 					known[b["type"]] = known.get(b["type"], 0) + 1
 					_finish(b)
+					if b["type"] == "bridge":
+						_open_bridge(b)
 			continue
 		Upgrades.advance(b, TICK * vigor)
 		if spec["output"] == -1 or b.get("paused", false) or Upgrades.is_growing(b) or not Craft.is_manned(self, b):
@@ -551,6 +567,15 @@ func _used_up(b: Dictionary) -> bool:
 		b["prey"] = Land.game_near(self, b)
 		return b["prey"] == -1
 	return b["type"] == "quarry" and Land.next_to_clear(self, b) == -1
+
+
+## The bridge is done: it stops being a building and becomes a way over.
+func _open_bridge(b: Dictionary) -> void:
+	bridged[b["tile"]] = true
+	planet.terrain[b["tile"]] = Planet.Terrain.FORD
+	remove(b)
+	sites.changes += 1
+	_routes_dirty = true
 
 
 func _finish(b: Dictionary) -> void:

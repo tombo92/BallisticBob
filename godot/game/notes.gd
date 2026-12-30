@@ -51,6 +51,9 @@ const PAGES := [
 	{"id": "outpost", "level": 1, "title": "Watch post and border",
 		"text": "Only land inside your border may be built on. A watch post with a guard widens it, and it shoots at " \
 				+ "Fizzers that pass."},
+	{"id": "bridge", "level": 2, "title": "Rivers and bridges",
+		"text": "A river stops everyone, Fizzers too. Build a bridge to open the far bank, and guard it: " \
+				+ "all of them have to cross there. Mountains let nobody over, only their passes do."},
 	{"id": "army", "level": 2, "title": "Warriors",
 		"text": "A barracks drills attackers: raiders beat throwers, rams beat shields and take the tower's shots, " \
 				+ "catapults beat hoppers from behind. Tap a Fizzer camp to send them, " \

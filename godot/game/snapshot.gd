@@ -74,6 +74,8 @@ static func restore(level: Level, bytes: PackedByteArray) -> bool:
 		for key: String in data[name]:
 			_put(parts[name], key, data[name][key])
 	# What is only worked out from the rest is worked out again.
+	for tile: int in level.eco.bridged:
+		level.eco.planet.terrain[tile] = Planet.Terrain.FORD
 	level.eco._routes_dirty = true
 	level.eco.sites.touch()
 	level.eco.sites.changes += 1

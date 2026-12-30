@@ -18,6 +18,7 @@ const WHY := {
 	"barracks": "It drills Glimmers who go and attack.",
 	"house": "More room, so that more Glimmers can come to a feast.",
 	"wall": "It holds Fizzers up.",
+	"bridge": "It opens the other bank.",
 }
 
 ## Where these go is the player's puzzle: the beam of light shows them only for

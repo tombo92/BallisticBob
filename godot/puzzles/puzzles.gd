@@ -22,7 +22,7 @@ const ALL: Array[Dictionary] = [
 		"rule": "Swipe from a mushroom towards where it shall fall. Its number says how far it reaches and takes others " \
 			+ "with it. No house may be hit. Three blows."},
 	{"id": "seesaw", "name": "Seesaw", "topic": "Law of the lever", "level": 1, "cost": 1, "icon": "block",
-		"unlocks": ["quarry", "wall"],
+		"unlocks": ["quarry", "wall", "bridge"],
 		"rule": "Drag all the stones onto the beam until it rests level. Further out, a stone weighs more."},
 	{"id": "garden", "name": "Flower Breeding", "topic": "Genetics", "level": 1, "cost": 2, "icon": "flower_pink",
 		"unlocks": ["farm"],

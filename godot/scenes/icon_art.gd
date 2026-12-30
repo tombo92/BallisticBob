@@ -12,7 +12,7 @@ const NAMES := [
 	"log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel", "dried",
 	"mine", "smelter", "pit", "enricher", "reactor", "power", "field", "plate", "twin",
 	"capsule", "woodcutter", "dryer", "sawmill", "quarry", "well", "hunter", "farm", "outpost", "barracks",
-			"house", "wall", "cannon", "shipyard",
+			"house", "wall", "cannon", "shipyard", "bridge",
 	"tower", "keep", "shield", "foe", "ship", "glimmer",
 	"bob", "hand", "film", "home", "chart", "pause", "play", "close", "star", "wave", "path", "tap", "flag", "road",
 	"clock", "hammer", "trash", "sound", "mute", "lock", "check", "retry", "heart", "book",
@@ -31,7 +31,8 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, r: float, tint := Col
 			_garden(pen, name)
 		_ when name in IconTech.NAMES:
 			IconTech.draw(pen, name)
-		"capsule", "woodcutter", "dryer", "sawmill", "quarry", "outpost", "barracks", "house", "wall", "cannon", "shipyard":
+		"capsule", "woodcutter", "dryer", "sawmill", "quarry", "outpost", "barracks", "house", "wall", "bridge", \
+				"cannon", "shipyard":
 			_building(pen, name)
 		"tower", "keep", "shield", "foe", "ship", "glimmer":
 			_war(pen, name)
@@ -211,6 +212,12 @@ static func _building(p: Pen, name: String) -> void:
 				Vector2(0.33, -0.1), Vector2(0.28, 0.5),
 			]), Palette.METAL)
 			p.dot(Vector2(0, -0.12), 0.14, Palette.WINDOW)
+		"bridge":
+			p.solid(PackedVector2Array([
+				Vector2(-0.95, 0.5), Vector2(-0.95, -0.05), Vector2(-0.45, -0.35), Vector2(0.45, -0.35),
+				Vector2(0.95, -0.05), Vector2(0.95, 0.5), Vector2(0.55, 0.5), Vector2(0.3, 0.12),
+				Vector2(-0.3, 0.12), Vector2(-0.55, 0.5),
+			]), Palette.WALL)
 		"wall":
 			p.solid(PackedVector2Array([
 				Vector2(-0.9, 0.7), Vector2(-0.9, -0.45), Vector2(-0.5, -0.45), Vector2(-0.5, -0.15),
