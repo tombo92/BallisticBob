@@ -495,10 +495,20 @@ static func _wheels(s: Sculpt, wide: float, long: float) -> void:
 static func _barracks(s: Sculpt) -> void:
 	s.use(Paint.STONE_DARK).box(Vector3(0, 0.07, -0.15), Vector3(1.3, 0.14, 0.75), Vector3.ZERO, 0.03)
 	s.use(Paint.PLASTER).box(Vector3(0, 0.38, -0.15), Vector3(1.2, 0.5, 0.66), Vector3.ZERO, 0.04)
-	for side in [-1.0, 1.0]:
-		s.use(Paint.RED).box(Vector3(0, 0.76, -0.15 + side * 0.2), Vector3(1.34, 0.07, 0.5),
-				Vector3(side * 0.62, 0, 0), 0.02)
-	s.use(Paint.WOOD_DARK).rod(Vector3(-0.68, 0.9, -0.15), Vector3(0.68, 0.9, -0.15), 0.035)
+	for x in [-0.59, -0.2, 0.2, 0.59]:
+		s.use(Paint.WOOD_DARK).box(Vector3(x, 0.38, 0.185), Vector3(0.045, 0.5, 0.02), Vector3.ZERO, 0.008)
+	Ways.roof(s, Vector3(0, 0.63, -0.15), Vector3(1.24, 0.38, 0.72), 4)
+	_watch_turret(s, Vector3(-0.56, 0, -0.56))
+	# A straw dummy to practise on, and shields along the wall.
+	s.use(Paint.WOOD_DARK).rod(Vector3(0.18, 0, 0.66), Vector3(0.18, 0.34, 0.66), 0.022)
+	s.rod(Vector3(0.04, 0.27, 0.66), Vector3(0.32, 0.27, 0.66), 0.016)
+	s.use(Paint.GOLD.darkened(0.2)).ball(Vector3(0.18, 0.22, 0.66), Vector3(0.075, 0.1, 0.06), Vector3.ZERO, 10)
+	s.use(Paint.GOLD).ball(Vector3(0.18, 0.4, 0.66), Vector3.ONE * 0.06, Vector3.ZERO, 8)
+	for i in 2:
+		var at := Vector3(0.5 - i * 0.02, 0.24 + i * 0.001, 0.22 + i * 0.06)
+		at.x -= i * 0.14
+		s.use(Paint.BLUE).ball(at, Vector3(0.09, 0.11, 0.025), Vector3.ZERO, 10)
+		s.use(Paint.GOLD).ball(at + Vector3(0, 0, 0.025), Vector3.ONE * 0.028, Vector3.ZERO, 8)
 	door(s, Vector3(0, 0.1, 0.19), 0.34)
 	for x in [-0.38, 0.38]:
 		window(s, Vector3(x, 0.42, 0.18), 0.1)
@@ -509,8 +519,17 @@ static func _barracks(s: Sculpt) -> void:
 		var foot := Vector3(-0.72 + i * 0.16, 0, 0.38)
 		s.use(Paint.WOOD_DARK).rod(foot, foot + Vector3(0, 0.6, -0.04), 0.014, 0.014, 5)
 		s.use(Paint.METAL).rod(foot + Vector3(0, 0.58, -0.038), foot + Vector3(0, 0.7, -0.048), 0.032, 0.003, 5)
-	s.use(Paint.WOOD_PALE).rod(Vector3(0.36, 0, 0.55), Vector3(0.36, 0.42, 0.55), 0.035, 0.03, 7)
-	s.use(Paint.GOLD).ball(Vector3(0.36, 0.48, 0.55), Vector3.ONE * 0.08, Vector3.ZERO, 10)
+
+
+static func _watch_turret(s: Sculpt, foot: Vector3) -> void:
+	s.use(Paint.STONE).lathe(foot, [Vector2(0.22, 0.0), Vector2(0.18, 0.2), Vector2(0.17, 0.92),
+			Vector2(0.23, 0.97), Vector2(0.23, 1.04), Vector2(0.0, 1.04)], 10)
+	for i in 6:
+		var a := TAU * i / 6.0
+		s.use(Paint.STONE_DARK).box(foot + Vector3(cos(a) * 0.2, 1.09, sin(a) * 0.2), Vector3(0.08, 0.09, 0.08),
+				Vector3(0, -a, 0), 0.015)
+	s.use(Paint.RED).lathe(foot + Vector3(0, 1.1, 0), [Vector2(0.17, 0.0), Vector2(0.07, 0.2), Vector2(0.0, 0.3)], 10)
+	s.use(Paint.WINDOW, 1.0).ball(foot + Vector3(0, 0.66, 0.175), Vector3(0.035, 0.07, 0.02), Vector3.ZERO, 8)
 
 
 static func _outpost(s: Sculpt) -> void:
