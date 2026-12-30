@@ -472,7 +472,9 @@ func damage(building_id: int, amount: float) -> bool:
 	var b: Dictionary = buildings[building_id]
 	if b["state"] == State.DESTROYED:
 		return false
-	b["hp"] = maxf(0.0, b["hp"] - amount * softness * screen)
+	# What is still being built has no walls yet: the first blow brings it down.
+	var blow: float = b["hp"] if b["state"] == State.CONSTRUCTION else amount * softness * screen
+	b["hp"] = maxf(0.0, b["hp"] - blow)
 	b["hit_at"] = time
 	if b["hp"] > 0.0:
 		return false

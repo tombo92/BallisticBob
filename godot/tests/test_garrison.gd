@@ -55,3 +55,10 @@ func test_an_old_spot_grows_into_a_nest() -> void:
 	lv.combat.enemies.clear()
 	lv.advance(120.0)
 	check(lv.eco.blight.nests().is_empty(), "cleaned, the nest is gone")
+
+
+func test_a_site_under_attack_falls_at_once() -> void:
+	var lv := skirmish()
+	lv.combat.waves.clear()
+	var id := DemoLevel.place_near(lv.eco, "outpost", lv.eco.capsule()["tile"])
+	check(lv.eco.damage(id, 0.1), "one blow is enough for what is not built yet")

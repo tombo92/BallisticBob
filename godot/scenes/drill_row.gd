@@ -6,15 +6,22 @@ signal chosen(text: String)
 
 var _buttons := {}
 var _barracks: Dictionary
+var _level: Level
+var _now: Label
 
 
 func _init(level: Level, b: Dictionary, width: float) -> void:
 	_barracks = b
+	_level = level
 	name = "Drill"
 	_add(Army.KINDS, width)
 	if level.eco.garrison != null:
 		_add(Garrison.COST.keys(), width)
+	_now = UiKit.paragraph("", width, 15, Palette.TEXT)
+	_now.name = "Drilling"
+	add_child(_now)
 	_light()
+	_tell()
 
 
 func _add(kinds: Array, width: float) -> void:
@@ -27,6 +34,35 @@ func _add(kinds: Array, width: float) -> void:
 		row.add_child(one)
 		_buttons[kind] = one
 	add_child(row)
+
+
+func _process(_delta: float) -> void:
+	_tell()
+
+
+## Who is in the drill and for how long still, and how many wait at home.
+func _tell() -> void:
+	var eco := _level.eco
+	var kind: String = _barracks.get("training", "")
+	var chosen_kind: String = _barracks.get("drill", "")
+	var text := ""
+	if kind != "":
+		var left: float = (Army.DRILL - _barracks["drilled"]) / eco.vigor / Economy.PACE
+		text = Lang.t("In training: %s, %d s") % [_title(kind), ceili(left)]
+	elif chosen_kind != "":
+		var price: Dictionary = Garrison.COST.get(chosen_kind, Army.COST)
+		if not price.keys().all(func(w: int) -> bool: return eco.stored(w) >= price[w]):
+			text = Lang.t("Waiting for wares")
+		elif eco.people != null and eco.people.free < 1:
+			text = Lang.t("Waiting for a free Glimmer")
+		elif chosen_kind == "veteran" and not eco.powered:
+			text = Lang.t("Waiting for power")
+		elif not Garrison.COST.has(chosen_kind) and _level.army.count() >= Army.CAP:
+			text = Lang.t("No room for more attackers")
+	var guards := eco.garrison.home.size() if eco.garrison != null else 0
+	_now.text = Lang.t("At home: %d guards, %d attackers") % [guards, _level.army.at_home()]
+	if text != "":
+		_now.text = text + "\n" + _now.text
 
 
 static func _title(kind: String) -> String:
