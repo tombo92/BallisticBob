@@ -61,3 +61,10 @@ func test_stone_at_a_mountain_is_rich_and_valleys_bear_more() -> void:
 	var bare := lv.eco.sites.ground("farm", floor_tile)
 	p.fertile.erase(floor_tile)
 	check(bare > lv.eco.sites.ground("farm", floor_tile), "a valley garden bears more")
+
+
+func test_ruins_lie_in_the_valleys() -> void:
+	for n in [2, 3]:
+		var lv := Level.load_level(n)
+		var low := lv.finds.spots.filter(func(s: Dictionary) -> bool: return lv.eco.planet.fertile.has(s["tile"]))
+		check(low.size() >= 2, "level %d has two ruins in its valleys" % n)

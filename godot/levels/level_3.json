@@ -118,6 +118,20 @@
 		]
 	},
 	"border": 6,
+	"finds": [
+		{
+			"far": 7,
+			"valley": true,
+			"loot": {"food": 10, "water": 4},
+			"text": "A seed store on the valley floor, still dry."
+		},
+		{
+			"far": 7,
+			"valley": true,
+			"loot": {"stone": 10, "metal": 4},
+			"text": "A miner's hut below the crystals: blocks and bars."
+		}
+	],
 	"chapters": [
 		{
 			"title": "Home first",

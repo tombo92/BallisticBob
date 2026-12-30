@@ -16,11 +16,13 @@ func _init(economy: Economy, data: Array) -> void:
 		var loot := {}
 		for key: String in spec.get("loot", {}):
 			loot[Level.WARE_KEYS[key]] = int(spec["loot"][key])
-		spots.append({"tile": _site(int(spec.get("far", 9))), "loot": loot, "text": spec["text"], "found": false})
+		var tile := _site(int(spec.get("far", 9)), spec.get("valley", false))
+		spots.append({"tile": tile, "loot": loot, "text": spec["text"], "found": false})
 
 
 ## A free tile about `far` steps from the ship, as far from other ruins and camps as possible.
-func _site(far: int) -> int:
+## With `valley` it lies on a valley floor, at whatever distance there is one.
+func _site(far: int, valley := false) -> int:
 	var home: int = eco.capsule()["tile"]
 	var taken := spots.map(func(s: Dictionary) -> int: return s["tile"])
 	for t in eco.planet.centers.size():
@@ -28,10 +30,14 @@ func _site(far: int) -> int:
 			taken.append(t)
 	var best := home
 	var room := -1.0
-	for reach: int in [far, far - 1, far + 1, far - 2]:
+	var reaches: Array = [far, far - 1, far + 1, far - 2]
+	if valley:
+		reaches.append_array([far + 2, far - 3, far + 3, far + 4, far + 5])
+	for reach: int in reaches:
 		var inner := eco.planet.tiles_within(home, reach - 1)
 		for t in eco.planet.tiles_within(home, reach):
-			if t in inner or t in taken or not eco.planet.is_buildable(t) or eco.tile_use(t) != "":
+			if t in inner or t in taken or not eco.planet.is_buildable(t) or eco.tile_use(t) != "" \
+					or (valley and not eco.planet.fertile.has(t)):
 				continue
 			var gap := 4.0
 			for other: int in taken:

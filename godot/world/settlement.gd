@@ -112,6 +112,9 @@ func restyle(way: String, party := true) -> void:
 		crowd.dress_later(type, Houses.body.bind(_look_name(type), way))
 	for part in ["cloth", "pennant", "crane", "barrel"]:
 		crowd.dress(part, Houses.part_mesh(part, way))
+	for type: String in StageArt.TYPES:
+		for n in range(2, Upgrades.TOP + 1):
+			crowd.dress_later("grow_%s_%d" % [type, n], StageArt.mesh.bind(type, n, way))
 	if not party:
 		return
 	cheer = 3.0

@@ -45,17 +45,17 @@
 	"camps": [
 		{
 			"far": 8,
-			"guards": ["thrower", "thrower", "shield"],
+			"guards": ["thrower", "thrower", "shield", "shield", "thrower"],
 			"loot": {"metal": 3, "stone": 6}
 		},
 		{
 			"far": 10,
-			"guards": ["shield", "shield", "hopper", "hopper", "thrower"],
+			"guards": ["shield", "shield", "hopper", "hopper", "thrower", "shield", "thrower"],
 			"loot": {"metal": 4, "plank": 6}
 		},
 		{
 			"far": 12,
-			"guards": ["hopper", "shield", "thrower", "hopper", "shield"],
+			"guards": ["hopper", "shield", "thrower", "hopper", "shield", "shield", "thrower"],
 			"loot": {"metal": 8, "stone": 10}
 		}
 	],
@@ -71,28 +71,28 @@
 			"text": "Some Fizzers wear armour now: melt metal and put a store aside. The animals grow scarce, so plant a garden near the pump. And search the ruins of the old village.",
 			"goal": {"buildings": {"mine": 1, "smelter": 1, "farm": 1}, "store": {"metal": 8}, "finds": 2},
 			"waves": [
-				{"at": 90, "count": 4},
-				{"at": 180, "count": 5, "heavy": 1},
-				{"at": 260, "count": 6, "heavy": 2},
-				{"at": 350, "count": 6, "heavy": 2},
-				{"at": 430, "count": 7, "heavy": 2}
+				{"at": 90, "count": 5},
+				{"at": 180, "count": 6, "heavy": 1},
+				{"at": 260, "count": 7, "heavy": 2},
+				{"at": 350, "count": 7, "heavy": 2},
+				{"at": 430, "count": 8, "heavy": 2}
 			]
 		},
 		{
 			"title": "Push back the tribe",
-			"text": "Now it is your village. Survive ten attacks, find all four ruins and drive the Fizzers out of three camps. How you do it is up to you.",
-			"goal": {"camps": 3, "finds": 4},
+			"text": "Now it is your village. Survive ten attacks, find all six ruins and drive the Fizzers out of three camps. How you do it is up to you.",
+			"goal": {"camps": 3, "finds": 6},
 			"waves": [
-				{"at": 90, "count": 6, "heavy": 1},
-				{"at": 170, "count": 6, "heavy": 1},
-				{"at": 250, "count": 7, "heavy": 2},
-				{"at": 320, "count": 7, "heavy": 2},
-				{"at": 400, "count": 7, "heavy": 2},
-				{"at": 480, "count": 8, "heavy": 2},
-				{"at": 570, "count": 8, "heavy": 2},
-				{"at": 680, "count": 8, "heavy": 3},
-				{"at": 820, "count": 9, "heavy": 3},
-				{"at": 1015, "count": 10, "heavy": 3}
+				{"at": 90, "count": 10, "heavy": 3},
+				{"at": 170, "count": 10, "heavy": 3},
+				{"at": 250, "count": 11, "heavy": 4},
+				{"at": 320, "count": 11, "heavy": 4},
+				{"at": 400, "count": 11, "heavy": 4},
+				{"at": 480, "count": 12, "heavy": 4},
+				{"at": 570, "count": 12, "heavy": 4},
+				{"at": 680, "count": 12, "heavy": 5},
+				{"at": 820, "count": 13, "heavy": 5},
+				{"at": 1015, "count": 14, "heavy": 5}
 			]
 		}
 	],
@@ -116,6 +116,18 @@
 			"far": 12,
 			"loot": {"metal": 6, "plank": 8},
 			"text": "The old meeting stone. Scratched into it: many Glimmers fled north, and Fizzers followed."
+		},
+		{
+			"far": 7,
+			"valley": true,
+			"loot": {"food": 8, "water": 6},
+			"text": "The old mill on the valley floor. Its stones still lie in the grass, and its larder is full."
+		},
+		{
+			"far": 7,
+			"valley": true,
+			"loot": {"plank": 12, "stone": 4},
+			"text": "A landing by the river. Somebody built bridges here once."
 		}
 	]
 }
