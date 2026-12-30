@@ -32,10 +32,11 @@ void fragment() {
 	earth = mix(earth, vec3(0.55, 0.44, 0.28), 0.6 * smoothstep(0.35, 0.75, edge));
 	float cover = 1.0 - smoothstep(0.55, 0.85, edge);
 	if (kind == 0) {
-		// Flattened grass: two thin lines of earth where feet go.
-		float steps = 1.0 - smoothstep(0.08, 0.3, abs(abs(UV.x) - 0.25) + ragged * 0.3);
-		earth = mix(vec3(0.5, 0.6, 0.27), earth, 0.25 + 0.6 * steps * worn);
-		cover *= 0.35 + 0.5 * steps;
+		// Flattened grass: two lines of earth where feet go, plain to see, so
+		// that a new road is followed with the eye to where it ends.
+		float steps = 1.0 - smoothstep(0.1, 0.36, abs(abs(UV.x) - 0.28) + ragged * 0.3);
+		earth = mix(vec3(0.66, 0.64, 0.34), earth, 0.55 + 0.45 * steps);
+		cover *= 0.72 + 0.28 * steps;
 	} else if (kind == 2) {
 		// Round stones in offset rows with earth between them.
 		vec2 cell = vec2(UV.x * 3.0, UV.y * 9.0);

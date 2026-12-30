@@ -5,6 +5,7 @@ extends RefCounted
 ## feet stand at the origin.
 
 const LAVA := Color(1.0, 0.33, 0.22)
+const HIDE := Color(0.3, 0.72, 0.66)  ## of the skitterlings
 const BLISTER := Color(1.0, 0.38, 0.78)  ## on the backs of the Rauscher
 
 static var _meshes := {}
@@ -18,6 +19,11 @@ static func mesh(name: String) -> ArrayMesh:
 	match name:
 		"skitter":
 			_skitter(s)
+		"skitter_leg":
+			# Hip at the origin, the foot out to +x and on the ground 0.11 below.
+			var knee := Vector3(0.09, 0.05, 0)
+			s.use(HIDE.darkened(0.3)).rod(Vector3.ZERO, knee, 0.022, 0.018, 6)
+			s.rod(knee, Vector3(0.12, -0.11, 0), 0.018, 0.008, 6)
 		"suit":
 			_suit(s)
 		"suit_trim":
@@ -335,17 +341,12 @@ static func _shell(s: Sculpt) -> void:
 ## A knot of noise: spikes, one eye, too many teeth.
 ## A small grazer of the woods: six legs, two eyes on stalks, a lit tail.
 static func _skitter(s: Sculpt) -> void:
-	var hide := Color(0.3, 0.72, 0.66)
+	var hide := HIDE
 	s.use(hide).ball(Vector3(0, 0.13, 0), Vector3(0.12, 0.09, 0.16), Vector3.ZERO, 12)
 	for i in 3:
 		s.use(Color(0.72, 0.42, 0.9)).ball(Vector3(0, 0.21 - i * 0.012, 0.06 - i * 0.07), Vector3.ONE * 0.03,
 				Vector3.ZERO, 8)
 	for side in [-1.0, 1.0]:
-		for i in 3:
-			var hip := Vector3(side * 0.08, 0.11, 0.09 - i * 0.09)
-			var knee := hip + Vector3(side * 0.09, 0.05, 0)
-			s.use(hide.darkened(0.3)).rod(hip, knee, 0.022, 0.018, 6)
-			s.rod(knee, Vector3(side * 0.2, 0.0, hip.z), 0.018, 0.008, 6)
 		var eye := Vector3(side * 0.06, 0.27, 0.17)
 		s.use(hide).rod(Vector3(side * 0.035, 0.17, 0.12), eye, 0.016, 0.012, 6)
 		s.use(Color(1.0, 0.92, 0.5), 0.9).ball(eye, Vector3.ONE * 0.033, Vector3.ZERO, 8)

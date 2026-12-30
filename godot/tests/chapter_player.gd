@@ -99,9 +99,13 @@ func people_full() -> bool:
 			and (crew > 1 or level.eco.buildings.any(People.needs_somebody))
 
 
+func _dry(b: Dictionary) -> bool:
+	return b["type"] == "quarry" and b["state"] == Economy.State.ACTIVE and Land.next_to_clear(level.eco, b) == -1
+
+
 ## What the chapter asks for first, then what keeps the village alive.
 func _build() -> void:
-	var wanted := {"woodcutter": 2, "dryer": 2, "quarry": 2, "sawmill": 2, "farm": 3, "well": 3}
+	var wanted := {"woodcutter": 2, "dryer": 2, "quarry": 2, "sawmill": 2, "hunter": 1, "farm": 3, "well": 3}
 	if level.chapter > 0:
 		wanted["mine"] = 1
 		wanted["smelter"] = 1
@@ -120,7 +124,11 @@ func _build() -> void:
 		order.insert(1 + asked.size(), "house")
 	for type: String in order:
 		var need := maxi(int(asked.get(type, 0)), int(wanted.get(type, 0)))
-		if level.count_placed(type) >= need or not type in level.allowed or level.order_problem(type) != "":
+		# A quarry that has nothing left to break does not count: build another.
+		var have: int = level.count_placed(type)
+		if type == "quarry":
+			have -= level.eco.buildings.filter(_dry).size()
+		if have >= need or not type in level.allowed or level.order_problem(type) != "":
 			continue
 		var cost: Dictionary = Economy.TYPES[type]["cost"]
 		if not cost.keys().all(func(w: int) -> bool: return level.eco.stored(w) >= cost[w]):

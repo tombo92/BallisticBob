@@ -34,7 +34,7 @@ func test_first_guide_teaches_one_thing_at_a_time() -> void:
 	check(seen == ["watch", "speed", "supper", "people", "chain", "around"], "it explains how things work: %s" % [seen])
 	var texts := {}
 	guide.read(guide.step()["id"])  # what the watch post does to the border
-	for _i in 420:
+	for _i in 500:  # the hunt takes its time
 		var st := guide.step()
 		texts[st["id"]] = true
 		host(lv)

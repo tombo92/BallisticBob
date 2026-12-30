@@ -20,7 +20,8 @@ func test_a_chapter_ends_and_the_next_begins() -> void:
 	var lv := Level.load_level(2)
 	lv.army = null
 	lv.combat.waves.clear()
-	lv.advance(1.0)
+	check(DemoLevel.place_near(lv.eco, "hunter", lv.eco.capsule()["tile"]) != -1, "a lodge is asked for")
+	lv.advance(90.0)
 	check(lv.chapter == 1, "nothing left of chapter 1, on to 2")
 	check(not lv.combat.waves_done(), "with waves of its own")
 	check(lv.result == "", "the level goes on")

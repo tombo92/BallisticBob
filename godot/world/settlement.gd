@@ -66,7 +66,7 @@ func _init(view: PlanetView) -> void:
 	folk = Folk.new(crowd)
 	folk.native = view.level != null and view.level.natives
 	teacher = Teacher.new(self, view)
-	for name in ["pod", "flag"] + WARES:
+	for name in ["pod", "flag", "skitter_leg"] + WARES:
 		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true)
 	TarFoe.add_kinds(crowd)
 	for name in ["flame", "bolt"]:
@@ -268,7 +268,7 @@ func look_of(b: Dictionary) -> Dictionary:
 		looks[b["id"]] = {
 			"home": seat["at"], "drop": seat["drop"], "pop": 1.0 if done else 0.0, "site": null, "shake": 0.0,
 			"hit_at": b["hit_at"], "smoke": randf(), "strike": 0, "gone": 0.0, "lift": 0.0 if done else 0.35,
-			"path": _view.roads.add(PackedInt32Array([b["tile"], b["flag"]]), not done, 0.42),
+			"path": _view.roads.add(PackedInt32Array([b["tile"], b["flag"]]), not done, 0.42, -1.0, 0),
 		}
 	return looks[b["id"]]
 
@@ -422,13 +422,7 @@ func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 		"quarry":
 			var swing := sin(_clock * 0.9) * 0.7 if busy else 0.0
 			crowd.put("crane", at * Transform3D(Basis(Vector3.UP, swing), Vector3(0.42, 0.0, -0.2)))
-			var blow := _blow(look, 0.95, busy)
-			var smith := at * _spot(Vector3(0.24, 0.0, 0.72), PI)
-			_worker(smith, "mason", b["id"], 0.0, 0.1, Folk.HANG, blow)
-			if _struck(look, blow, busy):
-				hear("pick")
-				effects.burst("chip", at * Vector3(0.24, 0.2, 0.5), Color(0.85, 0.82, 0.86), 4, 0.007, 0.18)
-				effects.flash(at * Vector3(0.24, 0.24, 0.5), Color(1.0, 0.85, 0.5), 0.05, 0.12)
+			Timber.quarry(self, b, look, at, busy)
 		"well":
 			var turn: float = _clock * (2.2 if busy else 0.25)
 			crowd.put("wheel", at * Transform3D(Basis(Vector3.RIGHT, -turn), Houses.PARTS["well"][0]["at"]))
@@ -461,13 +455,7 @@ func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 			if Craft.is_manned(_eco, b):
 				crowd.put("crystal", at * Transform3D(Basis(Vector3.UP, _clock * 1.3), hover))
 			crowd.put("pennant", at * Transform3D(Basis(Vector3.UP, sin(_clock * 2.3) * 0.5), Vector3(0.33, 1.22, 0.0)))
-			var round_tour: float = _clock * 0.35 + b["id"]
-			var post := Vector3(sin(round_tour), 0, cos(round_tour)) * 0.36 + Vector3(0, 1.12, 0)
-			var hop := absf(sin(_clock * 5.0)) * 0.015
-			var watch := at * _spot(post, round_tour)
-			_worker(watch, "shieldbearer", b["id"], hop, 0.0, Folk.HANG, -1.0, 0.55)
-			if not _absent:
-				crowd.put("spear", watch * Transform3D(Basis.IDENTITY, Vector3(0.14, hop, 0.02)))
+			Sentry.watch(self, b, look, at, _aim_of(b))
 		"cannon", "shipyard":
 			if _arsenal != null:
 				_arsenal.show_parts(b, at, _clock)

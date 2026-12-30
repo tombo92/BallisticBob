@@ -873,12 +873,21 @@ static func _calm_text(b: Dictionary) -> String:
 	return Names.BUILDING_INFO[b["type"]]
 
 
+## That there is nothing left to fetch around `b`, or "".
+static func _used_up(eco: Economy, b: Dictionary) -> String:
+	if b["type"] == "hunter" and Land.game_near(eco, b) == -1:
+		return Lang.t("No animals left: hunted out, or the woods are felled")
+	if b["type"] == "quarry" and Land.next_to_clear(eco, b) == -1:
+		return Lang.t("No rock left nearby")
+	return ""
+
+
 ## What a workshop makes, or why it does not.
 static func _maker_text(eco: Economy, b: Dictionary, spec: Dictionary) -> String:
 	if b["timer"] == 0.0 and spec["input"] != -1 and b["stock"][spec["input"]] == 0:
 		return Lang.t("Waiting for ") + Lang.t(Names.WARE_MANY[spec["input"]])
-	if b["type"] == "hunter" and Land.game_near(eco, b) == -1:
-		return Lang.t("No animals left: the mushroom woods are gone")
+	if b["timer"] == 0.0 and _used_up(eco, b) != "":
+		return _used_up(eco, b)
 	if b["timer"] == 0.0 and Craft.is_idle(eco, b):
 		return Lang.t("On a break: the store is full")
 	if absf(eco.sites.share(b) - 1.0) > 0.01:

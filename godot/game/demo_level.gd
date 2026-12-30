@@ -102,7 +102,13 @@ static func place_near(eco: Economy, type: String, near: int) -> int:
 			var flag := _flag_tile(eco, type, t)
 			if flag == -1:
 				continue
+			# The house must not stand in the way of its own road.
+			var had := eco._occupied.has(t)
+			if not had:
+				eco._occupied[t] = "building"
 			var way := Upkeep.way_length(eco, flag)
+			if not had:
+				eco._occupied.erase(t)
 			if way == -1 or way > DETOUR:
 				continue
 			var had_flag := eco.flags.has(flag)

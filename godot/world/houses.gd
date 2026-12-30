@@ -525,13 +525,13 @@ static func _outpost(s: Sculpt) -> void:
 		s.use(Paint.STONE_DARK.lerp(Paint.STONE, 0.35))
 		s.box(Vector3(cos(a) * r, h, sin(a) * r), Vector3(0.05, 0.08, 0.15), Vector3(0, -a, 0), 0.02)
 	s.use(Paint.WOOD).lathe(Vector3.ZERO, [
-		Vector2(0.3, 1.02), Vector2(0.47, 1.06), Vector2(0.47, 1.12), Vector2(0.0, 1.12)], 14)
+		Vector2(0.3, 1.02), Vector2(0.62, 1.06), Vector2(0.62, 1.12), Vector2(0.0, 1.12)], 14)
 	for i in 7:
 		var a := TAU * i / 7.0
-		var foot := Vector3(cos(a) * 0.42, 1.12, sin(a) * 0.42)
-		s.use(Paint.WOOD_DARK).rod(foot, foot + Vector3(0, 0.2, 0), 0.025)
+		var foot := Vector3(cos(a) * 0.57, 1.12, sin(a) * 0.57)
+		s.use(Paint.WOOD_DARK).rod(foot, foot + Vector3(0, 0.14, 0), 0.025)
 		var b := TAU * (i + 1) / 7.0
-		s.rod(foot + Vector3(0, 0.18, 0), Vector3(cos(b) * 0.42, 1.3, sin(b) * 0.42), 0.022)
+		s.rod(foot + Vector3(0, 0.12, 0), Vector3(cos(b) * 0.57, 1.24, sin(b) * 0.57), 0.022)
 	for i in 4:
 		var a := TAU * (i + 0.5) / 4.0
 		var foot := Vector3(cos(a) * 0.24, 1.12, sin(a) * 0.24)
