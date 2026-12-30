@@ -33,7 +33,7 @@ const DEBRIS := [
 	[[3, ["clod", "clod", "burnt", "tuft"], 0.8, 1.7, 0.85], [1, ["burnt", "clod", "scrap", "hatch"], 0.8, 1.3, 0.7]],
 ]
 const WINGS := [Color(1.0, 0.75, 0.35), Color(0.6, 0.8, 1.0), Color(1.0, 0.6, 0.75), Color(1.0, 0.98, 0.85)]
-const STILL := ["ice", "crystal", "clod", "scrap", "pipe", "hatch", "ember", "burnt", "lily",
+const STILL := ["jetty", "ice", "crystal", "clod", "scrap", "pipe", "hatch", "ember", "burnt", "lily",
 		"pebble", "glow_rock"]  ## no wind moves them
 ## Have leaves cut out of a picture.
 const LEAFY := ["tuft", "meadow", "fern", "bush"]
@@ -225,6 +225,56 @@ func _grow_shore(t: int, spots: Dictionary, rng: RandomNumberGenerator) -> void:
 			continue
 		var xf := stand(dir, 1.0 + h - 0.001, side.rotated(up, rng.randf() * TAU), rng.randf_range(0.7, 1.25) * SCALE)
 		spots.get_or_add(kind, []).append(xf)
+	_grow_rocks(t, spots, rng)
+	if _eco.planet.terrain[t] == Planet.Terrain.LAKE and t % 4 == 1:
+		_grow_jetty(t, spots, rng)
+
+
+## Rocks that stand in the shallows, a big one with small ones round it.
+func _grow_rocks(t: int, spots: Dictionary, rng: RandomNumberGenerator) -> void:
+	var up := _eco.planet.centers[t]
+	var groups := 0
+	for i in 40:
+		var side := tangent(up).rotated(up, rng.randf() * TAU)
+		var dir := (up + side * rng.randf_range(0.06, 0.13)).normalized()
+		var h := _ground.height_at(dir, t) - 1.0
+		if h < SHORE[0] or h > SHORE[1] or PlanetGround.noise(dir * 9.0) > 0.56:
+			continue
+		for k in 3:
+			var near := (dir + side.rotated(up, k * 2.1) * 0.014 * mini(k, 1)).normalized()
+			var size := (rng.randf_range(0.5, 0.8) if k == 0 else rng.randf_range(0.24, 0.4)) * SCALE
+			var kind := "boulder%d" % (rng.randi() % 2)
+			var foot := _ground.height_at(near, t) - 0.002
+			spots.get_or_add(kind, []).append(stand(near, foot, side.rotated(up, rng.randf() * TAU), size))
+		groups += 1
+		if groups == 3:
+			return
+
+
+## One landing stage where the shore of this lake tile is found.
+func _grow_jetty(t: int, spots: Dictionary, rng: RandomNumberGenerator) -> void:
+	var up := _eco.planet.centers[t]
+	var start := rng.randf() * TAU
+	for turn in 8:
+		var side := tangent(up).rotated(up, start + turn * TAU / 8.0)
+		# Outwards from the middle until the ground comes out of the water.
+		for step in 16:
+			var dir := (up + side * (0.03 + 0.008 * step)).normalized()
+			if _ground.height_at(dir, t) < Lakes.LEVEL:
+				continue
+			var out := (up - dir).slide(dir).normalized()
+			spots.get_or_add("jetty", []).append(stand(dir, Lakes.LEVEL, out, 0.7 * SCALE))
+			_clear_cane(spots, dir)
+			return
+
+
+## No cane grows through a landing stage.
+func _clear_cane(spots: Dictionary, at: Vector3) -> void:
+	var cane: Array = spots.get("cane", [])
+	for i in cane.size():
+		var xf: Transform3D = cane[i]
+		if xf.origin.normalized().distance_to(at) < 0.06:
+			cane[i] = Transform3D(xf.basis.scaled(Vector3.ONE * 0.001), xf.origin)
 
 
 ## `when` says when it is there: -1 only before the crash, 1 only after it, 0 always.

@@ -18,6 +18,7 @@ func _init(view: PlanetView) -> void:
 	add_child(_crowd)
 	_folk = Folk.new(_crowd)
 	_crowd.add_signs()
+	_crowd.add_kind("ring", Homestead.mesh("fire_ring"), Materials.shaded("solid"))
 
 
 func show_state(delta: float, eye: Vector3) -> void:
@@ -36,6 +37,10 @@ func show_state(delta: float, eye: Vector3) -> void:
 	var feast := people.rest_until > 0.0 and _view.eco.time < people.rest_until - People.REST + DANCE
 	_crowd.begin()
 	var size := 1.9 if feast else 1.0
+	var ring := Flora.stand(up, foot.length() - LIFT * 0.3, Flora.tangent(up), Settlement.U)
+	_crowd.put("ring", ring)
+	if randf() < delta * 2.5:
+		_view.settlement.effects.smoke(foot + up * 0.06, Color(0.9, 0.88, 0.92, 0.5), 0.012 * size)
 	for i in 5:
 		var rise := fmod(_clock * 1.3 + i * 0.2, 1.0)
 		var sway := Flora.tangent(up).rotated(up, i * TAU / 5.0) * 0.006 * size
