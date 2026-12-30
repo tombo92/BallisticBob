@@ -25,6 +25,7 @@ const BUILDINGS := {
 	"barracks": "Barracks",
 	"house": "Mushroom House",
 	"wall": "Crater Wall",
+	"bridge": "Bridge",
 	"cannon": "Cannon",
 	"shipyard": "Shipyard",
 }
@@ -47,6 +48,7 @@ const BUILDING_INFO := {
 	"barracks": "Drills Glimmers for an attack",
 	"house": "Room for more Glimmers: 3, later up to 8",
 	"wall": "Holds Fizzers up so that watch posts can hit them",
+	"bridge": "A way over the river, for your people and for theirs",
 	"cannon": "Fires stone at the Fizzers' planet",
 	"shipyard": "Builds a ship for three Glimmers from three planks",
 }
@@ -63,7 +65,7 @@ const WARE_MANY := [
 	"dried stalks",
 ]
 
-const TERRAIN := ["Meadow", "Mushroom forest", "Rock", "Ice", "Lake", "Uranium rock"]
+const TERRAIN := ["Meadow", "Mushroom forest", "Rock", "Ice", "Lake", "Uranium rock", "Mountain", "Bridge"]
 
 ## Economy problem strings -> what the player reads.
 const PROBLEMS := {

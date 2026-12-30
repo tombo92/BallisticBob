@@ -8,12 +8,15 @@ extends RefCounted
 ## the surface reads as a hex grid that wraps around the whole sphere.
 ## Plain data, no nodes: the simulation and the tests use it headless.
 
-enum Terrain { MEADOW, FOREST, ROCK, ICE, LAKE, VEIN }
+enum Terrain { MEADOW, FOREST, ROCK, ICE, LAKE, VEIN, PEAK, FORD }
 
-const TERRAIN_NAMES := ["meadow", "forest", "rock", "ice", "lake", "vein"]
+const TERRAIN_NAMES := ["meadow", "forest", "rock", "ice", "lake", "vein", "peak", "ford"]
 
 var frequency: int
 var seed_value: int
+var theme := ""  ## how its mountains look, see Landscape and world/mountains.gd
+var river := {}  ## tile -> true: water that a bridge can span
+var fertile := {}  ## tile -> true: a valley floor, where things grow faster
 ## Unit vectors, one per tile.
 var centers: PackedVector3Array = PackedVector3Array()
 ## neighbours[i] = PackedInt32Array of the tiles that share an edge with i.
@@ -41,7 +44,17 @@ func is_buildable(tile: int) -> bool:
 
 
 func is_walkable(tile: int) -> bool:
-	return terrain[tile] != Terrain.LAKE
+	return terrain[tile] != Terrain.LAKE and terrain[tile] != Terrain.PEAK
+
+
+## Whether land lies on two sides of `tile` that do not touch each other.
+func has_two_banks(tile: int) -> bool:
+	var land := Array(neighbours[tile]).filter(func(n: int) -> bool: return is_walkable(n))
+	for a: int in land:
+		for b: int in land:
+			if a != b and not are_neighbours(a, b):
+				return true
+	return false
 
 
 ## Turns the meadow within one step of `middle` into a lake, except `keep`.

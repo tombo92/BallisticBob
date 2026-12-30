@@ -22,6 +22,8 @@ const GROWTH := [
 	[[2, ["ice", "frost", "ice", "frost", "frost"], 0.7, 1.4, 0.6]],
 	[[1, ["lily"], 0.8, 1.5, 0.75]],
 	[[1, ["glow_rock"], 2.1, 2.3, 0.1], [4, ["glow_rock", "boulder1"], 0.5, 0.9, 0.8]],
+	[[3, ["boulder1", "boulder0", "boulder1"], 0.5, 1.0, 0.95]],
+	[[1, ["lily"], 0.6, 1.0, 0.9]],
 ]
 ## What lies in the crater of a crash instead, for each ring of tiles round it.
 const DEBRIS := [
@@ -205,7 +207,7 @@ func _plant(t: int, spots: Dictionary) -> void:
 		_grow(t, DEBRIS[ring], spots, rng, 1)
 	else:
 		_grow(t, GROWTH[_eco.planet.terrain[t]], spots, rng, 0)
-	if _eco.planet.terrain[t] == Planet.Terrain.LAKE:
+	if _eco.planet.terrain[t] == Planet.Terrain.LAKE or _eco.planet.terrain[t] == Planet.Terrain.FORD:
 		_grow_shore(t, spots, rng)
 
 

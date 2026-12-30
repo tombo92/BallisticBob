@@ -28,6 +28,7 @@ const FED_BY := {
 	"well": Planet.Terrain.LAKE, "pit": Planet.Terrain.VEIN, "hunter": Planet.Terrain.FOREST,
 }
 const REACH := 2
+const VALLEY := 1.3  ## a garden on a valley floor bears more
 ## Share of work by how many tiles of that ground are in reach: 0, 1, 2 ...
 const YIELD := [0.5, 0.6, 0.75, 0.9, 1.1, 1.3, 1.5]
 ## A garden instead wants free meadow around it: by free tiles 0 to 6.
@@ -126,6 +127,8 @@ func settle(type: String, wish: Vector3) -> Dictionary:
 ## The place on `tile` nearest to `wish` where a house has room, or ZERO.
 func fit(tile: int, wish: Vector3) -> Vector3:
 	var middle := _eco.planet.centers[tile]
+	if _eco.planet.river.has(tile) and _eco.planet.terrain[tile] == Planet.Terrain.LAKE:
+		return middle  # only a bridge goes there, and it spans the whole tile
 	var others := _obstacles(tile)
 	for start: Vector3 in [_in_cell(wish, middle), middle]:
 		var at := start
@@ -232,7 +235,8 @@ func ground(type: String, tile: int) -> float:
 	var found := feeding(type, tile)
 	if found < 0:
 		return 1.0
-	return ROOM_YIELD[found] if type == "farm" else YIELD[found]
+	var rich := VALLEY if type == "farm" and _eco.planet.fertile.has(tile) else 1.0
+	return ROOM_YIELD[found] * rich if type == "farm" else YIELD[found]
 
 
 ## What a `type` built on `tile` at `at` would work at.

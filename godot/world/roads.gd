@@ -7,6 +7,7 @@ const WIDTH := 0.029  ## half of it, in planet radii
 const STEPS := 7  ## pieces per tile
 const LAY_SPEED := 6.0  ## tiles per second when a new road rolls out
 
+const DECK := 1.004  ## how high a bridge carries the way
 var _ground: PlanetGround
 var _sites: Sites
 var _fresh: Array[Dictionary] = []  ## {node, laid, length}
@@ -54,7 +55,13 @@ func at(path: PackedInt32Array, pos: float) -> Vector3:
 ## The point on the ground there.
 func on_ground(path: PackedInt32Array, pos: float) -> Vector3:
 	var dir := at(path, pos)
-	return dir * _ground.height_at(dir, path[clampi(roundi(pos), 0, path.size() - 1)])
+	return dir * _over(dir, path[clampi(roundi(pos), 0, path.size() - 1)])
+
+
+## The height to walk at: on the ground, or on the planks of a bridge.
+func _over(dir: Vector3, tile: int) -> float:
+	var high := _ground.height_at(dir, tile)
+	return maxf(high, DECK) if _ground.planet.terrain[tile] == Planet.Terrain.FORD else high
 
 
 func add(path: PackedInt32Array, roll_out: bool, from := 0.0, to := -1.0, level := 1) -> MeshInstance3D:
@@ -72,7 +79,7 @@ func add(path: PackedInt32Array, roll_out: bool, from := 0.0, to := -1.0, level 
 		var tile := path[clampi(roundi(pos), 0, path.size() - 1)]
 		for k in 3:
 			var dir := (here + side * WIDTH * (k - 1)).normalized()
-			points.append(dir * (_ground.height_at(dir, tile) + 0.0045))
+			points.append(dir * (_over(dir, tile) + 0.0045))
 			normals.append(dir)
 			uvs.append(Vector2(k - 1, pos - from))
 		if i > 0:

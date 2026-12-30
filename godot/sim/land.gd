@@ -22,7 +22,7 @@ const BREED := 90.0  ## seconds until an animal moves in where one was hunted
 
 
 static func is_open(eco: Economy, tile: int) -> bool:
-	return eco.planet.is_buildable(tile) or eco.cleared.has(tile)
+	return eco.planet.is_buildable(tile) or eco.cleared.has(tile) or eco.planet.terrain[tile] == Planet.Terrain.FORD
 
 
 ## How much longer `b` takes for a load: the next mushroom or rock is not
@@ -39,6 +39,14 @@ static func walk(eco: Economy, b: Dictionary) -> float:
 	return NEAR if tile in eco.planet.neighbours[b["tile"]] or tile == b["tile"] else FAR
 
 
+## Whether the stone at `tile` lies at a mountain's foot: there is twice as much.
+static func is_rich(eco: Economy, tile: int) -> bool:
+	for n in eco.planet.neighbours[tile]:
+		if eco.planet.terrain[n] == Planet.Terrain.PEAK:
+			return true
+	return false
+
+
 ## `b` has made another ware.
 static func work(eco: Economy, b: Dictionary) -> void:
 	if b["type"] == "hunter":
@@ -46,9 +54,14 @@ static func work(eco: Economy, b: Dictionary) -> void:
 		if prey != -1:
 			eco.hunted[prey] = eco.time
 		return
-	if not CLEARS.has(b["type"]) or b["produced"] % (STONE_LOADS if b["type"] == "quarry" else LOADS) != 0:
+	if not CLEARS.has(b["type"]):
 		return
 	var tile := next_to_clear(eco, b)
+	var loads := STONE_LOADS if b["type"] == "quarry" else LOADS
+	if tile != -1 and b["type"] != "woodcutter" and is_rich(eco, tile):
+		loads *= 2
+	if b["produced"] % loads != 0:
+		return
 	if tile != -1:
 		eco.cleared[tile] = eco.time
 		eco.sites.changes += 1
@@ -60,7 +73,8 @@ static func grow_back(eco: Economy) -> void:
 		if eco.time - eco.hunted[t] >= BREED:
 			eco.hunted.erase(t)
 	for t: int in eco.cleared.keys():
-		if eco.planet.terrain[t] != Planet.Terrain.FOREST or eco.time - eco.cleared[t] < REGROW:
+		var wait := REGROW * (0.6 if eco.planet.fertile.has(t) else 1.0)
+		if eco.planet.terrain[t] != Planet.Terrain.FOREST or eco.time - eco.cleared[t] < wait:
 			continue
 		# A house or a road on it, or a wall close by, keeps it short.
 		if eco.tile_use(t) == "" and not eco.sites.crowds(eco.planet.centers[t], Sites.SHORE_ROOM):

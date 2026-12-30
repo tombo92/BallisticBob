@@ -7,8 +7,8 @@ extends MeshInstance3D
 
 const FINE := 5  ## splits per edge of a grid triangle
 ## Height over the unit sphere, and how rough it is, per Planet.Terrain.
-const HEIGHT := [0.0, 0.007, 0.042, 0.014, -0.036, 0.05]
-const ROUGH := [0.004, 0.006, 0.02, 0.008, 0.002, 0.022]
+const HEIGHT := [0.0, 0.007, 0.042, 0.014, -0.036, 0.05, 0.05, -0.036]
+const ROUGH := [0.004, 0.006, 0.02, 0.008, 0.002, 0.022, 0.03, 0.002]
 const PAINT := [
 	[Color(0.38, 0.55, 0.23), Color(0.57, 0.68, 0.31)],
 	[Color(0.24, 0.41, 0.22), Color(0.37, 0.49, 0.25)],
@@ -16,6 +16,8 @@ const PAINT := [
 	[Color(0.5, 0.61, 0.74), Color(0.61, 0.68, 0.77)],
 	[Color(0.66, 0.57, 0.38), Color(0.76, 0.67, 0.47)],
 	[Color(0.36, 0.46, 0.36), Color(0.52, 0.68, 0.44)],
+	[Color(0.45, 0.42, 0.42), Color(0.58, 0.54, 0.52)],
+	[Color(0.66, 0.57, 0.38), Color(0.76, 0.67, 0.47)],
 ]
 const EARTH := Color(0.62, 0.52, 0.34)
 const SHORE := Color(0.86, 0.75, 0.52)
@@ -24,7 +26,7 @@ const POOL := Color(0.19, 0.3, 0.3)  ## the ground under a lake
 static var _cache := {}  ## "frequency:terrain:paint:crash" -> mesh, for going back to a level
 
 ## Planet.Terrain -> its layer of Grain.GROUND; 4 is earth, which is what is left.
-const LAYER := [0, 1, 2, 3, 4, 2]
+const LAYER := [0, 1, 2, 3, 4, 2, 2, 4]
 
 ## A crash site: how much each ring of tiles round it is lifted. The floor is
 ## wide enough for the first houses, the third ring is the wall.
@@ -51,13 +53,14 @@ func _init(p: Planet, paint: Array = PAINT, pool := POOL, crash_tile := -1) -> v
 		_around.append(PackedInt32Array())
 	for i in p.triangles.size():
 		_around[p.triangles[i]].append(i - i % 3)
-	var key := "%d:%d:%s:%d" % [p.frequency, hash(p.terrain), pool.to_html(), crash]
+	var key := "%d:%d:%s:%d" % [p.frequency, hash([p.terrain, p.fertile]), pool.to_html(), crash]
 	if not _cache.has(key):
 		_cache[key] = _build()
 	mesh = _cache[key]
 	material_override = Materials.shaded("ground")
 	if pool == POOL:
 		add_child(Lakes.new(self))
+		add_child(Mountains.new(self))
 
 
 ## Distance of the surface from the planet's middle in direction `dir`;
@@ -150,9 +153,14 @@ func _color(dir: Vector3, w: Vector3, first: int, h: float, cover: PackedFloat32
 		var kind := planet.terrain[planet.triangles[first + k]]
 		col += (_paint[kind][0] as Color).lerp(_paint[kind][1], patch) * w[k]
 		kinds[LAYER[kind]] += w[k]
-		if kind == Planet.Terrain.LAKE:
+		if kind == Planet.Terrain.LAKE or kind == Planet.Terrain.FORD:
 			crater += w[k]
 	# Bare patches in the green, as if herds had passed.
+	# A valley floor is a deeper, richer green.
+	var valley := 0.0
+	for k in 3:
+		valley += float(planet.fertile.has(planet.triangles[first + k])) * w[k]
+	col = col.lerp(Color(0.24, 0.6, 0.2), valley * 0.45)
 	var own := _pool == POOL
 	var bare := noise(dir * 8.0 + Vector3.ONE * 31.0) * 0.65 + noise(dir * 24.0) * 0.35
 	bare = smoothstep(0.6, 0.74, bare) if own else 0.0

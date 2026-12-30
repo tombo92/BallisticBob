@@ -25,7 +25,8 @@ static func _build(ground: PlanetGround) -> ArrayMesh:
 	for first in range(0, planet.triangles.size(), 3):
 		var wet := 0
 		for k in 3:
-			wet += int(planet.terrain[planet.triangles[first + k]] == Planet.Terrain.LAKE)
+			var kind := planet.terrain[planet.triangles[first + k]]
+			wet += int(kind == Planet.Terrain.LAKE or kind == Planet.Terrain.FORD)
 		if wet == 0:
 			continue
 		var a := planet.centers[planet.triangles[first]]
