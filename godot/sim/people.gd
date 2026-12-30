@@ -61,7 +61,8 @@ func tick() -> void:
 	for b in _eco.buildings:
 		if b["skill"] >= 0.0 and b["state"] == Economy.State.ACTIVE and runs_itself(b):
 			release(b)
-	var waiting := _eco.buildings.filter(func(b: Dictionary) -> bool: return needs_somebody(b))
+	var waiting := _eco.buildings.filter(func(b: Dictionary) -> bool: return needs_somebody(b) \
+			and (_eco.garrison == null or b["type"] != "outpost"))
 	waiting.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var first := [int(not a["type"] in FIRST), a["id"]]
 		return first < [int(not b["type"] in FIRST), b["id"]])
@@ -197,7 +198,7 @@ func enlist(crew: int) -> bool:
 ## These carry and build from the start, beside those who do the jobs.
 func staff(wanted: Dictionary) -> void:
 	for role: String in Crew.ROLES:
-		crew[role] = int(wanted[role])
+		crew[role] = int(wanted.get(role, 1))
 		home += crew[role]
 
 

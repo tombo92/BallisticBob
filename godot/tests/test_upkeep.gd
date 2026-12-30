@@ -141,7 +141,7 @@ func test_level_one_can_be_won_in_any_order() -> void:
 		["well", "sawmill", "hunter", "quarry", "woodcutter", "dryer"]]
 	for order: Array in orders:
 		var lv := Level.load_level(1)
-		for type in order + ["outpost"]:
+		for type in order + ["outpost", "house"]:
 			_place(lv, type)
 		_mend(lv, 1500.0)
 		check(lv.result == "won", "%s wins (%s)" % [order, lv.goal_text()])

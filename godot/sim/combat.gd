@@ -203,7 +203,7 @@ func _land(count: int, heavy: int) -> void:
 
 
 func _update_enemies() -> void:
-	for e in enemies:
+	for e: Dictionary in enemies.duplicate():
 		match e["phase"]:
 			Phase.LANDING:
 				e["timer"] -= Economy.TICK
@@ -215,9 +215,19 @@ func _update_enemies() -> void:
 					e["phase"] = Phase.WALKING
 					e["target"] = -1
 				else:
-					eco.damage(target["id"], ENEMY_DPS * (HEAVY["dps"] if e["heavy"] else 1.0) * Economy.TICK)
+					_strike_at(e, target)
 			Phase.WALKING:
 				_walk(e)
+
+
+## Warriors step in front of a post or the ship; otherwise the walls take it.
+func _strike_at(e: Dictionary, target: Dictionary) -> void:
+	var dps: float = ENEMY_DPS * (HEAVY["dps"] if e["heavy"] else 1.0)
+	if eco.garrison == null or not eco.garrison.defend(target, e, dps):
+		eco.damage(target["id"], dps * Economy.TICK)
+	elif e["hp"] <= 0.0:
+		enemies.erase(e)
+		killed += 1
 
 
 func _walk(e: Dictionary) -> void:

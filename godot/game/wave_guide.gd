@@ -22,7 +22,7 @@ func step() -> Dictionary:
 	if combat.next_wave == 0 and posts < 2:
 		out["text"] = Lang.t("The red dots show where the Fizzers walk. Put a watch post next to them.")
 		if posts == 1:
-			out["text"] = Lang.t("Good! A free Glimmer becomes a guard there. A second post beside it and both shoot at once.")
+			out["text"] = Lang.t("Good! A warrior from the ship moves in. A second post beside it and both shoot at once.")
 		out.merge({"id": "post%d" % posts, "type": "outpost", "tile": best_post(), "hand": "tap", "done": false}, true)
 	elif combat.enemies.is_empty() and _metal_step() != "":
 		_lead_to_metal(out, _metal_step())

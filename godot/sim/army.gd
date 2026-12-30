@@ -116,7 +116,7 @@ func count() -> int:
 		n += squad["units"].size()
 	n += posts.size()
 	for b in eco.buildings:
-		n += int(b.get("training", "") != "" and b["state"] == Economy.State.ACTIVE)
+		n += int(b.get("training", "") in KINDS and b["state"] == Economy.State.ACTIVE)
 	return n
 
 
@@ -267,18 +267,30 @@ func _drill(b: Dictionary) -> void:
 	if b.get("training", "") != "":
 		b["drilled"] += Economy.TICK * eco.vigor
 		if b["drilled"] >= DRILL - 1e-6:
-			pool[b["training"]] += 1
-			b["training"] = ""
+			_graduate(b)
 		return
 	var kind: String = b.get("drill", "")
-	if kind == "" or count() >= CAP or not COST.keys().all(func(w: int) -> bool: return eco.stored(w) >= COST[w]):
+	if kind == "":
+		return
+	var price: Dictionary = Garrison.COST.get(kind, COST)
+	var full := not Garrison.COST.has(kind) and count() >= CAP
+	if full or (kind == "veteran" and not eco.powered) \
+			or not price.keys().all(func(w: int) -> bool: return eco.stored(w) >= price[w]):
 		return
 	if eco.people != null and not eco.people.enlist(1):
 		return
-	for w: int in COST:
-		eco.capsule()["stock"][w] -= COST[w]
+	for w: int in price:
+		eco.capsule()["stock"][w] -= price[w]
 	b["training"] = kind
 	b["drilled"] = 0.0
+
+
+func _graduate(b: Dictionary) -> void:
+	if Garrison.COST.has(b["training"]):
+		eco.garrison.enlist(b["training"] == "veteran")
+	else:
+		pool[b["training"]] += 1
+	b["training"] = ""
 
 
 func _march(squad: Dictionary) -> void:

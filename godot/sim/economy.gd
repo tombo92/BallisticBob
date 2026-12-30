@@ -139,6 +139,7 @@ var time := 0.0
 var report := Report.new()  ## what was made, used and done lately
 var flags := {}  ## tile -> Array of ware ids waiting there
 var border: Territory  ## null: the whole planet may be built on
+var garrison: Garrison  ## warriors in the watch posts, null where posts are held by one glimmer
 var blight: Blight  ## ground the Fizzers have poisoned, null if there are none
 var sites: Sites  ## where exactly everything stands, and what neighbours do to each other
 var roads: Array[Dictionary] = []  ## {id, path, a, b, carrier, gone}

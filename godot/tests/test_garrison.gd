@@ -1,0 +1,37 @@
+extends TestCase
+## Warriors in the watch posts.
+
+
+func _post(lv: Level) -> Dictionary:
+	var id := DemoLevel.place_near(lv.eco, "outpost", lv.eco.capsule()["tile"])
+	Level._finish_now(lv.eco, id)
+	lv.advance(1.0)
+	return lv.eco.buildings[id]
+
+
+func test_a_new_post_is_manned_from_the_ship() -> void:
+	var lv := skirmish()
+	lv.combat.waves.clear()
+	lv.eco.garrison = Garrison.new(lv.eco, 4)
+	var post := _post(lv)
+	check(Garrison.inside(post) == 1 and lv.eco.garrison.home.size() == 3, "one moves in by himself")
+	check(lv.eco.garrison.move(post, 1) and lv.eco.garrison.move(post, 1), "two more")
+	check(not lv.eco.garrison.move(post, 1), "three is all a first stage holds")
+	post["stage"] = 2
+	check(Garrison.room(post) == 5, "a second stage holds five")
+
+
+func test_a_post_falls_with_its_last_warrior() -> void:
+	var lv := skirmish()
+	lv.combat.waves.clear()
+	lv.eco.garrison = Garrison.new(lv.eco, 2)
+	var post := _post(lv)
+	var foe := {"hp": 1000.0}
+	check(lv.eco.garrison.defend(post, foe, 1.0), "the warrior steps out")
+	check(post["hp"] == Forge.full_hp(post) and foe["hp"] < 1000.0, "the walls are spared, the foe is hit")
+	for i in 400:
+		lv.eco.garrison.defend(post, foe, 1.0)
+		if post["state"] == Economy.State.DESTROYED:
+			break
+	check(post["state"] == Economy.State.DESTROYED, "without warriors the post falls")
+	check(lv.eco.blight == null or lv.eco.blight.holds(post["tile"]), "and leaves poisoned ground")

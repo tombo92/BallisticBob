@@ -33,7 +33,6 @@ var _tear: Button
 var _chips: HFlowContainer
 var _tab := "store"
 var _built_for := ""  ## see GrowSigns.state_key
-var _drill: Dictionary = {}  ## kind -> button, of the watch post that is open
 var _upgrade: Button  ## while the house can still grow
 var _upgrade_text: Label
 var _growable := -1  ## the building whose "up" tab offers a next stage
@@ -182,7 +181,6 @@ func _start(icon: String, title: String) -> void:
 	_repair = null
 	_ship = null
 	_pause = null
-	_drill = {}
 	_upgrade = null
 	_growable = -1
 	if view != null and view.settlement != null:
@@ -673,31 +671,16 @@ func _add_pause(b: Dictionary) -> void:
 	_pages["store"].add_child(_pause)
 
 
-## Which attackers a barracks drills.
+## What a barracks drills, and who holds a watch post.
 func _add_drill(b: Dictionary) -> void:
-	_drill = {}
-	if level.army == null or b["type"] != "barracks" or b["state"] != Economy.State.ACTIVE:
+	if level.army == null or b["state"] != Economy.State.ACTIVE:
 		return
-	var row := UiKit.row(6)
-	for kind: String in Army.KINDS:
-		var one := UiKit.button(Lang.t(Names.KINDS[kind]), false, int((INNER - 12) / 3.0))
-		one.name = "Drill_" + kind
-		one.add_theme_font_size_override("font_size", 14)
-		one.pressed.connect(func() -> void:
-			b["drill"] = "" if b.get("drill", "") == kind else kind
-			Sfx.play("tap")
-			_light_drill(b)
-			if b["drill"] != "":
-				message.emit(Lang.t("Drilling: 1 food and 1 metal each"), "hammer"))
-		row.add_child(one)
-		_drill[kind] = one
-	_pages["store"].add_child(row)
-	_light_drill(b)
-
-
-func _light_drill(b: Dictionary) -> void:
-	for kind: String in _drill:
-		UiKit.style(_drill[kind], b.get("drill", "") == kind)
+	if b["type"] == "barracks":
+		var row := DrillRow.new(level, b, INNER)
+		row.chosen.connect(func(text: String) -> void: message.emit(text, "hammer"))
+		_pages["store"].add_child(row)
+	elif b["type"] == "outpost" and level.eco.garrison != null:
+		_pages["store"].add_child(GarrisonBox.new(level.eco, b))
 
 
 ## The decisions a building offers: metal for a watch post, a use for power.
@@ -862,6 +845,8 @@ static func status_text(eco: Economy, b: Dictionary) -> String:
 	if b["state"] == Economy.State.CONSTRUCTION:
 		return _site_text(eco, b)
 	if not Craft.is_manned(eco, b):
+		if b["type"] == "outpost" and eco.garrison != null:
+			return Lang.t("No warrior inside. Until one comes the post does nothing")
 		return _lesson_text(b)
 	if b.get("paused", false):
 		return Lang.t("Paused: it uses nothing and makes nothing")

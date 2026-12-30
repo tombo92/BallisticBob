@@ -121,6 +121,8 @@ static func from_data(data: Dictionary) -> Level:
 	lv.eco.people = People.new(lv.eco, int(data["people"]), int(data.get("cap", 20)))
 	if data.has("crew"):
 		lv.eco.people.staff(data["crew"])
+	if data.has("warriors"):
+		lv.eco.garrison = Garrison.new(lv.eco, int(data["warriors"]))
 	if data.has("ship"):
 		var steps := []
 		for step: Dictionary in data["ship"]:
@@ -248,6 +250,8 @@ func tick() -> void:
 		finds.tick()
 	if army != null:
 		army.tick()
+	if eco.garrison != null:
+		eco.garrison.tick()
 	if eco.blight != null:
 		eco.blight.tick()
 	if conquest != null:

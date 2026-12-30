@@ -2,7 +2,7 @@ class_name CrewBox
 extends PanelContainer
 ## Who carries and who builds: a glimmer more or less with one tap.
 
-const SIGNS := {"carrier": "road", "builder": "hammer"}
+const SIGNS := {"carrier": "road", "builder": "hammer", "cleaner": "trash"}
 
 var _eco: Economy
 var _count := {}
@@ -25,7 +25,7 @@ func _init(eco: Economy) -> void:
 	for role: String in Crew.ROLES:
 		var row := UiKit.row(8)
 		row.add_child(Icon.new(SIGNS[role], 28.0))
-		var title := UiKit.label(Lang.t("Carriers") if role == "carrier" else Lang.t("Builders"), 17)
+		var title := UiKit.label(_title(role), 17)
 		title.custom_minimum_size.x = 110
 		row.add_child(title)
 		row.add_child(_step(role, -1))
@@ -37,6 +37,12 @@ func _init(eco: Economy) -> void:
 		rows.add_child(row)
 	add_child(rows)
 	refresh()
+
+
+static func _title(role: String) -> String:
+	if role == "carrier":
+		return Lang.t("Carriers")
+	return Lang.t("Builders") if role == "builder" else Lang.t("Cleaners")
 
 
 func _step(role: String, delta: int) -> Button:

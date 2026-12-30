@@ -85,7 +85,8 @@
 		}
 	],
 	"people": 3,
-	"crew": {"carrier": 6, "builder": 2},
+	"crew": {"carrier": 6, "builder": 2, "cleaner": 1},
+	"warriors": 3,
 	"cap": 10,
 	"border": 6
 }
