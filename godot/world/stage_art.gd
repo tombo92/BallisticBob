@@ -70,9 +70,9 @@ static func _neighbours(s: Sculpt, n: int) -> void:
 
 ## The house turns into a giant mushroom.
 static func _mushroom_house(s: Sculpt, n: int) -> void:
-	var wide: float = [0.55, 0.78, 1.02][n - 2]
-	var top: float = [1.05, 1.18, 1.34][n - 2]
-	s.use(Paint.PLASTER).rod(Vector3(-0.05, 0.7, -0.1), Vector3(-0.05, top, -0.1), 0.2 + n * 0.03, 0.16, 10)
+	var wide: float = [0.5, 0.68, 0.86][n - 2]
+	var top: float = [1.5, 1.62, 1.76][n - 2]
+	s.use(Paint.PLASTER).rod(Vector3(-0.05, 0.7, -0.1), Vector3(-0.05, top, -0.1), 0.22 + n * 0.02, 0.15, 10)
 	s.use(Paint.RED).lathe(Vector3(-0.05, top, -0.1), [Vector2(wide * 0.3, -0.06), Vector2(wide, 0.0),
 			Vector2(wide * 0.82, wide * 0.3), Vector2(wide * 0.4, wide * 0.5), Vector2(0.0, wide * 0.56)], 16)
 	for i in 3 + n:
@@ -91,7 +91,10 @@ static func _mushroom_house(s: Sculpt, n: int) -> void:
 		var out := Vector3(cos(a), 0, sin(a))
 		s.use(Paint.PLASTER.darkened(0.12)).rod(Vector3(-0.05, top - 0.07, -0.1) + out * 0.18,
 				Vector3(-0.05, top - 0.02, -0.1) + out * wide * 0.82, 0.012, 0.008, 4)
-	s.use(Paint.WINDOW, 1.0).ball(Vector3(-0.05, top - 0.3, 0.1 + n * 0.02), Vector3(0.07, 0.07, 0.03), Vector3.ZERO, 8)
+	for i in n - 1:
+		var turn: float = [0.0, -0.8, 0.8][i]
+		s.use(Paint.WINDOW, 1.0).ball(Vector3(-0.05 + sin(turn) * 0.2, top - 0.24, -0.1 + cos(turn) * 0.2),
+				Vector3(0.065, 0.075, 0.035), Vector3(0, turn, 0), 8)
 
 
 ## Brick kilns with chimneys, at last a belt that feeds them.
@@ -129,7 +132,11 @@ static func _band_mill(s: Sculpt, n: int) -> void:
 	if n == 4:
 		for x in [-1.0, 1.0]:
 			s.use(Paint.WOOD).rod(Vector3(x, 0, 0.72), Vector3(x, 0.95, 0.72), 0.04, 0.035, 6)
-		s.use(Paint.BLUE).box(Vector3(0, 0.98, 0.72), Vector3(2.15, 0.07, 0.42), Vector3.ZERO, 0.02)
+			# An open gantry with lamps over the belt, so the mill stays in sight.
+		s.use(Paint.WOOD_DARK).rod(Vector3(-1.0, 0.93, 0.72), Vector3(1.0, 0.93, 0.72), 0.035, 0.035, 6)
+		for x in [-0.55, 0.0, 0.55]:
+			s.use(Paint.METAL_DARK).rod(Vector3(x, 0.93, 0.72), Vector3(x, 0.84, 0.72), 0.01, 0.01, 4)
+			s.use(Paint.WINDOW, 1.0).ball(Vector3(x, 0.81, 0.72), Vector3(0.05, 0.045, 0.05), Vector3.ZERO, 8)
 
 
 ## Masts whose beams cut the rock, in the end under a ring of light.
@@ -395,8 +402,8 @@ static func moving(type: String, n: int, t: float, run: float) -> Array:
 	var beat := 1.0 + sin(t * 4.0) * 0.18
 	match type:
 		"woodcutter":
-			var wide: float = [0.55, 0.78, 1.02][n - 2]
-			var top: float = [1.05, 1.18, 1.34][n - 2]
+			var wide: float = [0.5, 0.68, 0.86][n - 2]
+			var top: float = [1.5, 1.62, 1.76][n - 2]
 			for i in (n - 1) * 2:
 				var a := TAU * i / ((n - 1) * 2.0) + 0.5
 				var hang := Vector3(-0.05 + cos(a) * wide * 0.86, top - 0.01, -0.1 + sin(a) * wide * 0.86)
