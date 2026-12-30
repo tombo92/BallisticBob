@@ -39,6 +39,7 @@
 	"council": {"waves": 1},
 	"meeting": {"id": "deserter", "waves": 2},
 	"people": 6,
+	"crew": {"carrier": 12, "builder": 3},
 	"cap": 40,
 	"after": {"smelter": ["mine"], "farm": ["hunter"]},
 	"border": 6,

@@ -107,6 +107,7 @@
 		"built": "shipyard"
 	},
 	"people": 9,
+	"crew": {"carrier": 12, "builder": 3},
 	"cap": 44,
 	"vein": 4,
 	"after": {

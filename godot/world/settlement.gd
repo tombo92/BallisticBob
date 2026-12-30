@@ -52,6 +52,7 @@ var _screen := Basis.IDENTITY  ## its axes, for bars that face the player
 var _rauscher := {}  ## enemy id -> {phase, at, hurt, hp}
 var _bolts: Array[Dictionary] = []  ## {shot, landed}: which shots have been seen
 var _wrecks: Array[Dictionary] = []  ## landed pods, {at: Transform3D, age}
+var _resting := 0  ## carriers with nothing to do, still to be drawn
 var cheer := 0.0
 var _next_firework := 0.0
 var _absent := false  ## nobody works in the building that is being drawn
@@ -200,6 +201,7 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 		_welcome.show_all(delta, _clock, eye, landed)
 	for tile: int in _eco.bridged:
 		_bridge(tile)
+	_resting = Crew.limit(_eco, "carrier") - Crew.busy(_eco, "carrier")
 	for i in _eco.roads.size():
 		_carrier(i)
 	var idle := _eco.people.free if _eco.people != null else STROLLERS
@@ -731,6 +733,10 @@ func _carrier(i: int) -> void:
 	if road["gone"]:
 		return
 	var c: Dictionary = road["carrier"]
+	if c["target"] < 0.0:
+		if _resting <= 0:
+			return
+		_resting -= 1
 	var loaded: bool = c["ware"] != -1 and _eco.wares.has(c["ware"])
 	var at := _walk("c%d" % i, road["path"], _was.get("c%d" % i, c["pos"]), c["pos"], i, "carrier", loaded)
 	if loaded:

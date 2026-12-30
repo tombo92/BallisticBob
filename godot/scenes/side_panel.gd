@@ -938,7 +938,10 @@ static func _site_text(eco: Economy, b: Dictionary) -> String:
 		return Lang.t("Waiting for ") + Lang.t(" and ").join(missing)
 	if b["builder_here"]:
 		return Lang.t("Being built")
-	return Lang.t("The builder is on the way") if Upkeep.builder_coming(eco, b) else Lang.t("Needs a road")
+	if Upkeep.builder_coming(eco, b):
+		return Lang.t("The builder is on the way")
+	var full := Crew.busy(eco, "builder") >= Crew.limit(eco, "builder")
+	return Lang.t("All builders are busy") if full else Lang.t("Needs a road")
 
 
 func _on_repair() -> void:
@@ -957,7 +960,6 @@ func _on_tear() -> void:
 	Sfx.play("fall")
 	message.emit(Lang.t("Torn down"), "trash")
 	close()
-
 
 ## An icon with a bar next to it.
 class Meter extends HBoxContainer:

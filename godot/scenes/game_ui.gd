@@ -58,6 +58,7 @@ var _seen_fallen := 0
 var _stuck_for := 0.0
 var _meeting_wait := 0.0
 var _next_step: Button  ## what to do next; a tap flies there
+var _crew: CrewBox
 var _feast: Button  ## a feast for more Glimmers
 var _gone := 0
 var _next := {}  ## the Objective shown there
@@ -319,9 +320,19 @@ func _build_left() -> Control:
 	overview.name = "Overview"
 	overview.pressed.connect(_open_overview)
 	line.add_child(overview)
+	var crew := UiKit.icon_button("glimmer")
+	crew.name = "CrewButton"
+	crew.visible = Crew.manned(level.eco)
+	crew.pressed.connect(func() -> void: _crew.visible = not _crew.visible)
+	line.add_child(crew)
 	line.add_child(_next_step)
 	line.add_child(_feast)
 	left.add_child(line)
+	_crew = null
+	if Crew.manned(level.eco):
+		_crew = CrewBox.new(level.eco)
+		_crew.hide()
+		left.add_child(_crew)
 	_wave_card = UiKit.card(10)
 	_wave_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wave_card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -374,6 +385,8 @@ func _update_left() -> void:
 		_people["label"].text = str(free)
 		UiKit.bump(_people["root"], 1.16 if free > _free else 0.92)
 		_free = free
+	if _crew != null and _crew.visible:
+		_crew.refresh()
 	_update_power()
 	_goal["label"].text = "%d/%d" % level.progress()
 	_tell_finds()

@@ -85,6 +85,7 @@
 		}
 	],
 	"people": 3,
+	"crew": {"carrier": 6, "builder": 2},
 	"cap": 10,
 	"border": 6
 }

@@ -38,6 +38,7 @@ const AUTOMATED := ["well", "dryer", "sawmill", "quarry"]
 const AUTO_STAGE := 3
 
 var free := 0
+var crew := {}  ## "carrier"/"builder" -> glimmers doing that, see Crew; empty: no limit
 var skilled := {}  ## building type -> free glimmers who know its job already
 var soldiers := 0  ## how many have boarded ships
 var cap := 0  ## how many may still come to this planet; never shown
@@ -176,7 +177,10 @@ func welcome(n: int) -> int:
 
 ## Everybody in the village, at work or not.
 func count() -> int:
-	return free + _eco.buildings.filter(func(b: Dictionary) -> bool:
+	var helping := 0
+	for role in crew:
+		helping += crew[role]
+	return free + helping + _eco.buildings.filter(func(b: Dictionary) -> bool:
 		return b["state"] == Economy.State.ACTIVE and b["skill"] >= 0.0).size()
 
 
@@ -188,6 +192,19 @@ func enlist(crew: int) -> bool:
 	soldiers += crew
 	_keep_skills()
 	return true
+
+
+## These carry and build from the start, beside those who do the jobs.
+func staff(wanted: Dictionary) -> void:
+	for role: String in Crew.ROLES:
+		crew[role] = int(wanted[role])
+		home += crew[role]
+
+
+## `n` free glimmers take up carrying or building, or come back from it (n < 0).
+func hand_over(n: int) -> void:
+	free -= n
+	_keep_skills()
 
 
 ## The building `b` is gone: whoever worked there is free again.
