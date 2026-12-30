@@ -17,11 +17,8 @@ static func limit(eco: Economy, role: String) -> int:
 	return eco.people.crew[role] if manned(eco) else ENDLESS
 
 
-## How many of `role` have something to do right now.
+## How many builders or cleaners have something to do right now.
 static func busy(eco: Economy, role: String) -> int:
-	if role == "carrier":
-		return eco.roads.filter(func(r: Dictionary) -> bool:
-			return not r["gone"] and r["carrier"]["target"] >= 0.0 and not r["carrier"].get("stuck", false)).size()
 	if role == "cleaner":
 		return limit(eco, role) if eco.blight != null and eco.blight.cleaning != -1 else 0
 	return eco.builders.size() + eco.buildings.filter(func(b: Dictionary) -> bool:

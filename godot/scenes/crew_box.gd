@@ -55,8 +55,8 @@ func _step(role: String, delta: int) -> Button:
 	return button
 
 
-## Busy of all, and who is still free.
+## How many are assigned, and who is still free.
 func refresh() -> void:
 	_free.text = Lang.t("%d free") % _eco.people.free
 	for role: String in Crew.ROLES:
-		_count[role].text = "%d/%d" % [mini(Crew.busy(_eco, role), Crew.limit(_eco, role)), Crew.limit(_eco, role)]
+		_count[role].text = str(Crew.limit(_eco, role))
