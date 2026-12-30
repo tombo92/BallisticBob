@@ -37,8 +37,8 @@ const PAGES := [
 	{"id": "quarry", "level": 1, "title": "Quarry",
 		"text": "Breaks stone out of the rocks. Rock does not grow back, so what is gone is gone."},
 	{"id": "hunter", "level": 1, "title": "Skitterlings",
-		"text": "They graze on what falls from the giant mushrooms. Where the woods are felled and nothing " \
-				+ "grows back, they are gone for good."},
+		"text": "They graze on what falls from the giant mushrooms. What is hunted is gone, and it takes long " \
+				+ "until another moves in. Where the woods are felled, none come."},
 	{"id": "house", "level": 1, "title": "Mushroom House",
 		"text": "A hollow giant mushroom keeps Glimmers warm. More come only to a feast at Bob's fire, and only " \
 				+ "while there is a roof for them. In hunger some move on."},

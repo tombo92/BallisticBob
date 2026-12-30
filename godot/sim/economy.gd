@@ -64,7 +64,7 @@ const TYPES := {
 		"cost": {Ware.PLANK: 3}, "build_time": 7.0, "input": -1, "output": -1, "cycle": 0.0, "hp": 8.0,
 	},
 	"hunter": {
-		"cost": {Ware.PLANK: 2}, "build_time": 6.0, "input": -1, "output": Ware.FOOD, "cycle": 5.0,
+		"cost": {Ware.PLANK: 2}, "build_time": 6.0, "input": -1, "output": Ware.FOOD, "cycle": 10.0,
 		"needs_terrain": Planet.Terrain.FOREST, "reach": 3, "hp": 8.0,
 	},
 	"farm": {
@@ -127,6 +127,7 @@ var market_every := 0.0  ## seconds between gifts of one plank and one stone, 0:
 var market_at := 0.0
 var planet: Planet
 var cleared := {}  ## tile -> time when forest or rock that was worked away, see sim/land.gd
+var hunted := {}  ## tile -> time when its animal was hunted
 var time := 0.0
 var report := Report.new()  ## what was made, used and done lately
 var flags := {}  ## tile -> Array of ware ids waiting there
@@ -522,9 +523,9 @@ func _update_buildings() -> void:
 		if b["timer"] == 0.0 and Craft.is_idle(self, b):
 			report.worked(b["id"], TICK, false)
 			continue
-		if b["timer"] == 0.0 and b["type"] == "hunter" and Land.game_near(self, b) == -1:
+		if b["timer"] == 0.0 and _used_up(b):
 			report.worked(b["id"], TICK, false)
-			continue  # the woods are gone, and the animals with them
+			continue
 		if b["timer"] == 0.0 and spec["input"] != -1:
 			b["stock"][spec["input"]] -= 1
 			b["wanted"][spec["input"]] += 1
@@ -536,9 +537,20 @@ func _update_buildings() -> void:
 		if b["timer"] >= spec["cycle"] - 1e-6:
 			b["timer"] = 0.0
 			b["produced"] += 1
-			report.made(spec["output"])
 			Land.work(self, b)
-			_emit_ware(spec["output"], b)
+			# An animal feeds two, and takes as long as two loads would.
+			for _i in 2 if b["type"] == "hunter" else 1:
+				report.made(spec["output"])
+				_emit_ware(spec["output"], b)
+
+
+## Whether there is nothing left for `b` to fetch: no animal for the hunter,
+## no rock for the stonemason. The hunter remembers which one it goes after.
+func _used_up(b: Dictionary) -> bool:
+	if b["type"] == "hunter":
+		b["prey"] = Land.game_near(self, b)
+		return b["prey"] == -1
+	return b["type"] == "quarry" and Land.next_to_clear(self, b) == -1
 
 
 func _finish(b: Dictionary) -> void:

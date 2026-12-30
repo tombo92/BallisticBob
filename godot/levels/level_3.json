@@ -34,6 +34,7 @@
 		"quarry",
 		"sawmill",
 		"well",
+		"hunter",
 		"farm"
 	],
 	"foe": {
