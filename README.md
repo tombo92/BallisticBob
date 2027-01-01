@@ -63,7 +63,7 @@ English; a button in the menu switches to German.
 - Text scales up on phones (`UiKit.scale_for`), and turning the planet
   works like grabbing a globe, so it never spins away.
 - Earlier (M0): a planet of 492 tiles you turn with a finger or the mouse;
-  flags, roads, one carrier per road, builders, the first production chain;
+  flags, roads, carriers, builders, the first production chain;
   a deterministic, headless-tested simulation (`godot/sim/`).
 
 Design and plan: the concept document (Claude Docs, shared in the project).

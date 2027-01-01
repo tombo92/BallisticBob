@@ -105,3 +105,24 @@ func test_the_menu_switches() -> void:
 	main.queue_free()
 	DirAccess.remove_absolute("user://test_language.json")
 	await tree.process_frame
+
+
+func test_the_font_has_every_letter() -> void:
+	var font: FontFile = load("res://assets/fonts/Fredoka.ttf")
+	var words := _words()
+	var texts := words.keys() + words.values()
+	# What is put together in the code is not in the word list.
+	var quoted := RegEx.create_from_string("\"((?:[^\"\\\\]|\\\\.)*)\"")
+	for folder: String in SOURCES:
+		for file in DirAccess.get_files_at(folder):
+			if file.ends_with(".gd"):
+				for line in FileAccess.get_file_as_string(folder.path_join(file)).split("\n"):
+					if not line.strip_edges().begins_with("#"):
+						for found in quoted.search_all(line):
+							texts.append(found.get_string(1))
+	var missing := {}
+	for text: String in texts:
+		for i in text.length():
+			if text.unicode_at(i) > 126 and not font.has_char(text.unicode_at(i)):
+				missing[text[i]] = text
+	check(missing.is_empty(), "no boxes instead of letters: %s" % missing)

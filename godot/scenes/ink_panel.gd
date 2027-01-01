@@ -103,14 +103,11 @@ func _refresh() -> void:
 
 ## What a pact still asks for, one line each.
 static func wishes(ink: Inkfolk) -> String:
-	var lines := PackedStringArray([Lang.t("For a pact they want:")])
-	var open := {}
-	for point in ink.open_points():
-		open[point["kind"]] = true
-	for line: Array in [["gifts", Lang.t("Gifts: %d of %d") % [mini(ink.gifts, Inkfolk.GIFTS), Inkfolk.GIFTS]],
-			["trees", Lang.t("Mushrooms planted: %d of %d") % [mini(ink.trees, Inkfolk.TREES), Inkfolk.TREES]],
-			["calm", Lang.t("Calm: fell less, plant more")]]:
-		lines.append(("– " if open.has(line[0]) else "✓ ") + line[1])
+	var calm := ink.open_points().all(func(point: Dictionary) -> bool: return point["kind"] != "calm")
+	var lines := PackedStringArray([Lang.t("For a pact they want:"),
+		"– " + Lang.t("Gifts: %d of %d") % [mini(ink.gifts, Inkfolk.GIFTS), Inkfolk.GIFTS],
+		"– " + Lang.t("Mushrooms planted: %d of %d") % [mini(ink.trees, Inkfolk.TREES), Inkfolk.TREES],
+		"– " + (Lang.t("Calm: yes") if calm else Lang.t("Calm: fell less, plant more"))])
 	return "\n".join(lines)
 
 

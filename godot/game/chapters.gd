@@ -14,8 +14,8 @@ static func tasks(level: Level) -> Array[Dictionary]:
 		if level.count_active(type) < int(houses[type]):
 			out.append({"kind": "buildings", "key": type, "have": level.count_placed(type), "need": int(houses[type])})
 	var camps := int(want.get("camps", 0))
-	if level.army != null and level.army.camps.size() - level.army.camps_left() < camps:
-		out.append({"kind": "camps", "key": "", "have": level.army.camps.size() - level.army.camps_left(), "need": camps})
+	if level.army != null and level.army.goal_camps - level.army.camps_left() < camps:
+		out.append({"kind": "camps", "key": "", "have": level.army.goal_camps - level.army.camps_left(), "need": camps})
 	if want.has("inkwood") and not level.eco.ink.settled():
 		out.append({"kind": "inkwood", "key": "", "have": 0, "need": 1})
 	var forts := int(want.get("forts", 0))

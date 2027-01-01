@@ -13,6 +13,8 @@ godot/
             roadworks.gd  roads drawn with a finger: the simulation still
             counts in tiles, only places are free; a road's wear makes it a trail,
             dirt road, cobbles or paving, each faster than the one before
+            pathways.gd  where roads go: shortest way, short cuts, never over poison
+            porters.gd  the carriers, who bring wares all the way
             land.gd   no building on water, forest or rock; cutters, quarries
             and mines clear around them, mushrooms grow back very slowly
             grove.gd  the mushroom gardener, his bed and what he has planted
@@ -131,14 +133,25 @@ input, so a run is repeatable (`test_runs_are_deterministic`).
 - **Flags and roads.** Flags keep one free tile between them. A road is a
   chain of neighbouring tiles from one flag to another; tiles in between
   belong to the road.
-- **Carriers.** Each road has exactly one carrier. It walks to the end
-  where the most wares wait for its road, picks one up, carries it to the
-  other end and puts it down (as in Die Siedler, a full flag makes it wait).
-- **Wares.** A ware knows the building it is for. At each flag it takes the
-  first road of the shortest route (Dijkstra over the flag graph, road
-  length in tiles).
-- **Long roads** get a flag every two tiles (`LEG`), so several carriers share
-  them. A new flag is linked to the flag that is the fewest steps away.
+- **Carriers** (`sim/porters.gd`) are not bound to a road. Each takes one ware
+  from where it waits all the way to the building it is for, so a single one
+  keeps a village going, slowly. Whoever is free goes for the ware that is most
+  worth it: how long it has waited, whether somebody needs it, how far it is.
+  Without work they walk home to the ship.
+- **Wares.** A ware knows the building it is for. The way there is the shortest
+  route (Dijkstra over the flag graph, road length in tiles). If roads change
+  meanwhile, the carrier finds a new way at the next flag.
+- **Where roads go** (`sim/pathways.gd`). A new flag is joined to the ship by the
+  best way: a step along a road that is there costs 2, a new one 3, joining a
+  road between its flags 2 more (`Roadworks.split` puts a flag there). So a house
+  right beside a road joins it on the spot, and roads may cross.
+- **Short cuts.** Once a second one house is looked at, if anything has changed:
+  where the roads to the ship or a neighbour are a long way round, a short cut
+  is laid, except where the player has taken a road away (`Economy.unwanted`).
+- **Poison.** No road leads over poisoned ground. One that gets poisoned is given
+  up and its houses are joined another way, or once the ground is clean. The
+  ring right around the ship never gets poisoned, since all roads start there.
+- **Long roads** get a flag every two tiles (`LEG`), where others can join.
 - **Requests.** A building lists the wares it still wants. New products go
   to the nearest building that wants them: sites of producers first, then
   other sites, then working buildings, else
@@ -202,7 +215,13 @@ input, so a run is repeatable (`test_runs_are_deterministic`).
 deterministic (`test_combat_is_deterministic`).
 
 - **Waves.** A level lists waves as `{at, count, heavy}`. They land in pods on the
-  walkable tile farthest (in steps) from the capsule; a pod needs 3 s.
+  walkable tile farthest (in steps) from the capsule; a pod needs 3 s. From a chapter
+  with `"scouts": true` on, `sim/scouts.gd` picks a place before every wave: one on
+  each of six sides, without the last two, and of those the one whose way meets
+  the fewest warriors.
+- **Meetings on the way** (`sim/skirmish.gd`). Warriors and squads stop and fight
+  a Fizzer they meet. Carriers and builders who stay next to one fall, and a free
+  Glimmer takes over; the last few always get away (`Skirmish.FEWEST`).
 - **Rauscher** walk over free tiles (roads and flags are free, buildings
   are not) to the nearest watch post or to the ship (`Combat.PRIZES`), then hit
   it (1 damage per second). Houses in between are left alone; they fall with the
@@ -296,10 +315,6 @@ Every idea and answer has a price next to its advantage (`text` and `but`), and
 both are applied in the same place, `Ideas.apply()` and `Meetings.apply()`.
 
 No choice may be a wrong one: `test_every_mix_wins_level_three` plays them all.
-
-A carrier that puts a ware down takes one back along the same road, also at a
-full flag. Without that two full flags block each other for good
-(`test_a_busy_village_never_jams`).
 
 ## The crater
 
@@ -399,6 +414,13 @@ fight runs by itself; guards from posts within `NEAR` tiles can go along. A
 fallen camp gives loot, makes the waves smaller, and its tower becomes a watch
 post held by guards of the squad or by one of the attackers.
 `world/warfront.gd` draws camps and squads.
+
+**Raids** (`sim/raids.gd`): with `"raids": seconds` in the level and `"raid":
+{count, heavy}` in a chapter, camps send parties by turns to the post that is
+easiest to take. A post that falls to them becomes a camp marked `"stolen"`. It can
+be won back, but counts for no goal (`Army.goal_camps`, `Army.camps_left()`), and
+raiders belong to no wave (`Combat._wave_here()`). `sim/fords.gd` finds where a
+bridge has to go to reach a camp behind a river, like the third one in level 2.
 
 ## Info, upgrades and units
 

@@ -33,10 +33,9 @@ static func find(lv: Level, point: Vector3) -> Dictionary:
 			if lv.army.squad_dir(squad).distance_to(point) < 0.08:
 				return {"kind": "squad", "id": squad["id"]}
 	var eco := lv.eco
-	for i in eco.roads.size():
-		var road: Dictionary = eco.roads[i]
-		if not road["gone"] and _along(eco.planet, road["path"], road["carrier"]["pos"]).distance_to(point) < 0.04:
-			return {"kind": "carrier", "id": i}
+	for p in eco.porters:
+		if not Porters.is_home(eco, p) and _along(eco.planet, p["route"], p["pos"]).distance_to(point) < 0.04:
+			return {"kind": "carrier", "id": p["id"]}
 	for w in eco.builders:
 		if _along(eco.planet, w["route"], w["pos"]).distance_to(point) < 0.04:
 			return {"kind": "builder", "id": w["building"]}
@@ -136,6 +135,8 @@ func _fizzer() -> String:
 					deed = Lang.t("It looks for wares on roads that no watch post sees.")
 				return deed + "\n" + Lang.t("Strength left: %d") % ceili(e["hp"])
 			var text := Lang.t("Sent by Baron Entropy. It heads for your watch posts and the ship.")
+			if e.has("raid"):
+				text = Lang.t("A raider from a camp. It wants to take one of your watch posts.")
 			if e.get("heavy", false):
 				text += " " + Lang.t("This one wears armour: shots without metal barely dent it.")
 			return text + "\n" + Lang.t("Strength left: %d") % ceili(e["hp"])
@@ -164,11 +165,11 @@ func _squad() -> String:
 
 
 func _carrier() -> String:
-	var road: Dictionary = level.eco.roads[unit["id"]]
-	if road["gone"]:
+	var who := level.eco.porters.filter(func(p: Dictionary) -> bool: return p["id"] == unit["id"])
+	if who.is_empty() or Porters.is_home(level.eco, who[0]):
 		return ""
-	var ware: int = road["carrier"]["ware"]
-	var text := Lang.t("A Glimmer who carries goods along this road.")
+	var ware: int = who[0]["ware"]
+	var text := Lang.t("A Glimmer who brings goods all the way to where they are needed.")
 	if ware != -1 and level.eco.wares.has(ware):
 		text += "\n" + Lang.t("Carrying: %s") % Lang.t(Names.WARES[level.eco.wares[ware]["type"]])
 	return text

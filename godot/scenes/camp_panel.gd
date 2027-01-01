@@ -80,6 +80,8 @@ static func title(one: Dictionary) -> String:
 		return Lang.t("The Great Hall") if one.get("last", false) else Lang.t("Post of the Inkcaps")
 	if one.get("last", false):
 		return Lang.t("Cold machine")
+	if one.get("stolen", false):
+		return Lang.t("Lost watch post")
 	return Lang.t("Cold tower") if one.has("cold") else Lang.t("Fizzer camp")
 
 
@@ -145,6 +147,10 @@ func _refresh() -> void:
 	if army.send_problem(camp) == "towers first":
 		_go.disabled = true
 		_go.text = Lang.t("Take the three towers first") if army.eco.ink == null else Lang.t("Take their posts first")
+		return
+	if army.send_problem(camp) == "needs bridge":
+		_go.disabled = true
+		_go.text = Lang.t("Build a bridge first")
 		return
 	_go.disabled = total == 0
 	_go.text = Lang.t("Send %d warriors") % total if total > 0 else Lang.t("No warriors ready")

@@ -91,10 +91,11 @@ func suggest(type: String) -> int:
 	var head := 0
 	var best := -INF
 	var tried := 0
+	var kept := _kept_free(type)
 	while head < queue.size():
 		var t: int = queue[head]
 		head += 1
-		if eco.site_problem(type, t) == "" and Upkeep.way_length(eco, eco.flag_for(type,
+		if not kept.has(t) and eco.site_problem(type, t) == "" and Upkeep.way_length(eco, eco.flag_for(type,
 				t)) in range(DemoLevel.DETOUR + 1):
 			# The first ones are the nearest; good neighbours are worth a few steps.
 			var worth := eco.sites.worth(type, eco.planet.centers[t]) - FURTHER * tried
@@ -111,6 +112,19 @@ func suggest(type: String) -> int:
 				seen[n] = true
 				queue.append(n)
 	return _cache_tile
+
+
+## The uranium and the tiles round it: nothing else is advised there while the
+## level still wants its mine, for there may be no second vein.
+func _kept_free(type: String) -> Dictionary:
+	var out := {}
+	if type != "pit" and "pit" in level.allowed and level.count_placed("pit") == 0:
+		var ground := level.eco.planet.terrain
+		for t in ground.size():
+			if ground[t] == Planet.Terrain.VEIN:
+				for n in level.eco.planet.tiles_within(t, Economy.TYPES["pit"]["reach"]):
+					out[n] = true
+	return out
 
 
 ## Where the search for a place begins: at the ship, for a gardener at the
@@ -139,8 +153,9 @@ func _frontier() -> int:
 	var most := -INF
 	var sorted := held.keys()
 	sorted.sort()
+	var kept := _kept_free("outpost")
 	for t: int in sorted:
-		if eco.site_problem("outpost", t) != "":
+		if kept.has(t) or eco.site_problem("outpost", t) != "":
 			continue
 		var gain := -eco.planet.centers[t].distance_to(home)
 		for n in eco.planet.tiles_within(t, Territory.POST_RADIUS):

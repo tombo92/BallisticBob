@@ -74,6 +74,7 @@ func test_robbers_take_wares_from_roads_nobody_watches() -> void:
 			far = t
 			break
 	check(far != -1, "a long road")
+	eco.people.crew["carrier"] = 1  # too few hands to fetch it in time
 	for _i in 4:
 		eco._spawn_ware(Economy.Ware.STONE, far, eco.capsule_id)
 	_rob(lv)

@@ -4,14 +4,16 @@ extends RefCounted
 ## and the tile it is about. Read from the level alone, so it is right however
 ## the player got there.
 
+const IDLE := 12  ## carriers without work until the bar says so
 
 ## {"kind", "text", "tile", "type"}; empty once the level is decided. `kind` is "build",
-## "wait", "ship", "waves" or "conquer"; `tile` is -1 where there is no place to show.
+## "wait", "ship", "waves", "finds" or "conquer"; `tile` is -1 where there is no place to show.
 static func of(level: Level, guide: Tutorial) -> Dictionary:
 	if level.result != "" or level.endless != null:
 		return {}  # in the open world nobody says what to do
 	if level.goal["type"] == "chapters":
-		return _chapter(level, guide)
+		return _chapter(level, guide) if not _short_of_hands(level.eco) \
+				else _out("crew", Lang.t("Nobody is free: give carriers other work"), -1)
 	var need: Dictionary = level.goal.get("buildings", {})
 	for type: String in need:
 		var placed := level.count_placed(type)
@@ -46,8 +48,16 @@ static func _chapter(level: Level, guide: Tutorial) -> Dictionary:
 			var ware: int = Level.WARE_KEYS[key]
 			var text := Lang.t("Store up: %s %d/%d") % [Lang.t(Names.WARES[ware]), task["have"], task["need"]]
 			return _out("wait", text, level.eco.capsule()["tile"])
-	return _out("waves", Lang.t("Survive the attacks: %d/%d") % [task["have"], task["need"]],
-			level.combat.landing_tile)
+	var ruins: bool = task["kind"] == "finds"
+	var goal := Lang.t("Find the ruins: %d/%d") if ruins else Lang.t("Survive the attacks: %d/%d")
+	return _out("finds" if ruins else "waves", goal % [task["have"], task["need"]],
+			level.finds.nearest(level.eco.capsule()["tile"]) if ruins else level.combat.landing_tile)
+
+
+## Houses stand empty, nobody new can come, and carriers sit at the ship.
+static func _short_of_hands(eco: Economy) -> bool:
+	return Crew.manned(eco) and eco.people.free == 0 and (eco.people.cap == 0 or eco.people.feast_problem() == "no room") \
+			and eco.buildings.any(People.needs_somebody) and eco.porters.filter(Porters.is_idle).size() >= IDLE
 
 
 ## What has to be done beyond the village.
@@ -132,6 +142,8 @@ static func _fight(level: Level) -> Dictionary:
 static func _camps(level: Level, guide: Tutorial) -> Dictionary:
 	var army := level.army
 	var target := army.next_camp()
+	if not target.is_empty() and army.fords.to(target["tile"]) != -1:
+		return _cross(level, army.fords.to(target["tile"]))
 	if army.at_home() == 0 and army.squads.is_empty():
 		for b in level.eco.buildings:
 			if b["type"] == "barracks" and b["state"] == Economy.State.ACTIVE:
@@ -139,11 +151,21 @@ static func _camps(level: Level, guide: Tutorial) -> Dictionary:
 		if guide is FrostGuide and level.count_placed("barracks") == 0 and guide.suggest("barracks") == -1:
 			return _no_room(guide, "barracks")
 		return _out("army", Lang.t("Build a barracks to attack the camps"), target["tile"])
-	var done := army.camps.size() - army.camps_left()
+	var done := army.goal_camps - army.camps_left()
 	if target.get("last", false):
 		return _out("army", Lang.t("Storm the cold machine"), target["tile"])
 	var text := Lang.t("Take the cold towers: %d/%d") if target.has("cold") else Lang.t("Destroy the Fizzer camps: %d/%d")
-	return _out("army", text % [done, army.camps.size()], target["tile"])
+	return _out("army", text % [done, army.goal_camps], target["tile"])
+
+
+## The camp lies behind a river: a bridge first, on `tile`.
+static func _cross(level: Level, tile: int) -> Dictionary:
+	if level.eco.site_problem("bridge", tile) == "outside border":
+		return _out("build", Lang.t("Widen the border to the river: Watch Post"), tile, "outpost")
+	for b in level.eco.buildings:
+		if b["type"] == "bridge" and b["state"] == Economy.State.CONSTRUCTION:
+			return _wait_for(b)
+	return _out("build", Lang.t("Build a bridge to the last camp"), tile, "bridge")
 
 
 ## The Inkcaps: the way the player has shown, the pact or their Great Hall.
