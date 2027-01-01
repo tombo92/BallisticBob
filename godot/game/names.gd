@@ -41,7 +41,7 @@ const BUILD_GROUPS := [
 		"types": ["quarry", "mine", "smelter", "pit", "enricher", "reactor"]},
 	{"id": "military", "icon": "shield", "name": "Military",
 		"types": ["outpost", "barracks", "wall", "cannon", "shipyard"]},
-	{"id": "village", "icon": "home", "name": "Village", "types": ["house", "stove", "heatwell", "bridge"]},
+	{"id": "village", "icon": "home", "name": "Village", "types": ["house", "lab", "stove", "heatwell", "bridge"]},
 ]
 
 const BUILDING_INFO := {
