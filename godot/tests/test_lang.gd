@@ -36,6 +36,7 @@ func _all_texts() -> Dictionary:
 	for file in DirAccess.get_files_at("res://levels"):
 		var json: JSON = load("res://levels".path_join(file))
 		_texts(json.data, out)
+	_texts((load(Level.path_for(Level.OPEN)) as JSON).data, out)
 	var call := RegEx.create_from_string("Lang\\.t\\(\"((?:[^\"\\\\]|\\\\.)*)\"")
 	for folder: String in SOURCES:
 		for file in DirAccess.get_files_at(folder):
