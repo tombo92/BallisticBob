@@ -56,10 +56,28 @@ func show_type(type: String) -> void:
 	if type == "":
 		v.add_child(UiKit.paragraph(Lang.t("What the village knows"), WIDE, 22, Palette.ACCENT))
 		v.add_child(UiKit.paragraph(Lang.t("Tap a building to see how it was learned."), WIDE, 16, Palette.TEXT))
+	elif KnowledgeMap.age_of(type) > 0:
+		_tell_age(v, type)
 	else:
 		_tell(v, type)
 	_card.add_child(v)
 	_root.add_child(_card)
+
+
+## An age: its masterpiece, and how one gets there.
+func _tell_age(v: VBoxContainer, key: String) -> void:
+	var knows := key in map.known
+	var age := KnowledgeMap.age_of(key)
+	v.add_child(UiKit.paragraph(Lang.t(Upgrades.STAGES[age]["name"]), WIDE, 22, Palette.ACCENT))
+	v.add_child(UiKit.paragraph(Lang.t("Reached") if knows else Lang.t("Still in the dark"), WIDE, 15,
+			Palette.GOOD if knows else Palette.TEXT_DIM))
+	var title := Lang.t("Masterpiece: %s") % Lang.t(Workpieces.master(age)["name"])
+	v.add_child(UiKit.paragraph(title, WIDE, 16, Palette.TEXT))
+	if not knows:
+		v.add_child(UiKit.paragraph(Lang.t("Needs a Researchers' Hut and %d goods made in the village.") \
+				% Practice.NEED[age], WIDE, 16, Palette.TEXT))
+	elif _from_menu:
+		_button(v, Lang.t("Build it again"), play.emit.bind(key))
 
 
 func _tell(v: VBoxContainer, type: String) -> void:

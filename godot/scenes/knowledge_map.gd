@@ -9,6 +9,8 @@ const AGES := [["Mushroom age", "They always knew"], ["Craft age", "Level 1"], [
 	["Power age", "From level 3"]]
 const ROW: Array[float] = [132.0, 300.0, 468.0, 636.0]
 const NODE := 48.0
+const MEDAL := Vector2(64, -76)  ## of an age, from the start of its row
+const MEDALS := {2: "gear15", 3: "h_smelter", 4: "bulb_on"}
 const ALWAYS := "The Glimmers have always known how to do this."
 const LATER := "Its puzzle waits in the build menu of its level."
 const SITE := "You put its machine together right at the building site."
@@ -45,6 +47,9 @@ func _init(researched: Array, just_learned := "") -> void:
 	for type: String in NODES:
 		if NODES[type][0] == 0 or type in researched:
 			known.append(type)
+	for age: int in Puzzles.AGES:
+		if Puzzles.AGES[age] in researched:
+			known.append(Puzzles.AGES[age])
 
 
 static func name_of(type: String) -> String:
@@ -56,7 +61,22 @@ func is_next(type: String) -> bool:
 	return not type in known and NODES[type][2].all(func(t: String) -> bool: return t in known)
 
 
+## The age that `key` opens (Puzzles.AGES), 0 for a building.
+static func age_of(key: String) -> int:
+	return Puzzles.AGES.find_key(key) if key in Puzzles.AGES.values() else 0
+
+
+static func medal_at(age: int) -> Vector2:
+	return Vector2(0, ROW[age - 1]) + MEDAL
+
+
 func press(at: Vector2) -> void:
+	for age: int in Puzzles.AGES:
+		if medal_at(age).distance_to(at) < NODE * 1.4:
+			chosen = Puzzles.AGES[age]
+			Sfx.play("tap")
+			picked.emit(chosen)
+			return
 	for type: String in NODES:
 		if _at(type).distance_to(at) < NODE * 1.6:
 			chosen = type
@@ -93,6 +113,8 @@ func paint() -> void:
 	for i in AGES.size():
 		_words(Lang.t(AGES[i][0]), Vector2(24, ROW[i] - 6), 27, Color("ffdf9a"))
 		_words(Lang.t(AGES[i][1]), Vector2(24, ROW[i] + 24), 21, Color("d9c3b4"))
+	for age: int in Puzzles.AGES:
+		_medal(age)
 	var seed_of := 0.0
 	for type: String in NODES:
 		for from: String in NODES[type][2]:
@@ -100,6 +122,19 @@ func paint() -> void:
 			seed_of += 1.7
 	for type: String in NODES:
 		_node(type)
+
+
+## Whether the village has opened this age with its masterpiece.
+func _medal(age: int) -> void:
+	var at := medal_at(age)
+	var lit := _lit(Puzzles.AGES[age])
+	if lit > 0.0:
+		brush.glow(at, 74, Color(1.0, 0.8, 0.35, 0.55 * lit))
+	brush.circle(at, 33, Color("5a4320") if lit > 0.5 else Color("2b1a20"),
+			Workpiece.GOLD if lit > 0.5 else Color(0.55, 0.42, 0.35, 0.6), 5)
+	if chosen == Puzzles.AGES[age]:
+		brush.circle(at, 41, Brush.NONE, Workpiece.GOLD, 4)
+	brush.spr(MEDALS[age], at, 44, {"alpha": 1.0 if lit > 0.5 else 0.35})
 
 
 func _words(value: String, at: Vector2, points: int, color: Color) -> void:

@@ -117,6 +117,10 @@ const TYPES := {
 		"cost": {Ware.PLANK: 4, Ware.STONE: 6}, "build_time": 14.0, "input": -1, "output": -1, "cycle": 0.0,
 		"needs_terrain": Planet.Terrain.SPRING, "reach": 0, "hp": 14.0,
 	},
+	# Opens the ages of the village, see sim/practice.gd.
+	"lab": {
+		"cost": {Ware.PLANK: 3, Ware.STONE: 2}, "build_time": 9.0, "input": -1, "output": -1, "cycle": 0.0, "hp": 8.0,
+	},
 	"wall": {"cost": {Ware.STONE: 2}, "build_time": 4.0, "input": -1, "output": -1, "cycle": 0.0, "hp": 24.0},
 	# These two use up wares for sim/conquest.gd.
 	"cannon": {
@@ -140,6 +144,7 @@ var vigor := 1.0  ## speed of everybody, lower while water or food is missing (s
 var reserve := {}  ## ware -> what the store should hold before workshops get any
 var people: People  ## who works where; null in tests that need no workers
 var unknown := {}  ## building type -> true: its machine is a riddle so far, see puzzles/workpieces.gd
+var next_age := 0  ## the age that practice leads to (sim/practice.gd), 0: none
 var known := {}  ## building type -> how often one was finished; Bob shows the first
 var softness := 1.0  ## share of a hit that a building feels
 var market_every := 0.0  ## seconds between gifts of one plank and one stone, 0: never

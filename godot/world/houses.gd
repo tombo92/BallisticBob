@@ -47,6 +47,10 @@ const LIGHTS := {
 		{"at": Vector3(0.12, 0.14, 1.12), "color": Color(1.0, 0.55, 0.2), "size": 0.9},
 		{"at": Vector3(0.62, 0.3, 0.4), "color": Paint.WINDOW, "size": 0.7},
 	],
+	"lab": [
+		{"at": Study.LAMP, "color": Paint.WINDOW, "size": 0.45},
+		{"at": Vector3(0.27, 0.42, 0.44), "color": Paint.WINDOW, "size": 0.4},
+	],
 	"raised": [{"at": Vector3(0, 1.2, 0.42), "color": Paint.WINDOW, "size": 0.55}],
 	"well": [{"at": Vector3(-0.52, 0.62, -0.32), "color": Paint.WINDOW, "size": 0.5}],
 	"grower": [{"at": Vector3(-0.25, 0.42, 0.18), "color": Paint.WINDOW, "size": 0.5}],
@@ -125,6 +129,7 @@ static func body(type: String, way := "") -> ArrayMesh:
 			"wall": _wall(s)
 			"stove": Warmth.stove(s)
 			"heatwell": Warmth.heatwell(s)
+			"lab": Study.hut(s)
 			"bridge": _bridge_start(s)
 			"house": _cottage(s, Vector3(-0.1, 0, -0.1), 1.0, Paint.RED)
 			"cannon": _cannon(s)

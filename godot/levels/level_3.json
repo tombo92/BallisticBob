@@ -26,6 +26,7 @@
 	],
 	"allowed": [
 		"house",
+		"lab",
 		"cannon",
 		"shipyard",
 		"outpost",
