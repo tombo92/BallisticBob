@@ -293,7 +293,7 @@ func _captain(squad: Dictionary, part: float, goal: Vector3, fight: bool, eye: V
 	var lift := -2.5 if order == "storm" else -1.5
 	_folk.put(frame, "guard", 40, -1.9 if order == "hold" else sin(step) * 0.5, lift, step)
 	var lean := Basis(Vector3.RIGHT, 0.5 if order == "storm" else 0.0) * Basis(Vector3.BACK, wave * 0.1)
-	_crowd.put("banner", frame * Transform3D(lean.scaled(Vector3.ONE * 0.85), Vector3(0.14, 0.06, 0.05)))
+	_crowd.put("banner", frame * Transform3D(lean.scaled(Vector3.ONE * 0.85), Vector3(0.19, 0.04, 0.05)))
 	_crowd.halo(foot + up * 0.15, STAR, 0.05, 1.0, eye)
 	if order == "":
 		return
