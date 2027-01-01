@@ -15,7 +15,7 @@
 	"stock": {"plank": 40, "stone": 30, "water": 12, "food": 12, "metal": 4},
 	"start": ["well", "woodcutter"],
 	"allowed": [
-		"house", "outpost", "barracks", "wall", "bridge", "pit", "enricher", "reactor", "mine", "smelter",
+		"house", "lab", "outpost", "barracks", "wall", "bridge", "pit", "enricher", "reactor", "mine", "smelter",
 		"woodcutter", "dryer", "quarry", "sawmill", "well", "hunter", "farm"
 	],
 	"goal": {"type": "endless"},
