@@ -106,7 +106,7 @@ func _nothing_sticks_out(n: int) -> void:
 			for tab: String in _ui.panel._pages:
 				_ui.panel._show_tab(tab)
 				await _check_inside("%s %s %d, harm %d" % [type, tab, n, harm])
-	if _ui.camp_panel != null:
+	if lv.army != null and not lv.army.camps.is_empty():
 		_ui.on_tile(lv.army.camps[0]["tile"])
 		await _check_inside("camp %d" % n)
 		_ui.camp_panel.close()
