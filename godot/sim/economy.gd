@@ -571,13 +571,15 @@ func _update_buildings() -> void:
 		if spec["input"] != -1 and b["stock"][spec["input"]] == 0 and b["timer"] == 0.0:
 			report.worked(b["id"], TICK, false)
 			continue  # nothing to work on
+		if b["timer"] == 0.0:
+			b["dry"] = _used_up(b)
 		if (flags[b["flag"]] as Array).size() >= FLAG_CAPACITY - MAKER_LEAVES:
 			report.worked(b["id"], TICK, false)
 			continue  # flag full: production waits
 		if b["timer"] == 0.0 and Craft.is_idle(self, b):
 			report.worked(b["id"], TICK, false)
 			continue
-		if b["timer"] == 0.0 and _used_up(b):
+		if b["timer"] == 0.0 and b["dry"]:
 			report.worked(b["id"], TICK, false)
 			continue
 		if b["timer"] == 0.0 and spec["input"] != -1:
@@ -599,12 +601,12 @@ func _update_buildings() -> void:
 
 
 ## Whether there is nothing left for `b` to fetch: no animal for the hunter,
-## no rock for the stonemason. The hunter remembers which one it goes after.
+## no rock for stonemason and miner. The hunter remembers which one it goes after.
 func _used_up(b: Dictionary) -> bool:
 	if b["type"] == "hunter":
 		b["prey"] = Land.game_near(self, b)
 		return b["prey"] == -1
-	return b["type"] == "quarry" and Land.next_to_clear(self, b) == -1
+	return b["type"] in ["quarry", "mine"] and Land.next_to_clear(self, b) == -1
 
 
 ## Once the wares of an ordered stage are there, a builder walks over.

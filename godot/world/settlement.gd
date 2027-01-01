@@ -329,6 +329,8 @@ func _building(b: Dictionary) -> void:
 	if People.needs_somebody(b):
 		glare *= 0.55  # dark windows: nobody is in
 		_vacant(b, at)
+	elif b.get("dry", false):
+		_vacant(b, at)
 	crowd.put(b["type"], body, Color(glare, glare, glare))
 	_stages(b, body, Color(glare, glare, glare))
 	Homestead.put(crowd, b, at)
@@ -381,7 +383,7 @@ func _stage_life(b: Dictionary, body: Transform3D, tint: Color) -> void:
 				effects.burst("chip", at, Color(1.0, 0.8, 0.9), 2, 0.007, 0.05)
 
 
-## Out of order: a sign that hops and swings over a house nobody works in.
+## Out of order: a sign that hops and swings over a house nobody works in, or that has nothing left to fetch.
 func _vacant(b: Dictionary, at: Transform3D) -> void:
 	var beat: float = _clock * 3.0 + b["id"]
 	var swing := Basis(Vector3.BACK, sin(beat) * 0.3)

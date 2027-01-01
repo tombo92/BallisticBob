@@ -6,7 +6,7 @@ extends RefCounted
 
 
 ## {"kind", "text", "tile", "type"}; empty once the level is decided. `kind` is "build",
-## "wait", "ship", "waves" or "conquer"; `tile` is -1 where there is no place to show.
+## "wait", "ship", "waves", "finds" or "conquer"; `tile` is -1 where there is no place to show.
 static func of(level: Level, guide: Tutorial) -> Dictionary:
 	if level.result != "":
 		return {}
@@ -46,8 +46,10 @@ static func _chapter(level: Level, guide: Tutorial) -> Dictionary:
 			var ware: int = Level.WARE_KEYS[key]
 			var text := Lang.t("Store up: %s %d/%d") % [Lang.t(Names.WARES[ware]), task["have"], task["need"]]
 			return _out("wait", text, level.eco.capsule()["tile"])
-	return _out("waves", Lang.t("Survive the attacks: %d/%d") % [task["have"], task["need"]],
-			level.combat.landing_tile)
+	var ruins: bool = task["kind"] == "finds"
+	var goal := Lang.t("Find the ruins: %d/%d") if ruins else Lang.t("Survive the attacks: %d/%d")
+	return _out("finds" if ruins else "waves", goal % [task["have"], task["need"]],
+			level.finds.nearest(level.eco.capsule()["tile"]) if ruins else level.combat.landing_tile)
 
 
 ## The nearest Glimmers in the ice.

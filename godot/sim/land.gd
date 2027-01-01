@@ -19,8 +19,9 @@ const REGROW := 180.0  ## seconds until mushrooms stand again
 const REACH := 2  ## tiles around the workshop
 const NEAR := 0.8  ## a load from next door comes quicker than one from further out
 const FAR := 1.2  ## a load from two tiles away
-const FURTHER := 3  ## tiles beyond the reach that hunters and stonemasons walk, once nothing is nearer
+const FURTHER := 3  ## tiles beyond the reach that hunters, stonemasons and miners go, once nothing is nearer
 const STONE_LOADS := 9  ## stones out of one tile of rock, which never comes back
+const ORE_LOADS := 18  ## ore out of one tile: a mine goes deep
 const GAME_EVERY := 2  ## one tile of mushroom wood in this many has an animal
 const MEALS := 2  ## food out of one animal, whatever its kind
 const BREED := 90.0  ## seconds until an animal moves in where one was hunted
@@ -62,7 +63,7 @@ static func work(eco: Economy, b: Dictionary) -> void:
 	if not CLEARS.has(b["type"]):
 		return
 	var tile := next_to_clear(eco, b)
-	var loads := STONE_LOADS if b["type"] == "quarry" else LOADS
+	var loads: int = {"quarry": STONE_LOADS, "mine": ORE_LOADS}.get(b["type"], LOADS)
 	if tile != -1 and b["type"] != "woodcutter" and is_rich(eco, tile):
 		loads *= 2
 	if b["produced"] % loads != 0:
@@ -89,7 +90,7 @@ static func grow_back(eco: Economy) -> void:
 
 ## The nearest tile that `b` has left to clear, or -1.
 static func next_to_clear(eco: Economy, b: Dictionary) -> int:
-	return _nearest(eco, b, CLEARS[b["type"]], REACH + (FURTHER if b["type"] == "quarry" else 0))
+	return _nearest(eco, b, CLEARS[b["type"]], REACH + (0 if b["type"] == "woodcutter" else FURTHER))
 
 
 ## Whether an animal grazes on `tile`.

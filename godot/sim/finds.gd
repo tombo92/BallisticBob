@@ -54,6 +54,18 @@ func found() -> int:
 	return spots.filter(func(s: Dictionary) -> bool: return s["found"]).size()
 
 
+## The tile of the ruin closest to `from` that is still to be found, or -1.
+func nearest(from: int) -> int:
+	var best := -1
+	var near := INF
+	for spot in spots:
+		var gap := eco.planet.centers[spot["tile"]].distance_to(eco.planet.centers[from])
+		if not spot["found"] and gap < near:
+			near = gap
+			best = spot["tile"]
+	return best
+
+
 func tick() -> void:
 	if eco.border == null:
 		return

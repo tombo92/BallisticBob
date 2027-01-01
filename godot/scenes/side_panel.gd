@@ -916,8 +916,8 @@ static func _calm_text(b: Dictionary) -> String:
 static func _used_up(eco: Economy, b: Dictionary) -> String:
 	if b["type"] == "hunter" and Land.game_near(eco, b) == -1:
 		return Lang.t("No animals left: hunted out, or the woods are felled")
-	if b["type"] == "quarry" and Land.next_to_clear(eco, b) == -1:
-		return Lang.t("No rock left nearby")
+	if b["type"] in ["quarry", "mine"] and Land.next_to_clear(eco, b) == -1:
+		return Lang.t("No rock left nearby: work has stopped. Tear it down and build where there is more")
 	return ""
 
 

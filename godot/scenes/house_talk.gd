@@ -83,4 +83,4 @@ static func rate(t: String) -> String:
 	if spec["output"] == -1:
 		return ""
 	var out := "%s %d/min" % [Lang.t(Names.WARES[spec["output"]]), roundi(60.0 / spec["cycle"])]
-	return out if spec["input"] == -1 else "%s → %s" % [Lang.t(Names.WARES[spec["input"]]), out]
+	return out if spec["input"] == -1 else "%s › %s" % [Lang.t(Names.WARES[spec["input"]]), out]

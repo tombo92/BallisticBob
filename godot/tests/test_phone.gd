@@ -88,6 +88,10 @@ func _nothing_sticks_out(n: int) -> void:
 	check(not stock.intersects(system), "level %d: stock %s, buttons %s" % [n, stock, system])
 	_ui._toggle_crew()
 	await _check_inside("crew %d" % n)
+	if _ui._muster != null:
+		_ui._toggle_muster()
+		check(not _ui._crew.visible, "one list at a time")
+		await _check_inside("warriors %d" % n)
 	_ui._open_build()
 	await _check_inside("sheet %d" % n)
 	if BuildFilter.needed(lv.allowed):

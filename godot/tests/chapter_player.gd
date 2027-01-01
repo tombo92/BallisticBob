@@ -112,7 +112,8 @@ func _recruiting() -> bool:
 
 
 func _dry(b: Dictionary) -> bool:
-	return b["type"] == "quarry" and b["state"] == Economy.State.ACTIVE and Land.next_to_clear(level.eco, b) == -1
+	return b["type"] in ["quarry", "mine"] and b["state"] == Economy.State.ACTIVE \
+			and Land.next_to_clear(level.eco, b) == -1
 
 
 ## What the chapter asks for first, then what keeps the village alive.
@@ -150,10 +151,9 @@ func _build() -> void:
 		order.insert(1 + asked.size(), "house")
 	for type: String in order:
 		var need := maxi(int(asked.get(type, 0)), int(wanted.get(type, 0)))
-		# A quarry that has nothing left to break does not count: build another.
+		# A quarry or a mine that has nothing left to break does not count: build another.
 		var have: int = level.count_placed(type)
-		if type == "quarry":
-			have -= level.eco.buildings.filter(_dry).size()
+		have -= level.eco.buildings.filter(func(b: Dictionary) -> bool: return b["type"] == type and _dry(b)).size()
 		if have < need and asked.has(type) and _guide is FrostGuide and _enough(Economy.TYPES["stove"]["cost"]):
 			if _guide.suggest(type) == -1 and _make_room(_guide, type):
 				return

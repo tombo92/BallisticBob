@@ -134,3 +134,22 @@ func test_a_busy_village_never_jams() -> void:
 			eco.advance(320.0)
 			var open := eco.buildings.filter(func(b: Dictionary) -> bool: return b["state"] != Economy.State.ACTIVE)
 			check(open.is_empty(), "level %d with %d of each: %d sites are never finished" % [number, stock, open.size()])
+
+
+func test_a_mine_stops_when_the_ore_is_gone() -> void:
+	var lv := Level.load_level(2)
+	var eco := lv.eco
+	lv.combat.waves.clear()
+	var id := DemoLevel.place_near(eco, "mine", eco.capsule()["tile"])
+	Level._finish_now(eco, id)
+	var mine := eco.buildings[id]
+	eco.advance(30.0)
+	check(mine["produced"] > 0 and not mine["dry"], "it digs")
+	for t in eco.planet.tiles_within(mine["tile"], Land.REACH + Land.FURTHER):
+		if eco.planet.terrain[t] == Planet.Terrain.ROCK:
+			eco.cleared[t] = eco.time
+	eco.advance(20.0)
+	var made: int = mine["produced"]
+	eco.advance(60.0)
+	check(mine["produced"] == made and mine["dry"], "without rock nothing comes out of it")
+	check(SidePanel.status_text(eco, mine).begins_with("No rock left"), "and it says so")
