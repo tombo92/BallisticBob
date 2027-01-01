@@ -261,7 +261,7 @@ func _on_moved() -> void:
 ## Many buildings get smaller tiles without names; the heading says the name.
 func _columns() -> int:
 	var many := level.allowed.size()
-	return 3 if many <= 6 else 4 if many <= 8 else 5 if many <= 15 else 6
+	return 3 if many <= 6 else 4 if many <= 8 else 5 if many <= 15 else 6 if many <= 18 else 7
 
 
 func _type_button(t: String) -> Button:

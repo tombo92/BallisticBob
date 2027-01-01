@@ -29,6 +29,7 @@
 		"cannon",
 		"shipyard",
 		"outpost",
+		"barracks",
 		"wall",
 		"bridge",
 		"pit",
@@ -120,6 +121,7 @@
 		]
 	},
 	"border": 6,
+	"camps": [],
 	"finds": [
 		{
 			"far": 7,
@@ -195,18 +197,18 @@
 			"waves": [
 				{
 					"at": 140,
-					"count": 9,
-					"heavy": 2
+					"count": 12,
+					"heavy": 4
 				},
 				{
 					"at": 280,
-					"count": 11,
-					"heavy": 3
+					"count": 14,
+					"heavy": 5
 				},
 				{
 					"at": 400,
-					"count": 12,
-					"heavy": 3
+					"count": 15,
+					"heavy": 5
 				}
 			]
 		},
@@ -219,33 +221,33 @@
 			"waves": [
 				{
 					"at": 130,
-					"count": 10,
-					"heavy": 3
+					"count": 15,
+					"heavy": 7
 				},
 				{
 					"at": 260,
-					"count": 12,
-					"heavy": 4
+					"count": 17,
+					"heavy": 8
 				},
 				{
 					"at": 390,
-					"count": 13,
-					"heavy": 4
+					"count": 18,
+					"heavy": 8
 				},
 				{
 					"at": 520,
-					"count": 12,
-					"heavy": 4
+					"count": 17,
+					"heavy": 8
 				},
 				{
 					"at": 650,
-					"count": 14,
-					"heavy": 5
+					"count": 19,
+					"heavy": 9
 				},
 				{
 					"at": 780,
-					"count": 16,
-					"heavy": 6
+					"count": 21,
+					"heavy": 10
 				}
 			]
 		}

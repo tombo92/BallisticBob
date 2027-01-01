@@ -187,3 +187,12 @@ func _play(lv: Level, idea: String) -> void:
 		if lv.result != "":
 			lv.choose(idea)
 			return
+
+
+func test_ideas_of_level_three_help_without_a_war() -> void:
+	var lv := Level.load_level(2)
+	for id in Ideas.offers(3):
+		Ideas.apply(id, lv)
+	check(lv.eco.people.guests > People.GUESTS and lv.eco.people.rest > People.REST, "bigger feasts, less often")
+	check(lv.eco.garrison.toughness > 1.0 and lv.army.walk_speed < Army.WALK_SPEED, "tougher and slower")
+	check(lv.combat.punch > 1.0 and lv.combat.haste < 1.0, "harder and slower shots")

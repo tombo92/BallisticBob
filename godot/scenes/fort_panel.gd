@@ -102,7 +102,7 @@ func _refresh() -> void:
 	_guards["root"].visible = not f["own"]
 	_guards["label"].text = Lang.t("%d guards") % f["guards"].size() if f["guards"].size() != 1 else Lang.t("1 guard")
 	_force["root"].visible = not f["own"]
-	_force["label"].text = "%d bereit" % force
+	_force["label"].text = Lang.t("%d ready") % force
 	_state.text = text
 	_go.visible = not f["own"]
 	_go.disabled = problem != ""

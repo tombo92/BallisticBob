@@ -14,6 +14,7 @@ const ELITE := 2.0  ## how much harder a veteran stands and hits
 const COST := {"guard": {Economy.Ware.METAL: 1}, "veteran": {Economy.Ware.METAL: 2}}
 const REST := 5.0  ## seconds without a hit until the wounded are well again
 
+var toughness := 1.0  ## how much more a warrior at the walls stands, as a factor
 var home: Array = []  ## warriors at the ship, each {hp, veteran}
 
 var _eco: Economy
@@ -73,7 +74,7 @@ func defend(b: Dictionary, enemy: Dictionary, dps: float) -> bool:
 	if men.is_empty():
 		return false
 	var man: Dictionary = men[-1]
-	man["hp"] -= dps * Economy.TICK
+	man["hp"] -= dps * shelter(b) * Economy.TICK
 	enemy["hp"] -= STRIKE * (ELITE if man["veteran"] else 1.0) * Economy.TICK
 	b["hit_at"] = _eco.time
 	if man["hp"] <= 0.0:
@@ -81,6 +82,13 @@ func defend(b: Dictionary, enemy: Dictionary, dps: float) -> bool:
 		if men.is_empty() and not at_ship:
 			_fall(b)
 	return true
+
+
+## Share of a blow that gets through to the warriors of `b`: strong walls, a
+## steel coat, thick walls and the force field protect whoever fights there.
+func shelter(b: Dictionary) -> float:
+	var walls: float = Forge.full_hp(b) / Economy.TYPES[b["type"]]["hp"]
+	return _eco.softness * _eco.screen / (walls * toughness)
 
 
 ## The post is lost, and everything on the land that only it held.

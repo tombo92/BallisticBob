@@ -42,6 +42,7 @@ const BUSY_SHOT := 3.0  ## and once they are at the walls, among its own guards
 const HURT := 0.6  ## what one of them takes
 
 var eco: Economy
+var walk_speed := WALK_SPEED
 var combat: Combat
 var pool := {"raider": 0, "ram": 0, "catapult": 0}  ## warriors waiting at home
 var camps: Array[Dictionary] = []  ## {id, tile, guards, loot, razed, hit_at, reload, shot_at, shot_to}
@@ -300,13 +301,13 @@ func _march(squad: Dictionary) -> void:
 		_go_home(squad)
 		return
 	if squad.get("home", false):
-		squad["pos"] = maxf(0.0, squad["pos"] - WALK_SPEED * Economy.TICK * eco.vigor)
+		squad["pos"] = maxf(0.0, squad["pos"] - walk_speed * Economy.TICK * eco.vigor)
 		if squad["pos"] == 0.0:
 			_go_home(squad)
 		return
 	var last: float = squad["path"].size() - 1.6  # they stop in front of the walls
 	var rush := RUSH if squad["units"].all(func(u: Dictionary) -> bool: return u["kind"] == "raider") else 1.0
-	squad["pos"] = minf(last, squad["pos"] + WALK_SPEED * rush * Economy.TICK * eco.vigor)
+	squad["pos"] = minf(last, squad["pos"] + walk_speed * rush * Economy.TICK * eco.vigor)
 	squad["fighting"] = squad["pos"] >= last
 	if squad["fighting"]:
 		_fight(squad, camp)

@@ -43,6 +43,8 @@ var skilled := {}  ## building type -> free glimmers who know its job already
 var soldiers := 0  ## how many have boarded ships
 var cap := 0  ## how many may still come to this planet; never shown
 var home := 0  ## room in Bob's ship
+var guests := GUESTS
+var rest := REST
 var rest_until := 0.0  ## when the next feast may be held
 var hungry := 0  ## meals missed in a row
 var gone := 0  ## how many have moved on
@@ -160,8 +162,8 @@ func feast_problem() -> String:
 func feast() -> int:
 	if feast_problem() != "":
 		return 0
-	rest_until = _eco.time + REST
-	var came := welcome(mini(GUESTS, room() - count()))
+	rest_until = _eco.time + rest
+	var came := welcome(mini(guests, room() - count()))
 	if came > 0:
 		for w: int in FEAST:
 			_eco.capsule()["stock"][w] -= FEAST[w]
