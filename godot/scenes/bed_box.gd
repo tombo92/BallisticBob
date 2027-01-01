@@ -56,7 +56,8 @@ func lay(tile: int) -> void:
 	is_choosing = false
 	var there := Grove.move_bed(_eco, _house, tile) == tile
 	Sfx.play("build")
-	told.emit(Lang.t("The gardener plants here now") if there else Lang.t("This is as far as the gardener walks"), "grower")
+	told.emit(Lang.t("The gardener plants here now") if there else Lang.t("This is as far as the gardener walks"),
+			"grower")
 	refresh()
 
 

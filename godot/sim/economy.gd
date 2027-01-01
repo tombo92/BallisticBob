@@ -582,7 +582,7 @@ func _update_buildings() -> void:
 		if b["timer"] == 0.0 and Craft.is_idle(self, b):
 			report.worked(b["id"], TICK, false)
 			continue
-		if b["timer"] == 0.0 and _used_up(b):
+		if b["timer"] == 0.0 and Land.used_up(self, b):
 			report.worked(b["id"], TICK, false)
 			continue
 		if b["timer"] == 0.0 and spec["input"] != -1:
@@ -601,15 +601,6 @@ func _update_buildings() -> void:
 			for _i in Land.MEALS if b["type"] == "hunter" else 1:
 				report.made(spec["output"])
 				_emit_ware(spec["output"], b)
-
-
-## Whether there is nothing left for `b` to fetch: no animal for the hunter,
-## no mushroom for the cutter, no rock for the stonemason. The hunter remembers which one it goes after.
-func _used_up(b: Dictionary) -> bool:
-	if b["type"] == "hunter":
-		b["prey"] = Land.game_near(self, b)
-		return b["prey"] == -1
-	return b["type"] in ["quarry", "woodcutter"] and Land.next_to_clear(self, b) == -1
 
 
 ## Once the wares of an ordered stage are there, a builder walks over.

@@ -26,8 +26,8 @@ const PAGES := [
 		"text": "Draws drinking water from the lake. A pump cannot suck water much higher than ten metres, so it " \
 				+ "stands close to the shore. More lake in reach, more water."},
 	{"id": "woodcutter", "level": 1, "title": "Mushroom cutter",
-		"text": "Fells giant mushrooms one by one. On their own they take very long to grow back. More mushrooms around, more of " \
-				+ "them. If food runs out, the fresh ones in the store are eaten."},
+		"text": "Fells giant mushrooms one by one. On their own they take very long to grow back. More mushrooms around, " \
+				+ "more of them. If food runs out, the fresh ones in the store are eaten."},
 	{"id": "grower", "level": 1, "title": "Mushroom gardener",
 		"text": "A giant mushroom grows from threads under the ground. The gardener brings them to a bed you lay " \
 				+ "out, and a minute or two later new woods stand there, animals and all. Without a bed of yours he " \

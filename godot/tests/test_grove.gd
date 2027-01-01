@@ -173,6 +173,13 @@ func test_two_taps_lay_the_bed() -> void:
 	flora._wait = 0
 	flora._process(0.1)
 	check(not flora._young.has(goal) and not flora._standing[goal].is_empty(), "and stay as woods")
+	var late := Array(_lv.eco.planet.tiles_within(b["tile"], 3)).filter(func(t: int) -> bool:
+		return Grove.can_plant(_lv.eco, t) and not _lv.eco.cleared.has(t))
+	_lv.eco.planet.terrain[late[0]] = Planet.Terrain.FOREST
+	_lv.eco.sown[late[0]] = true
+	flora._wait = 0
+	flora._process(0.1)
+	check(flora._sown.has(late[0]), "woods that grew up between two pictures are drawn too")
 	ui.queue_free()
 	view.queue_free()
 	await tree.process_frame

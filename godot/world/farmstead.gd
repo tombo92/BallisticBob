@@ -68,7 +68,8 @@ static func grower(s: Sculpt) -> void:
 	s.use(Color(0.3, 0.21, 0.15)).ball(barrow + Vector3(0, 0.06, 0), Vector3(0.1, 0.06, 0.14), Vector3.ZERO, 9)
 	s.use(Paint.METAL_DARK).rod(barrow + Vector3(-0.03, -0.09, 0.22), barrow + Vector3(0.03, -0.09, 0.22), 0.08, 0.08, 10)
 	for side in [-0.1, 0.1]:
-		s.use(Paint.WOOD_DARK).rod(barrow + Vector3(side, -0.02, 0.2), barrow + Vector3(side * 1.3, 0.03, -0.36), 0.018, 0.016, 5)
+		s.use(Paint.WOOD_DARK).rod(barrow + Vector3(side, -0.02, 0.2), barrow + Vector3(side * 1.3, 0.03, -0.36),
+				0.018, 0.016, 5)
 	s.use(Paint.BLUE).rod(Vector3(-0.78, 0, 0.3), Vector3(-0.78, 0.15, 0.3), 0.07, 0.06, 9)
 	s.rod(Vector3(-0.74, 0.05, 0.33), Vector3(-0.64, 0.17, 0.4), 0.014, 0.02, 5)
 
