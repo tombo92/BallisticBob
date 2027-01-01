@@ -10,7 +10,8 @@ const HOLD := 0.8  ## how far a house gets while nobody knows its machine
 
 ## Somebody who knows the job works in `b`, or it needs nobody.
 static func is_manned(eco: Economy, b: Dictionary) -> bool:
-	if eco.frost != null and b["type"] != "outpost" and not eco.frost.warm(b["tile"]):
+	# A gardener is out in the woods anyway. Without him a cold moon would run out of fuel for good.
+	if eco.frost != null and not b["type"] in ["outpost", "grower"] and not eco.frost.warm(b["tile"]):
 		return false  # too cold to work
 	if eco.garrison != null and b["type"] == "outpost":
 		return Garrison.inside(b) > 0

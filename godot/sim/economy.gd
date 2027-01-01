@@ -64,6 +64,10 @@ const TYPES := {
 		"cost": {Ware.PLANK: 2}, "build_time": 6.0, "input": -1, "output": Ware.WATER, "cycle": 5.0,
 		"needs_terrain": Planet.Terrain.LAKE, "reach": 2, "hp": 8.0,
 	},
+	# Plants mushrooms in the bed the player lays out, see sim/grove.gd.
+	"grower": {
+		"cost": {Ware.PLANK: 2}, "build_time": 6.0, "input": -1, "output": -1, "cycle": 14.0, "hp": 8.0,
+	},
 	"house": {
 		"cost": {Ware.PLANK: 3}, "build_time": 7.0, "input": -1, "output": -1, "cycle": 0.0, "hp": 8.0,
 	},
@@ -147,6 +151,9 @@ var market_every := 0.0  ## seconds between gifts of one plank and one stone, 0:
 var market_at := 0.0
 var planet: Planet
 var cleared := {}  ## tile -> time when forest or rock that was worked away, see sim/land.gd
+var seedlings := {}  ## tile -> seconds they have grown, see Grove
+var planted := 0  ## tiles of wood that gardeners have brought up
+var sown := {}  ## tile -> true: meadow that a gardener has turned into wood
 var porters: Array[Dictionary] = []  ## carriers on their way to another road, see Porters
 var first_ware := -1  ## the ware carriers take before all others, -1: none
 var bridged := {}  ## tile -> true: water a bridge has been built over
@@ -520,6 +527,7 @@ func tick() -> void:
 		_rebuild_routes()
 	_update_builders()
 	Land.grow_back(self)
+	Grove.tick(self)
 	if people != null:
 		people.tick()
 	_update_buildings()
@@ -577,7 +585,7 @@ func _update_buildings() -> void:
 		if b["timer"] == 0.0 and Craft.is_idle(self, b):
 			report.worked(b["id"], TICK, false)
 			continue
-		if b["timer"] == 0.0 and _used_up(b):
+		if b["timer"] == 0.0 and Land.used_up(self, b):
 			report.worked(b["id"], TICK, false)
 			continue
 		if b["timer"] == 0.0 and spec["input"] != -1:
@@ -596,15 +604,6 @@ func _update_buildings() -> void:
 			for _i in Land.MEALS if b["type"] == "hunter" else 1:
 				report.made(spec["output"])
 				_emit_ware(spec["output"], b)
-
-
-## Whether there is nothing left for `b` to fetch: no animal for the hunter,
-## no rock for the stonemason. The hunter remembers which one it goes after.
-func _used_up(b: Dictionary) -> bool:
-	if b["type"] == "hunter":
-		b["prey"] = Land.game_near(self, b)
-		return b["prey"] == -1
-	return b["type"] == "quarry" and Land.next_to_clear(self, b) == -1
 
 
 ## Once the wares of an ordered stage are there, a builder walks over.
