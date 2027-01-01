@@ -14,9 +14,9 @@ extends RefCounted
 
 const WARY := 25.0  ## from here on they rob
 const ANGRY := 60.0  ## and from here on they storm
-const FELLED := 1.0  ## anger for a tile of mushrooms that was cut down
+const FELLED := 2.5  ## anger for a tile of mushrooms that was cut down
 const PLANTED := 2.0  ## and what a planted one takes away
-const CALMS := 0.025  ## anger that passes in a second
+const CALMS := 0.012  ## anger that passes in a second
 const ATTACKED := 12.0  ## anger when a squad sets out against them
 const LAND := 3  ## tiles of land round a post
 const HALL_LAND := 4
@@ -32,12 +32,14 @@ const BAND := ["hopper", "shield", "thrower", "hopper", "shield", "hopper"]  ## 
 const TRIES := 3  ## flags a robber looks at before he goes home
 const BLIND := 18.0  ## seconds one guard needs to clean an inked post
 const SPROUT := 60.0  ## seconds until mushrooms grow where an Inkcap melted away
-const GIFT := {Economy.Ware.PLANK: 6, Economy.Ware.FOOD: 4}
-const GIFT_CALMS := 12.0
-const GIFT_REST := 70.0  ## seconds until they take the next one
+const GIFT := {Economy.Ware.PLANK: 10, Economy.Ware.FOOD: 6}
+const GIFT_CALMS := 10.0
+const GIFT_REST := 80.0  ## seconds until they take the next one
 const DEAF := 75.0  ## so angry they take nothing at all
-const GIFTS := 4  ## what a pact asks for
-const TREES := 10
+const GIFTS := 5  ## what a pact asks for
+const TREES := 16
+const LAST_WAIT := 60.0  ## seconds from the pact to the next wave of the Baron
+const LAST_EVERY := 75.0  ## and between those after it
 const ALLY_REACH := 4
 const ALLY_SHOT := 2.0
 
@@ -188,6 +190,7 @@ func make_pact() -> bool:
 	if settled() or not open_points().is_empty():
 		return false
 	peace = true
+	_provoke()
 	for e in _combat.enemies:
 		if e.has("ink"):
 			e["done"] = true
@@ -195,6 +198,14 @@ func make_pact() -> bool:
 		if _army.camps[squad["camp"]].has("ink"):
 			_army.recall(squad["id"])
 	return true
+
+
+## The Baron hears of the pact: what he still has comes sooner.
+func _provoke() -> void:
+	var at := _eco.time + LAST_WAIT
+	for i in range(_combat.next_wave, _combat.waves.size()):
+		_combat.waves[i]["at"] = minf(_combat.waves[i]["at"], at)
+		at = _combat.waves[i]["at"] + LAST_EVERY
 
 
 ## The player's answer to their envoy, see Meetings.
@@ -308,13 +319,27 @@ func settle(tile: int) -> void:
 # --- Raids -----------------------------------------------------------------------------
 
 
-## The post nearest to Bob's ship.
-func _gate() -> Dictionary:
+## Whether a watch post on `from` can make out `e`: robbers sneak along under
+## tall mushrooms, where only somebody right beside them sees them.
+func is_seen(e: Dictionary, from: int) -> bool:
+	return not strays(e) or e.has("loot") or not _in_wood(e["tile"]) or e["tile"] == from \
+			or _eco.planet.are_neighbours(from, e["tile"])
+
+
+func _in_wood(tile: int) -> bool:
+	return _eco.planet.terrain[tile] == Planet.Terrain.FOREST and not _eco.cleared.has(tile)
+
+
+## The post nearest to Bob's ship; robbers set out where no watch post looks.
+func _gate(robbers := false) -> Dictionary:
+	var seen := _watched() if robbers else {}
 	var ship: Vector3 = _eco.planet.centers[_eco.capsule()["tile"]]
 	var best := {}
 	var near := INF
 	for camp in posts():
 		var gap := ship.distance_to(_eco.planet.centers[camp["tile"]])
+		if seen.has(camp["tile"]):
+			gap += 2.0
 		if gap < near:
 			near = gap
 			best = camp
@@ -322,7 +347,7 @@ func _gate() -> Dictionary:
 
 
 func _raid() -> void:
-	var gate := _gate()
+	var gate := _gate(mood() != "angry")
 	var band: Array = ["hopper", "hopper", "hopper"]
 	if mood() == "angry":
 		band = BAND.slice(0, 4 + int(anger >= 80.0) * 2)
@@ -355,7 +380,9 @@ func prowl(e: Dictionary) -> int:
 		e["done"] = e["goal"] == -1
 		if e["done"]:
 			return -1
-	var way := _way(e["tile"], e["goal"])
+	var way := _way(e["tile"], e["goal"], _watched())
+	if way.size() < 2:
+		way = _way(e["tile"], e["goal"])
 	if way.size() < 2:
 		if e["done"]:  # shut in: he slips away through the mushrooms
 			_combat.enemies.erase(e)
@@ -413,7 +440,7 @@ func _watched() -> Dictionary:
 
 
 ## The shortest way round houses; the last tile may be anything.
-func _way(from: int, to: int) -> PackedInt32Array:
+func _way(from: int, to: int, shun := {}) -> PackedInt32Array:
 	var prev := {to: -1}
 	var queue: Array[int] = [to]
 	var head := 0
@@ -421,7 +448,9 @@ func _way(from: int, to: int) -> PackedInt32Array:
 		var t := queue[head]
 		head += 1
 		for n in _eco.planet.neighbours[t]:
-			if not prev.has(n) and _eco.planet.is_walkable(n) and not _eco.tile_use(n) in ["building", "camp"]:
+			if prev.has(n) or n != from and shun.has(n) and not _in_wood(n):
+				continue
+			if _eco.planet.is_walkable(n) and not _eco.tile_use(n) in ["building", "camp"]:
 				prev[n] = t
 				queue.append(n)
 	var out := PackedInt32Array()

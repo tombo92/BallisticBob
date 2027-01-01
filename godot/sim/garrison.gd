@@ -237,7 +237,7 @@ func shelter(b: Dictionary) -> float:
 
 
 ## The post is lost, and everything on the land that only it held. Inkcaps move in.
-func _fall(post: Dictionary, to_ink: bool) -> void:
+func _fall(post: Dictionary, to_ink := false) -> void:
 	var before := _eco.border.tiles() if _eco.border != null else {}
 	var tile: int = post["tile"]
 	_eco.fallen += 1

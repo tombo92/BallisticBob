@@ -89,7 +89,7 @@ const ALL := {
 	"mycel": {
 		"level": 5, "way": "star", "name": "Threads Underground",
 		"text": "A feast brings one more Glimmer, and the next comes sooner.",
-		"but": "The threads drink too: everyone eats and drinks a tenth more often.",
+		"but": "The threads eat too: meals come a tenth sooner.",
 	},
 }
 const MARKET_TIME := 20.0

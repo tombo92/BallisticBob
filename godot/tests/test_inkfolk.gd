@@ -151,13 +151,14 @@ func test_the_pact() -> void:
 	check(ink.open_points().size() == 3 and not ink.make_pact(), "not for nothing")
 	var stock: Dictionary = lv.eco.capsule()["stock"]
 	stock[Economy.Ware.PLANK] = 50
-	stock[Economy.Ware.FOOD] = 50
+	stock[Economy.Ware.FOOD] = 90
 	ink.anger = 90.0
 	check(ink.give() == "angry", "the furious take nothing")
 	ink.anger = 20.0
 	check(ink.give() == "" and ink.give() == "resting", "one at a time")
-	check(stock[Economy.Ware.PLANK] == 44, "it costs planks")
-	for _i in 3:
+	check(stock[Economy.Ware.PLANK] == 50 - Inkfolk.GIFT[Economy.Ware.PLANK], "it costs planks")
+	for _i in Inkfolk.GIFTS - 1:
+		stock[Economy.Ware.PLANK] = 50
 		ink.gift_at = 0.0
 		ink.give()
 	lv.eco.planted += Inkfolk.TREES
@@ -172,6 +173,40 @@ func test_the_pact() -> void:
 		"step": 0.0, "hp": 1.0, "heavy": false, "phase": Combat.Phase.WALKING, "timer": 0.0, "target": -1})
 	lv.advance(3.0)
 	check(lv.combat.fizzers() == 0, "their posts shoot at Fizzers")
+
+
+func test_the_baron_hears_of_the_pact() -> void:
+	var lv := _level()
+	lv.combat.waves = [] as Array[Dictionary]
+	for at: float in [1000.0, 2000.0, 3000.0]:
+		lv.combat.waves.append({"at": at, "count": 1, "heavy": 0})
+	lv.eco.ink._provoke()
+	var last: float = lv.combat.waves[-1]["at"]
+	check(is_equal_approx(last, lv.eco.time + Inkfolk.LAST_WAIT + 2.0 * Inkfolk.LAST_EVERY), "all he has comes soon")
+
+
+func test_robbers_sneak_under_tall_mushrooms() -> void:
+	var lv := _level()
+	var ink := lv.eco.ink
+	var wood := Array(lv.eco.planet.terrain).find(Planet.Terrain.FOREST)
+	var far := lv.eco.planet.tiles_within(wood, 2)[-1]
+	var e := {"ink": "hopper", "tile": wood}
+	check(not ink.is_seen(e, far), "nobody sees the robber")
+	check(ink.is_seen(e, lv.eco.planet.neighbours[wood][0]), "but right beside him")
+	check(ink.is_seen({"ink": "shield", "tile": wood}, far), "warriors do not hide")
+	check(ink.is_seen({"ink": "hopper", "tile": wood, "loot": 1}, far), "nor does he with his loot")
+	lv.eco.cleared[wood] = 0.0
+	check(ink.is_seen(e, far), "felled woods hide nobody")
+
+
+func test_both_ways_win_and_take_half_an_hour() -> void:
+	for peaceful: bool in [true, false]:
+		var player := ChapterPlayer.new(Level.load_level(5))
+		player.peaceful = peaceful
+		player.play()
+		var lv := player.level
+		check(lv.result == "won" and lv.eco.ink.peace == peaceful, "won, peaceful %s: %s" % [peaceful, lv.result])
+		check(lv.eco.time / Economy.PACE >= 1800.0, "half an hour (%s)" % Names.clock(lv.eco.time))
 
 
 func test_war_forgets_the_gifts() -> void:

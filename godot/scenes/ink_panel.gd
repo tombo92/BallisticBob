@@ -91,13 +91,13 @@ func _refresh() -> void:
 	_gift.disabled = problem != ""
 	match problem:
 		"":
-			_gift.text = Lang.t("Gift: 6 planks, 4 food")
+			_gift.text = Lang.t("Gift: 10 planks, 6 food")
 		"angry":
 			_gift.text = Lang.t("Too angry for gifts")
 		"resting":
 			_gift.text = Lang.t("Next gift in %d s") % ceili((ink.gift_at - ink._eco.time) / Economy.PACE)
 		_:
-			_gift.text = Lang.t("Needs 6 planks, 4 food")
+			_gift.text = Lang.t("Needs 10 planks, 6 food")
 	_pact.disabled = not ink.open_points().is_empty()
 
 
@@ -125,5 +125,5 @@ func _give() -> void:
 func _agree() -> void:
 	if army.eco.ink.make_pact():
 		Sfx.play("title")
-		message.emit(Lang.t("The pact is made: the woods belong to both"), "heart")
+		message.emit(Lang.t("The pact is made. The Baron rages and sends all he has!"), "heart")
 		close()

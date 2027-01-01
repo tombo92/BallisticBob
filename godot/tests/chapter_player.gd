@@ -105,6 +105,9 @@ func people_full() -> bool:
 		# Warm ground is short: the houses for those out of the ice come before it is all taken.
 		return people.count() >= people.room() and level.count_placed("house") < 7 \
 				and level.count_placed("house") == level.count_active("house")
+	if level.eco.ink != null:  # every warrior leaves his bed as soon as he is drilled
+		return people.free < 2 and people.count() >= people.room() - 2 and level.count_placed("house") < 10 \
+				and level.count_placed("house") == level.count_active("house")
 	return people.free < crew and people.count() >= people.room() and level.count_placed("house") < 8 \
 			and level.count_placed("house") == level.count_active("house") \
 			and (crew > 1 or level.eco.buildings.any(People.needs_somebody) or _recruiting())
@@ -259,9 +262,9 @@ func _attack() -> void:
 ## Gifts as soon as they take one and the village can spare it, then the pact.
 func _befriend() -> void:
 	var ink := level.eco.ink
-	if level.chapter < 2 or level.eco.stored(Economy.Ware.PLANK) < 10 and ink.gifts < Inkfolk.GIFTS:
+	if level.chapter < 2 or level.eco.stored(Economy.Ware.PLANK) < 14 and ink.gifts < Inkfolk.GIFTS:
 		return
-	if ink.gifts < Inkfolk.GIFTS and level.eco.stored(Economy.Ware.FOOD) >= 6:
+	if ink.gifts < Inkfolk.GIFTS and level.eco.stored(Economy.Ware.FOOD) >= 8:
 		ink.give()
 	ink.make_pact()
 

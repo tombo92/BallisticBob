@@ -119,6 +119,9 @@ func _nothing_sticks_out(n: int) -> void:
 		check(lv.army.guards_near(0) == 1, "a guard is close")
 		_ui.on_tile(lv.army.camps[0]["tile"])
 		await _check_inside("camp %d" % n)
+		if lv.eco.ink != null:
+			_ui.camp_panel._turn_to("fight")
+			await _check_inside("fight %d" % n)
 		_ui.camp_panel.close()
 	_ui.panel.close()
 	if _ui.captain_bar != null:

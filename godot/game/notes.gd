@@ -86,8 +86,8 @@ const PAGES := [
 				+ "the woods holy. Felling angers them, planting calms them. Wary ones rob roads that no post " \
 				+ "watches, angry ones storm your posts and keep them."},
 	{"id": "pact", "level": 5, "title": "War or peace",
-		"text": "A pact wants four gifts, new mushrooms and calm. Then their posts shoot at Fizzers, and " \
-				+ "their land is open to you. War is quicker: every post you take is yours, land and all, but every squad " \
+		"text": "A pact wants five gifts, new mushrooms and calm. Then their posts shoot at Fizzers, and " \
+				+ "their land is open to you. In a war every post you take is yours, land and all, but every squad " \
 				+ "makes them angrier."},
 ]
 ## Buildings and steps that share a page.

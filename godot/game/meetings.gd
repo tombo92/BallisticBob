@@ -66,7 +66,7 @@ const ALL := {
 			"refuse": {
 				"icon": "shield", "name": "We take what we need",
 				"text": "Four swordfighters join you at once.",
-				"but": "Their anger flares up, and they come at once.",
+				"but": "Their anger flares up at once.",
 			},
 		},
 	},

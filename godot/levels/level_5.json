@@ -37,7 +37,7 @@
 	"border": 6,
 	"captain": true,
 	"camps": [
-		{"at": [1.55, -0.4], "ink": true, "guards": ["hopper", "thrower", "hopper", "shield"], "loot": {"plank": 6, "food": 4}},
+		{"at": [1.55, -0.4], "ink": true, "guards": ["hopper", "shield", "thrower", "hopper"], "loot": {"plank": 6, "food": 4}},
 		{"at": [0.55, -1.5], "ink": true, "guards": ["thrower", "hopper", "shield", "hopper", "thrower"], "loot": {"metal": 4, "food": 4}},
 		{"at": [1.1, 1.2], "ink": true, "guards": ["shield", "hopper", "thrower", "shield", "hopper"], "loot": {"metal": 4, "plank": 6}},
 		{"at": [3.4, -0.6], "ink": true, "last": true, "guards": ["shield", "hopper", "thrower", "hopper", "shield", "thrower", "hopper", "shield", "thrower"], "loot": {"metal": 8}}

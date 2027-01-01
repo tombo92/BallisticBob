@@ -462,6 +462,8 @@ func _nearest_enemy(tile: int, reach: int) -> Dictionary:
 	for e in enemies:
 		if e["phase"] == Phase.LANDING or e.get("done", false) and eco.ink.peace or not area.has(e["tile"]):
 			continue
+		if eco.ink != null and not eco.ink.is_seen(e, tile):
+			continue
 		var d := here.distance_to(enemy_dir(e))
 		if d < best_d - 1e-6:
 			best_d = d
