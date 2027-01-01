@@ -195,7 +195,7 @@ jobs:
     # in the same bot commit. For a minor or major release the pull request
     # raises VERSION itself (e.g. to 0.2.0 for a new milestone); that number
     # is then released as it is. Merges touching only docs, tests or CI make
-    # no release. 0.x while the game is a prototype.
+    # no release.
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     needs: [lint, test, browser-smoke]
     runs-on: ubuntu-latest

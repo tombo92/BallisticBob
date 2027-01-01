@@ -118,7 +118,7 @@ func show_menu() -> void:
 	var box := UiKit.column(10)
 	box.set_anchors_preset(Control.PRESET_CENTER_LEFT)
 	box.grow_vertical = Control.GROW_DIRECTION_BOTH
-	box.offset_left = 36
+	box.offset_left = 20 if UiKit.small else 36
 	var title: BoxContainer = UiKit.row(10) if UiKit.small else UiKit.column(-10)
 	title.add_child(UiKit.label("Bob", 36 if UiKit.small else 64, Palette.ACCENT, 700))
 	title.add_child(UiKit.label("The Conqueror", 36 if UiKit.small else 40, Palette.TEXT, 600))
@@ -289,7 +289,7 @@ func _on_researched(id: String) -> void:
 
 ## A level in the menu: number, title, the stars earned and the best time.
 func _level_button(number: int, primary: bool) -> Button:
-	var b := UiKit.button("", primary, LEVEL_WIDE)
+	var b := UiKit.button("", primary, 240.0 if UiKit.small else LEVEL_WIDE)
 	b.custom_minimum_size.y = 66
 	b.disabled = number > progress.unlocked
 	var ink := Palette.INK if primary else Palette.TEXT
@@ -304,7 +304,7 @@ func _level_button(number: int, primary: bool) -> Button:
 	var v := UiKit.column(-2)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(UiKit.label(_level_title(number), 21, ink, 600))
+	v.add_child(UiKit.label(_level_title(number), 19 if UiKit.small else 21, ink, 600))
 	var best: Variant = progress.best.get(str(number))
 	var saved := Snapshot.saved_chapter(number)
 	var below := UiKit.row(3)
@@ -342,7 +342,7 @@ func _number(number: int, ink: Color) -> Label:
 
 ## The level that is being built next: to be seen, not to be played.
 func _coming_button(number: int, title: String) -> Button:
-	var b := UiKit.button("", false, LEVEL_WIDE)
+	var b := UiKit.button("", false, 240.0 if UiKit.small else LEVEL_WIDE)
 	b.name = "Coming"
 	b.custom_minimum_size.y = 66
 	b.disabled = true
@@ -356,7 +356,7 @@ func _coming_button(number: int, title: String) -> Button:
 	var v := UiKit.column(-2)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(UiKit.label(title, 21, ink, 600))
+	v.add_child(UiKit.label(title, 19 if UiKit.small else 21, ink, 600))
 	v.add_child(UiKit.label(Lang.t("Coming soon"), 15, Palette.ACCENT))
 	row.add_child(v)
 	b.add_child(row)

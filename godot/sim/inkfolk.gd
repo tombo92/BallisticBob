@@ -14,7 +14,7 @@ extends RefCounted
 
 const WARY := 25.0  ## from here on they rob
 const ANGRY := 60.0  ## and from here on they storm
-const FELLED := 4.0  ## anger for a tile of mushrooms that was cut down
+const FELLED := 3.0  ## anger for a tile of mushrooms that was cut down
 const PLANTED := 2.0  ## and what a planted one takes away
 const CALMS := 0.012  ## anger that passes in a second
 const ATTACKED := 12.0  ## anger when a squad sets out against them
@@ -37,7 +37,7 @@ const GIFT_CALMS := 10.0
 const GIFT_REST := 80.0  ## seconds until they take the next one
 const DEAF := 75.0  ## so angry they take nothing at all
 const GIFTS := 5  ## what a pact asks for
-const TREES := 16
+const TREES := 14
 const LAST_WAIT := 60.0  ## seconds from the pact to the next wave of the Baron
 const LAST_EVERY := 75.0  ## and between those after it
 const ALLY_REACH := 4

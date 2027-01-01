@@ -16,7 +16,7 @@
 	"start": ["well", "woodcutter"],
 	"allowed": [
 		"house", "lab", "outpost", "barracks", "wall", "bridge", "pit", "enricher", "reactor", "mine", "smelter",
-		"woodcutter", "dryer", "quarry", "sawmill", "well", "hunter", "farm"
+		"woodcutter", "grower", "dryer", "quarry", "sawmill", "well", "hunter", "farm"
 	],
 	"goal": {"type": "endless"},
 	"endless": {"calm": 900, "every": 180},

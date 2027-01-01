@@ -358,8 +358,7 @@ func _build_left() -> Control:
 	line.add_child(crew)
 	line.add_child(_next_step)
 	if level.eco.ink != null:
-		_mood = InkMood.new(level.eco.ink)
-		_mood.pressed.connect(_see_hall)
+		_mood = InkMood.new(level.eco.ink, _see_hall)
 		_mood.news.connect(notify)
 		line.add_child(_mood)
 	line.add_child(_feast)
@@ -772,8 +771,6 @@ func _update_events() -> void:
 	_seen_nests = nests
 	if level.eco.frost != null:
 		_update_frost()
-	if _mood != null:
-		_mood.refresh()
 	if level.eco.fallen > _seen_fallen:
 		_seen_fallen = level.eco.fallen
 		Sfx.play("fall")

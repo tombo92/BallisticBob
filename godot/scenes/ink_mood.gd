@@ -12,7 +12,8 @@ var _posts := 0
 var _seen_raid := 0.0
 
 
-func _init(ink: Inkfolk) -> void:
+func _init(ink: Inkfolk, lead: Callable) -> void:
+	pressed.connect(lead)
 	_ink = ink
 	name = "InkMood"
 	UiKit.style(self, false)
@@ -24,7 +25,7 @@ func _init(ink: Inkfolk) -> void:
 	_show()
 
 
-func refresh() -> void:
+func _process(_delta: float) -> void:
 	visible = not _ink.settled()
 	var before := _mood
 	if _ink.mood() != _mood:

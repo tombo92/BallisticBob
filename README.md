@@ -50,6 +50,12 @@ English; a button in the menu switches to German.
   thawed river stops the Fizzers. Then three cold towers and the cold machine
   have to be taken, with a captain who storms or holds. The reward: two more
   free Glimmers in every level.
+- **Level 5, The Ink Forest:** the Inkcaps live here too, and the mushroom
+  woods are holy to them. Felling angers them, planting calms them. Wary ones
+  rob roads, angry ones storm watch posts and keep them. The player ends it
+  either way: by taking their Great Hall, or with gifts, new woods and a pact.
+  The reward: watch posts hit a fifth harder in every level.
+- Level 6, The Mycelium, is announced in the menu as coming soon.
 - **Decisions:** once per level the Glimmer hold a council and you follow one of
   three ideas: craft, guard or star. Each has an advantage and a price, works in
   all later levels and changes how the village builds. A Fizzer who gives up, a trader and a Crystallite ask for more.

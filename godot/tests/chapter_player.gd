@@ -267,6 +267,20 @@ func _befriend() -> void:
 	if ink.gifts < Inkfolk.GIFTS and level.eco.stored(Economy.Ware.FOOD) >= 8:
 		ink.give()
 	ink.make_pact()
+	var idle := Grove.idler(level.eco)
+	if idle.is_empty() or ink.open_points().is_empty():
+		return
+	# A new bed where the most can be planted.
+	var best := -1
+	var most := 0
+	for t in level.eco.planet.tiles_within(idle["tile"], Grove.RANGE):
+		var open := Array(level.eco.planet.tiles_within(t, idle["bed_size"])).filter(func(n: int) -> bool:
+			return Grove.can_plant(level.eco, n)).size()
+		if open > most:
+			most = open
+			best = t
+	if best != -1:
+		Grove.move_bed(level.eco, idle, best)
 
 
 func _war() -> void:

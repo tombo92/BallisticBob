@@ -41,8 +41,11 @@ func test_felling_angers_and_planting_calms() -> void:
 	near(ink.anger, before + 1.5 * Inkfolk.FELLED, 0.001, "a promise makes them strict")
 	lv = _level()
 	before = lv.eco.ink.anger
-	lv.advance(120.0)
-	check(lv.eco.cleared.size() > 0 and lv.eco.ink.anger > before - 120.0 * Inkfolk.CALMS + 0.9, "the cutter is noticed")
+	var start := lv.eco.time
+	while lv.eco.cleared.is_empty() and lv.eco.time < start + 600.0:
+		lv.advance(1.0)
+	var calmed := (lv.eco.time - start) * Inkfolk.CALMS
+	near(lv.eco.ink.anger, before - calmed + Inkfolk.FELLED, 0.1, "the cutter is noticed")
 
 
 func test_moods_decide_who_comes() -> void:

@@ -419,6 +419,29 @@ Fighting tests run on single fights in `tests/fixtures/`;
 `tests/chapter_player.gd` plays the real levels and checks they can be won and
 take at least 30 minutes.
 
+## The Inkcaps (level 5)
+
+`sim/inkfolk.gd` (`eco.ink`, null elsewhere) runs a second village. It has no
+economy: it grows by plan, one post every 260 s, and its posts are camps of the
+`Army`, so squads, captain and garrisons work against it unchanged.
+
+- **Anger** (0 to 100) goes up with every felled tile and every squad sent
+  against them, and down with planted tiles (`Economy.planted`), gifts and
+  time. Under 25 they are calm, from 25 wary, from 60 angry.
+- **Raids** are enemies with `"ink"` in `combat.enemies`. Robbers (`prowl`) take
+  a ware from a flag no watch post sees and run home; under standing mushrooms
+  nobody sees them (`is_seen`). Warriors storm posts, and a post that falls
+  becomes theirs (`settle`). `combat.fizzers()` counts only the Baron's.
+- **Land**: `land()` is closed to Bob (`Territory.problem`) until the post is
+  taken or the pact is made. `planet_marks.gd` darkens it.
+- **Ends**: goal `inkwood` is met by the Great Hall or by `make_pact()`. After a
+  pact their posts shoot at Fizzers and the Baron's last waves come sooner. The
+  outcome is kept in `progress.answers["pact"]` for the finale.
+- On screen: `world/inkcaps.gd` (figures and houses), `world/raiders.gd` (raiders
+  on the move), `scenes/ink_panel.gd` (talk or fight), `scenes/ink_mood.gd`.
+
+`tests/chapter_player.gd` plays both ways (`peaceful`).
+
 ## The open world and the leaderboard
 
 `sim/endless.gd`, `game/open_world.json`, level number `Level.OPEN` (0), with its

@@ -158,11 +158,18 @@ static func _for_a_pact(level: Level, guide: Tutorial, points: Array) -> Diction
 		"gifts":
 			return _out("ink", Lang.t("Bring the Inkcaps gifts: %d/%d") % [point["have"], point["need"]], hall)
 		"trees":
-			var text := Lang.t("Grow mushrooms: %d/%d") % [point["have"], point["need"]]
-			if level.count_placed("grower") > 1:
-				return _out("wait", text, -1)
-			return _out("build", text, guide.suggest("grower") if guide != null else -1, "grower")
-	return _out("ink", Lang.t("Calm the Inkcaps: plant more than you fell"), hall)
+			return _plant(level, guide, Lang.t("Grow mushrooms: %d/%d") % [point["have"], point["need"]])
+	return _plant(level, guide, Lang.t("Calm the Inkcaps: plant more than you fell"))
+
+
+## More gardeners first, then a new bed for one who has nothing left to plant.
+static func _plant(level: Level, guide: Tutorial, text: String) -> Dictionary:
+	if level.count_placed("grower") < 2:
+		return _out("build", text, guide.suggest("grower") if guide != null else -1, "grower")
+	var idle := Grove.idler(level.eco)
+	if idle.is_empty():
+		return _out("wait", text, -1)
+	return _out("wait", Lang.t("Lay out a new bed for the gardener"), idle["tile"], "grower")
 
 
 static func _storm(level: Level, guide: Tutorial) -> Dictionary:
