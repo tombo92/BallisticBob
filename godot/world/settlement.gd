@@ -831,11 +831,19 @@ func _celebrate() -> void:
 func _enemies() -> void:
 	var combat := _view.level.combat
 	var here := {}
+	var crowded := {}  ## "house:tile" -> Fizzers who stand there already
 	for e in combat.enemies:
 		here[e["id"]] = true
 		var now := combat.enemy_dir(e)
 		var before: Vector3 = _was.get("e%d" % e["id"], now)
 		var up := before.lerp(now, _part).normalized()
+		if e["phase"] == Combat.Phase.ATTACKING and e["target"] >= 0 and _rauscher.has(e["id"]):
+			var key := Vector2i(e["target"], e["tile"])
+			var place: int = crowded.get(key, 0)
+			crowded[key] = place + 1
+			var goal := Bouts.stand_by(_eco.sites.spot(_eco.buildings[e["target"]]["tile"]), up, place, e.get("duel", 0) >= 0)
+			var was: Vector3 = (_rauscher[e["id"]]["at"] as Vector3).normalized()
+			up = was.slerp(goal, 1.0 - exp(-5.0 * _delta)).normalized()
 		var at := up * _view.ground.height_at(up, _view.nearest_tile(up))
 		if not _rauscher.has(e["id"]):
 			_rauscher[e["id"]] = {"phase": e["phase"], "at": at, "hp": e["hp"], "hurt": 0.0, "out": 0.0, "dying": 0.0}
@@ -877,6 +885,11 @@ func _enemies() -> void:
 			_wrecks.erase(wreck)
 
 
+## Where Fizzer `id` is drawn, as a unit vector, or ZERO if it is not.
+func foe_at(id: int) -> Vector3:
+	return (_rauscher[id]["at"] as Vector3).normalized() if _rauscher.has(id) else Vector3.ZERO
+
+
 func _falling(e: Dictionary, at: Vector3, up: Vector3) -> void:
 	var left := clampf((e["timer"] - _part * Economy.TICK) / Combat.LANDING_TIME, 0.0, 1.0)
 	var frame := Flora.stand(up, at.length() + left * left * 1.1, Flora.tangent(up).rotated(up, _clock * 1.5), U)
@@ -911,7 +924,7 @@ func _stomp(e: Dictionary, mind: Dictionary, at: Vector3, up: Vector3, moved: Ve
 	var flat := 1.0 - 0.22 * pow(1.0 - hop, 3.0)
 	var push := 0.0
 	var lean := 0.12
-	if e["phase"] == Combat.Phase.ATTACKING:
+	if e["phase"] == Combat.Phase.ATTACKING and e.get("duel", 0) >= 0:
 		# Draws back, then throws itself against the wall.
 		var k := fposmod(_clock * 1.4 + own * 0.3, 1.0)
 		push = -0.16 * smoothstep(0.0, 0.55, k) + 0.5 * smoothstep(0.55, 0.68, k) - 0.34 * smoothstep(0.72, 1.0, k)

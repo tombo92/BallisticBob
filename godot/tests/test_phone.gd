@@ -106,7 +106,12 @@ func _nothing_sticks_out(n: int) -> void:
 			for tab: String in _ui.panel._pages:
 				_ui.panel._show_tab(tab)
 				await _check_inside("%s %s %d, harm %d" % [type, tab, n, harm])
-	if _ui.camp_panel != null:
+	if _ui.camp_panel != null and not lv.army.camps.is_empty():
+		# Guards close by are one more row.
+		var near := DemoLevel.place_near(lv.eco, "outpost", lv.army.camps[0]["tile"])
+		Level._finish_now(lv.eco, near)
+		lv.eco.buildings[near]["men"] = [{"hp": 6.0, "rank": 0}, {"hp": 6.0, "rank": 0}]
+		check(lv.army.guards_near(0) == 1, "a guard is close")
 		_ui.on_tile(lv.army.camps[0]["tile"])
 		await _check_inside("camp %d" % n)
 		_ui.camp_panel.close()

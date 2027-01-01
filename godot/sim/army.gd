@@ -3,8 +3,9 @@ extends RefCounted
 ## Warriors and the Fizzer camps on Bob's planet. The tower of a camp shoots at
 ## whoever comes near. An attack needs a barracks, which drills free Glimmers:
 ## raiders, battering rams and catapults. The player sends a squad to a camp and
-## the fight runs by itself; a camp that falls weakens the raids and its land is
-## yours. Watch posts keep their guards for the defence.
+## the fight runs by itself. A camp that falls weakens the raids, and the squad
+## moves into its tower: from then on it is a watch post of yours, land and all,
+## and can be lost like any other. Watch posts close by can send guards along.
 ##
 ## Same rules as Economy: fixed tick, no randomness.
 
@@ -36,6 +37,9 @@ const STRONG := 2.0  ## how much harder a warrior hits the kind it beats
 const WALK_SPEED := 0.8  ## tiles per second
 const CLAIM := 3  ## tiles of land around a fallen camp
 const FREED := 3  ## glimmers held in a camp, who come home with its fall
+const NEAR := 6  ## tiles; posts this close to a camp can send guards along
+const GUARD_BLOW := 0.75  ## how hard a guard hits away from his walls, as a factor
+const SETTLER := 1  ## rank of an attacker who stays to hold a camp
 const RANGE := 2.5  ## tiles of the way the tower of a camp can shoot along
 const SHOT := 1.2  ## seconds between two of its shots
 const BUSY_SHOT := 3.0  ## and once they are at the walls, among its own guards
@@ -80,7 +84,7 @@ func _site(far: int) -> int:
 		var inner := eco.planet.tiles_within(home, reach - 1)
 		for t in eco.planet.tiles_within(home, reach):
 			if t in inner or not eco.planet.is_buildable(t) or eco.tile_use(t) != "" or eco.flags.has(t) \
-					or _way(home, t).is_empty():
+					or eco.planet.way(home, t).is_empty():
 				continue
 			var gap := 4.0
 			for camp in camps:
@@ -121,7 +125,41 @@ func count() -> int:
 	return n
 
 
-## Sends `wanted` (kind -> how many) from the ship to `camp`. "" or the problem.
+## Watch posts close to `camp` that can spare somebody; one always stays.
+func posts_near(camp: int) -> Array:
+	var near := eco.planet.tiles_within(camps[camp]["tile"], NEAR)
+	return eco.buildings.filter(func(b: Dictionary) -> bool:
+		return b["type"] == "outpost" and b["state"] == Economy.State.ACTIVE and Garrison.inside(b) > 1 \
+				and b["tile"] in near and eco.time - b["hit_at"] > Garrison.REST)
+
+
+## Guards who could go along to `camp`.
+func guards_near(camp: int) -> int:
+	return posts_near(camp).reduce(func(n: int, b: Dictionary) -> int: return n + Garrison.inside(b) - 1, 0)
+
+
+## Up to `count` guards set out from the posts close by, each post its own squad.
+func _send_guards(camp: int, count: int) -> int:
+	var gone := 0
+	for b: Dictionary in posts_near(camp):
+		var units := []
+		while gone < count and Garrison.inside(b) > 1:
+			var man: Dictionary = b["men"].pop_back()
+			units.append({"kind": "guard", "hp": man["hp"], "rank": man["rank"], "post": b["id"]})
+			gone += 1
+		if not units.is_empty():
+			_set_out(camp, b["tile"], units)
+	return gone
+
+
+func _set_out(camp: int, from: int, units: Array) -> void:
+	squads.append({"id": _next_id, "camp": camp, "path": eco.planet.way(from, camps[camp]["tile"]),
+		"pos": 0.0, "before": 0.0, "units": units, "fighting": false})
+	_next_id += 1
+
+
+## Sends `wanted` (kind -> how many) to `camp`: attackers from the ship, and
+## "guard" from the posts close by. "" or the problem.
 func send(camp: int, wanted: Dictionary) -> String:
 	if camps[camp]["razed"]:
 		return "already yours"
@@ -129,13 +167,12 @@ func send(camp: int, wanted: Dictionary) -> String:
 	for kind: String in KINDS:
 		for _i in mini(int(wanted.get(kind, 0)), pool[kind]):
 			units.append({"kind": kind, "hp": HP})
+	var guards := _send_guards(camp, int(wanted.get("guard", 0)))
 	if units.is_empty():
-		return "no warriors"
+		return "" if guards > 0 else "no warriors"
 	for u in units:
 		pool[u["kind"]] -= 1
-	squads.append({"id": _next_id, "camp": camp, "path": _way(eco.capsule()["tile"], camps[camp]["tile"]),
-		"pos": 0.0, "before": 0.0, "units": units, "fighting": false})
-	_next_id += 1
+	_set_out(camp, eco.capsule()["tile"], units)
 	return ""
 
 
@@ -288,7 +325,7 @@ func _drill(b: Dictionary) -> void:
 
 func _graduate(b: Dictionary) -> void:
 	if Garrison.COST.has(b["training"]):
-		eco.garrison.enlist(b["training"] == "veteran")
+		eco.garrison.enlist(2 if b["training"] == "veteran" else 0)
 	else:
 		pool[b["training"]] += 1
 	b["training"] = ""
@@ -319,11 +356,14 @@ func _fight(squad: Dictionary, camp: Dictionary) -> void:
 	var guard: Dictionary = camp["guards"][0]
 	var fighter: Dictionary = units[0]
 	for u: Dictionary in units:
-		if BEATS[u["kind"]] == guard["kind"]:
+		if BEATS.get(u["kind"], "") == guard["kind"]:
 			fighter = u
 			break
 	camp["hit_at"] = eco.time
-	var bite := STRONG if BEATS[fighter["kind"]] == guard["kind"] else THICK_SKIN if guard.get("chief", false) else 1.0
+	var bite := STRONG if BEATS.get(fighter["kind"], "") == guard["kind"] \
+			else THICK_SKIN if guard.get("chief", false) else 1.0
+	if fighter["kind"] == "guard":
+		bite *= GUARD_BLOW * Garrison.RANKS[fighter["rank"]]
 	guard["hp"] -= DPS * Economy.TICK * bite
 	var back := AFAR if fighter["kind"] == "catapult" else 1.0
 	fighter["hp"] -= DPS * Economy.TICK * back * (STRONG if BEATS[guard["kind"]] == fighter["kind"] else 1.0)
@@ -332,13 +372,13 @@ func _fight(squad: Dictionary, camp: Dictionary) -> void:
 	if guard["hp"] <= 0.0:
 		camp["guards"].erase(guard)
 	if camp["guards"].is_empty():
-		_raze(camp)
+		_raze(camp, squad)
 		_go_home(squad)
 	elif units.is_empty():
 		squads.erase(squad)
 
 
-func _raze(camp: Dictionary) -> void:
+func _raze(camp: Dictionary, squad: Dictionary) -> void:
 	camp["razed"] = true
 	eco._occupied.erase(camp["tile"])
 	for w: int in camp["loot"]:
@@ -346,8 +386,49 @@ func _raze(camp: Dictionary) -> void:
 	combat.weaker += 1
 	if eco.people != null:
 		eco.people.free += FREED  # they were here all along, beyond what the woods hold
+	if eco.garrison != null and _move_in(camp, squad):
+		return
 	if eco.border != null:
 		eco.border.claim_for_good(camp["tile"], CLAIM)
+
+
+## A watch post on `tile`, beyond the border and on poisoned ground. Returns its
+## id or -1 if there is no room for its flag.
+func _take_over(tile: int) -> int:
+	var land := eco.border
+	var foul := eco.blight
+	eco.border = null
+	eco.blight = null
+	var flag := eco.flag_for("outpost", tile)
+	var id := eco.place_building("outpost", tile, flag, true) if flag != -1 else -1
+	eco.border = land
+	eco.blight = foul
+	if id == -1:
+		return -1
+	eco.sites.put(tile, eco.planet.centers[tile])
+	if not eco._on_network(flag):
+		eco.link_to_network(flag)
+	return id
+
+
+## The tower of a fallen camp becomes a watch post. Guards of the squad hold it,
+## and where none came along one of the attackers stays.
+func _move_in(camp: Dictionary, squad: Dictionary) -> bool:
+	var id := _take_over(camp["tile"])
+	if id == -1:
+		return false
+	camp["post"] = id
+	var b: Dictionary = eco.buildings[id]
+	b["men"] = []
+	var units: Array = squad["units"]
+	for u: Dictionary in units.filter(func(u: Dictionary) -> bool: return u["kind"] == "guard"):
+		if Garrison.inside(b) < Garrison.room(b):
+			b["men"].append({"hp": u["hp"], "rank": u["rank"]})
+			units.erase(u)
+	if b["men"].is_empty():
+		units.pop_back()
+		b["men"].append({"hp": Garrison.HP * Garrison.RANKS[SETTLER], "rank": SETTLER})
+	return true
 
 
 ## The attacker that beats the guard `kind`.
@@ -366,31 +447,13 @@ static func full_strength(camp: Dictionary) -> float:
 
 ## Whoever is left is back in the pool.
 func _go_home(squad: Dictionary) -> void:
+	var path: PackedInt32Array = squad["path"]
 	for u: Dictionary in squad["units"]:
-		pool[u["kind"]] += 1
+		if u["kind"] == "guard":
+			eco.garrison.walk_back(u, path[clampi(roundi(squad["pos"]), 0, path.size() - 2)])
+		else:
+			pool[u["kind"]] += 1
 	squads.erase(squad)
-
-
-## Shortest walk from `a` to `b` over dry ground, both ends included.
-func _way(a: int, b: int) -> PackedInt32Array:
-	var planet := eco.planet
-	var prev := {a: -1}
-	var queue := [a]
-	var head := 0
-	while head < queue.size() and not prev.has(b):
-		var t: int = queue[head]
-		head += 1
-		for n in planet.neighbours[t]:
-			if not prev.has(n) and (n == b or planet.is_walkable(n)):
-				prev[n] = t
-				queue.append(n)
-	var path := PackedInt32Array()
-	var at: int = b if prev.has(b) else -1
-	while at != -1:
-		path.append(at)
-		at = prev[at]
-	path.reverse()
-	return path
 
 
 func state_hash() -> int:

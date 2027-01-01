@@ -83,7 +83,7 @@ func _site(after: Array) -> int:
 		var room := INF
 		for f in forts:
 			room = minf(room, planet.centers[f["tile"]].distance_to(planet.centers[t]))
-		if room > best_room + 1e-6 and not _way(near, t).is_empty():
+		if room > best_room + 1e-6 and not planet.way(near, t).is_empty():
 			best_room = room
 			best = t
 	return best if best != -1 else near
@@ -336,31 +336,10 @@ func _pad(fort: int, n: int) -> int:
 ## A glimmer sets out; a negative `pos` makes it wait a moment first.
 func _send(from: int, fort: int, pos: float) -> void:
 	troops.append({
-		"id": _next_id, "fort": fort, "path": _way(from, forts[fort]["tile"]), "pos": pos, "before": pos,
+		"id": _next_id, "fort": fort, "path": planet.way(from, forts[fort]["tile"]), "pos": pos, "before": pos,
 		"hp": troop_hp, "fighting": false,
 	})
 	_next_id += 1
-
-
-## Shortest walk between two tiles over dry ground, both ends included.
-func _way(a: int, b: int) -> PackedInt32Array:
-	var prev := {a: -1}
-	var queue := [a]
-	var head := 0
-	while head < queue.size() and not prev.has(b):
-		var t: int = queue[head]
-		head += 1
-		for n in planet.neighbours[t]:
-			if not prev.has(n) and (n == b or planet.is_walkable(n)):
-				prev[n] = t
-				queue.append(n)
-	var path := PackedInt32Array()
-	var at: int = b if prev.has(b) else -1
-	while at != -1:
-		path.append(at)
-		at = prev[at]
-	path.reverse()
-	return path
 
 
 func _walk(t: Dictionary) -> void:

@@ -3,9 +3,11 @@ extends RefCounted
 ## Attack waves of the Rauscher and Bob's defence (milestone M1).
 ##
 ## Waves land in pods on a far side of the planet, then every Rauscher walks
-## over free tiles to the nearest standing building and hits it until it
-## falls. Buildings block the way, roads and flags do not, so a Kraterwall
-## makes them go round or stop to break it. Watch posts (and, weakly, the
+## over free tiles to the nearest watch post or to Bob's ship and hits it until
+## it falls; the houses in between fall with the land that a post holds. Where
+## no warriors are about (no Garrison) the nearest building will do. Buildings
+## block the way, roads and flags do not, so a Kraterwall makes them go round,
+## or stop to break it where there is no other way. Watch posts (and, weakly, the
 ## landing capsule) shoot the nearest Rauscher within reach.
 ##
 ## Same rules as Economy: fixed tick, no randomness, ordered iteration.
@@ -19,6 +21,7 @@ const ENEMY_DPS := 1.0  ## damage per second to a building
 const HEAVY := {"speed": 0.7, "hp": 2.0, "dps": 2.0}  ## how an armoured Rauscher differs, as factors
 const DENT := 0.3  ## what a shot without metal does to armour, as a factor
 const SHOT_LIFE := 0.35
+const PRIZES := ["outpost", "capsule"]  ## what they are after
 const FRIEND_REACH := 4
 const FRIEND_COOLDOWN := 2.4
 const FRIEND_WALK := 0.35  ## radians per second round the capsule
@@ -52,6 +55,8 @@ var friend := false  ## a Rauscher lives in the village and helps (Meetings)
 
 var _friend_waits := 0.0
 var _next_enemy := 0
+var _steps := {}  ## tile -> steps from there to the nearest prize
+var _steps_for := 0  ## hash of the houses that _steps was counted with
 var _cooldowns := {}  ## building id -> seconds until it may shoot again
 var _reach_cache := {}  ## "tile:reach" -> {tile: true}
 
@@ -241,7 +246,8 @@ func _strike_at(e: Dictionary, target: Dictionary) -> void:
 
 func _walk(e: Dictionary) -> void:
 	if e["next"] == -1:
-		var adjacent := _adjacent_building(e["tile"])
+		_count_steps()
+		var adjacent := _adjacent_building(e["tile"], PRIZES if _steps.has(e["tile"]) else [])
 		if adjacent != -1:
 			e["phase"] = Phase.ATTACKING
 			e["target"] = adjacent
@@ -260,14 +266,61 @@ func _walk(e: Dictionary) -> void:
 		e["step"] = 0.0
 
 
-## The lowest-id standing building next to `tile`, or -1.
-func _adjacent_building(tile: int) -> int:
+## The lowest-id standing building next to `tile`, or -1; only of `types` if
+## there are any.
+func _adjacent_building(tile: int, types: Array = []) -> int:
 	var best := -1
 	for n in eco.planet.neighbours[tile]:
 		var b := eco.building_at(n)
-		if not b.is_empty() and (best == -1 or b["id"] < best):
+		if not b.is_empty() and (best == -1 or b["id"] < best) and (types.is_empty() or b["type"] in types):
 			best = b["id"]
 	return best
+
+
+## Counts the free steps to the prizes from everywhere, once for all Fizzers and
+## again only when a house came or went. Nothing is counted without warriors,
+## and tiles that are walled off are left out.
+func _count_steps() -> void:
+	if eco.garrison == null:
+		return
+	var standing := {}
+	var opened := 0
+	for b in eco.buildings:
+		if b["state"] != Economy.State.DESTROYED:
+			standing[b["tile"]] = b["type"]
+			opened += int(b["type"] == "bridge" and b["state"] == Economy.State.ACTIVE)
+	var now := [standing, opened, eco.bridged].hash()
+	if now == _steps_for:
+		return
+	_steps_for = now
+	_steps = {}
+	var queue: Array[int] = []
+	for tile: int in standing:
+		if standing[tile] in PRIZES:
+			for n in eco.planet.neighbours[tile]:
+				if not _steps.has(n) and not standing.has(n) and eco.planet.is_walkable(n):
+					_steps[n] = 0
+					queue.append(n)
+	var head := 0
+	while head < queue.size():
+		var t := queue[head]
+		head += 1
+		for n in eco.planet.neighbours[t]:
+			if not _steps.has(n) and not standing.has(n) and eco.planet.is_walkable(n):
+				_steps[n] = _steps[t] + 1
+				queue.append(n)
+
+
+## The walk from `from` down those steps.
+func _way_to_prize(from: int) -> PackedInt32Array:
+	var path := PackedInt32Array([from])
+	while _steps[path[-1]] > 0:
+		var best := -1
+		for n in eco.planet.neighbours[path[-1]]:
+			if _steps.has(n) and (best == -1 or _steps[n] < _steps[best] or (_steps[n] == _steps[best] and n < best)):
+				best = n
+		path.append(best)
+	return path
 
 
 ## First tile on the shortest free walk to any tile next to a standing building.
@@ -278,6 +331,9 @@ func _first_step(from: int) -> int:
 
 ## That whole walk, `from` included; empty if there is nowhere to go.
 func _walk_path(from: int) -> PackedInt32Array:
+	_count_steps()
+	if _steps.has(from):
+		return _way_to_prize(from)
 	var prev := {from: -1}
 	var queue := [from]
 	var head := 0

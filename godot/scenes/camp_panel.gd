@@ -25,6 +25,7 @@ func open(id: int) -> void:
 	camp = id
 	# Everybody who is ready, until the player says otherwise.
 	wanted = army.pool.duplicate()
+	wanted["guard"] = 0  # the posts keep theirs unless told otherwise
 	if is_instance_valid(_card):
 		_card.queue_free()
 	_counts.clear()
@@ -52,6 +53,8 @@ func open(id: int) -> void:
 				SidePanel.INNER, 16, Warfront.TINT[weak]))
 	for kind: String in Army.KINDS:
 		box.add_child(_row(kind))
+	if army.eco.garrison != null and army.guards_near(id) > 0:
+		box.add_child(_row("guard"))
 	_go = UiKit.action("", "wave", _send, true)
 	box.add_child(_go)
 	add_child(_card)
@@ -92,9 +95,14 @@ func _row(kind: String) -> Control:
 
 
 func _change(kind: String, step: int) -> void:
-	wanted[kind] = clampi(wanted[kind] + step, 0, army.pool[kind])
+	wanted[kind] = clampi(wanted[kind] + step, 0, _ready_of(kind))
 	Sfx.play("tap")
 	_refresh()
+
+
+## How many of `kind` could go; guards come from the posts close to the camp.
+func _ready_of(kind: String) -> int:
+	return army.guards_near(camp) if kind == "guard" else army.pool[kind]
 
 
 func _process(_delta: float) -> void:
@@ -108,16 +116,16 @@ func _process(_delta: float) -> void:
 
 func _refresh() -> void:
 	var total := 0
-	for kind: String in Army.KINDS:
-		wanted[kind] = mini(wanted[kind], army.pool[kind])
+	for kind: String in _counts:
+		wanted[kind] = mini(wanted[kind], _ready_of(kind))
 		total += wanted[kind]
-		_counts[kind].text = "%d/%d" % [wanted[kind], army.pool[kind]]
+		_counts[kind].text = "%d/%d" % [wanted[kind], _ready_of(kind)]
 	_go.disabled = total == 0
 	_go.text = Lang.t("Send %d warriors") % total if total > 0 else Lang.t("No warriors ready")
 
 
 func _send() -> void:
-	var total: int = wanted["raider"] + wanted["ram"] + wanted["catapult"]
+	var total: int = wanted["raider"] + wanted["ram"] + wanted["catapult"] + wanted["guard"]
 	if army.send(camp, wanted) == "":
 		Sfx.play("fly")
 		message.emit(Lang.t("%d warriors set out") % total, "wave")

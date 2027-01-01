@@ -109,6 +109,44 @@ func test_a_warrior_in_the_woods_is_hidden_and_shoots() -> void:
 	check(lv.army.pool["raider"] == 1 and lv.army.posts.is_empty(), "and it comes home")
 
 
+func test_a_taken_camp_is_a_watch_post() -> void:
+	var lv := _level()
+	lv.combat.waves.clear()
+	lv.eco.garrison = Garrison.new(lv.eco, 2)
+	var camp: Dictionary = lv.army.camps[0]
+	camp["guards"] = [{"kind": "thrower", "hp": Army.HP}]
+	lv.army.pool["raider"] = 3
+	lv.army.send(0, {"raider": 3})
+	lv.advance(60.0)
+	check(camp["razed"] and camp.has("post"), "the squad moves in")
+	var post: Dictionary = lv.eco.buildings[camp["post"]]
+	check(post["type"] == "outpost" and Garrison.inside(post) >= 1, "somebody holds it")
+	check(lv.eco.border.holds(camp["tile"]), "and its land")
+	post["men"] = [{"hp": 0.01, "rank": 0}]
+	lv.eco.garrison.home.clear()
+	lv.eco.garrison.defend(post, {"hp": 9.0}, 1.0)
+	check(not lv.eco.border.holds(camp["tile"]), "which can be lost again")
+	check(lv.army.camps_left() == 1, "the camp itself stays beaten")
+
+
+func test_guards_from_close_posts_go_along() -> void:
+	var lv := _level()
+	lv.combat.waves.clear()
+	lv.eco.garrison = Garrison.new(lv.eco, 9)
+	var camp: Dictionary = lv.army.camps[0]
+	camp["guards"] = [{"kind": "thrower", "hp": Army.HP}]
+	check(lv.army.guards_near(0) == 0, "nobody is close")
+	var id := DemoLevel.place_near(lv.eco, "outpost", camp["tile"])
+	Level._finish_now(lv.eco, id)
+	lv.advance(30.0)
+	var spare := lv.army.guards_near(0)
+	check(spare == 2, "two can be spared (%d)" % spare)
+	check(lv.army.send(0, {"guard": 2}) == "", "they set out without a barracks")
+	check(Garrison.inside(lv.eco.buildings[id]) == 1, "one stays")
+	lv.advance(60.0)
+	check(camp["razed"] and Garrison.inside(lv.eco.buildings[camp["post"]]) >= 1, "and hold what they took")
+
+
 func _until_it_shoots(lv: Level) -> void:
 	for _i in 600:
 		lv.tick()
