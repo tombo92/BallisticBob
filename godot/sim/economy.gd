@@ -589,8 +589,8 @@ func _update_buildings() -> void:
 			b["timer"] = 0.0
 			b["produced"] += 1
 			Land.work(self, b)
-			# An animal feeds two, and takes as long as two loads would.
-			for _i in 2 if b["type"] == "hunter" else 1:
+			# An animal feeds more than one, and takes as long as two loads would.
+			for _i in Land.MEALS if b["type"] == "hunter" else 1:
 				report.made(spec["output"])
 				_emit_ware(spec["output"], b)
 

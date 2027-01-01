@@ -65,3 +65,22 @@ static func _icy_ground(eco: Economy, tile: int) -> String:
 	if eco.planet.terrain[tile] == Planet.Terrain.SPRING:
 		return Lang.t("Hot water from the deep. A heat well on it warms the ground without fuel.")
 	return ""
+
+
+## What neighbours give or take, in one line.
+static func gains(list: Array[Dictionary]) -> String:
+	var parts := []
+	for n in list:
+		var part := "%s %+d%%" % [Lang.t(Names.BUILDINGS[n["type"]]), roundi(n["gain"] * 100.0)]
+		if not part in parts:
+			parts.append(part)
+	return ", ".join(parts)
+
+
+## What a workshop turns into what, and how often on average ground.
+static func rate(t: String) -> String:
+	var spec: Dictionary = Economy.TYPES[t]
+	if spec["output"] == -1:
+		return ""
+	var out := "%s %d/min" % [Lang.t(Names.WARES[spec["output"]]), roundi(60.0 / spec["cycle"])]
+	return out if spec["input"] == -1 else "%s → %s" % [Lang.t(Names.WARES[spec["input"]]), out]

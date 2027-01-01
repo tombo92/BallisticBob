@@ -204,10 +204,16 @@ func _cards_and_panel_fit_a_phone() -> void:
 			await _check_fits(ui.cards, "%s %d" % [result, n + 1])
 		lv.result = ""
 		ui.cards.close()
+		host.size.y = 555  # 500 points: anything lower is a phone and has PhonePanel
 		for type in lv.allowed:
 			ui.on_tile(_free_tile(lv, "sawmill"))
 			ui.panel.pick(type)
 			await _check_fits(ui.panel, "build menu %d %s" % [n + 1, type])
+			if BuildFilter.needed(lv.allowed):
+				ui.panel._on_filter(BuildFilter.group_of(type))
+				await _check_fits(ui.panel, "filtered menu %d %s" % [n + 1, type])
+				ui.panel._on_filter(BuildFilter.ALL)
+		host.size.y = 417
 		ui.on_tile(lv.eco.capsule()["tile"])
 		lv.eco.damage(lv.eco.capsule_id, 5.0)
 		await _check_fits(ui.panel, "building %d" % (n + 1))
