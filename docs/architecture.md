@@ -77,7 +77,7 @@ godot/
   films/    the opening film as a video, made by tools/film/make.sh; not in the pack
   page/     the page around the game: loading picture, start script (boot.js)
   tools/    export_web.sh, shot_level.gd, icon_sheet.gd, folk_sheet.gd,
-            model_sheet.gd and prank_sheet.gd (screenshots)
+            model_sheet.gd, prank_sheet.gd and wildlife_sheet.gd (screenshots)
 ```
 
 ## Puzzles
