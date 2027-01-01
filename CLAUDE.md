@@ -9,6 +9,12 @@ Godot 4.8 Spiel (Aufbau und Eroberung auf kleinen Planeten), als Web-Build über
 - Versionen: jeder Merge, der das Spiel ändert, wird automatisch ein Patch-Release (`VERSION` zählt der Bot hoch, Tag `vX.Y.Z`). Für Minor/Major (z. B. neuer Meilenstein `0.2.0`) im PR selbst `VERSION` erhöhen. 0.x solange Prototyp.
 - Submodul `.ai-toolchain`: nach dem Clone `git submodule update --init --recursive`, dann `bash .ai-toolchain/setup.sh`. Danach die Claude-Code-Sitzung neu starten.
 
+## Prüfung vor jedem Push (Entscheidung von Tom, 2027-01-01)
+- Vor jedem Push Lint und die betroffenen Tests lokal ausführen.
+- Review: Ändert ein PR mehr als etwa 30 Zeilen produktiven Code (ohne Tests, Doku, generierte Dateien, Submodul-Zeiger), vor dem Öffnen einen unabhängigen Subagenten als Reviewer starten, nur mit Kurzplan und Diff. Rolle: `.ai-toolchain/agents/reviewer.md` (vorher `git submodule update --init .ai-toolchain`). Ist der Agent `reviewer` nicht geladen, einen allgemeinen Subagenten mit dieser Datei als Rolle starten. BLOCKER und MAJOR vor dem PR beheben.
+- Security-Review (`.ai-toolchain/agents/security.md`): unabhängig von der Größe, aber nur bei Änderungen an Login, Rechten, Nutzereingaben, Uploads, Datenbank oder Deploy.
+- Diese Regel erlaubt ausdrücklich, dafür Subagenten zu starten. Der volle `/feature`-Ablauf ist nicht vorgeschrieben.
+
 ## Tests
 - Godot: `godot --headless --path godot -s tests/run_tests.gd` (eine Suite: `-- test_economy`)
 - Lint: `cd godot && gdlint $(git ls-files '*.gd')`
