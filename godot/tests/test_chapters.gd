@@ -73,8 +73,12 @@ func test_a_kept_run_remembers_warriors_and_poisoned_ground() -> void:
 ## Until 0.13 each road had a carrier of its own.
 func test_a_run_with_a_carrier_per_road_goes_on() -> void:
 	var lv := Level.load_level(2)
-	DemoLevel.place_near(lv.eco, "outpost", lv.eco.capsule()["tile"])
-	lv.advance(2.0)
+	lv.eco.capsule()["stock"][Economy.Ware.PLANK] = 10
+	lv.eco.capsule()["stock"][Economy.Ware.STONE] = 10
+	for t in lv.eco.planet.tile_count():
+		if Upkeep.way_length(lv.eco, t) >= 4 and lv.eco.build_with_road("outpost", t) == "":
+			break
+	lv.advance(0.2)
 	var old: Dictionary = bytes_to_var(Snapshot.take(lv))
 	var id: int = old["eco"]["wares"].keys()[0]
 	for f in old["eco"]["flags"]:
