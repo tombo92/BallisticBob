@@ -67,7 +67,7 @@ func _init(view: PlanetView) -> void:
 	folk = Folk.new(crowd)
 	folk.native = view.level != null and view.level.natives
 	teacher = Teacher.new(self, view)
-	for name in ["pod", "flag", "skitter_leg"] + WARES:
+	for name in ["pod", "flag"] + Wildlife.PIECES + WARES:
 		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true)
 	TarFoe.add_kinds(crowd)
 	for name in ["flame", "bolt"]:
@@ -78,7 +78,6 @@ func _init(view: PlanetView) -> void:
 		for part in Houses.parts(type):
 			crowd.add_kind(part["name"], Houses.part_mesh(part["name"]), Materials.shaded("solid"), true)
 	crowd.add_kind("shroom", Plants.mesh("mushroom0"), Materials.shaded("solid"), true)
-	crowd.add_kind("skitter", Creatures.mesh("skitter"), Materials.shaded("solid"), true)
 	for name in ["scaffold", "rubble", "cloth", "handcart", "spear", "footing", "vacant", "bridge_deck"]:
 		crowd.add_kind(name, Houses.part_mesh(name), Materials.shaded("solid"), true)
 	for name: String in BuildingSite.PIECES:

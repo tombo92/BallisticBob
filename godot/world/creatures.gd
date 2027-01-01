@@ -6,6 +6,8 @@ extends RefCounted
 
 const LAVA := Color(1.0, 0.33, 0.22)
 const HIDE := Color(0.3, 0.72, 0.66)  ## of the skitterlings
+const BELL := Color(0.78, 0.97, 0.93)  ## of the drifters
+const PELT := Color(1.0, 0.84, 0.36)  ## of the stilters
 const BLISTER := Color(1.0, 0.38, 0.78)  ## on the backs of the Rauscher
 
 static var _meshes := {}
@@ -24,6 +26,22 @@ static func mesh(name: String) -> ArrayMesh:
 			var knee := Vector3(0.09, 0.05, 0)
 			s.use(HIDE.darkened(0.3)).rod(Vector3.ZERO, knee, 0.022, 0.018, 6)
 			s.rod(knee, Vector3(0.12, -0.11, 0), 0.018, 0.008, 6)
+		"drifter":
+			_drifter(s)
+		"drifter_arm":
+			# Hangs from the origin, thin and lit at the end.
+			s.use(Color(0.55, 0.88, 0.88)).rod(Vector3.ZERO, Vector3(0.012, -0.1, 0), 0.013, 0.009, 5)
+			s.rod(Vector3(0.012, -0.1, 0), Vector3(-0.006, -0.2, 0), 0.009, 0.005, 5)
+			s.use(Color(0.5, 1.0, 0.9), 1.0).ball(Vector3(-0.006, -0.205, 0), Vector3.ONE * 0.013, Vector3.ZERO, 6)
+		"stilter":
+			_stilter(s)
+		"stilter_leg":
+			# Hip at the origin, the knee high and out to +z, the foot 0.4 below.
+			var joint := Vector3(0, 0.03, 0.12)
+			s.use(PELT, 0.22).rod(Vector3.ZERO, joint, 0.034, 0.025, 7)
+			s.use(PELT.darkened(0.45)).ball(joint, Vector3.ONE * 0.025, Vector3.ZERO, 8)
+			s.use(PELT, 0.22).rod(joint, Vector3(0, -0.39, 0.15), 0.022, 0.014, 6)
+			s.use(PELT.darkened(0.45)).ball(Vector3(0, -0.39, 0.155), Vector3(0.026, 0.012, 0.032), Vector3.ZERO, 8)
 		"bulb":
 			s.use(Color(1.0, 0.88, 0.4), 1.0).ball(Vector3(0, 0.06, 0), Vector3(0.07, 0.078, 0.07), Vector3.ZERO, 12)
 			s.use(Paint.METAL_DARK).rod(Vector3(0, -0.045, 0), Vector3(0, -0.005, 0), 0.03, 0.036, 8)
@@ -257,6 +275,50 @@ static func _skitter(s: Sculpt) -> void:
 		s.use(Paint.INK).ball(eye + Vector3(0, 0, 0.028), Vector3.ONE * 0.013, Vector3.ZERO, 6)
 	s.use(hide.darkened(0.2)).rod(Vector3(0, 0.14, -0.14), Vector3(0, 0.24, -0.26), 0.026, 0.01, 6)
 	s.use(Color(0.5, 1.0, 0.85), 1.0).ball(Vector3(0, 0.25, -0.27), Vector3.ONE * 0.03, Vector3.ZERO, 8)
+
+
+## A bag of light gas that drifts between the mushrooms: a ribbed bell with a
+## lit hem and a ring of small eyes. Its middle is the origin.
+static func _drifter(s: Sculpt) -> void:
+	s.use(BELL, 0.18).lathe(Vector3.ZERO, [
+		Vector2(0.0, -0.015), Vector2(0.1, -0.03), Vector2(0.155, -0.02), Vector2(0.165, 0.02), Vector2(0.15, 0.08),
+		Vector2(0.105, 0.135), Vector2(0.05, 0.16), Vector2(0.0, 0.165)], 18)
+	for i in 8:
+		var a := TAU * i / 8.0
+		var out := Vector3(cos(a), 0, sin(a))
+		s.use(Color(0.3, 0.75, 0.78))
+		s.rod(out * 0.158 + Vector3(0, 0.03, 0), out * 0.108 + Vector3(0, 0.135, 0), 0.012, 0.008, 5)
+		s.use(Color(0.5, 1.0, 0.9), 0.9).ball(out * 0.158 + Vector3(0, -0.018, 0), Vector3.ONE * 0.016, Vector3.ZERO, 6)
+	for i in 3:
+		var a := (i - 1) * 0.42
+		var eye := Vector3(sin(a) * 0.16, 0.045, cos(a) * 0.16)
+		s.use(Color(1.0, 0.92, 0.5), 0.8).ball(eye, Vector3.ONE * 0.024, Vector3.ZERO, 8)
+		s.use(Paint.INK).ball(eye * 1.13, Vector3.ONE * 0.011, Vector3.ZERO, 6)
+	s.use(Color(0.3, 0.75, 0.78)).ball(Vector3(0, -0.03, 0), Vector3(0.075, 0.04, 0.075), Vector3.ZERO, 10)
+
+
+## A tall browser on three legs: a striped body, a long neck and a flat head
+## that reaches the caps. The hips are at 0.4, the legs are pieces of their own.
+static func _stilter(s: Sculpt) -> void:
+	s.use(PELT, 0.22).ball(Vector3(0, 0.42, -0.01), Vector3(0.085, 0.08, 0.13), Vector3.ZERO, 12)
+	for i in 3:
+		s.use(PELT.darkened(0.45)).ball(Vector3(0, 0.45, -0.075 + i * 0.055), Vector3(0.078, 0.062, 0.013),
+				Vector3.ZERO, 10)
+	var bends := [Vector3(0, 0.45, 0.09), Vector3(0, 0.55, 0.16), Vector3(0, 0.67, 0.16), Vector3(0, 0.76, 0.2)]
+	for i in 3:
+		s.use(PELT, 0.22).rod(bends[i], bends[i + 1], 0.042 - i * 0.008, 0.034 - i * 0.008, 8)
+		s.ball(bends[i + 1], Vector3.ONE * (0.034 - i * 0.008), Vector3.ZERO, 8)
+		s.use(Color(0.5, 1.0, 0.85), 0.9).ball(bends[i] + Vector3(0, 0.035, -0.035), Vector3.ONE * 0.014, Vector3.ZERO, 6)
+	s.use(PELT.lightened(0.15)).ball(Vector3(0, 0.77, 0.25), Vector3(0.055, 0.034, 0.085), Vector3(0.2, 0, 0), 10)
+	for side in [-1.0, 1.0]:
+		var eye := Vector3(side * 0.05, 0.785, 0.24)
+		s.use(Color(1.0, 0.92, 0.5), 0.8).ball(eye, Vector3.ONE * 0.022, Vector3.ZERO, 8)
+		s.use(Paint.INK).ball(eye + Vector3(side * 0.017, 0, 0.008), Vector3.ONE * 0.01, Vector3.ZERO, 6)
+	# One feeler with a light, bent over its brow.
+	s.use(PELT.darkened(0.45)).rod(Vector3(0, 0.79, 0.2), Vector3(0, 0.89, 0.22), 0.012, 0.007, 5)
+	s.rod(Vector3(0, 0.89, 0.22), Vector3(0, 0.9, 0.29), 0.007, 0.005, 5)
+	s.use(Color(0.5, 1.0, 0.85), 1.0).ball(Vector3(0, 0.89, 0.3), Vector3.ONE * 0.02, Vector3.ZERO, 8)
+	s.use(PELT.darkened(0.45)).rod(Vector3(0, 0.44, -0.13), Vector3(0, 0.35, -0.2), 0.016, 0.006, 6)
 
 
 ## A lump of bubbling tar with one big eye and too many teeth: soft, glossy and

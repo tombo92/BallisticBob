@@ -40,9 +40,10 @@ const PAGES := [
 				+ "work faster. Its dust bothers the garden."},
 	{"id": "quarry", "level": 1, "title": "Quarry",
 		"text": "Breaks stone out of the rocks. Rock does not grow back, so what is gone is gone."},
-	{"id": "hunter", "level": 1, "title": "Skitterlings",
-		"text": "They graze on what falls from the giant mushrooms. What is hunted is gone, and it takes long " \
-				+ "until another moves in. Where the woods are felled, none come."},
+	{"id": "hunter", "level": 1, "title": "Animals of the woods",
+		"text": "Skitterlings eat what falls from the giant mushrooms, tall stilters graze on the caps, and " \
+				+ "drifters float between them on light gas. Each one feeds as many. What is hunted is gone for " \
+				+ "long, and where the woods are felled, none come."},
 	{"id": "house", "level": 1, "title": "Mushroom House",
 		"text": "A hollow giant mushroom keeps Glimmers warm. More come only to a feast at Bob's fire, and only " \
 				+ "while there is a roof for them. In hunger some move on."},

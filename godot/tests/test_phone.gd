@@ -90,6 +90,11 @@ func _nothing_sticks_out(n: int) -> void:
 	await _check_inside("crew %d" % n)
 	_ui._open_build()
 	await _check_inside("sheet %d" % n)
+	if BuildFilter.needed(lv.allowed):
+		for g: Dictionary in Names.BUILD_GROUPS:
+			_ui.panel._on_filter(g["id"])
+			await _check_inside("filter %d %s" % [n, g["id"]])
+		_ui.panel._on_filter(BuildFilter.ALL)
 	for type: String in lv.allowed:
 		_ui.panel.pick(type)
 		await _check_inside("bar %d %s" % [n, type])
@@ -174,6 +179,30 @@ func test_the_next_step_is_built_with_two_taps() -> void:
 	(_ui.panel.part("build") as Button).pressed.emit()
 	check(lv.count_placed(type) == before + 1, "%s is placed" % type)
 	check(not _ui.panel.visible, "the bar is gone")
+	await _shut()
+
+
+func test_the_filters_of_the_sheet_stay_under_the_finger() -> void:
+	var lv := await _open(3)
+	var panel := _ui.panel as PhonePanel
+	var places := {}
+	for group: String in ["", "military", "food"]:
+		_ui._open_build()
+		panel._on_filter(group)
+		for _i in 3:
+			await tree.process_frame
+		check(panel._tiles.keys() == BuildFilter.houses(lv.allowed, group), "%s shows %s" % [group, panel._tiles.keys()])
+		for b: Button in panel._filter.get_children():
+			check((b.get_node("Row") as Control).get_combined_minimum_size().x + 12.0 <= b.size.x, "%s has room" % b.name)
+		places[panel._filter.key_for("farm").get_global_rect()] = true
+	check(places.size() == 1, "the filters do not move: %s" % [places.keys()])
+	(panel.part("outpost") as Button).pressed.emit()
+	check(panel.type == "" and panel._tiles.has("outpost"), "a house out of sight is found by its filter")
+	(panel.part("outpost") as Button).pressed.emit()
+	check(panel.type == "outpost", "then it is picked")
+	panel.close()
+	_ui._open_build()
+	check(panel._group == "military", "the filter is kept")
 	await _shut()
 
 

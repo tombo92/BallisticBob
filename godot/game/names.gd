@@ -33,6 +33,17 @@ const BUILDINGS := {
 	"heatwell": "Heat Well",
 }
 
+## The filters of the build menu. Every house one can build is in exactly one.
+const BUILD_GROUPS := [
+	{"id": "mushrooms", "icon": "log", "name": "Mushrooms", "types": ["woodcutter", "dryer", "sawmill"]},
+	{"id": "food", "icon": "food", "name": "Food", "types": ["well", "hunter", "farm"]},
+	{"id": "materials", "icon": "ore", "name": "Materials",
+		"types": ["quarry", "mine", "smelter", "pit", "enricher", "reactor"]},
+	{"id": "military", "icon": "shield", "name": "Military",
+		"types": ["outpost", "barracks", "wall", "cannon", "shipyard"]},
+	{"id": "village", "icon": "home", "name": "Village", "types": ["house", "stove", "heatwell", "bridge"]},
+]
+
 const BUILDING_INFO := {
 	"capsule": "Bob's home and store. If it falls, the level is lost.",
 	"woodcutter": "Fells giant mushrooms at the forest's edge",
@@ -41,7 +52,7 @@ const BUILDING_INFO := {
 	"sawmill": "Saws dried stalks into planks",
 	"quarry": "Breaks stone from the rocks",
 	"well": "Pumps drinking water from the lake",
-	"hunter": "Hunts the skitterlings of the mushroom woods for food",
+	"hunter": "Hunts the animals of the mushroom woods for food",
 	"farm": "Grows fruit and vegetables with water",
 	"mine": "Digs ore from the rocks",
 	"smelter": "Melts ore into metal",

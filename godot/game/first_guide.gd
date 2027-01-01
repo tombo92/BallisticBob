@@ -35,7 +35,7 @@ const PLACES := {
 	"sawmill": "Now build a sawmill close by, it turns the dried stalks into planks.",
 	"quarry": "We still need stone. The more rocks around the quarry, the more it breaks.",
 	"house": "Glimmers need a roof. A mushroom house gives three more of them room.",
-	"hunter": "Food first! Skitterlings live in the mushroom woods. Put a hunting lodge next to them.",
+	"hunter": "Food first! Animals live in the mushroom woods. Put a hunting lodge next to them.",
 	"farm": "And now food! A garden wants open meadow and the pump close by, but no dust.",
 	"outpost": "The yellow posts are your border. A watch post widens it and guards us. Build one near the edge.",
 }
