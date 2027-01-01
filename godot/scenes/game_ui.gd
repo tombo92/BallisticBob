@@ -11,6 +11,7 @@ signal puzzle_wanted(id: String)
 signal sound_toggled
 signal work_wanted(id: int)  ## the machine of this building site is to be put together
 
+const MOURN_EVERY := 20.0  ## seconds between two notices about somebody who fell on the way
 const WARN_BEFORE := 20.0  ## seconds before a landing that the red ring shows
 const NARROW := 1100.0  ## below this width (phones) the side cards give way to the planet
 const STUCK_AFTER := 1.2
@@ -61,6 +62,10 @@ var _told := {}  ## ids of buildings that were finished and announced
 var _seen_fallen := 0
 var _told_age := 0  ## the last age the village was ready for
 var _seen_nests := 0
+var _seen_raids := 0
+var _seen_taken := 0
+var _seen_slain := 0
+var _next_mourning := 0.0
 var _stuck_for := 0.0
 var _meeting_wait := 0.0
 var _next_step: Button  ## what to do next; a tap flies there
@@ -154,6 +159,9 @@ func _ready() -> void:
 		_stored[w] = level.eco.stored(w)
 	_seen_waves = level.combat.next_wave
 	_seen_fallen = level.eco.fallen
+	_seen_raids = level.raids.gone if level.raids != null else 0
+	_seen_taken = level.raids.taken if level.raids != null else 0
+	_seen_slain = level.skirmish.slain
 	if level.eco.time > 0.0:
 		# A kept run: nothing is told twice, and it waits for the player.
 		_told_chapter = level.chapter
@@ -371,7 +379,7 @@ func _build_left() -> Control:
 	var look := UiKit.icon_button("path")
 	look.pressed.connect(func() -> void:
 		fly_home()
-		view.focus_tile(level.combat.landing_tile))
+		view.focus_tile(Raids.alarm_tile(level.combat)))
 	buttons.add_child(look)
 	_call = UiKit.button("")
 	_call.custom_minimum_size.x = 196
@@ -492,9 +500,9 @@ func _update_wave() -> void:
 	var bonus := combat.call_bonus()
 	_call.visible = bonus > 0 and level.raid() == 0 and not (foe_view != null and foe_view.active)
 	_call_text.text = Lang.t("Call now +%d") % bonus
-	view.mark_warning(combat.landing_tile if here > 0 or (next >= 0.0 and next < WARN_BEFORE) else -1)
+	view.mark_warning(Raids.alarm_tile(combat) if here > 0 or (next >= 0.0 and next < WARN_BEFORE) else -1)
 	# The way changes only when buildings come or go.
-	var key := "%d:%d:%s" % [level.eco.buildings.size(), level.eco.fallen, next >= 0.0]
+	var key := "%d:%d:%s:%d" % [level.eco.buildings.size(), level.eco.fallen, next >= 0.0, combat.landing_tile]
 	for b in level.eco.buildings:
 		key += "x" if b["state"] == Economy.State.DESTROYED else "."
 	if key != _path_key:
@@ -744,6 +752,7 @@ func _update_events() -> void:
 	_seen_nests = nests
 	if level.eco.frost != null:
 		_update_frost()
+	_update_raids()
 	if level.eco.fallen > _seen_fallen:
 		_seen_fallen = level.eco.fallen
 		Sfx.play("fall")
@@ -764,6 +773,24 @@ func _update_events() -> void:
 			_told[b["id"]] = true
 			Sfx.play("done")
 			notify(Lang.t("%s finished") % Lang.t(Names.BUILDINGS[b["type"]]), b["type"])
+
+
+## Parties out of the camps, towers they have taken, and Glimmers who met Fizzers on the way.
+func _update_raids() -> void:
+	var raids := level.raids
+	if raids != null and raids.gone > _seen_raids:
+		Sfx.play("wave")
+		notify(Lang.t("Raiders leave a camp: they want a watch post"), "wave", 4.0)
+	if raids != null and raids.taken > _seen_taken:
+		_seen_fallen = level.eco.fallen  # this says it all
+		Sfx.play("fall")
+		notify(Lang.t("The Fizzers hold your watch post! Send a squad to win it back"), "tower", 6.0)
+	_seen_raids = raids.gone if raids != null else 0
+	_seen_taken = raids.taken if raids != null else 0
+	if level.skirmish.slain > _seen_slain and level.eco.time > _next_mourning:
+		_next_mourning = level.eco.time + MOURN_EVERY
+		notify(Lang.t("A Glimmer fell to the Fizzers on the way"), "glimmer", 3.0)
+	_seen_slain = level.skirmish.slain
 
 
 # --- Taps and roads ------------------------------------------------------------------------------

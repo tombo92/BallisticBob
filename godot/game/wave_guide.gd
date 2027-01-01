@@ -77,7 +77,8 @@ func _hurt() -> int:
 ## attackers' way, the nearest one if several do.
 func best_post() -> int:
 	var eco := level.eco
-	var key := "%d:%d:%d:%d" % [eco.buildings.size(), eco.flags.size(), eco.roads.size(), eco.thaws]
+	var key := "%d:%d:%d:%d:%d" % [eco.buildings.size(), eco.flags.size(), eco.roads.size(), eco.thaws,
+		level.combat.landing_tile]
 	if key == _best_key:
 		return _best
 	_best_key = key

@@ -26,6 +26,8 @@ var ship: Shipwright  ## Bob's ship as a goal, null where it already stands
 var natives := false  ## the glimmers here have never seen a machine, see world/folk.gd
 var finds: Finds  ## ruins to be recovered, null where there are none
 var army: Army  ## warriors and Fizzer camps on this planet, null where there are none
+var raids: Raids  ## parties the camps send out, null where they stay at home
+var skirmish: Skirmish  ## Glimmers and Fizzers who meet on the way
 var conquest: Conquest  ## the war on the other planet, null where there is none
 var guide := ""  ## which guide leads through the level: "", "first", "waves" or "conquest"
 var reward := {}  ## {id, text}: what winning gives in every level from then on
@@ -164,11 +166,14 @@ static func from_data(data: Dictionary) -> Level:
 		lv.engines = data.get("engines", [])
 		if data.get("captain", false):
 			lv.army.captain = Captain.new(lv.eco)
+		if data.has("raids"):
+			lv.raids = Raids.new(lv.army, lv.combat, float(data["raids"]))
 		if lv.eco.frost != null:
 			lv.eco.frost.army = lv.army
 			lv.eco.frost.tick()
 	if data.has("finds"):
 		lv.finds = Finds.new(lv.eco, data["finds"])
+	lv.skirmish = Skirmish.new(lv.combat, lv.army)
 	lv.power = Power.new(lv.eco, lv.conquest)
 	lv.chapters = data.get("chapters", [])
 	if not lv.chapters.is_empty():
@@ -203,6 +208,9 @@ func _open_chapter(i: int) -> void:
 	# Calling waves early would skip most of a long level, but the last chapter
 	# is the player's: whoever is strong enough need not wait for the clock.
 	combat.calls = i == chapters.size() - 1
+	combat.scouting = now.get("scouts", combat.scouting)
+	if raids != null and now.has("raid"):
+		raids.grow(int(now["raid"]["count"]), int(now["raid"].get("heavy", 0)))
 	var gift: Dictionary = now.get("gift", {})
 	for key: String in gift:
 		if key == "warriors":
@@ -279,6 +287,9 @@ func tick() -> void:
 		ship.allowed = ship.done > 0 or _built_enough()
 		ship.tick()
 	combat.tick()
+	skirmish.tick()
+	if raids != null:
+		raids.tick()
 	if finds != null:
 		finds.tick()
 	if army != null:
@@ -442,8 +453,8 @@ func progress() -> Array[int]:
 	if goal["type"] == "ship":
 		return [ship.done, ship.steps.size()]
 	if goal["type"] != "build":
-		var razed := 0 if army == null else army.camps.size() - army.camps_left()
-		var all := 0 if army == null else army.camps.size()
+		var razed := 0 if army == null else army.goal_camps - army.camps_left()
+		var all := 0 if army == null else army.goal_camps
 		return [combat.waves_beaten() + razed, combat.waves.size() + all]
 	var done := 0
 	var total := 0

@@ -51,19 +51,20 @@ const PAGES := [
 		"text": "Plants make their food from light, water and air. So the garden wants open meadow, the pump " \
 				+ "close by and no dust on its leaves."},
 	{"id": "fizzers", "level": 2, "title": "The Fizzers",
-		"text": "Baron Entropy's Fizzers turn order into noise. They land behind the planet and head for " \
-				+ "your watch posts and the ship. Red dots show their way."},
+		"text": "Baron Entropy's Fizzers turn order into noise. They look for your weakest side, land there and " \
+				+ "head for your watch posts and the ship. Red dots show their way. Warriors stop them on the road, but " \
+				+ "carriers and builders they meet may fall."},
 	{"id": "outpost", "level": 1, "title": "Watch post and border",
 		"text": "Only land inside your border may be built on. A watch post with a guard widens it, and it shoots at " \
 				+ "Fizzers that pass. Warriors walk there by themselves, and posts close by " \
 				+ "help. If it falls, its land and houses are lost."},
 	{"id": "bridge", "level": 2, "title": "Rivers and bridges",
 		"text": "A river stops everyone, Fizzers too. Build a bridge to open the far bank, and guard it: " \
-				+ "all of them have to cross there. Mountains let nobody over, only their passes do."},
+				+ "whoever lives there comes over it as well. Mountains let nobody over, only their passes do."},
 	{"id": "army", "level": 2, "title": "Warriors",
 		"text": "A barracks drills attackers. Swordfighters beat throwers. Archers beat hoppers and shoot along from " \
 				+ "behind, but shields stop their arrows. Tap a camp to send them, and its tower " \
-				+ "is yours. On rocks and in the woods they lie in wait."},
+				+ "is yours. On rocks and in the woods they lie in wait. Camps raid posts with few warriors."},
 	{"id": "mine", "level": 2, "title": "Ore and metal",
 		"text": "A mine digs ore from the rock. In the smelter heat and carbon take the oxygen out of it, and " \
 				+ "metal is left. Mine and smelter belong together."},

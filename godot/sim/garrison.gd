@@ -77,6 +77,8 @@ func tick() -> void:
 	_send_out()
 	for w in walkers.duplicate():
 		w["before"] = w["pos"]
+		if w.get("foe", -1) != -1:
+			continue  # fights on the way, see Skirmish
 		w["pos"] += WALK * Economy.TICK * _eco.vigor
 		if w["pos"] >= w["path"].size() - 1.0:
 			walkers.erase(w)

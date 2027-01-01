@@ -124,6 +124,8 @@ func _fizzer() -> String:
 	for e in level.combat.enemies:
 		if e["id"] == unit["id"]:
 			var text := Lang.t("Sent by Baron Entropy. It heads for your watch posts and the ship.")
+			if e.has("raid"):
+				text = Lang.t("A raider from a camp. It wants to take one of your watch posts.")
 			if e.get("heavy", false):
 				text += " " + Lang.t("This one wears armour: shots without metal barely dent it.")
 			return text + "\n" + Lang.t("Strength left: %d") % ceili(e["hp"])

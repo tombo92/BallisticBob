@@ -925,7 +925,7 @@ func _stomp(e: Dictionary, mind: Dictionary, at: Vector3, up: Vector3, moved: Ve
 	var flat := 1.0 - 0.22 * pow(1.0 - hop, 3.0)
 	var push := 0.0
 	var lean := 0.12
-	if e["phase"] == Combat.Phase.ATTACKING and e.get("duel", 0) >= 0:
+	if (e["phase"] == Combat.Phase.ATTACKING and e.get("duel", 0) >= 0) or e.has("held"):
 		# Draws back, then throws itself against the wall.
 		var k := fposmod(_clock * 1.4 + own * 0.3, 1.0)
 		push = -0.16 * smoothstep(0.0, 0.55, k) + 0.5 * smoothstep(0.55, 0.68, k) - 0.34 * smoothstep(0.72, 1.0, k)

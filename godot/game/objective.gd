@@ -113,6 +113,8 @@ static func _fight(level: Level) -> Dictionary:
 static func _camps(level: Level, guide: Tutorial) -> Dictionary:
 	var army := level.army
 	var target := army.next_camp()
+	if not target.is_empty() and army.fords.to(target["tile"]) != -1:
+		return _cross(level, army.fords.to(target["tile"]))
 	if army.at_home() == 0 and army.squads.is_empty():
 		for b in level.eco.buildings:
 			if b["type"] == "barracks" and b["state"] == Economy.State.ACTIVE:
@@ -120,11 +122,21 @@ static func _camps(level: Level, guide: Tutorial) -> Dictionary:
 		if guide is FrostGuide and level.count_placed("barracks") == 0 and guide.suggest("barracks") == -1:
 			return _no_room(guide, "barracks")
 		return _out("army", Lang.t("Build a barracks to attack the camps"), target["tile"])
-	var done := army.camps.size() - army.camps_left()
+	var done := army.goal_camps - army.camps_left()
 	if target.get("last", false):
 		return _out("army", Lang.t("Storm the cold machine"), target["tile"])
 	var text := Lang.t("Take the cold towers: %d/%d") if target.has("cold") else Lang.t("Destroy the Fizzer camps: %d/%d")
-	return _out("army", text % [done, army.camps.size()], target["tile"])
+	return _out("army", text % [done, army.goal_camps], target["tile"])
+
+
+## The camp lies behind a river: a bridge first, on `tile`.
+static func _cross(level: Level, tile: int) -> Dictionary:
+	if level.eco.site_problem("bridge", tile) == "outside border":
+		return _out("build", Lang.t("Widen the border to the river: Watch Post"), tile, "outpost")
+	for b in level.eco.buildings:
+		if b["type"] == "bridge" and b["state"] == Economy.State.CONSTRUCTION:
+			return _wait_for(b)
+	return _out("build", Lang.t("Build a bridge to the last camp"), tile, "bridge")
 
 
 static func _ship(level: Level) -> Dictionary:

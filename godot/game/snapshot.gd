@@ -113,6 +113,9 @@ static func _stamp(number: int) -> int:
 static func _parts(level: Level) -> Dictionary:
 	var out := {"eco": level.eco, "sites": level.eco.sites, "people": level.eco.people, "needs": level.needs,
 		"combat": level.combat, "power": level.power}
+	out["skirmish"] = level.skirmish
+	if level.raids != null:
+		out["raids"] = level.raids
 	if level.conquest != null:
 		out["conquest"] = level.conquest
 	if level.ship != null:

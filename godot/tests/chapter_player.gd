@@ -43,14 +43,16 @@ func _decide() -> void:
 		elif b["type"] == "outpost":
 			# What metal is left over makes better warriors.
 			if level.eco.garrison != null:
-				level.eco.garrison.set_promoting(b, level.eco.stored(Economy.Ware.METAL) >= Forge.COST + 4)
-			if level.eco.stored(Economy.Ware.METAL) >= Forge.COST + 3 and b["fitting"] == "":
+				level.eco.garrison.set_promoting(b, not _saving() and level.eco.stored(Economy.Ware.METAL) >= Forge.COST + 4)
+			if level.eco.stored(Economy.Ware.METAL) >= Forge.COST + 3 and b["fitting"] == "" and not _saving():
 				Forge.fit(level.eco, b, "twin" if b["id"] % 2 == 0 else "plate")
 		elif b["type"] == "barracks":
 			_drill(b)
 	var people := level.eco.people
 	if people.free < 4 and level.eco.stored(Economy.Ware.FOOD) >= 6 and level.eco.stored(Economy.Ware.WATER) >= 4:
 		people.feast()
+	if people.free == 0 and people.cap == 0 and people.crew.get("carrier", 0) > 12:
+		Crew.assign(level.eco, "carrier", -1)  # nobody else is left on this planet
 	if _second % EVERY == 0:
 		_build()
 	if _second % 40 == 0:
@@ -216,8 +218,16 @@ func _fires() -> int:
 	return placed + int(all_burn and placed < most and (placed < 3 or not _shut_out()))
 
 
+## The attacks are over and the chapter still wants metal: it all goes into the store.
+func _saving() -> bool:
+	return level.combat.waves_done() and level.chapters[level.chapter]["goal"].get("store", {}).has("metal")
+
+
 func _drill(b: Dictionary) -> void:
 	var garrison := level.eco.garrison
+	if _saving() and garrison != null and not garrison.home.is_empty():
+		b["drill"] = ""
+		return
 	if garrison != null and garrison.home.size() < 3 \
 			and (b["id"] % 2 == 0 or level.chapter < 2 or level.eco.frost != null):
 		b["drill"] = "guard"
@@ -233,14 +243,30 @@ func _drill(b: Dictionary) -> void:
 		b["drill"] = "sword"
 
 
+## A tower the Fizzers have taken first, then the camps.
 func _camp() -> Dictionary:
 	if level.army == null:
 		return {}
+	for camp in level.army.camps:
+		if camp.get("stolen", false) and level.army.send_problem(camp["id"]) == "":
+			return camp
 	return level.army.next_camp()
+
+
+## A bridge to the camp behind the river, and before it a post that holds the bank.
+func _cross(tile: int) -> void:
+	if level.count_placed("bridge") > level.eco.bridged.size():
+		return
+	if level.eco.build_with_road("bridge", tile) == "outside border" and level.count_placed("outpost") < 20:
+		DemoLevel.place_near(level.eco, "outpost", tile)
 
 
 func _attack() -> void:
 	var camp := _camp()
+	if not camp.is_empty() and level.army.fords.to(camp["tile"]) != -1:
+		if _second % 20 == 0:
+			_cross(level.army.fords.to(camp["tile"]))
+		return
 	var captain := level.army.captain
 	if captain != null and captain.order == "" and level.army.squads.any(func(s: Dictionary) -> bool:
 			return s["id"] == captain.squad and s["fighting"]):

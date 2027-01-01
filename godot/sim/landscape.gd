@@ -2,7 +2,8 @@ class_name Landscape
 extends RefCounted
 ## Rivers, mountains and valleys a level file lays over its planet. A place is
 ## given as [right, ahead] seen from the ship, in radians-like steps over the
-## sphere. Nothing comes closer to the ship than `clear` tiles, and every tile
+## sphere; a third number (1 if left out) is how far up it stays, and below 0 the
+## place lies on the far side. Nothing comes closer to the ship than `clear` tiles, and every tile
 ## that could be walked to before can still be walked to.
 ##
 ## {"rivers": [[place, place, ...]], "ranges": [[place, ...]], "theme": name, "clear": tiles}
@@ -42,7 +43,8 @@ static func place(planet: Planet, home: int, at: Array) -> int:
 	var up := planet.centers[home]
 	var right := up.cross(Vector3.UP).normalized()
 	var ahead := up.cross(right).normalized()
-	var want := (up + right * float(at[0]) + ahead * float(at[1])).normalized()
+	var high: float = at[2] if at.size() > 2 else 1.0
+	var want := (up * high + right * float(at[0]) + ahead * float(at[1])).normalized()
 	var best := 0
 	for t in planet.tile_count():
 		if planet.centers[t].dot(want) > planet.centers[best].dot(want):

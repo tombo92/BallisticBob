@@ -201,7 +201,13 @@ input, so a run is repeatable (`test_runs_are_deterministic`).
 deterministic (`test_combat_is_deterministic`).
 
 - **Waves.** A level lists waves as `{at, count, heavy}`. They land in pods on the
-  walkable tile farthest (in steps) from the capsule; a pod needs 3 s.
+  walkable tile farthest (in steps) from the capsule; a pod needs 3 s. From a chapter
+  with `"scouts": true` on, `sim/scouts.gd` picks a place before every wave: one on
+  each of six sides, without the last two, and of those the one whose way meets
+  the fewest warriors.
+- **Meetings on the way** (`sim/skirmish.gd`). Warriors and squads stop and fight
+  a Fizzer they meet. Carriers and builders who stay next to one fall, and a free
+  Glimmer takes over; the last few always get away (`Skirmish.FEWEST`).
 - **Rauscher** walk over free tiles (roads and flags are free, buildings
   are not) to the nearest watch post or to the ship (`Combat.PRIZES`), then hit
   it (1 damage per second). Houses in between are left alone; they fall with the
@@ -398,6 +404,13 @@ fight runs by itself; guards from posts within `NEAR` tiles can go along. A
 fallen camp gives loot, makes the waves smaller, and its tower becomes a watch
 post held by guards of the squad or by one of the attackers.
 `world/warfront.gd` draws camps and squads.
+
+**Raids** (`sim/raids.gd`): with `"raids": seconds` in the level and `"raid":
+{count, heavy}` in a chapter, camps send parties by turns to the post that is
+easiest to take. A post that falls to them becomes a camp marked `"stolen"`. It can
+be won back, but counts for no goal (`Army.goal_camps`, `Army.camps_left()`), and
+raiders belong to no wave (`Combat.wave_here()`). `sim/fords.gd` finds where a
+bridge has to go to reach a camp behind a river, like the third one in level 2.
 
 ## Info, upgrades and units
 
