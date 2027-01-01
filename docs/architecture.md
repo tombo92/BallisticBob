@@ -46,7 +46,8 @@ godot/
             sideways.gd (stops the game on an upright phone),
             hand.gd (the finger that moves and turns a house before it is
             built, or draws a road; globe.gd asks it first),
-            game_ui.gd (HUD, guide, notices), side_panel.gd (build menu and
+            game_ui.gd (HUD, guide, notices) with phone_ui.gd and phone_panel.gd
+            (the same on a phone, see art-style.md), side_panel.gd (build menu and
             building info), ship_box.gd (rebuilding the ship), cards.gd (intro, pause, result), ui_kit.gd and
             icon_art.gd, icon_tech.gd (look, see art-style.md), choice_box.gd
             (one of a few things with advantage and price), sfx.gd (sounds: computed ones and

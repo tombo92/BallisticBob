@@ -113,11 +113,12 @@ func show_menu() -> void:
 	box.set_anchors_preset(Control.PRESET_CENTER_LEFT)
 	box.grow_vertical = Control.GROW_DIRECTION_BOTH
 	box.offset_left = 36
-	var title := UiKit.column(-10)
-	title.add_child(UiKit.label("Bob", 64, Palette.ACCENT, 700))
-	title.add_child(UiKit.label("The Conqueror", 40, Palette.TEXT, 600))
+	var title: BoxContainer = UiKit.row(10) if UiKit.small else UiKit.column(-10)
+	title.add_child(UiKit.label("Bob", 36 if UiKit.small else 64, Palette.ACCENT, 700))
+	title.add_child(UiKit.label("The Conqueror", 36 if UiKit.small else 40, Palette.TEXT, 600))
 	box.add_child(title)
-	box.add_child(UiKit.paragraph(Lang.t("Settle little planets and conquer those of the Fizzers."), 340, 18))
+	if not UiKit.small:
+		box.add_child(UiKit.paragraph(Lang.t("Settle little planets and conquer those of the Fizzers."), 340, 18))
 	UiKit.arrive(title)
 	var newest := mini(progress.unlocked, Level.COUNT)
 	for n in Level.COUNT:
@@ -286,7 +287,7 @@ func _show_planet() -> void:
 
 
 func _show_ui(greet: bool) -> void:
-	var game_ui := GameUI.new(current_level, view)
+	var game_ui: GameUI = PhoneUI.new(current_level, view) if UiKit.small else GameUI.new(current_level, view)
 	game_ui.greet = greet
 	game_ui.leave_requested.connect(func() -> void: _through_iris(show_menu))
 	game_ui.level_requested.connect(func(n: int) -> void:

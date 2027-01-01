@@ -98,7 +98,7 @@ func _ready() -> void:
 	root.add_child(_build_left())
 	root.add_child(_build_system())
 	root.add_child(_build_road_bar())
-	panel = SidePanel.new(level, view, guide)
+	panel = _make_panel(guide)
 	panel.message.connect(notify)
 	panel.road_wanted.connect(_start_road)
 	panel.research_wanted.connect(func(id: String) -> void: puzzle_wanted.emit(id))
@@ -152,6 +152,10 @@ func _ready() -> void:
 		cards.show_intro()
 	else:
 		view.paused = false
+
+
+func _make_panel(guide: Tutorial) -> SidePanel:
+	return SidePanel.new(level, view, guide)
 
 
 static func _guide_for(lv: Level) -> Tutorial:
@@ -342,7 +346,11 @@ func _build_left() -> Control:
 	_wave_card = UiKit.card(10)
 	_wave_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wave_card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var v := UiKit.column(8)
+	var v := BoxContainer.new()
+	v.name = "Wave"
+	v.vertical = true
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 8)
 	_wave_text = UiKit.label("", 18, Palette.TEXT, 500)
 	v.add_child(_wave_text)
 	var buttons := UiKit.row(8)

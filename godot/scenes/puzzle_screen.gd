@@ -143,14 +143,15 @@ func play(id: String) -> void:
 	card.offset_top = 8
 	card.offset_right = -8
 	card.offset_bottom = -8
-	var v := UiKit.column(10)
+	var v := UiKit.column(5 if UiKit.small else 10)
 	v.add_child(UiKit.label(info["name"], 26, Palette.TEXT, 650))
 	var reward := reward_text(info) if _stage == 1 else Lang.t("Stage %d of 4") % _stage
-	v.add_child(UiKit.paragraph("%s · %s" % [Lang.t(info["topic"]), reward], SIDE - 44, 16, Palette.ACCENT))
+	var topic := "%s · %s" % [Lang.t(info["topic"]), reward]
+	v.add_child(UiKit.paragraph(topic, SIDE - 44, 14 if UiKit.small else 16, Palette.ACCENT))
 	var words := Lang.t(info["rule"])
 	if _stage > 1:
 		words = "%s %s" % [Lang.t(Puzzles.STAGES[id][_stage - 2]), words]
-	var rule := UiKit.paragraph(words, SIDE - 44, 16 if _stage == 1 else 14)
+	var rule := UiKit.paragraph(words, SIDE - 44, 16 if _stage == 1 and not UiKit.small else 14)
 	rule.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rule.clip_text = true
 	v.add_child(rule)

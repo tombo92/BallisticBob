@@ -7,7 +7,13 @@ extends RefCounted
 
 const FONT := preload("res://assets/fonts/Fredoka.ttf")
 const TOUCH := 56.0
+const TOUCH_SMALL := 50.0  ## on a phone, which shows 0.9 points per pixel: 45 points
+const SMALL_BELOW := 500.0  ## points on the short side; the smallest tablet has over 600
 const STAGGER := 0.06  ## seconds between things that arrive one after another
+
+static var small := false  ## a phone: PhoneUI, PhonePanel and lower controls. Tablets never
+static var touch: float:  ## how high a control is at least
+	get: return TOUCH_SMALL if small else TOUCH
 
 static var _fonts := {}
 
@@ -28,6 +34,12 @@ static func scale_for(points_high: float) -> float:
 static func fit(window: Window) -> void:
 	var dpr := maxf(DisplayServer.screen_get_scale(), 1.0)
 	window.content_scale_factor = scale_for(window.size.y / dpr)
+	small = is_small(Vector2(window.size) / dpr)
+
+
+## Whether a window of this size in points is a phone's, held either way.
+static func is_small(points: Vector2) -> bool:
+	return minf(points.x, points.y) < SMALL_BELOW
 
 
 ## Fredoka at a weight between 300 and 700.
@@ -115,7 +127,7 @@ static func paragraph(text: String, width: float, size := 18, color := Palette.T
 static func button(text: String, primary := false, min_width := 0.0) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(min_width, TOUCH)
+	b.custom_minimum_size = Vector2(min_width, touch)
 	b.add_theme_font_override("font", font(550))
 	b.add_theme_font_size_override("font_size", 20)
 	style(b, primary)
@@ -124,7 +136,7 @@ static func button(text: String, primary := false, min_width := 0.0) -> Button:
 
 
 ## A square button with only a sign on it.
-static func icon_button(icon: String, side := TOUCH) -> Button:
+static func icon_button(icon: String, side := touch) -> Button:
 	var b := button("")
 	b.custom_minimum_size = Vector2(side, side)
 	put_icon(b, icon, 26.0)

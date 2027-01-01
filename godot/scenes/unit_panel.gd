@@ -87,13 +87,17 @@ func taken() -> float:
 	return SidePanel.WIDTH + SidePanel.MARGIN if visible else 0.0
 
 
+func card_top() -> float:
+	return _card.position.y if visible else INF
+
+
 func _process(_delta: float) -> void:
 	if visible:
 		_refresh()
 
 
 func _refresh() -> void:
-	var text := _about()
+	var text := about()
 	if text == "":
 		close()
 	elif text != _text.text:
@@ -102,7 +106,7 @@ func _refresh() -> void:
 
 
 ## "" once the unit is gone.
-func _about() -> String:
+func about() -> String:
 	match unit["kind"]:
 		"fizzer":
 			return _fizzer()

@@ -342,13 +342,17 @@ func _refresh_build() -> void:
 	view.marks.mark_area(reach)
 	_fill_detail(problem, cost, short, reach, path)
 	if not around.is_empty():
-		var line := UiKit.paragraph(around["text"], INNER, 14, Palette.GOOD if around["gain"] > 0.0 else Palette.SHORT)
-		line.name = "Around"
-		_detail.add_child(line)
-		_detail.move_child(line, 1 if path.is_empty() else 2)
-		if path.is_empty():
-			_detail.get_child(2).visible = false  # what it is for was said before
-		_card.reset_size()
+		_tell_around(around, path)
+
+
+func _tell_around(around: Dictionary, path: PackedInt32Array) -> void:
+	var line := UiKit.paragraph(around["text"], INNER, 14, Palette.GOOD if around["gain"] > 0.0 else Palette.SHORT)
+	line.name = "Around"
+	_detail.add_child(line)
+	_detail.move_child(line, 1 if path.is_empty() else 2)
+	if path.is_empty():
+		_detail.get_child(2).visible = false  # what it is for was said before
+	_card.reset_size()
 
 
 ## What a house at `at` would bring: {text, gain}, or {} if the place does not matter.
@@ -419,19 +423,8 @@ func _fill_detail(problem: String, cost: Dictionary, short: Array, reach: Packed
 	told.name = "Rate"
 	costs.add_child(told)
 	_detail.add_child(costs)
-	var text := _info(type)
-	var color := Palette.TEXT_DIM
-	if problem != "":
-		text = Names.problem(problem)
-		color = Palette.SHORT
-	elif not path.is_empty():
-		var hit := 0
-		for t in path:
-			if t in reach:
-				hit += 1
-		text = Lang.t("Covers %d tiles of the attack path") % hit if hit > 0 else Lang.t("The attack path is out of reach")
-		color = Palette.GOOD if hit > 0 else Palette.SHORT
-	_detail.add_child(UiKit.paragraph(text, INNER, 17, color))
+	var advice := _advice(problem, reach, path)
+	_detail.add_child(UiKit.paragraph(advice[0], INNER, 17, advice[1]))
 	var research := type in level.locked
 	var go := UiKit.action(Lang.t("Solve puzzle") if research else Lang.t("Build"), "hammer",
 			_research if research else build, true)
@@ -448,6 +441,21 @@ func _fill_detail(problem: String, cost: Dictionary, short: Array, reach: Packed
 	keys.add_child(turn)
 	_detail.add_child(keys)
 	_card.reset_size()
+
+
+## What there is to say about the place or the house: [text, colour].
+func _advice(problem: String, reach: PackedInt32Array, path: PackedInt32Array) -> Array:
+	if problem != "":
+		return [Names.problem(problem), Palette.SHORT]
+	if path.is_empty():
+		return [_info(type), Palette.TEXT_DIM]
+	var hit := 0
+	for t in path:
+		if t in reach:
+			hit += 1
+	if hit > 0:
+		return [Lang.t("Covers %d tiles of the attack path") % hit, Palette.GOOD]
+	return [Lang.t("The attack path is out of reach"), Palette.SHORT]
 
 
 ## What a workshop turns into what, and how often on average ground.

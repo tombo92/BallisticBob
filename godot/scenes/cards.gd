@@ -11,8 +11,10 @@ signal chosen(id: String)  ## an idea or an answer
 signal went_on  ## the card is gone and the level runs
 
 const WIDTH := 600.0
+const WIDTH_SMALL := 740.0  ## low and wide on a phone
 
 var level: Level
+var _wide := WIDTH_SMALL if UiKit.small else WIDTH
 
 
 func _init(lv: Level) -> void:
@@ -41,13 +43,13 @@ func _card(title: String) -> VBoxContainer:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	SafeRoot.bleed(dim)
 	add_child(dim)
-	var p := UiKit.card(20)
+	var p := UiKit.card(12 if UiKit.small else 20)
 	p.set_anchors_preset(Control.PRESET_CENTER)
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	p.grow_vertical = Control.GROW_DIRECTION_BOTH
-	p.custom_minimum_size = Vector2(WIDTH, 0)
-	var v := UiKit.column(14)
-	var t := UiKit.label(title, 32, Palette.TEXT, 650)
+	p.custom_minimum_size = Vector2(_wide, 0)
+	var v := UiKit.column(8 if UiKit.small else 14)
+	var t := UiKit.label(title, 26 if UiKit.small else 32, Palette.TEXT, 650)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	p.add_child(v)
@@ -57,7 +59,7 @@ func _card(title: String) -> VBoxContainer:
 
 
 func _text(v: VBoxContainer, text: String) -> void:
-	var l := UiKit.paragraph(text, WIDTH - 60.0, 19)
+	var l := UiKit.paragraph(text, _wide - 60.0, 19)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(l)
 
@@ -214,7 +216,7 @@ func show_notes(page: String, next: String) -> void:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
 	row.add_child(scroll)
-	var body := UiKit.paragraph("", WIDTH - 290.0, 17, Palette.TEXT)
+	var body := UiKit.paragraph("", _wide - 290.0, 17, Palette.TEXT)
 	var chosen: Button = null
 	for entry: Dictionary in Notes.pages(level.number):
 		var b := UiKit.button(Lang.t(entry["title"]), entry["id"] == page)
