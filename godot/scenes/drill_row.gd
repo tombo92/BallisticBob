@@ -14,7 +14,7 @@ func _init(level: Level, b: Dictionary, width: float) -> void:
 	_barracks = b
 	_level = level
 	name = "Drill"
-	_add(Army.KINDS, width)
+	_add(level.army.kinds, width)
 	if level.eco.garrison != null:
 		_add(Garrison.COST.keys(), width)
 	_now = UiKit.paragraph("", width, 15, Palette.TEXT)

@@ -228,9 +228,9 @@ func _drill(b: Dictionary) -> void:
 		return
 	# The kind that beats the guard it will meet, by turns.
 	var guard: String = camp["guards"][b["id"] % camp["guards"].size()]["kind"]
-	for kind: String in Army.KINDS:
-		if Army.BEATS[kind] == guard:
-			b["drill"] = kind
+	b["drill"] = level.army.weakness(guard)
+	if b["drill"] == "":
+		b["drill"] = "sword"
 
 
 func _camp() -> Dictionary:

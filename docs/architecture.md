@@ -364,8 +364,9 @@ Level 1 asks for a watch post and ends with a small raid (`goal.raid`).
 ## Warriors and Fizzer camps
 
 `sim/army.gd` (levels with `"camps"`): a barracks drills free Glimmers as
-raiders, rams or catapults (1 food, 1 metal), each of which beats one kind of
-guard. The player taps a camp (`scenes/camp_panel.gd`), chooses a squad and the
+swordfighters or archers (1 food, 1 metal). `Army.BEATS` says who has the upper
+hand; archers also shoot along from behind, and shields stop their arrows. War
+engines (`Army.ENGINES`) need their key in `Progress.researched` and a level that names them in `"engines"`. The player taps a camp (`scenes/camp_panel.gd`), chooses a squad and the
 fight runs by itself; guards from posts within `NEAR` tiles can go along. A
 fallen camp gives loot, makes the waves smaller, and its tower becomes a watch
 post held by guards of the squad or by one of the attackers.

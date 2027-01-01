@@ -117,8 +117,8 @@ func _nothing_sticks_out(n: int) -> void:
 		_ui.camp_panel.close()
 	_ui.panel.close()
 	if _ui.captain_bar != null:
-		lv.army.pool["raider"] = 3
-		lv.army.send(0, {"raider": 3})
+		lv.army.pool["sword"] = 3
+		lv.army.send(0, {"sword": 3})
 		await _check_inside("captain %d" % n)
 		check(_ui.captain_bar.visible, "the captain's orders are at hand")
 		for other: Control in [_ui._build, _ui._stock_card, _ui._system]:

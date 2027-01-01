@@ -22,6 +22,8 @@ const JOBS := {
 	"guard": Color(0.92, 0.34, 0.32),
 	"gunner": Color(0.72, 0.36, 0.3),
 	"soldier": Color(0.2, 0.5, 1.0),
+	"sword": Color(0.25, 0.55, 1.0),
+	"archer": Color(0.45, 0.85, 0.3),
 	"shieldbearer": Color(0.25, 0.55, 1.0),
 	"thrower": Color(1.0, 0.78, 0.2),
 	"hopper": Color(1.0, 0.4, 0.72),
@@ -65,6 +67,8 @@ func put(at: Transform3D, job: String, own: float, left := HANG, right := HANG, 
 	if not held.is_empty():
 		_crowd.put("garde%d" % clampi(age, 1, 4), at)
 		_crowd.put("garde_trim", at, tint)
+		if "bow" in held:
+			_crowd.put("quiver", at)
 	for side in [-1.0, 1.0]:
 		var arm := _arm(at, side, left if side < 0.0 else right)
 		_crowd.put("paw" if native else "arm", arm)
@@ -81,6 +85,8 @@ func _hold(arm: Transform3D, held: Array, side: float, tint: Color) -> void:
 		if "shield" in held:
 			_crowd.put("shield", arm)
 			_crowd.put("shield_rim", arm, tint)
+		elif "bow" in held:
+			_crowd.put("bow", arm)
 		elif "blade_left" in held:
 			_crowd.put(blade, arm)
 	elif "blade" in held:

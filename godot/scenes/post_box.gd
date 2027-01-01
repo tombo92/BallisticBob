@@ -28,10 +28,11 @@ func _init(army: Army, at: int, width: float, again: Callable) -> void:
 	add_child(UiKit.paragraph(Lang.t("In the woods they stay hidden and hit harder.") if woods
 			else Lang.t("From up here they shoot three tiles far."), width))
 	var row := UiKit.row(6)
-	for kind: String in Army.KINDS:
+	for kind: String in army.kinds:
 		if army.pool[kind] == 0:
 			continue
-		var one := UiKit.button("%s %d" % [Lang.t(Names.KINDS[kind]), army.pool[kind]], false, int((width - 12) / 3.0))
+		var title := "%s %d" % [Lang.t(Names.KINDS[kind]), army.pool[kind]]
+		var one := UiKit.button(title, false, int((width - 6 * (army.kinds.size() - 1)) / army.kinds.size()))
 		one.name = "Post_" + kind
 		one.add_theme_font_size_override("font_size", 14)
 		one.pressed.connect(func() -> void:

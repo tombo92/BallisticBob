@@ -581,8 +581,6 @@
 	"Made per minute": "Erzeugt je Minute",
 	"Used per minute": "Verbraucht je Minute",
 	"In store": "Im Lager",
-	"A barracks drills attackers: raiders beat throwers, rams beat shields and take the tower's shots, catapults beat hoppers from behind. Tap a camp to send them, and its tower is yours. On rocks and in the woods they lie in wait.": "Eine Kaserne bildet Angreifer aus: Stürmer schlagen Werfer, Rammböcke schlagen Schilde und fangen die Schüsse des Turms ab, Katapulte schlagen Springer von hinten. Tippe ein Lager an, um sie zu schicken, und sein Turm gehört dir. Auf Felsen und im Pilzwald lauern sie.",
-	"Raiders": "Stürmer",
 	"Battering rams": "Rammböcke",
 	"Catapults": "Katapulte",
 	"Barracks": "Kaserne",
@@ -617,7 +615,6 @@
 	"Strength left: %d": "Restliche Kraft: %d",
 	"They are going home.": "Sie gehen nach Hause.",
 	"On the way to a Fizzer camp.": "Unterwegs zu einem Fizzer-Lager.",
-	"Raiders beat throwers, rams beat shields, catapults beat hoppers.": "Stürmer schlagen Werfer, Rammböcke schlagen Schilde, Katapulte schlagen Springer.",
 	"A Glimmer who carries goods along this road.": "Ein Glimmer, der Waren auf diesem Weg trägt.",
 	"Carrying: %s": "Trägt: %s",
 	"The squad turns back": "Der Trupp kehrt um",
@@ -783,5 +780,9 @@
 	"Only watch posts stand on frozen ground. Every stove warms three tiles around it, as long as carriers bring dried stalks; a heat well warms four and lives from hot water of the deep. Ice floats on water and carries everybody, Fizzers too. Thaw a river and it stops them.": "Auf gefrorenem Boden stehen nur Wachposten. Jeder Ofen wärmt drei Felder um sich, solange Träger trockene Stiele bringen; eine Wärmebohrung wärmt vier und lebt vom heißen Wasser der Tiefe. Eis schwimmt auf dem Wasser und trägt alle, auch die Rauscher. Taue einen Fluss auf, dann hält er sie auf.",
 	"No fire burns beside a cold tower. Take it, and it warms four tiles around. The captain goes along with one squad. Storm: fast and hard, but they take more blows and then need to rest. Hold: they stand behind their shields, recover on the way and wait for the others.": "Neben einem Kälteturm brennt kein Feuer. Nimm ihn ein, dann wärmt er vier Felder weit. Der Hauptmann geht mit einem Trupp mit. Stürmen: schnell und hart, aber sie stecken mehr ein und müssen danach verschnaufen. Halten: Sie stehen hinter ihren Schilden, erholen sich unterwegs und warten auf die anderen.",
 	"Widen the border: Watch Post": "Grenze erweitern: Wachturm",
-	"The captain": "Der Hauptmann"
+	"The captain": "Der Hauptmann",
+	"Swordfighters": "Schwertkämpfer",
+	"Archers": "Bogenschützen",
+	"Swordfighters beat throwers, archers beat hoppers. Shields stop arrows.": "Schwertkämpfer schlagen Werfer, Bogenschützen schlagen Springer. Schilde halten Pfeile auf.",
+	"A barracks drills attackers. Swordfighters beat throwers. Archers beat hoppers and shoot along from behind, but shields stop their arrows. Tap a camp to send them, and its tower is yours. On rocks and in the woods they lie in wait.": "Eine Kaserne bildet Angreifer aus. Schwertkämpfer schlagen Werfer. Bogenschützen schlagen Springer und schießen von hinten mit, aber Schilde halten ihre Pfeile auf. Tippe ein Lager an, um sie zu schicken, dann gehört sein Turm dir. Auf Felsen und im Wald liegen sie auf der Lauer."
 }

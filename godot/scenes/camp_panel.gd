@@ -49,11 +49,11 @@ func open(id: int) -> void:
 	var told := UiKit.paragraph(Lang.t("Guards: %s") % ", ".join(guards), SidePanel.INNER, size, Palette.TEXT)
 	box.add_child(told)
 	var chief: Array = army.camps[id]["guards"].filter(func(g: Dictionary) -> bool: return g.get("chief", false))
-	if not chief.is_empty():
-		var weak: String = Army.weakness(chief[0]["kind"])
+	if not chief.is_empty() and army.weakness(chief[0]["kind"]) != "":
+		var weak: String = army.weakness(chief[0]["kind"])
 		box.add_child(UiKit.paragraph(Lang.t("Their chieftain's weakness: %s") % Lang.t(Names.KINDS[weak]),
 				SidePanel.INNER, size, Warfront.TINT[weak]))
-	for kind: String in Army.KINDS:
+	for kind: String in army.kinds:
 		box.add_child(_row(kind))
 	if army.eco.garrison != null and army.guards_near(id) > 0:
 		box.add_child(_row("guard"))
@@ -140,7 +140,7 @@ func _refresh() -> void:
 
 
 func _send() -> void:
-	var total: int = wanted["raider"] + wanted["ram"] + wanted["catapult"] + wanted["guard"]
+	var total: int = wanted.values().reduce(func(sum: int, n: int) -> int: return sum + n, 0)
 	if army.send(camp, wanted) == "":
 		Sfx.play("fly")
 		message.emit(Lang.t("%d warriors set out") % total, "wave")

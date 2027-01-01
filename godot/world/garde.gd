@@ -6,10 +6,11 @@ extends RefCounted
 ## Job -> what it holds in its hands.
 const ARMS := {
 	"shieldbearer": ["shield"], "guard": ["shield", "blade"], "soldier": ["blade"],
+	"sword": ["shield", "blade"], "archer": ["bow"],
 	"hopper": ["blade", "blade_left"], "thrower": ["sling"],
 }
 const KINDS := ["garde1", "garde2", "garde3", "garde4", "garde_trim", "shield", "shield_rim", "blade",
-		"blade_power", "sling"]
+		"blade_power", "sling", "bow", "quiver", "arrow"]
 
 
 static func mesh(name: String) -> ArrayMesh:
@@ -33,6 +34,22 @@ static func mesh(name: String) -> ArrayMesh:
 		"blade_power":
 			s.use(Paint.METAL_DARK).rod(Vector3(0, -0.14, -0.04), Vector3(0, -0.14, 0.05), 0.017)
 			s.use(Color(0.6, 0.95, 1.0), 1.0).rod(Vector3(0, -0.14, 0.055), Vector3(0, -0.14, 0.29), 0.02, 0.012, 6)
+		"bow":  # held upright by an arm that points ahead
+			for side in [-1.0, 1.0]:
+				s.use(Paint.WOOD_PALE).rod(Vector3(0, -0.19, 0), Vector3(0, -0.16, side * 0.14), 0.02, 0.016, 6)
+				s.rod(Vector3(0, -0.16, side * 0.14), Vector3(0, -0.07, side * 0.25), 0.016, 0.008, 6)
+			s.use(Paint.STEM).rod(Vector3(0, -0.07, -0.25), Vector3(0, -0.07, 0.25), 0.005, 0.005, 4)
+		"quiver":  # across the back, the feathers show beside the cap
+			s.use(Paint.WOOD_DARK).rod(Vector3(-0.05, 0.08, -0.12), Vector3(0.1, 0.25, -0.17), 0.035, 0.042, 8)
+			for i in 3:
+				var at := Vector3(0.1 + i * 0.016, 0.25 + (i % 2) * 0.014, -0.18 + i * 0.012)
+				var end := at + Vector3(0.085, 0.095, -0.028)
+				s.use(Paint.WOOD_PALE).rod(at, end, 0.007, 0.007, 4)
+				s.use(Color.WHITE).ball(end, Vector3(0.02, 0.032, 0.02), Vector3(0, 0, -0.7), 6)
+		"arrow":
+			s.use(Paint.WOOD_PALE).rod(Vector3(0, 0, -0.5), Vector3(0, 0, 0.4), 0.05, 0.05, 5)
+			s.use(Paint.METAL).rod(Vector3(0, 0, 0.4), Vector3(0, 0, 0.65), 0.13, 0.01, 5)
+			s.use(Color.WHITE).box(Vector3(0, 0, -0.45), Vector3(0.26, 0.02, 0.22), Vector3.ZERO, 0.005)
 		"sling":
 			s.use(Paint.METAL_DARK).rod(Vector3(0, -0.15, -0.02), Vector3(0, -0.13, 0.12), 0.028, 0.038, 8)
 			s.use(Color(1.0, 0.85, 0.4), 1.0).ball(Vector3(0, -0.128, 0.135), Vector3.ONE * 0.032, Vector3.ZERO, 8)
@@ -96,6 +113,21 @@ static func shot(crowd: Crowd, from: Vector3, to: Vector3, k: float, age: int, c
 	crowd.put("bolt", Transform3D(Basis(side, up.cross(side) * -1.0, along.normalized()).orthonormalized()
 			* Basis.from_scale(Vector3.ONE * 0.07), at))
 	crowd.halo(at, color, 0.05, 1.0, eye)
+
+
+## An arrow on its way, and from age 4 on a beam, see shot().
+static func arrow(crowd: Crowd, from: Vector3, to: Vector3, k: float, age: int, color: Color, eye: Vector3) -> void:
+	if age >= 4:
+		shot(crowd, from, to, k, age, color, eye)
+		return
+	var up := from.normalized()
+	var along := to - from
+	var high := along.length() * 0.35
+	var way := (along + up * cos(k * PI) * PI * high).normalized()
+	var side := way.cross(up).normalized()
+	var turn := Basis(side, way.cross(side), way).orthonormalized()
+	var at := from + along * k + up * sin(k * PI) * high
+	crowd.put("arrow", Transform3D(turn * Basis.from_scale(Vector3.ONE * 0.026), at))
 
 
 ## Where a blow is at `k` (0..1) of its swing: draws back, strikes, holds for a

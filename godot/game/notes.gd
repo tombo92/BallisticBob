@@ -56,8 +56,8 @@ const PAGES := [
 		"text": "A river stops everyone, Fizzers too. Build a bridge to open the far bank, and guard it: " \
 				+ "all of them have to cross there. Mountains let nobody over, only their passes do."},
 	{"id": "army", "level": 2, "title": "Warriors",
-		"text": "A barracks drills attackers: raiders beat throwers, rams beat shields and take the tower's shots, " \
-				+ "catapults beat hoppers from behind. Tap a camp to send them, and its tower " \
+		"text": "A barracks drills attackers. Swordfighters beat throwers. Archers beat hoppers and shoot along from " \
+				+ "behind, but shields stop their arrows. Tap a camp to send them, and its tower " \
 				+ "is yours. On rocks and in the woods they lie in wait."},
 	{"id": "mine", "level": 2, "title": "Ore and metal",
 		"text": "A mine digs ore from the rock. In the smelter heat and carbon take the oxygen out of it, and " \

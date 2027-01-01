@@ -2,24 +2,30 @@ class_name Army
 extends RefCounted
 ## Warriors and the Fizzer camps on Bob's planet. The tower of a camp shoots at
 ## whoever comes near. An attack needs a barracks, which drills free Glimmers:
-## raiders, battering rams and catapults. The player sends a squad to a camp and
-## the fight runs by itself. A camp that falls weakens the raids, and the squad
+## swordfighters and archers, and war engines only where a level allows them,
+## late in the story. The player sends a squad to a camp and the fight runs by
+## itself. A camp that falls weakens the raids, and the squad
 ## moves into its tower: from then on it is a watch post of yours, land and all,
 ## and can be lost like any other. Watch posts close by can send guards along.
 ##
 ## Same rules as Economy: fixed tick, no randomness.
 
 ## The attackers that a barracks drills, and what the camps guard themselves
-## with. Each attacker beats one guard and is beaten by another.
-const KINDS := ["raider", "ram", "catapult"]
+## with. Archers stand behind and shoot along, but a shield stops their arrows.
+const BASIC := ["sword", "archer"]
+const ENGINES := ["ram", "catapult"]  ## researched, and named as "engines" by the level
+const KINDS := BASIC + ENGINES
 const GUARDS := ["shield", "thrower", "hopper"]
 const BEATS := {
-	"raider": "thrower", "ram": "shield", "catapult": "hopper",
-	"shield": "raider", "thrower": "catapult", "hopper": "ram",
+	"sword": ["thrower"], "archer": ["hopper"], "ram": ["shield"], "catapult": ["hopper"],
+	"shield": ["archer"], "thrower": ["catapult"], "hopper": ["sword", "ram"],
 }
 const RAM_HULL := 0.35  ## what a shot of the tower takes from a ram, as a factor
-const AFAR := 0.5  ## how hard a guard hits a catapult, which throws from behind
-const RUSH := 1.5  ## how much faster a squad of nothing but raiders walks
+const SHOOTERS := ["archer", "catapult"]  ## fight from behind
+const AFAR := 0.5  ## how hard a guard hits one of them
+const ALONG := 0.12  ## what each archer adds per second while others fight in front
+const BLUNT := 0.3  ## how much of an arrow gets through a shield
+const RUSH := 1.25  ## how much faster a squad without war engines walks
 # A warrior posted in the terrain fights without a tower.
 const POST_REACH := {Planet.Terrain.ROCK: 3, Planet.Terrain.FOREST: 1}  ## tiles; from a rock one sees far
 const POST_SHOT := 1.2  ## seconds between two of its shots
@@ -48,7 +54,8 @@ const HURT := 0.6  ## what one of them takes
 var eco: Economy
 var walk_speed := WALK_SPEED
 var combat: Combat
-var pool := {"raider": 0, "ram": 0, "catapult": 0}  ## warriors waiting at home
+var kinds: Array = BASIC  ## what the barracks here can drill
+var pool := {"sword": 0, "archer": 0, "ram": 0, "catapult": 0}  ## warriors waiting at home
 var camps: Array[Dictionary] = []  ## {id, tile, guards, loot, razed, hit_at, reload, shot_at, shot_to}
 var squads: Array[Dictionary] = []  ## {id, camp, path, pos, before, units, fighting}
 var posts: Array[Dictionary] = []  ## {id, tile, kind, hp, reload}: warriors lying in wait
@@ -145,7 +152,7 @@ func camp_at(tile: int) -> int:
 
 
 func at_home() -> int:
-	return pool["raider"] + pool["ram"] + pool["catapult"]
+	return pool.values().reduce(func(sum: int, n: int) -> int: return sum + n, 0)
 
 
 ## Warriors at home, on the way and in the drill.
@@ -377,7 +384,7 @@ func _drill(b: Dictionary) -> void:
 			_graduate(b)
 		return
 	var kind: String = b.get("drill", "")
-	if kind == "":
+	if not kind in kinds and not Garrison.COST.has(kind):
 		return
 	var price: Dictionary = Garrison.COST.get(kind, COST)
 	var full := not Garrison.COST.has(kind) and count() >= CAP
@@ -413,30 +420,49 @@ func _march(squad: Dictionary) -> void:
 		return
 	var last: float = squad["path"].size() - 1.6  # they stop in front of the walls
 	var order := _order(squad)
-	var rush := RUSH if squad["units"].all(func(u: Dictionary) -> bool: return u["kind"] == "raider") else 1.0
+	var rush := RUSH if squad["units"].all(func(u: Dictionary) -> bool: return not u["kind"] in ENGINES) else 1.0
 	squad["pos"] = minf(last, squad["pos"] + walk_speed * rush * Captain.PACE[order] * Economy.TICK * eco.vigor)
 	squad["fighting"] = squad["pos"] >= last
 	if squad["fighting"]:
 		_fight(squad, camp)
 
 
-## One against one. Of the squad, whoever beats the guard in front steps up.
+## Whether `one` has the upper hand over `other`.
+static func beats(one: String, other: String) -> bool:
+	return other in BEATS.get(one, [])
+
+
+## Of the squad, whoever beats the guard in front steps up, else one who is not
+## at a loss against him and does not have to shoot.
+static func _champion(units: Array, guard: String) -> Dictionary:
+	var best: Dictionary = units[0]
+	var most := -INF
+	for u: Dictionary in units:
+		var fit := 4.0 * float(beats(u["kind"], guard)) - 2.0 * float(beats(guard, u["kind"])) \
+				- float(u["kind"] in SHOOTERS)
+		if fit > most:
+			most = fit
+			best = u
+	return best
+
+
+## One against one, and the archers shoot along.
 func _fight(squad: Dictionary, camp: Dictionary) -> void:
 	var units: Array = squad["units"]
 	var guard: Dictionary = camp["guards"][0]
-	var fighter: Dictionary = units[0]
-	for u: Dictionary in units:
-		if BEATS.get(u["kind"], "") == guard["kind"]:
-			fighter = u
-			break
+	var fighter := _champion(units, guard["kind"])
 	camp["hit_at"] = eco.time
-	var bite := STRONG if BEATS.get(fighter["kind"], "") == guard["kind"] \
+	var through := BLUNT if guard["kind"] == "shield" else 1.0
+	var bite := STRONG if beats(fighter["kind"], guard["kind"]) \
 			else THICK_SKIN if guard.get("chief", false) else 1.0
 	if fighter["kind"] == "guard":
 		bite *= GUARD_BLOW * Garrison.RANKS[fighter["rank"]]
-	guard["hp"] -= DPS * Economy.TICK * bite * Captain.FORCE[_order(squad)]
-	var back: float = (AFAR if fighter["kind"] == "catapult" else 1.0) * Captain.HURT[_order(squad)]
-	fighter["hp"] -= DPS * Economy.TICK * back * (STRONG if BEATS[guard["kind"]] == fighter["kind"] else 1.0)
+	elif fighter["kind"] == "archer":
+		bite *= through
+	var arrows := units.filter(func(u: Dictionary) -> bool: return u["kind"] == "archer" and u != fighter).size()
+	guard["hp"] -= (DPS * bite + ALONG * arrows * through) * Economy.TICK * Captain.FORCE[_order(squad)]
+	var back: float = (AFAR if fighter["kind"] in SHOOTERS else 1.0) * Captain.HURT[_order(squad)]
+	fighter["hp"] -= DPS * Economy.TICK * back * (STRONG if beats(guard["kind"], fighter["kind"]) else 1.0)
 	if fighter["hp"] <= 0.0:
 		units.erase(fighter)
 	if guard["hp"] <= 0.0:
@@ -504,10 +530,10 @@ func _move_in(camp: Dictionary, squad: Dictionary) -> bool:
 	return true
 
 
-## The attacker that beats the guard `kind`.
-static func weakness(kind: String) -> String:
-	for attacker: String in KINDS:
-		if BEATS[attacker] == kind:
+## The attacker drilled here that beats the guard `kind`, or "".
+func weakness(kind: String) -> String:
+	for attacker: String in kinds:
+		if beats(attacker, kind):
 			return attacker
 	return ""
 

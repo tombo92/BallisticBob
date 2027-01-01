@@ -36,7 +36,7 @@ func test_no_fire_helps_beside_a_cold_tower() -> void:
 func test_a_taken_tower_gives_warmth() -> void:
 	var lv := _moon()
 	var tile: int = lv.army.camps[0]["tile"]
-	_send(lv, 0, {"raider": 6, "ram": 3, "catapult": 3})
+	_send(lv, 0, {"sword": 7, "archer": 5})
 	lv.advance(90.0)
 	check(lv.army.camps[0]["razed"], "the tower is taken")
 	check(lv.eco.building_at(tile).get("type", "") == "outpost", "and a watch post now")
@@ -48,12 +48,12 @@ func test_a_taken_tower_gives_warmth() -> void:
 
 func test_the_machine_waits_behind_the_towers() -> void:
 	var lv := _moon()
-	lv.army.pool["raider"] = 5
-	check(lv.army.send(3, {"raider": 5}) == "towers first", "out of reach at first")
+	lv.army.pool["sword"] = 5
+	check(lv.army.send(3, {"sword": 5}) == "towers first", "out of reach at first")
 	for i in 3:
 		lv.army.camps[i]["razed"] = true
 	check(lv.army.next_camp()["id"] == 3, "then it is next")
-	check(lv.army.send(3, {"raider": 5}) == "", "and can be stormed")
+	check(lv.army.send(3, {"sword": 5}) == "", "and can be stormed")
 
 
 func test_waves_come_out_of_the_towers_by_turns() -> void:
@@ -75,7 +75,7 @@ func test_storm_is_quick_and_has_its_price() -> void:
 	var left := {}
 	for order: String in ["", "storm", "hold"]:
 		var lv := _moon()
-		var squad := _send(lv, 0, {"raider": 6, "ram": 3, "catapult": 3})
+		var squad := _send(lv, 0, {"sword": 7, "archer": 5})
 		check(lv.army.captain.squad == squad["id"], "the captain goes along")
 		_until_fight(lv, squad)
 		var guards: float = Army.full_strength(lv.army.camps[0])
@@ -92,7 +92,7 @@ func test_storm_is_quick_and_has_its_price() -> void:
 
 func test_after_a_storm_they_catch_their_breath() -> void:
 	var lv := _moon()
-	var squad := _send(lv, 1, {"raider": 4})
+	var squad := _send(lv, 1, {"sword": 4})
 	var captain := lv.army.captain
 	check(captain.command("storm"), "storm")
 	lv.advance(Captain.STORM + 0.2)
@@ -113,7 +113,7 @@ func test_after_a_storm_they_catch_their_breath() -> void:
 
 func test_the_captain_comes_back_from_a_lost_fight() -> void:
 	var lv := _moon()
-	var squad := _send(lv, 0, {"raider": 1})
+	var squad := _send(lv, 0, {"sword": 1})
 	_until_fight(lv, squad)
 	lv.advance(30.0)
 	check(lv.army.squads.is_empty() and lv.army.captain.squad == -1, "the squad is beaten")
@@ -124,7 +124,7 @@ func test_the_captain_comes_back_from_a_lost_fight() -> void:
 
 func test_a_kept_run_keeps_the_captain() -> void:
 	var lv := _moon()
-	_send(lv, 0, {"raider": 3})
+	_send(lv, 0, {"sword": 3})
 	lv.advance(3.0)
 	lv.army.captain.command("hold")
 	var other := Level.load_level(4)

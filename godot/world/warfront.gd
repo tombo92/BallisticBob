@@ -6,9 +6,9 @@ extends Node3D
 
 const TINT := {"guard": Color(0.92, 0.34, 0.32), "shield": Color(0.35, 0.65, 1.0),
 	"thrower": Color(1.0, 0.82, 0.25), "hopper": Color(1.0, 0.45, 0.75),
-	"raider": Color(1.0, 0.45, 0.75), "ram": Color(0.35, 0.65, 1.0), "catapult": Color(1.0, 0.82, 0.25)}
-const JOB := {"guard": "guard", "raider": "hopper", "ram": "shieldbearer", "catapult": "thrower"}
-const ENGINES := ["ram", "catapult"]  ## pushed ahead by their Glimmer
+	"sword": Color(0.35, 0.65, 1.0), "archer": Color(0.5, 0.9, 0.35),
+	"ram": Color(1.0, 0.6, 0.3), "catapult": Color(1.0, 0.82, 0.25)}
+const JOB := {"guard": "guard", "sword": "sword", "archer": "archer", "ram": "shieldbearer", "catapult": "thrower"}
 const TOWER := 0.14
 const MACHINE := 1.55  ## size of the cold machine
 const SHOT_FLIES := 0.4  ## seconds a shot of a tower is in the air
@@ -44,7 +44,7 @@ func _init(view: PlanetView) -> void:
 	for name in ["foe_tower", "rubble"]:
 		var mesh: Mesh = Houses.part_mesh(name) if name == "rubble" else Creatures.mesh(name)
 		_crowd.add_kind(name, mesh, Materials.shaded("solid"), true)
-	for kind: String in ENGINES:
+	for kind: String in Army.ENGINES:
 		_crowd.add_kind("engine_" + kind, Houses.part_mesh("engine_" + kind), Materials.shaded("solid"), true)
 	_crowd.add_signs()
 	if _army != null and _army.captain != null:
@@ -258,19 +258,21 @@ func _squad(squad: Dictionary, part: float, eye: Vector3) -> void:
 		var up: Vector3 = march[0]
 		if not fight:
 			ahead = march[1]
-		if fight and row < FRONT and kind != "catapult":
+		if fight and row < FRONT and not kind in Army.SHOOTERS:
 			_duel(camp, row, kind, up, charged, eye)
 			continue
 		var at := _ground(up)
 		var frame: Transform3D = Flora.stand(up, at.length() + 0.002, ahead, Settlement.FOLK * 1.15)
 		var step: float = _clock * 12.0 + row * 2.0
-		if fight:
+		if fight and kind == "archer":
+			_shooting(camp, row, frame, at, up, eye)
+		elif fight:
 			var cheer := absf(sin(_clock * 5.0 + row * 1.3))
 			var jump := frame * Transform3D(Basis.IDENTITY, Vector3(0, cheer * 0.12, 0))
 			_folk.put(jump, JOB[kind], row, -2.6 * cheer, -2.6 * cheer)
 		else:
 			_folk.put(frame, JOB[kind], row, -sin(step) * 0.6, sin(step) * 0.6, step)
-		if kind in ENGINES:
+		if kind in Army.ENGINES:
 			_engine(camp, kind, row, frame, at, up, fight, eye)
 		_crowd.halo(at + up * 0.085, TINT[kind], 0.035, 1.0, eye)
 
@@ -330,6 +332,17 @@ func _on_way(path: PackedInt32Array, at: float) -> Vector3:
 		var i := mini(int(pos), path.size() - 2)
 		sum += _view.planet.centers[path[i]].slerp(_view.planet.centers[path[i + 1]], pos - i)
 	return sum.normalized()
+
+
+## An archer draws the bow and lets an arrow fly over the heads of the others.
+func _shooting(camp: Dictionary, row: int, frame: Transform3D, at: Vector3, up: Vector3, eye: Vector3) -> void:
+	var k := fposmod(_clock / (BLOW * 1.3) + row * 0.29, 1.0)
+	var drawn := smoothstep(0.1, HIT, k) if k < HIT else 0.0
+	_folk.put(frame, JOB["archer"], row, -1.55, -1.2 + 0.5 * drawn)
+	if k < HIT or k > HIT + 0.3:
+		return
+	var spot := _guard_spot(camp, row % camp["guards"].size())
+	Garde.arrow(_crowd, at + up * 0.06, _ground(spot) + spot * 0.03, (k - HIT) / 0.3, _folk.age, TINT["archer"], eye)
 
 
 ## A ram beside its Glimmer swings, a catapult throws.
