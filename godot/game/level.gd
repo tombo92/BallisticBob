@@ -5,6 +5,7 @@ extends RefCounted
 ## and the wave timetable. Owns the Economy and Combat that run it.
 
 const COUNT := 5
+const OPEN := 0  ## the number of the open world (sim/endless.gd), which is no level of the story
 const RAID_WARNING := 9.0  ## seconds from the last building to the Rauscher of a build level
 const WARE_KEYS := {"log": Economy.Ware.LOG, "plank": Economy.Ware.PLANK, "stone": Economy.Ware.STONE,
 		"water": Economy.Ware.WATER, "food": Economy.Ware.FOOD, "metal": Economy.Ware.METAL,
@@ -20,6 +21,7 @@ var goal: Dictionary = {}
 var after: Dictionary = {}  ## type -> types that have to be placed before it
 var eco: Economy
 var combat: Combat
+var endless: Endless  ## the waves of the open world, null in a level
 var power: Power
 var needs: Needs
 var ship: Shipwright  ## Bob's ship as a goal, null where it already stands
@@ -59,7 +61,7 @@ var chapter := 0
 
 
 static func path_for(n: int) -> String:
-	return "res://levels/level_%d.json" % n
+	return "res://game/open_world.json" if n == OPEN else "res://levels/level_%d.json" % n
 
 
 ## `perks` are the ids of rewards the player has won and of research of
@@ -159,6 +161,8 @@ static func from_data(data: Dictionary) -> Level:
 		for type in Economy.TYPES:
 			lv.eco.known[type] = 1
 	lv.combat = Combat.new(lv.eco, data.get("waves", []))
+	if data.has("endless"):
+		lv.endless = Endless.new(lv.combat, data["endless"])
 	if data.has("foe"):
 		lv.conquest = Conquest.new(lv.eco, lv.combat, data["foe"])
 	if data.has("camps"):
@@ -282,6 +286,8 @@ func tick() -> void:
 	if ship != null:
 		ship.allowed = ship.done > 0 or _built_enough()
 		ship.tick()
+	if endless != null:
+		endless.tick()
 	combat.tick()
 	if finds != null:
 		finds.tick()
@@ -441,6 +447,8 @@ func order_problem(type: String) -> String:
 
 ## Goal progress as [done, total].
 func progress() -> Array[int]:
+	if endless != null:
+		return [combat.waves_beaten(), endless.reached()]
 	if goal["type"] == "chapters":
 		return [chapters.size() if result == "won" else chapter, chapters.size()]
 	if goal["type"] == "conquer":

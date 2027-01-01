@@ -36,7 +36,7 @@ const SHOOTERS := {
 }
 
 var eco: Economy
-var waves: Array = []  ## {at, count}, sorted by time
+var waves: Array = []  ## {at, count, heavy}, sorted by time; see also _land()
 var next_wave := 0
 var landing_tile := -1
 var enemies: Array[Dictionary] = []  ## {id, tile, next, step, hp, phase, timer, target}
@@ -188,7 +188,7 @@ func tick() -> void:
 	if eco.lost:
 		return
 	while next_wave < waves.size() and eco.time >= waves[next_wave]["at"] - 1e-6:
-		_land(wave_size(next_wave), heavies(next_wave))
+		_land(wave_size(next_wave), heavies(next_wave), waves[next_wave])
 		next_wave += 1
 	_update_enemies()
 	_update_shooters()
@@ -204,8 +204,10 @@ func advance(seconds: float) -> void:
 		tick()
 
 
-func _land(count: int, heavy: int) -> void:
-	var spots := eco.planet.tiles_within(landing_tile, 2)
+## `wave` may say how far they spread and how much harder than usual they are ("might").
+func _land(count: int, heavy: int, wave := {}) -> void:
+	var might: float = wave.get("might", 1.0)
+	var spots := eco.planet.tiles_within(landing_tile, wave.get("spread", 2))
 	var placed := 0
 	for t in spots:
 		if placed >= count:
@@ -214,8 +216,8 @@ func _land(count: int, heavy: int) -> void:
 			continue
 		var big := placed < heavy
 		enemies.append({
-			"id": _next_enemy, "tile": t, "next": -1, "step": 0.0, "hp": ENEMY_HP * (HEAVY["hp"] if big else 1.0),
-			"heavy": big,
+			"id": _next_enemy, "tile": t, "next": -1, "step": 0.0, "hp": ENEMY_HP * might * (HEAVY["hp"] if big else 1.0),
+			"heavy": big, "might": might,
 			"phase": Phase.LANDING, "timer": LANDING_TIME + placed * 0.4, "target": -1,
 		})
 		_next_enemy += 1
@@ -250,7 +252,7 @@ func _strike_at(e: Dictionary, target: Dictionary) -> void:
 	if e.get("ink", "") == "thrower" and not e.has("thrown") and target["type"] == "outpost":
 		e["thrown"] = true
 		target["blind"] = Inkfolk.BLIND
-	var dps: float = ENEMY_DPS * (HEAVY["dps"] if e["heavy"] else 1.0)
+	var dps: float = ENEMY_DPS * (HEAVY["dps"] if e["heavy"] else 1.0) * e.get("might", 1.0)
 	if eco.garrison == null or not eco.garrison.defend(target, e, dps):
 		eco.damage(target["id"], dps * Economy.TICK)
 	elif e["hp"] <= 0.0:

@@ -15,7 +15,7 @@ static func path(number: int) -> String:
 
 ## Keeps the run of a long level, and forgets it once it is decided.
 static func keep(level: Level) -> void:
-	if level.chapters.is_empty():
+	if level.chapters.is_empty() and level.endless == null:
 		return
 	if level.result != "":
 		forget(level.number)
@@ -42,12 +42,24 @@ static func resume(level: Level) -> bool:
 
 ## The chapter a kept run of level `number` stands in, or -1.
 static func saved_chapter(number: int) -> int:
+	var data := _saved(number)
+	return -1 if data.is_empty() else data["level"]["chapter"]
+
+
+## The last wave of a kept run in the open world, or -1.
+static func saved_wave() -> int:
+	var data := _saved(Level.OPEN)
+	return -1 if data.is_empty() else data["combat"]["next_wave"]
+
+
+## The kept run of level `number` if it can still be taken up, or {}.
+static func _saved(number: int) -> Dictionary:
 	if not FileAccess.file_exists(path(number)):
-		return -1
+		return {}
 	var data: Variant = bytes_to_var(FileAccess.get_file_as_bytes(path(number)))
 	if not (data is Dictionary) or data.get("version") != VERSION or data.get("file") != _stamp(number):
-		return -1
-	return data["level"]["chapter"]
+		return {}
+	return data
 
 
 static func take(level: Level) -> PackedByteArray:
@@ -117,6 +129,8 @@ static func _parts(level: Level) -> Dictionary:
 		"combat": level.combat, "power": level.power}
 	if level.conquest != null:
 		out["conquest"] = level.conquest
+	if level.endless != null:
+		out["endless"] = level.endless
 	if level.ship != null:
 		out["ship"] = level.ship
 	if level.army != null:
