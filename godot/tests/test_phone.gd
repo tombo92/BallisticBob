@@ -1,0 +1,192 @@
+extends TestCase
+## The interface of a phone: an iPhone 15 Pro held sideways in Safari, whose
+## notch, home bar and address bar leave 812×356 pixels of design.
+
+const SCREEN := Vector2i(812, 356)
+
+var _host: SubViewport
+var _view: PlanetView
+var _ui: PhoneUI
+
+
+func _open(number: int) -> Level:
+	UiKit.small = true
+	_host = SubViewport.new()
+	_host.size = SCREEN
+	tree.root.add_child(_host)
+	var lv := Level.load_level(number)
+	lv.locked = []
+	_view = PlanetView.new()
+	_view.show_level(lv)
+	_host.add_child(_view)
+	_ui = PhoneUI.new(lv, _view)
+	_host.add_child(_ui)
+	_ui._told_chapter = 99
+	await tree.process_frame
+	_ui.cards.close()
+	return lv
+
+
+func _shut() -> void:
+	_host.queue_free()
+	UiKit.small = false
+	await tree.process_frame
+
+
+func _free_tile(lv: Level) -> int:
+	for t in lv.eco.planet.tiles_within(lv.eco.capsule()["tile"], 4):
+		if lv.eco.site_problem("sawmill", t) == "":
+			return t
+	return -1
+
+
+## Nothing that can be seen sticks out of the screen, not even in part.
+func _check_inside(what: String) -> void:
+	for _i in 4:
+		await tree.process_frame
+		for tween in tree.get_processed_tweens():
+			tween.custom_step(5.0)  # nothing arrives or swells any more
+	_ui._update_layout()
+	var screen := Rect2(Vector2.ZERO, SCREEN)
+	for kind in ["PanelContainer", "Button"]:
+		for c: Control in _ui.find_children("*", kind, true, false):
+			var scrolled := false
+			var up := c.get_parent()
+			while up != _ui:
+				scrolled = scrolled or up is ScrollContainer
+				up = up.get_parent()
+			if c.is_visible_in_tree() and not scrolled:
+				var box := c.get_global_rect()
+				check(screen.encloses(box), "%s (not %s): %s %s is inside" % [what, Lang.other(), c.name, box])
+				if c is PanelContainer:
+					check(c.scale.x > 0.84, "%s (not %s): %s is inside at %.2f" % [what, Lang.other(), c.name, c.scale.x])
+
+
+func test_only_phones_get_the_small_interface() -> void:
+	for phone: Vector2 in [Vector2(852, 340), Vector2(393, 852), Vector2(932, 430), Vector2(667, 375)]:
+		check(UiKit.is_small(phone), "%s is a phone" % phone)
+	for tablet: Vector2 in [Vector2(1133, 660), Vector2(1180, 745), Vector2(1366, 950), Vector2(744, 1133),
+			Vector2(1280, 720)]:
+		check(not UiKit.is_small(tablet), "%s keeps the big interface" % tablet)
+
+
+func test_nothing_sticks_out() -> void:
+	for code: String in Lang.ALL:
+		Lang.use(code)
+		for n in Level.COUNT:
+			await _nothing_sticks_out(n + 1)
+	Lang.use("en")
+
+
+func _nothing_sticks_out(n: int) -> void:
+	var lv := await _open(n)
+	for w: int in lv.eco.capsule()["stock"]:
+		lv.eco.capsule()["stock"][w] = 40
+	await _check_inside("level %d" % n)
+	var stock := _ui._stock_card.get_global_rect()
+	var system := _ui._system.get_global_rect()
+	check(not stock.intersects(system), "level %d: stock %s, buttons %s" % [n, stock, system])
+	_ui._toggle_crew()
+	await _check_inside("crew %d" % n)
+	_ui._open_build()
+	await _check_inside("sheet %d" % n)
+	for type: String in lv.allowed:
+		_ui.panel.pick(type)
+		await _check_inside("bar %d %s" % [n, type])
+	_ui.on_tile(lv.eco.capsule()["tile"])
+	await _check_inside("ship %d" % n)
+	for type: String in ["sawmill", "outpost", "barracks", "reactor"]:
+		var id := DemoLevel.place_near(lv.eco, type, lv.eco.capsule()["tile"]) if type in lv.allowed else -1
+		if id == -1:
+			continue
+		Level._finish_now(lv.eco, id)
+		for harm in [0.0, 1.0]:
+			lv.eco.damage(id, harm)
+			_ui.on_tile(lv.eco.buildings[id]["tile"])
+			for tab: String in _ui.panel._pages:
+				_ui.panel._show_tab(tab)
+				await _check_inside("%s %s %d, harm %d" % [type, tab, n, harm])
+	if _ui.camp_panel != null:
+		_ui.on_tile(lv.army.camps[0]["tile"])
+		await _check_inside("camp %d" % n)
+		_ui.camp_panel.close()
+	_ui.panel.close()
+	if _ui.fort_panel != null:
+		_ui._switch()
+		_ui.fort_panel.open(0)
+		await _check_inside("fort %d" % n)
+		_ui.fort_panel.close()
+	await _check_cards(lv, n)
+	await _shut()
+
+
+func _check_cards(lv: Level, n: int) -> void:
+	var cards := _ui.cards
+	_view.paused = true
+	cards.show_intro()
+	await _check_inside("intro %d" % n)
+	cards.show_pause()
+	await _check_inside("pause %d" % n)
+	cards.show_overview()
+	await _check_inside("overview %d" % n)
+	for page: Dictionary in Notes.pages(n):
+		cards.show_notes(page["id"], "Raise the ship: Planks 4/6, Stone 3/6")
+		await _check_inside("logbook %d %s" % [n, page["id"]])
+	for i in lv.chapters.size():
+		lv.chapter = i
+		cards.show_chapter()
+		await _check_inside("chapter %d of %d" % [i, n])
+	cards.show_council()
+	await _check_inside("council %d" % n)
+	if not lv.meeting.is_empty():
+		cards.show_meeting()
+		await _check_inside("meeting %d" % n)
+	lv.choose(Ideas.offers(n)[0])
+	for result in ["won", "lost"]:
+		lv.result = result
+		cards.show_result()
+		await _check_inside("%s %d" % [result, n])
+
+
+## Next step, then "Build": nothing else has to be tapped.
+func test_the_next_step_is_built_with_two_taps() -> void:
+	var lv := await _open(2)
+	await tree.process_frame
+	var type: String = _ui._next["type"]
+	var before := lv.count_placed(type)
+	_ui._next_step.pressed.emit()
+	await tree.process_frame
+	check(_ui.panel.type == type and not _view.hand.site.is_empty(), "%s is in the hand" % type)
+	(_ui.panel.part("build") as Button).pressed.emit()
+	check(lv.count_placed(type) == before + 1, "%s is placed" % type)
+	check(not _ui.panel.visible, "the bar is gone")
+	await _shut()
+
+
+func test_a_tap_on_the_ground_or_beside_the_planet() -> void:
+	var lv := await _open(2)
+	_ui.on_tile(_free_tile(lv))
+	var panel := _ui.panel as PhonePanel
+	check(panel.is_building() and panel.type == "", "the sheet asks what to build")
+	check(panel.taken() == 0.0, "the planet stays in the middle")
+	(panel._tiles["sawmill"] as Button).pressed.emit()
+	check(panel.type == "sawmill" and not _view.hand.site.is_empty(), "the sawmill is in the hand")
+	_view.sky_tapped.emit(Vector2.ZERO)
+	check(not panel.visible and _view.hand.type == "", "a tap beside the planet puts it away")
+	_ui.on_tile(lv.eco.buildings[1]["tile"])
+	check(panel.visible and not panel.is_building() and panel.taken() > 0.0, "a house still has its panel")
+	await _shut()
+
+
+func test_the_speed_comes_back_after_a_wave() -> void:
+	var lv := await _open(2)
+	_view.paused = true
+	_ui.set_speed(1)
+	await tree.process_frame
+	lv.advance(lv.combat.time_to_next_wave() + 0.3)
+	await tree.process_frame
+	check(_view.speed_index == 0 and not lv.combat.enemies.is_empty(), "a landing is seen at normal speed")
+	lv.combat.enemies.clear()
+	await tree.process_frame
+	check(_view.speed_index == 1, "then it goes on as fast as before")
+	await _shut()

@@ -345,10 +345,12 @@ func _shift_offset(pixels: float) -> float:
 	return pixels * 2.0 * _zoom * tan(deg_to_rad(_camera.fov / 2.0)) / maxf(high, 1.0)
 
 
-## Camera distance from the middle of the planet, in planet radii.
-func zoom_to(distance: float) -> void:
+## Camera distance from the middle of the planet, in planet radii; `gliding`
+## takes its time.
+func zoom_to(distance: float, gliding := false) -> void:
 	_zoom_goal = clampf(distance, ZOOM_MIN, ZOOM_MAX)
-	_zoom = _zoom_goal
+	if not gliding:
+		_zoom = _zoom_goal
 
 
 ## Jumps to the wanted shift without gliding (a new screen).

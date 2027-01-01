@@ -35,7 +35,7 @@ func open(id: int) -> void:
 	_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_card.offset_right = -SidePanel.MARGIN
 	_card.offset_bottom = -SidePanel.MARGIN
-	var box := UiKit.column(6)
+	var box := UiKit.column(3 if UiKit.small else 6)
 	_card.add_child(box)
 	UiKit.heading(box, "tower", Lang.t("Fizzer camp"), close)
 	var guards := PackedStringArray()
@@ -67,6 +67,10 @@ func close() -> void:
 
 func taken() -> float:
 	return SidePanel.WIDTH + SidePanel.MARGIN if visible else 0.0
+
+
+func card_top() -> float:
+	return _card.position.y if visible else INF
 
 
 func _row(kind: String) -> Control:

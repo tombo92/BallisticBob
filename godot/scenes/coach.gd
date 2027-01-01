@@ -5,6 +5,8 @@ extends Control
 ## level's guide (game/tutorial.gd and its kin).
 
 const WIDTH := 262.0
+const WIDTH_SMALL := 430.0  ## on a phone the card is low and wide
+const FOLD_AFTER := 6.0  ## seconds, and more for a long text, until only Bob's face stays on a phone
 const TALK_GAP := 0.085  ## seconds between two sounds of Bob's voice
 
 var guide: Tutorial
@@ -22,6 +24,7 @@ var _id := ""
 var _talking := 0
 var _talk_wait := 0.0
 var _clock := 0.0
+var _folds_in := 0.0  ## seconds until the card folds, on a phone
 var _basis := Quaternion.IDENTITY
 var _zoom := 0.0
 
@@ -45,7 +48,7 @@ func _ready() -> void:
 	_face = Icon.new("bob", 50.0)
 	_face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(_face)
-	_text = UiKit.paragraph("", WIDTH - 58.0, 18, Palette.TEXT)
+	_text = UiKit.paragraph("", (WIDTH_SMALL if UiKit.small else WIDTH) - 58.0, 18, Palette.TEXT)
 	row.add_child(_text)
 	box.add_child(row)
 	_chain = UiKit.row(3)
@@ -56,6 +59,13 @@ func _ready() -> void:
 	_next.pressed.connect(_go_on)
 	box.add_child(_next)
 	_card.add_child(box)
+	if UiKit.small:
+		_next.reparent(row, false)
+		_next.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_card.offset_left = 8
+		_card.offset_bottom = -6
+		_card.mouse_filter = Control.MOUSE_FILTER_STOP
+		_card.gui_input.connect(_on_card_input)
 	_card.visible = false
 	add_child(_card)
 	var frame := StyleBoxFlat.new()
@@ -75,6 +85,28 @@ func _ready() -> void:
 
 func is_shown() -> bool:
 	return _card.visible
+
+
+## On a phone a tap folds Bob's words away or brings them back.
+func _on_card_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and not _next.visible:
+		_fold(_text.visible)
+		_folds_in = INF
+
+
+func _fold(away: bool) -> void:
+	_text.visible = not away
+	_chain.visible = not away and _chain.get_child_count() > 0
+	_card.reset_size()
+
+
+## What was read long enough makes room, unless the clock waits for it.
+func _fold_in_time(st: Dictionary, delta: float) -> void:
+	if not UiKit.small or not _card.visible or not _text.visible or _next.visible or st.get("hold", false):
+		return
+	_folds_in -= delta
+	if _folds_in <= 0.0:
+		_fold(true)
 
 
 func step_back() -> void:
@@ -100,6 +132,7 @@ func update(delta: float) -> Dictionary:
 		ui.view.paused = st.get("hold", false)
 	if st["text"] != _said and not quiet:
 		_say(st)
+	_fold_in_time(st, delta)
 	_chatter(delta)
 	_show_hand(st, quiet)
 	return st
@@ -138,6 +171,8 @@ func _say(st: Dictionary) -> void:
 		_chain.add_child(pic)
 		UiKit.arrive(pic, i * 4 + 2, 0.4)
 	_chain.visible = not parts.is_empty()
+	_folds_in = FOLD_AFTER + _said.length() / 14.0
+	_text.visible = true
 	_card.reset_size()
 	UiKit.arrive(_card, 0, 0.94)
 	_talking = clampi(_said.length() / 9, 3, 9)
@@ -161,7 +196,7 @@ func _chatter(delta: float) -> void:
 
 
 func _show_hand(st: Dictionary, quiet: bool) -> void:
-	var hand: String = "" if quiet else st.get("hand", "")
+	var hand: String = "" if quiet or (UiKit.small and ui.panel.visible) else st.get("hand", "")
 	var target := ui.part(st.get("point", "")) if not quiet else null
 	_halo.visible = target != null
 	if target != null:

@@ -91,9 +91,22 @@ rules come from the ai-toolchain (`skills/game-art`, design checks of the
 - The planet is the game: panels go to the side and the planet moves over
   (`PlanetView.side_shift`). On phones the wave and guide cards step back while
   the panel is open.
+- **Phones** (`UiKit.small`: less than 500 points on the short side) have an
+  interface of their own, `PhoneUI` and `PhonePanel`. Tablets and computers never
+  see it, and a change for phones belongs there, not into `GameUI`.
+  - The stock is one thin line; a tap on it opens the overview, one on the free
+    Glimmers their jobs. Nothing else stands in the upper half but the logbook,
+    the next step and the wave.
+  - "Build" at the right thumb opens a sheet with big, named houses. Once one is
+    picked only a low bar stays, so the planet is free to move the house about.
+  - The next step puts the house it asks for into the hand: two taps to build.
+  - A tap beside the planet closes what is open. Bob's words fold away once read.
+  - What is still too high for Safari's bars is shrunk (`PhoneUI._shrink`), but
+    `test_phone.gd` allows that only down to 0.84 at 812×356 design pixels, an
+    iPhone 15 Pro in Safari.
 - Smallest supported screen: 667×375 points. `test_cards_and_panel_fit_a_phone`
   opens every card and panel at that size.
-- Controls are at least 50 points high, text at least 13.
+- Controls are at least 50 points high (45 on phones), text at least 13 design pixels.
 
 ## Motion and feedback
 - Every tap is answered at once: a ripple on the planet, a sinking button, a
