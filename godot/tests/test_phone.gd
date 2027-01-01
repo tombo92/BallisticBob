@@ -104,7 +104,7 @@ func _nothing_sticks_out(n: int) -> void:
 		await _check_inside("bar %d %s" % [n, type])
 	_ui.on_tile(lv.eco.capsule()["tile"])
 	await _check_inside("ship %d" % n)
-	for type: String in ["sawmill", "outpost", "barracks", "reactor"]:
+	for type: String in ["sawmill", "outpost", "barracks", "reactor", "grower"]:
 		var id := DemoLevel.place_near(lv.eco, type, lv.eco.capsule()["tile"]) if type in lv.allowed else -1
 		if id == -1:
 			continue

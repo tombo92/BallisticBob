@@ -40,6 +40,7 @@ const LIKES := {
 	"well": {"farm": 0.3, "quarry": -0.2, "mine": -0.2},
 	"farm": {"well": 0.4, "outpost": 0.2, "sawmill": -0.3, "quarry": -0.3, "mine": -0.3, "smelter": -0.3},
 	"woodcutter": {"sawmill": 0.4},
+	"grower": {"woodcutter": 0.3},
 	"hunter": {"woodcutter": -0.2},
 	"dryer": {"woodcutter": 0.2, "sawmill": 0.2},
 	"sawmill": {"woodcutter": 0.4},
@@ -81,14 +82,6 @@ func clear(tile: int) -> void:
 ## Something was built, finished or lost: the neighbours are counted anew.
 func touch() -> void:
 	_shares.clear()
-
-
-## Whether a house, a flag or a road stands nearer to `at` than `room`.
-func crowds(at: Vector3, room: float) -> bool:
-	for t in _eco.planet.tiles_within(nearest_tile(at), 1):
-		if _eco.tile_use(t) != "" and spot(t).distance_to(at) < room:
-			return true
-	return false
 
 
 ## Whether something that stands beside the middle of its tile reaches `at`.

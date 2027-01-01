@@ -16,6 +16,8 @@ var language := "en"  ## see game/lang.gd
 var ideas := {}  ## "level number" -> idea chosen there (game/ideas.gd)
 var answers := {}  ## "level number" -> answer given there (game/meetings.gd)
 var researched: Array = []  ## building types (and "drone") whose puzzle was solved
+var best_wave := 0  ## the last wave of the best run in the open world
+var sent_wave := 0  ## the best one the arcade has on its leaderboard
 var film := 0  ## which cut of the opening film has been seen to its end, see Opening.CUT
 
 
@@ -51,6 +53,8 @@ static func open(file_path := DEFAULT_PATH) -> Progress:
 				p.answers[level] = str(given[level])
 		p.language = "de" if data.get("language") == "de" else "en"
 		p.film = int(data.get("film", 0))
+		p.best_wave = maxi(0, int(data.get("best_wave", 0)))
+		p.sent_wave = maxi(0, int(data.get("sent_wave", 0)))
 		var known = data.get("researched", [])
 		if known is Array:
 			p.researched = known.map(func(t: Variant) -> String: return str(t))
@@ -58,8 +62,11 @@ static func open(file_path := DEFAULT_PATH) -> Progress:
 
 
 ## What works in level `number`, for Level.load_level(): the rewards of all
-## levels that were won, and the ideas chosen in the levels before it.
+## levels that were won, and the ideas chosen in the levels before it. The open
+## world comes after all of them.
 func perks(number := 1) -> Array:
+	if number == Level.OPEN:
+		number = Level.COUNT + 1
 	var out := []
 	for n in Level.COUNT:
 		if best.has(str(n + 1)):
@@ -69,6 +76,13 @@ func perks(number := 1) -> Array:
 	if "drone" in researched:
 		out.append("drone")
 	return out + chosen_before(number)
+
+
+## A run in the open world has come as far as `wave`.
+func record_wave(wave: int) -> void:
+	if wave > best_wave:
+		best_wave = wave
+		save()
 
 
 func chosen_before(number: int) -> Array:
@@ -102,5 +116,5 @@ func save() -> void:
 	f.store_string(JSON.stringify({
 		"version": VERSION, "unlocked": unlocked, "best": best, "stars": stars, "sound": sound,
 		"film": film, "language": language, "ideas": ideas, "answers": answers,
-		"researched": researched,
+		"researched": researched, "best_wave": best_wave, "sent_wave": sent_wave,
 	}))

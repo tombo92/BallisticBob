@@ -8,8 +8,8 @@ extends RefCounted
 ## {"kind", "text", "tile", "type"}; empty once the level is decided. `kind` is "build",
 ## "wait", "ship", "waves", "finds" or "conquer"; `tile` is -1 where there is no place to show.
 static func of(level: Level, guide: Tutorial) -> Dictionary:
-	if level.result != "":
-		return {}
+	if level.result != "" or level.endless != null:
+		return {}  # in the open world nobody says what to do
 	if level.goal["type"] == "chapters":
 		return _chapter(level, guide)
 	var need: Dictionary = level.goal.get("buildings", {})

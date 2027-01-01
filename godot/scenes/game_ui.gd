@@ -24,6 +24,7 @@ var view: PlanetView
 var road_from := -1
 var panel: SidePanel
 var cards: Cards
+var progress: Progress  ## the player's save, for the leaderboard of the open world
 
 var _stock := {}  ## ware -> its pill
 var _people: Dictionary  ## the pill with the glimmers who have no job yet
@@ -139,6 +140,7 @@ func _ready() -> void:
 	unit_panel.message.connect(notify)
 	root.add_child(unit_panel)
 	cards = Cards.new(level)
+	cards.progress = progress
 	cards.leave_requested.connect(func() -> void: leave_requested.emit())
 	cards.level_requested.connect(func(n: int) -> void: level_requested.emit(n))
 	cards.sound_toggled.connect(func() -> void: sound_toggled.emit())
@@ -442,14 +444,11 @@ func _update_left() -> void:
 	if _crew != null and _crew.visible:
 		_crew.refresh()
 	if not _warriors.is_empty():
-		var ready := str(Muster.at_home(level))
-		if _warriors["label"].text != ready:
-			_warriors["label"].text = ready
-			UiKit.bump(_warriors["root"], 1.16)
+		_warriors["label"].text = str(Muster.at_home(level))
 	if _muster != null and _muster.visible:
 		_muster.refresh()
 	_update_power()
-	_goal["label"].text = "%d/%d" % level.progress()
+	_goal["label"].text = "%d/%d" % level.progress() if level.endless == null else str(level.endless.reached())
 	_tell_finds()
 	_update_feast()
 
@@ -765,7 +764,8 @@ func _update_events() -> void:
 		set_speed(0)  # nobody should miss a landing in fast motion
 		_hurried = false
 		Sfx.play("wave")
-		notify(Lang.t("Wave %d of %d is landing") % [_seen_waves, combat.waves.size()], "wave", 4.0)
+		notify(Lang.t("Wave %d is landing") % _seen_waves if level.endless != null
+				else Lang.t("Wave %d of %d is landing") % [_seen_waves, combat.waves.size()], "wave", 4.0)
 	if not combat.shots.is_empty() and combat.shots[-1]["age"] < Economy.TICK * 1.5:
 		Sfx.play("shot", 180)
 	if level.eco.next_age > _told_age and Practice.is_enough(level.eco):
@@ -802,7 +802,7 @@ func _update_events() -> void:
 			notify(Lang.t("%s finished") % Lang.t(Names.BUILDINGS[b["type"]]), b["type"])
 		if b.get("dry", false) and b["state"] == Economy.State.ACTIVE and not _dry.has(b["id"]):
 			_dry[b["id"]] = true
-			notify(Lang.t("%s: nothing left nearby, work has stopped") % Lang.t(Names.BUILDINGS[b["type"]]), b["type"], 4.0)
+			notify(HouseTalk.stopped(level, b), b["type"], 5.0)
 
 
 # --- Taps and roads ------------------------------------------------------------------------------
@@ -811,6 +811,10 @@ func _update_events() -> void:
 ## `point` is where on the planet the finger was, ZERO: in the middle of the tile.
 func on_tile(tile: int, point := Vector3.ZERO) -> void:
 	if level.result != "" or cards.is_open():
+		return
+	var bed := BedBox.waiting_in(panel)
+	if bed != null:
+		bed.lay(tile)
 		return
 	if road_from != -1:
 		var goal := level.eco.sites.thing_at(point) if point != Vector3.ZERO else -1

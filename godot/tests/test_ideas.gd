@@ -180,6 +180,10 @@ func _play(lv: Level, idea: String) -> void:
 					break
 			if plan.is_empty() and lv.count_placed("outpost") < 3:
 				plan.append("outpost")
+		# Posts are made of stone: whoever waits for it opens a second quarry.
+		if lv.eco.fallen > 0 and lv.eco.stored(Economy.Ware.STONE) < 3 and lv.count_placed("quarry") < 2 \
+				and not "quarry" in plan:
+			plan.push_front("quarry")
 		for b in lv.eco.buildings:
 			if b["type"] == "reactor":
 				b["use"] = "cannons"

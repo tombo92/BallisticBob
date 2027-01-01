@@ -22,6 +22,7 @@
 		"mine",
 		"smelter",
 		"woodcutter",
+		"grower",
 		"dryer",
 		"quarry",
 		"sawmill",
@@ -39,7 +40,7 @@
 	"guide": "waves",
 	"council": {"waves": 1},
 	"meeting": {"id": "deserter", "waves": 2},
-	"people": 6,
+	"people": 7,
 	"crew": {"carrier": 30, "builder": 4, "cleaner": 1},
 	"warriors": 18,
 	"cap": 120,
@@ -71,8 +72,8 @@
 		},
 		{
 			"title": "Armour",
-			"text": "Some Fizzers wear armour now: melt metal and put a store aside. The animals grow scarce, so plant a garden near the pump. And search the ruins of the old village.",
-			"goal": {"buildings": {"mine": 1, "smelter": 1, "farm": 1}, "store": {"metal": 8}, "finds": 2},
+			"text": "Some Fizzers wear armour now: melt metal and put a store aside. The woods thin out and the animals with them: let a gardener plant new mushrooms, and lay out a garden near the pump. And search the ruins of the old village.",
+			"goal": {"buildings": {"grower": 1, "mine": 1, "smelter": 1, "farm": 1}, "store": {"metal": 8}, "finds": 2},
 			"waves": [
 				{"at": 90, "count": 5},
 				{"at": 180, "count": 6, "heavy": 1},

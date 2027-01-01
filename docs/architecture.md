@@ -14,7 +14,8 @@ godot/
             counts in tiles, only places are free; a road's wear makes it a trail,
             dirt road, cobbles or paving, each faster than the one before
             land.gd   no building on water, forest or rock; cutters, quarries
-            and mines clear around them, mushrooms grow back
+            and mines clear around them, mushrooms grow back very slowly
+            grove.gd  the mushroom gardener, his bed and what he has planted
             economy.gd  flags, roads, carriers, builders, construction sites,
                         production, ware routing, damage
             craft.gd    who can do what: lessons, practice, idle workshops
@@ -418,6 +419,24 @@ Fighting tests run on single fights in `tests/fixtures/`;
 `tests/chapter_player.gd` plays the real levels and checks they can be won and
 take at least 30 minutes.
 
+## The open world and the leaderboard
+
+`sim/endless.gd`, `game/open_world.json`, level number `Level.OPEN` (0), with its
+own button in the menu (`scenes/open_world_tile.gd`) once level 1 is won. No goal:
+15 minutes of peace, then a wave every 3 minutes, in time on the clock at 1x
+(`Economy.PACE` turns it into village time). `Endless.wave(n)` says what wave `n`
+brings: two Fizzers more each time, more armour from wave 3, and from wave 7 on
+each one stands and hits 12 % harder (`might`), so every run ends. A sensible test
+player falls in wave 13 to 16, after about an hour; who builds nothing in wave 4.
+All rewards and ideas of the levels count. A run is kept like a long level.
+
+The last wave that landed is the score: `Progress.best_wave` on the device, and
+`game/arcade_board.gd` with `page/board.js` sends it to the homeserver
+(`POST /api/scores`, game `conquest`) when the ship falls, and shows the best
+five (`GET /api/leaderboard/conquest`). The login cookie tells the server who plays;
+a guest is asked to log in, and the best wave is sent the next time the
+leaderboard opens (`Progress.sent_wave`).
+
 ## Looks of border, tar and time
 
 `world/veil.gd` lays a layer over tiles that fades into the rest: mist
@@ -431,3 +450,11 @@ Pilzfäller → Trockengestelle (`dryer`) → Sägewerk: frische Pilze (`Ware.LO
 Stielen (`Ware.DRIED`), erst diese lassen sich sägen. Fehlt Essen im Lager, werden frische Pilze
 gegessen (`sim/needs.gd`). Gang in den Wald, Axthiebe und Gestelle sind reine Darstellung
 (`world/timber.gd`), die Simulation zählt nur die Waren.
+
+Gefällter Wald kommt von selbst erst nach `Land.REGROW` (20 Minuten Dorfzeit) wieder. Der Pilzgärtner
+(`grower`, `sim/grove.gd`) setzt ein Feld nach dem anderen nach, es steht nach `Grove.RIPE`. Sein Beet hat
+eine Mitte (höchstens `Grove.RANGE` Felder vom Haus) und zwei Größen. Solange der Spieler keins festlegt,
+sucht er es selbst dort, wo Pilzfäller hinkommen, und nimmt Wiese nur, wenn ein Pilzfäller nichts mehr
+hat: Wiese ist Baugrund. Er arbeitet auch in der Kälte, sonst ginge dem Mond der Brennstoff für immer aus.
+Die Bedienung steht in `scenes/bed_box.gd`, Gang und Pflanzen in `world/nursery.gd`, das Wachsen zeigt
+`world/flora.gd`.

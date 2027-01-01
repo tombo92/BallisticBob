@@ -82,7 +82,7 @@ static func for_type(type: String) -> Dictionary:
 ## Buildings nobody has to research: what the glimmers have always done, how to
 ## pile up stones, how to keep a fire going; and the guide of the frozen moon
 ## shows the hot springs.
-const FREE := ["house", "woodcutter", "dryer", "hunter", "wall", "bridge", "stove", "heatwell", "lab"]
+const FREE := ["house", "woodcutter", "grower", "dryer", "hunter", "wall", "bridge", "stove", "heatwell", "lab"]
 
 
 ## The types of `level` that still wait for their puzzle. What stands there from
