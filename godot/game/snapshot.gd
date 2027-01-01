@@ -89,6 +89,8 @@ static func restore(level: Level, bytes: PackedByteArray) -> bool:
 	# What is only worked out from the rest is worked out again.
 	for tile: int in level.eco.bridged:
 		level.eco.planet.terrain[tile] = Planet.Terrain.FORD
+	for tile: int in level.eco.sown:
+		level.eco.planet.terrain[tile] = Planet.Terrain.FOREST
 	if level.eco.frost != null:
 		level.eco.frost.freeze()
 	if level.army != null:

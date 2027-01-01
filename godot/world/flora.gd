@@ -45,6 +45,8 @@ const LOOK_ROUND := 6  ## pictures between two looks at which tiles are in use
 const PARTS := 96  ## of the planet; those out of sight are not drawn
 const TALL := 0.32  ## radians past the horizon where the cap of a giant mushroom still shows
 const ASIDE := 0.1  ## that far beside the screen something may still throw its shadow into it
+const SPROUT := 0.12  ## size of a mushroom that has just been planted
+const RISE := 0.02  ## growth from one picture of a young mushroom to the next
 const SHORE := [-0.0125, -0.003]  ## height of the ground where cane and pebbles are
 
 var _eco: Economy
@@ -59,6 +61,11 @@ var _wait := 0
 var _felled := {}  ## tile -> what grew there before it was cleared
 var _sprouting: Array = []  ## [kind, index, transform, age] plants that grow back
 var _moved := 0  ## Sites.changes when the plants last made room
+var _young := {}  ## tile -> what a gardener has planted there, [kind, index, transform] each
+var _heights := {}  ## tile -> share of its growth that is shown
+var _sown := {}  ## meadow tile -> the same plants, kept for the next time
+var _wild := {}  ## sown tiles that were woods already when this was built
+var _known_sown := 0
 var _leaving: Array = []  ## [kind, index, transform, age] plants that shrink away
 var _sky := Node3D.new()
 var _extras: Array[Node3D] = []
@@ -67,6 +74,8 @@ var _extras: Array[Node3D] = []
 func _init(eco: Economy, ground: PlanetGround) -> void:
 	_eco = eco
 	_ground = ground
+	_wild = eco.sown.duplicate()
+	_known_sown = _wild.size()
 	var spots := {}
 	for t in eco.planet.tile_count():
 		if eco.tile_use(t) == "":
@@ -93,6 +102,7 @@ func _process(delta: float) -> void:
 			if _standing.has(t):
 				_felled[t] = (_standing[t] as Array).duplicate()
 				clear(t)
+		_raise_young()
 		for t: int in _felled.keys():
 			if not _eco.cleared.has(t):
 				for plant in _felled[t]:
@@ -122,6 +132,60 @@ func _process(delta: float) -> void:
 			_sprouting.erase(plant)
 	for kind: String in _fields:
 		(_fields[kind] as PlantField).refresh()
+
+
+## What gardeners have planted comes up bit by bit, and stays once it is grown.
+func _raise_young() -> void:
+	for t: int in _eco.seedlings:
+		if not _young.has(t):
+			_young[t] = _felled[t] if _felled.has(t) else _sow(t)
+			_heights[t] = -1.0
+		var share := lerpf(SPROUT, 1.0, Grove.growth(_eco, t))
+		if share - _heights[t] >= RISE or share < _heights[t]:
+			_heights[t] = share
+			_size_young(t, share)
+	if _eco.sown.size() != _known_sown:
+		_known_sown = _eco.sown.size()
+		for t: int in _eco.sown:
+			# Grown up while nobody was looking.
+			if not _sown.has(t) and not _wild.has(t):
+				_young[t] = _sow(t)
+				_heights[t] = 1.0
+	for t: int in _young.keys():
+		if _eco.seedlings.has(t):
+			continue
+		if _eco.planet.terrain[t] == Planet.Terrain.FOREST and not _eco.cleared.has(t):
+			_size_young(t, 1.0)
+			if not _standing.has(t):
+				_standing[t] = []
+			_standing[t] = _standing[t] + _young[t]
+			_felled.erase(t)
+		else:
+			for plant in _young[t]:
+				var xf: Transform3D = plant[2]
+				_leaving.append([plant[0], plant[1], Transform3D(xf.basis.scaled(Vector3.ONE * _heights[t]), xf.origin), 0.0])
+		_young.erase(t)
+
+
+func _size_young(tile: int, share: float) -> void:
+	for plant in _young[tile]:
+		var xf: Transform3D = plant[2]
+		xf.basis = xf.basis.scaled(Vector3.ONE * share)
+		(_fields[plant[0]] as PlantField).move(plant[1], xf)
+
+
+## New mushrooms for a meadow that had none. The grass stays.
+func _sow(tile: int) -> Array:
+	if not _sown.has(tile):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = tile * 7919 + _eco.planet.seed_value
+		_sown[tile] = []
+		for plant: Array in _places(tile, GROWTH[Planet.Terrain.FOREST].slice(0, 2), rng):
+			if _fields.has(plant[0]):
+				var gone := Transform3D((plant[1] as Transform3D).basis.scaled(Vector3.ONE * 0.001), plant[1].origin)
+				var number := (_fields[plant[0]] as PlantField).add(gone, _part_at(gone.origin.normalized()))
+				_sown[tile].append([plant[0], number, plant[1]])
+	return _sown[tile]
 
 
 ## Draws only what a camera at `eye` with these `sides` of its picture sees,
@@ -291,6 +355,26 @@ func _clear_cane(spots: Dictionary, at: Vector3) -> void:
 
 ## `when` says when it is there: -1 only before the crash, 1 only after it, 0 always.
 func _grow(t: int, rows: Array, spots: Dictionary, rng: RandomNumberGenerator, when: int) -> void:
+	for plant: Array in _places(t, rows, rng, when < 0):
+		var kind: String = plant[0]
+		var xf: Transform3D = plant[1]
+		if not spots.has(kind):
+			spots[kind] = []
+		var gone := Transform3D(xf.basis.scaled(Vector3.ONE * 0.001), xf.origin)
+		if when != 0:
+			_before.append([kind, spots[kind].size(), gone if when > 0 else xf, gone if when < 0 else xf])
+		elif _ground.ring_of(t) < 99:
+			var dir := xf.origin.normalized()
+			var flat := Transform3D(xf.basis, dir * (_ground.bed_at(dir, t, true) - 0.001))
+			_before.append([kind, spots[kind].size(), flat, xf])
+		if when >= 0:
+			_standing[t].append([kind, spots[kind].size(), xf])
+		spots[kind].append(gone if when < 0 else xf)
+
+
+## Where the plants of `rows` stand on tile `t`, as [kind, transform]. `old`: on the ground before the crash.
+func _places(t: int, rows: Array, rng: RandomNumberGenerator, old := false) -> Array:
+	var out := []
 	var up := _eco.planet.centers[t]
 	var side := tangent(up)
 	for row in rows:
@@ -304,21 +388,11 @@ func _grow(t: int, rows: Array, spots: Dictionary, rng: RandomNumberGenerator, w
 			# The first one is the big one, the others its company.
 			var share := rng.randf() * (1.0 if i == 0 else 0.55)
 			var size: float = lerpf(row[2], row[3], share) * SCALE
-			var high := _ground.bed_at(dir, t, when < 0) - 0.001
+			var high := _ground.bed_at(dir, t, old) - 0.001
 			if kind == "lily":
 				high = Lakes.LEVEL + 0.001
-			var xf := stand(dir, high, side.rotated(up, rng.randf() * TAU), size)
-			if not spots.has(kind):
-				spots[kind] = []
-			var gone := Transform3D(xf.basis.scaled(Vector3.ONE * 0.001), xf.origin)
-			if when != 0:
-				_before.append([kind, spots[kind].size(), gone if when > 0 else xf, gone if when < 0 else xf])
-			elif _ground.ring_of(t) < 99:
-				var flat := Transform3D(xf.basis, dir * (_ground.bed_at(dir, t, true) - 0.001))
-				_before.append([kind, spots[kind].size(), flat, xf])
-			if when >= 0:
-				_standing[t].append([kind, spots[kind].size(), xf])
-			spots[kind].append(gone if when < 0 else xf)
+			out.append([kind, stand(dir, high, side.rotated(up, rng.randf() * TAU), size)])
+	return out
 
 
 ## A frame at `dir`, `far` from the planet's middle, that looks towards `ahead`.
@@ -327,16 +401,20 @@ static func stand(dir: Vector3, far: float, ahead: Vector3, size: float) -> Tran
 	return Transform3D(Basis(right * size, dir * size, right.cross(dir) * size), dir * far)
 
 
+## The part of the planet `dir` is in. It counts as wide enough to hold a plant there.
+func _part_at(dir: Vector3) -> int:
+	var best := 0
+	for i in PARTS:
+		if dir.dot(_middles[i]) > dir.dot(_middles[best]):
+			best = i
+	_widths[best] = maxf(_widths[best], dir.angle_to(_middles[best]))
+	return best
+
+
 func _field(kind: String, places: Array) -> PlantField:
 	var parts := PackedInt32Array()
 	for place: Transform3D in places:
-		var dir := place.origin.normalized()
-		var best := 0
-		for i in PARTS:
-			if dir.dot(_middles[i]) > dir.dot(_middles[best]):
-				best = i
-		parts.append(best)
-		_widths[best] = maxf(_widths[best], dir.angle_to(_middles[best]))
+		parts.append(_part_at(place.origin.normalized()))
 	var still := kind.begins_with("boulder") or kind in STILL
 	var node := PlantField.new(Plants.mesh(kind), places, parts, PARTS, still)
 	node.material_override = Materials.shaded("leafy" if kind in LEAFY else "plant")

@@ -217,3 +217,18 @@ func test_the_last_camp_needs_a_bridge() -> void:
 			break
 	check(army.send_problem(2) == "", "now the way is open")
 	check(army.send(2, {"sword": 5}) == "", "and a squad can go")
+
+
+func test_the_player_hears_of_it() -> void:
+	var lv := _quiet()
+	var news := RaidNews.new(lv)
+	var told := []
+	var hear := func(_text: String, icon: String, _seconds: float) -> void: told.append(icon)
+	_post(lv, 1)
+	_raid(lv)
+	check(news.tell(hear) and "tower" in told and "wave" in told, "a raid and a lost tower (%s)" % [told])
+	told.clear()
+	check(not news.tell(hear) and told.is_empty(), "once is enough")
+	lv.skirmish._mourn(Vector3.UP)
+	news.tell(hear)
+	check(told == ["glimmer"], "and of whoever fell")

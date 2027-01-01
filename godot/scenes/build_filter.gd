@@ -6,7 +6,7 @@ extends HBoxContainer
 
 signal chosen(group: String)
 
-const FROM := 10  ## that many houses need filters
+const FROM := 11  ## that many houses need filters
 const ALL := ""
 const EVERY := {"id": ALL, "icon": "hammer", "name": "All"}
 const GAP := 4

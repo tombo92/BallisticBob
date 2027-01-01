@@ -25,7 +25,7 @@ const COATS := {
 	},
 }
 ## Buildings that get no extra decoration: there is no room for it.
-const BARE := ["wall", "cannon", "wreck", "wreck_patched", "raised", "farm", "hunter", "mine",
+const BARE := ["wall", "cannon", "wreck", "wreck_patched", "raised", "farm", "hunter", "grower", "mine",
 		"smelter", "pit", "enricher",
 		"reactor"]
 

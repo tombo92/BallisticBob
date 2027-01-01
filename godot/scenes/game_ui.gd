@@ -11,7 +11,6 @@ signal puzzle_wanted(id: String)
 signal sound_toggled
 signal work_wanted(id: int)  ## the machine of this building site is to be put together
 
-const MOURN_EVERY := 20.0  ## seconds between two notices about somebody who fell on the way
 const WARN_BEFORE := 20.0  ## seconds before a landing that the red ring shows
 const NARROW := 1100.0  ## below this width (phones) the side cards give way to the planet
 const STUCK_AFTER := 1.2
@@ -63,10 +62,9 @@ var _told := {}  ## ids of buildings that were finished and announced
 var _seen_fallen := 0
 var _told_age := 0  ## the last age the village was ready for
 var _seen_nests := 0
-var _seen_raids := 0
-var _seen_taken := 0
-var _seen_slain := 0
-var _next_mourning := 0.0
+var _raid_news: RaidNews
+var _seen_changes := -1  ## of the sites, when cutters were last looked at
+var _bare := {}  ## cutter id -> true once it was told that its woods are gone
 var _stuck_for := 0.0
 var _meeting_wait := 0.0
 var _next_step: Button  ## what to do next; a tap flies there
@@ -161,9 +159,7 @@ func _ready() -> void:
 		_stored[w] = level.eco.stored(w)
 	_seen_waves = level.combat.next_wave
 	_seen_fallen = level.eco.fallen
-	_seen_raids = level.raids.gone if level.raids != null else 0
-	_seen_taken = level.raids.taken if level.raids != null else 0
-	_seen_slain = level.skirmish.slain
+	_raid_news = RaidNews.new(level)
 	if level.eco.time > 0.0:
 		# A kept run: nothing is told twice, and it waits for the player.
 		_told_chapter = level.chapter
@@ -743,6 +739,7 @@ func _update_events() -> void:
 				else Lang.t("Wave %d of %d is landing") % [_seen_waves, combat.waves.size()], "wave", 4.0)
 	if not combat.shots.is_empty() and combat.shots[-1]["age"] < Economy.TICK * 1.5:
 		Sfx.play("shot", 180)
+	_look_for_wood()
 	if level.eco.next_age > _told_age and Practice.is_enough(level.eco):
 		_told_age = level.eco.next_age
 		Sfx.play("bonus")
@@ -755,7 +752,8 @@ func _update_events() -> void:
 	_seen_nests = nests
 	if level.eco.frost != null:
 		_update_frost()
-	_update_raids()
+	if _raid_news.tell(notify):
+		_seen_fallen = level.eco.fallen  # that says it all
 	if level.eco.fallen > _seen_fallen:
 		_seen_fallen = level.eco.fallen
 		Sfx.play("fall")
@@ -778,22 +776,17 @@ func _update_events() -> void:
 			notify(Lang.t("%s finished") % Lang.t(Names.BUILDINGS[b["type"]]), b["type"])
 
 
-## Parties out of the camps, towers they have taken, and Glimmers who met Fizzers on the way.
-func _update_raids() -> void:
-	var raids := level.raids
-	if raids != null and raids.gone > _seen_raids:
-		Sfx.play("wave")
-		notify(Lang.t("Raiders leave a camp: they want a watch post"), "wave", 4.0)
-	if raids != null and raids.taken > _seen_taken:
-		_seen_fallen = level.eco.fallen  # this says it all
-		Sfx.play("fall")
-		notify(Lang.t("The Fizzers hold your watch post! Send a squad to win it back"), "tower", 6.0)
-	_seen_raids = raids.gone if raids != null else 0
-	_seen_taken = raids.taken if raids != null else 0
-	if level.skirmish.slain > _seen_slain and level.eco.time > _next_mourning:
-		_next_mourning = level.eco.time + MOURN_EVERY
-		notify(Lang.t("A Glimmer fell to the Fizzers on the way"), "glimmer", 3.0)
-	_seen_slain = level.skirmish.slain
+## Tells once for each cutter that it has felled all it reaches.
+func _look_for_wood() -> void:
+	if level.eco.sites.changes == _seen_changes or not "grower" in level.allowed:
+		return
+	_seen_changes = level.eco.sites.changes
+	for b in level.eco.buildings:
+		if b["type"] == "woodcutter" and b["state"] == Economy.State.ACTIVE and not _bare.has(b["id"]) \
+				and Land.next_to_clear(level.eco, b) == -1:
+			_bare[b["id"]] = true
+			Sfx.play("no")
+			notify(Lang.t("A cutter has no mushrooms left. A gardener can plant new ones"), "grower", 5.0)
 
 
 # --- Taps and roads ------------------------------------------------------------------------------
@@ -802,6 +795,10 @@ func _update_raids() -> void:
 ## `point` is where on the planet the finger was, ZERO: in the middle of the tile.
 func on_tile(tile: int, point := Vector3.ZERO) -> void:
 	if level.result != "" or cards.is_open():
+		return
+	var bed := BedBox.waiting_in(panel)
+	if bed != null:
+		bed.lay(tile)
 		return
 	if road_from != -1:
 		var goal := level.eco.sites.thing_at(point) if point != Vector3.ZERO else -1

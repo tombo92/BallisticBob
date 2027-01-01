@@ -555,6 +555,10 @@ func _open_building(b: Dictionary) -> void:
 	_holds.name = "Holds"
 	store.add_child(_holds)
 	view.marks.mark_area(level.combat.reach_of(b["type"], tile))
+	if b["type"] == "grower" and b["state"] == Economy.State.ACTIVE:
+		var bed := BedBox.new(level.eco, b, view.marks, INNER)
+		bed.told.connect(func(text: String, icon: String) -> void: message.emit(text, icon))
+		store.add_child(bed)
 	_add_choice(b)
 	_add_drill(b)
 	_add_upgrade(b)
@@ -900,6 +904,8 @@ static func status_text(eco: Economy, b: Dictionary) -> String:
 	var spec: Dictionary = Economy.TYPES[b["type"]]
 	if b["type"] in ["cannon", "shipyard"]:
 		return _arms_text(b, b["stock"][spec["input"]] == 0)
+	if b["type"] == "grower":
+		return BedBox.status(eco, b)
 	return _calm_text(b) if spec["output"] == -1 else _maker_text(eco, b, spec)
 
 
@@ -912,21 +918,12 @@ static func _calm_text(b: Dictionary) -> String:
 	return Names.BUILDING_INFO[b["type"]]
 
 
-## That there is nothing left to fetch around `b`, or "".
-static func _used_up(eco: Economy, b: Dictionary) -> String:
-	if b["type"] == "hunter" and Land.game_near(eco, b) == -1:
-		return Lang.t("No animals left: hunted out, or the woods are felled")
-	if b["type"] == "quarry" and Land.next_to_clear(eco, b) == -1:
-		return Lang.t("No rock left nearby")
-	return ""
-
-
 ## What a workshop makes, or why it does not.
 static func _maker_text(eco: Economy, b: Dictionary, spec: Dictionary) -> String:
 	if b["timer"] == 0.0 and spec["input"] != -1 and b["stock"][spec["input"]] == 0:
 		return Lang.t("Waiting for ") + Lang.t(Names.WARE_MANY[spec["input"]])
-	if b["timer"] == 0.0 and _used_up(eco, b) != "":
-		return _used_up(eco, b)
+	if b["timer"] == 0.0 and HouseTalk.used_up(eco, b) != "":
+		return HouseTalk.used_up(eco, b)
 	if b["timer"] == 0.0 and Craft.is_idle(eco, b):
 		return Lang.t("On a break: the store is full")
 	if absf(eco.sites.share(b) - 1.0) > 0.01:
