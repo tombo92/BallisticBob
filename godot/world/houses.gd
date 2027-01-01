@@ -49,6 +49,7 @@ const LIGHTS := {
 	],
 	"raised": [{"at": Vector3(0, 1.2, 0.42), "color": Paint.WINDOW, "size": 0.55}],
 	"well": [{"at": Vector3(-0.52, 0.62, -0.32), "color": Paint.WINDOW, "size": 0.5}],
+	"grower": [{"at": Vector3(-0.25, 0.42, 0.18), "color": Paint.WINDOW, "size": 0.5}],
 	"farm": [{"at": Vector3(-0.42, 0.42, -0.2), "color": Paint.WINDOW, "size": 0.5}],
 	"mine": [
 		{"at": Vector3(0.42, 0.42, 0.14), "color": Paint.WINDOW, "size": 0.45},
@@ -108,6 +109,7 @@ static func body(type: String, way := "") -> ArrayMesh:
 				_stores(s)
 			"well": Farmstead.well(s)
 			"farm": Farmstead.farm(s)
+			"grower": Farmstead.grower(s)
 			"hunter": Farmstead.hunter(s)
 			"mine": Foundry.mine(s)
 			"smelter": Foundry.smelter(s)

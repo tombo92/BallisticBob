@@ -85,7 +85,7 @@ func _foes_near(tile: int) -> bool:
 
 ## A post near the next ruin, so that the border reaches it.
 func _explore() -> void:
-	if level.chapter == 0 or level.count_placed("outpost") >= 18:
+	if level.chapter == 0 or level.count_placed("outpost") >= 24:
 		return
 	for spot in level.finds.spots:
 		if not spot["found"]:
@@ -111,13 +111,14 @@ func _recruiting() -> bool:
 	return level.eco.garrison != null and level.count_active("barracks") > 0
 
 
-func _dry(b: Dictionary) -> bool:
-	return b["type"] == "quarry" and b["state"] == Economy.State.ACTIVE and Land.next_to_clear(level.eco, b) == -1
+func _dry(b: Dictionary, type := "quarry") -> bool:
+	return b["type"] == type and b["state"] == Economy.State.ACTIVE and Land.next_to_clear(level.eco, b) == -1
 
 
 ## What the chapter asks for first, then what keeps the village alive.
 func _build() -> void:
-	var wanted := {"woodcutter": 2, "dryer": 2, "quarry": 2, "sawmill": 2, "hunter": 1, "farm": 3, "well": 3}
+	var wanted := {"woodcutter": 2, "dryer": 2, "quarry": 2, "sawmill": 2, "hunter": 1, "farm": 3, "well": 3,
+		"grower": 1 + int(level.eco.buildings.any(_dry.bind("woodcutter")))}
 	if level.chapter > 0:
 		wanted["mine"] = 1
 		wanted["smelter"] = 1

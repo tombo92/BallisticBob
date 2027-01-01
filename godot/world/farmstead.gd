@@ -32,6 +32,53 @@ static func hunter(s: Sculpt) -> void:
 	s.use(Color(1.0, 0.55, 0.18), 1.0).rod(Vector3(0.53, 0.02, 0.6), Vector3(0.53, 0.19, 0.6), 0.06, 0.004, 6)
 
 
+## A low hut under a broad cap, logs on a rack with young mushrooms on them, a
+## bed of dark earth and the barrow that goes out to the woods.
+static func grower(s: Sculpt) -> void:
+	var hut := Vector3(-0.36, 0, -0.28)
+	s.use(Paint.STEM).lathe(hut, [Vector2(0.4, 0.0), Vector2(0.35, 0.2), Vector2(0.36, 0.5), Vector2(0.0, 0.54)], 14)
+	s.use(Color(0.55, 0.36, 0.72)).lathe(hut + Vector3(0, 0.46, 0), [Vector2(0.3, -0.03), Vector2(0.66, -0.02),
+			Vector2(0.6, 0.14), Vector2(0.42, 0.3), Vector2(0.18, 0.39), Vector2(0.0, 0.41)], 18)
+	for i in 7:
+		var a := i * 2.4
+		var far := 0.2 + 0.05 * i
+		s.use(Color(0.97, 0.9, 1.0), 0.15).ball(hut + Vector3(cos(a) * far, 0.84 - far * far * 0.72, sin(a) * far),
+				Vector3(0.07, 0.035, 0.07), Vector3.ZERO, 8)
+	Houses.door(s, hut + Vector3(0.1, 0, 0.36), 0.32)
+	Houses.window(s, hut + Vector3(-0.2, 0.34, 0.28), 0.1)
+	Houses.lantern(s, hut + Vector3(0.38, 0, 0.42))
+	# Logs on a rack: what sprouts on them goes out to the bed.
+	for x in [0.3, 0.86]:
+		s.use(Paint.WOOD_DARK).rod(Vector3(x, 0, -0.5), Vector3(x, 0.5, -0.36), 0.03, 0.025, 6)
+		s.rod(Vector3(x, 0, -0.14), Vector3(x, 0.5, -0.3), 0.03, 0.025, 6)
+	for i in 3:
+		var log_at := Vector3(0.22, 0.16 + 0.17 * i, -0.13 - 0.07 * i)
+		s.use(Paint.WOOD).rod(log_at, log_at + Vector3(0.72, 0, 0), 0.06, 0.055, 9)
+		for k in 4:
+			_sprout(s, log_at + Vector3(0.1 + 0.17 * k, 0.04, 0.03), 0.09 + 0.02 * ((i + k) % 3), (i * 2 + k) % 3)
+	# The bed: dark earth in a frame, small ones in front and bigger ones behind.
+	s.use(Paint.WOOD).box(Vector3(0.44, 0.045, 0.4), Vector3(0.92, 0.09, 0.56), Vector3.ZERO, 0.02)
+	s.use(Color(0.3, 0.21, 0.15)).box(Vector3(0.44, 0.075, 0.4), Vector3(0.82, 0.06, 0.46), Vector3.ZERO, 0.02)
+	for row in 3:
+		for k in 5:
+			_sprout(s, Vector3(0.12 + k * 0.16, 0.1, 0.25 + row * 0.15), 0.2 - row * 0.055, (k + row) % 3)
+	# The barrow with its earth, and a can.
+	var barrow := Vector3(-0.5, 0.17, 0.56)
+	s.use(Paint.WOOD_PALE).box(barrow, Vector3(0.24, 0.12, 0.32), Vector3.ZERO, 0.03)
+	s.use(Color(0.3, 0.21, 0.15)).ball(barrow + Vector3(0, 0.06, 0), Vector3(0.1, 0.06, 0.14), Vector3.ZERO, 9)
+	s.use(Paint.METAL_DARK).rod(barrow + Vector3(-0.03, -0.09, 0.22), barrow + Vector3(0.03, -0.09, 0.22), 0.08, 0.08, 10)
+	for side in [-0.1, 0.1]:
+		s.use(Paint.WOOD_DARK).rod(barrow + Vector3(side, -0.02, 0.2), barrow + Vector3(side * 1.3, 0.03, -0.36), 0.018, 0.016, 5)
+	s.use(Paint.BLUE).rod(Vector3(-0.78, 0, 0.3), Vector3(-0.78, 0.15, 0.3), 0.07, 0.06, 9)
+	s.rod(Vector3(-0.74, 0.05, 0.33), Vector3(-0.64, 0.17, 0.4), 0.014, 0.02, 5)
+
+
+static func _sprout(s: Sculpt, at: Vector3, high: float, shade: int) -> void:
+	s.use(Paint.STEM).rod(at, at + Vector3(0, high * 0.7, 0), high * 0.16, high * 0.12, 6)
+	s.use(Paint.CAPS[shade % Paint.CAPS.size()]).lathe(at + Vector3(0, high * 0.6, 0), [Vector2(high * 0.2, 0.0),
+			Vector2(high * 0.46, 0.02), Vector2(high * 0.3, high * 0.3), Vector2(0.0, high * 0.42)], 9)
+
+
 ## A pump house with a water wheel, a tank from the ship on stilts, a trough.
 static func well(s: Sculpt) -> void:
 	s.use(Paint.STONE).lathe(Vector3(-0.32, 0, -0.32), [Vector2(0.46, 0.0), Vector2(0.42, 0.14), Vector2(0.0, 0.14)], 12)

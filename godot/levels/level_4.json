@@ -20,10 +20,10 @@
 		]
 	},
 	"stock": {"plank": 26, "stone": 22, "water": 12, "food": 12, "dried": 6},
-	"start": ["stove", "woodcutter"],
+	"start": ["stove", "woodcutter", "grower"],
 	"allowed": [
 		"stove", "heatwell", "house", "outpost", "barracks", "wall", "bridge", "mine", "smelter",
-		"woodcutter", "dryer", "quarry", "sawmill", "well", "hunter", "farm"
+		"woodcutter", "grower", "dryer", "quarry", "sawmill", "well", "hunter", "farm"
 	],
 	"par": 1700,
 	"briefing": [
@@ -36,7 +36,7 @@
 	"council": {"waves": 3},
 	"reward": {"id": "folk", "text": "The Glimmers from the ice come along. From now on two more of them help you in every level."},
 	"guide": "frost",
-	"people": 7,
+	"people": 8,
 	"crew": {"carrier": 30, "builder": 4, "cleaner": 1},
 	"warriors": 12,
 	"cap": 120,

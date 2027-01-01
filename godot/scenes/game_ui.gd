@@ -60,6 +60,8 @@ var _seen_out := 0  ## stoves without fuel
 var _told := {}  ## ids of buildings that were finished and announced
 var _seen_fallen := 0
 var _seen_nests := 0
+var _seen_changes := -1  ## of the sites, when cutters were last looked at
+var _bare := {}  ## cutter id -> true once it was told that its woods are gone
 var _stuck_for := 0.0
 var _meeting_wait := 0.0
 var _next_step: Button  ## what to do next; a tap flies there
@@ -731,6 +733,7 @@ func _update_events() -> void:
 		notify(Lang.t("Wave %d of %d is landing") % [_seen_waves, combat.waves.size()], "wave", 4.0)
 	if not combat.shots.is_empty() and combat.shots[-1]["age"] < Economy.TICK * 1.5:
 		Sfx.play("shot", 180)
+	_look_for_wood()
 	var nests := level.eco.blight.nests().size() if level.eco.blight != null else 0
 	if nests > _seen_nests:
 		Sfx.play("no")
@@ -760,12 +763,29 @@ func _update_events() -> void:
 			notify(Lang.t("%s finished") % Lang.t(Names.BUILDINGS[b["type"]]), b["type"])
 
 
+## Tells once for each cutter that it has felled all it reaches.
+func _look_for_wood() -> void:
+	if level.eco.sites.changes == _seen_changes or not "grower" in level.allowed:
+		return
+	_seen_changes = level.eco.sites.changes
+	for b in level.eco.buildings:
+		if b["type"] == "woodcutter" and b["state"] == Economy.State.ACTIVE and not _bare.has(b["id"]) \
+				and Land.next_to_clear(level.eco, b) == -1:
+			_bare[b["id"]] = true
+			Sfx.play("no")
+			notify(Lang.t("A cutter has no mushrooms left. A gardener can plant new ones"), "grower", 5.0)
+
+
 # --- Taps and roads ------------------------------------------------------------------------------
 
 
 ## `point` is where on the planet the finger was, ZERO: in the middle of the tile.
 func on_tile(tile: int, point := Vector3.ZERO) -> void:
 	if level.result != "" or cards.is_open():
+		return
+	var bed := BedBox.waiting_in(panel)
+	if bed != null:
+		bed.lay(tile)
 		return
 	if road_from != -1:
 		var goal := level.eco.sites.thing_at(point) if point != Vector3.ZERO else -1

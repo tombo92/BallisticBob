@@ -455,6 +455,8 @@ func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 				effects.burst("chip", at * Vector3(0.36, 0.3, 0.62), Color(0.55, 0.85, 1.0), 2, 0.006, 0.12, 0.45)
 				if fposmod(_clock, 1.42) < 0.3:
 					hear("splash", 1300)
+		"grower":
+			Nursery.tend(self, b, look, at)
 		"hunter":
 			Wildlife.hunt(self, b, at, busy)
 		"farm":
