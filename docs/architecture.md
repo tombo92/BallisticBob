@@ -431,6 +431,24 @@ Fighting tests run on single fights in `tests/fixtures/`;
 `tests/chapter_player.gd` plays the real levels and checks they can be won and
 take at least 30 minutes.
 
+## The open world and the leaderboard
+
+`sim/endless.gd`, `game/open_world.json`, level number `Level.OPEN` (0), with its
+own button in the menu (`scenes/open_world_tile.gd`) once level 1 is won. No goal:
+15 minutes of peace, then a wave every 3 minutes, in time on the clock at 1x
+(`Economy.PACE` turns it into village time). `Endless.wave(n)` says what wave `n`
+brings: two Fizzers more each time, more armour from wave 3, and from wave 7 on
+each one stands and hits 12 % harder (`might`), so every run ends. A sensible test
+player falls in wave 13 to 16, after about an hour; who builds nothing in wave 4.
+All rewards and ideas of the levels count. A run is kept like a long level.
+
+The last wave that landed is the score: `Progress.best_wave` on the device, and
+`game/arcade_board.gd` with `page/board.js` sends it to the homeserver
+(`POST /api/scores`, game `conquest`) when the ship falls, and shows the best
+five (`GET /api/leaderboard/conquest`). The login cookie tells the server who plays;
+a guest is asked to log in, and the best wave is sent the next time the
+leaderboard opens (`Progress.sent_wave`).
+
 ## Looks of border, tar and time
 
 `world/veil.gd` lays a layer over tiles that fades into the rest: mist

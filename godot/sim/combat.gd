@@ -21,6 +21,7 @@ const ENEMY_HP := 3.0
 const ENEMY_DPS := 1.0  ## damage per second to a building
 const HEAVY := {"speed": 0.7, "hp": 2.0, "dps": 2.0}  ## how an armoured Rauscher differs, as factors
 const DENT := 0.3  ## what a shot without metal does to armour, as a factor
+const SPREAD := 2  ## tiles round the landing place they come down on, unless the wave says otherwise
 const SHOT_LIFE := 0.35
 const PRIZES := ["outpost", "capsule"]  ## what they are after
 const FRIEND_REACH := 4
@@ -37,7 +38,7 @@ const SHOOTERS := {
 }
 
 var eco: Economy
-var waves: Array = []  ## {at, count}, sorted by time
+var waves: Array = []  ## {at, count, heavy}, sorted by time; see also _land()
 var next_wave := 0
 var landing_tile := -1
 var enemies: Array[Dictionary] = []  ## {id, tile, next, step, hp, phase, timer, target}
@@ -188,7 +189,7 @@ func tick() -> void:
 		return
 	_scout()
 	while next_wave < waves.size() and eco.time >= waves[next_wave]["at"] - 1e-6:
-		_land(wave_size(next_wave), heavies(next_wave))
+		_land(wave_size(next_wave), heavies(next_wave), waves[next_wave])
 		next_wave += 1
 	_update_enemies()
 	_update_shooters()
@@ -216,10 +217,13 @@ func _scout() -> void:
 	landing_tile = Scouts.choose(self, _places)
 
 
-func _land(count: int, heavy: int) -> void:
+## `wave` may say how far they spread and how much harder than usual they are ("might").
+func _land(count: int, heavy: int, wave := {}) -> void:
+	var might: float = wave.get("might", 1.0)
 	# All on one side of the water, or some could never reach the village.
 	var shore := eco.planet.steps_from(landing_tile)
-	var spots := Array(eco.planet.tiles_within(landing_tile, 2)).filter(func(t: int) -> bool: return shore.has(t))
+	var spots := Array(eco.planet.tiles_within(landing_tile, wave.get("spread", SPREAD))).filter(func(t: int) -> bool:
+		return shore.has(t))
 	var placed := 0
 	for t in spots:
 		if placed >= count:
@@ -228,8 +232,8 @@ func _land(count: int, heavy: int) -> void:
 			continue
 		var big := placed < heavy
 		enemies.append({
-			"id": _next_enemy, "tile": t, "next": -1, "step": 0.0, "hp": ENEMY_HP * (HEAVY["hp"] if big else 1.0),
-			"heavy": big,
+			"id": _next_enemy, "tile": t, "next": -1, "step": 0.0, "hp": ENEMY_HP * might * (HEAVY["hp"] if big else 1.0),
+			"heavy": big, "might": might,
 			"phase": Phase.LANDING, "timer": LANDING_TIME + placed * 0.4, "target": -1,
 		})
 		_next_enemy += 1
@@ -261,7 +265,7 @@ func _update_enemies() -> void:
 
 ## Warriors step in front of a post or the ship; otherwise the walls take it.
 func _strike_at(e: Dictionary, target: Dictionary) -> void:
-	var dps: float = ENEMY_DPS * (HEAVY["dps"] if e["heavy"] else 1.0)
+	var dps: float = ENEMY_DPS * (HEAVY["dps"] if e["heavy"] else 1.0) * e.get("might", 1.0)
 	var was_post: bool = target["type"] == "outpost" and target["state"] == Economy.State.ACTIVE
 	if eco.garrison == null or not eco.garrison.defend(target, e, dps):
 		eco.damage(target["id"], dps * Economy.TICK)

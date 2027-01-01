@@ -13,6 +13,7 @@ const STEPS := 9  ## no landing closer to the ship than this walk
 const REST := 2  ## so many of the last places are left out
 const APART := 0.7  ## how far from those the next one is at least (chord)
 const SIGHT := 3  ## tiles; a post this close to their way counts
+const ROOM := 2  ## tiles they keep from roads and houses, whose ground they would poison
 const LONG_WAY := 0.05  ## what a step more on the way weighs, in warriors
 
 
@@ -48,13 +49,23 @@ static func _places(combat: Combat) -> Array[int]:
 		var at := planet.centers[t]
 		var side := posmod(floori(atan2(at.dot(right), at.dot(ahead)) / TAU * SIDES), SIDES)
 		var miss := absf(up.angle_to(at) - FAR)
-		if miss < off.get(side, INF) - 1e-6:
+		if miss < off.get(side, INF) - 1e-6 and _has_room(combat, t, steps):
 			off[side] = miss
 			best[side] = t
 	var out: Array[int] = []
 	out.assign(best.values())
 	out.sort()
 	return out
+
+
+## Whether nothing of the village is close to `tile` and the whole wave fits round it.
+static func _has_room(combat: Combat, tile: int, dry: Dictionary) -> bool:
+	for t in combat.eco.planet.tiles_within(tile, ROOM):
+		if not combat.eco.tile_use(t) in ["", "camp"]:
+			return false
+	var wave: Dictionary = combat.waves[combat.next_wave] if combat.next_wave < combat.waves.size() else {}
+	var spots := Array(combat.eco.planet.tiles_within(tile, wave.get("spread", Combat.SPREAD)))
+	return spots.filter(func(t: int) -> bool: return dry.has(t)).size() >= int(wave.get("count", 0))
 
 
 ## Warriors along the way from `tile`, and a little for its length.

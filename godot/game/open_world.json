@@ -1,0 +1,36 @@
+{
+	"id": 0,
+	"title": "Open World",
+	"intro": "A whole planet to yourself. Build the village you have always wanted: for 15 minutes nobody disturbs you. Then the Fizzers come, and every 3 minutes a stronger wave lands. How long will you hold out?",
+	"planet": {"frequency": 8, "seed": 11},
+	"lake": 4,
+	"vein": 5,
+	"landscape": {
+		"theme": "alpine",
+		"clear": 6,
+		"rivers": [[[1.5, -0.6], [1.35, 0.5], [0.7, 1.5], [-0.5, 1.7], [-1.5, 1.2]]],
+		"ranges": [[[-1.4, -0.9], [-0.9, -1.4], [-0.3, -1.6]], [[0.8, -1.5], [1.3, -1.1]]]
+	},
+	"rocks": [[0.55, -0.35], [-0.5, 0.45]],
+	"stock": {"plank": 40, "stone": 30, "water": 12, "food": 12, "metal": 4},
+	"start": ["well", "woodcutter"],
+	"allowed": [
+		"house", "lab", "outpost", "barracks", "wall", "bridge", "pit", "enricher", "reactor", "mine", "smelter",
+		"woodcutter", "dryer", "quarry", "sawmill", "well", "hunter", "farm"
+	],
+	"goal": {"type": "endless"},
+	"endless": {"calm": 900, "every": 180},
+	"par": 0,
+	"briefing": [
+		{"icon": "house", "text": "15 minutes in peace to build as you like"},
+		{"icon": "wave", "text": "Then a stronger wave every 3 minutes"},
+		{"icon": "star", "text": "Your last wave counts for the leaderboard"}
+	],
+	"people": 9,
+	"crew": {"carrier": 30, "builder": 5, "cleaner": 1},
+	"warriors": 12,
+	"cap": 200,
+	"after": {"smelter": ["mine"], "enricher": ["pit"], "reactor": ["enricher"]},
+	"border": 7,
+	"camps": []
+}

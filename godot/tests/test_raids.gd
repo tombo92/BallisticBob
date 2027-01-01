@@ -59,20 +59,16 @@ func test_waves_land_in_changing_places() -> void:
 func test_scouts_avoid_the_guarded_side() -> void:
 	var lv := _quiet()
 	var first := Scouts.choose(lv.combat, [])
-	var way := lv.combat.attack_path(first)
-	var id := -1
 	lv.eco.border = null  # as if the village reached that far
-	for t in way.slice(way.size() / 2):
-		if lv.eco.site_problem("outpost", t) == "":
-			id = DemoLevel.place_near(lv.eco, "outpost", t)
-			break
+	var id := DemoLevel.place_near(lv.eco, "outpost", lv.combat.attack_path(first)[4])
 	check(id != -1, "a post stands on their way")
 	Level._finish_now(lv.eco, id)
 	lv.eco.buildings[id]["men"] = []
 	for _i in 3:
 		lv.eco.buildings[id]["men"].append({"hp": Garrison.HP, "rank": 0})
 	check(Scouts._risk(lv.combat, first) > 3.0, "that side is guarded now")
-	check(Scouts.choose(lv.combat, []) != first, "so they look for another one")
+	var next := Scouts.choose(lv.combat, [])
+	check(next != first and Scouts._risk(lv.combat, next) < 3.0, "so they come from another one")
 
 
 func test_everybody_lands_on_the_side_that_leads_to_the_village() -> void:

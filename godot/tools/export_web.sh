@@ -28,6 +28,7 @@ echo 4.8.stable > "$TPL/version.txt"
 # the engine lies next to it.
 cp "$HERE/page/boot.js" "$OUT/conquest.boot.js"
 cp "$HERE/page/music.js" "$OUT/conquest.music.js"
+cp "$HERE/page/board.js" "$OUT/conquest.board.js"
 cp "$HERE/page/loading.jpg" "$OUT/conquest.loading.jpg"
 python3 - "$OUT" <<'PY'
 import gzip, sys

@@ -62,7 +62,7 @@ func _foe(dir: Vector3, reach: float) -> Dictionary:
 
 
 static func _force(e: Dictionary) -> float:
-	return Combat.ENEMY_DPS * (Combat.HEAVY["dps"] if e["heavy"] else 1.0)
+	return Combat.ENEMY_DPS * (Combat.HEAVY["dps"] if e["heavy"] else 1.0) * e.get("might", 1.0)
 
 
 func _meet_warrior(w: Dictionary) -> void:
