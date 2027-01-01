@@ -1,7 +1,7 @@
 {
 	"id": 5,
 	"title": "The Ink Forest",
-	"intro": "Somebody else lives on this planet: the Inkcaps. The mushroom woods are holy to them, and the Baron has told them that Bob comes to cut everything down.",
+	"intro": "The cousins of the Glimmers live here: the Inkcaps. The mushroom woods are holy to them, and the Baron has told them that Bob comes to cut everything down.",
 	"planet": {"frequency": 9, "seed": 2},
 	"lake": 4,
 	"landscape": {

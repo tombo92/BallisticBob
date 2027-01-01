@@ -28,3 +28,14 @@ func test_the_logbook_has_a_page_for_every_step() -> void:
 		for type: String in lv.allowed:
 			check(Notes.SAME.get(type, type) in readable, "level %d: a page about the %s" % [n + 1, type])
 	check(Notes.page_for(Level.load_level(1), {"kind": "ship"}) == "ship" and "story" in ids, "the ship has one")
+
+
+func test_a_house_on_the_only_uranium_is_named() -> void:
+	var lv := Level.load_level(3)
+	var vein := Array(lv.eco.planet.terrain).find(Planet.Terrain.VEIN)
+	for t in lv.eco.planet.tiles_within(vein, 2):
+		lv.eco.build_with_road("house", t)
+	var guide := WarGuide.new(lv)
+	check(guide.suggest("pit") == -1, "nowhere to dig")
+	var out := Objective._chapter_build(lv, guide, {"key": "pit", "have": 0, "need": 1})
+	check("Tear something down" in out["text"] and lv.eco.tile_use(out["tile"]) == "building", str(out))

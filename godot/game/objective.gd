@@ -82,6 +82,9 @@ static func _chapter_build(level: Level, guide: Tutorial, task: Dictionary) -> D
 		return _out("wait", Lang.t("Wait: %s") % Lang.t(Names.BUILDINGS[key]), -1)
 	if guide is FrostGuide and guide.suggest(key) == -1:
 		return _no_room(guide, key)
+	if guide != null and Economy.TYPES[key].get("needs_terrain", -1) == Planet.Terrain.VEIN and guide.suggest(key) == -1:
+		return _out("wait", Lang.t("No room for: %s. Tear something down") % Lang.t(Names.BUILDINGS[key]),
+				_beside_the_vein(level), "")
 	var text := Lang.t("Build: %s") % Lang.t(Names.BUILDINGS[key])
 	if int(task["need"]) > 1:
 		text += " (%d/%d)" % [task["have"], task["need"]]
@@ -97,6 +100,15 @@ static func _no_room(guide: FrostGuide, type: String) -> Dictionary:
 	if post != -1:
 		return _out("build", Lang.t("No room for: %s. Widen the border") % Lang.t(Names.BUILDINGS[type]), post, "outpost")
 	return _out("wait", Lang.t("No room for: %s. Tear something down") % Lang.t(Names.BUILDINGS[type]), -1)
+
+
+## A house of Bob's that stands in the way at the only uranium there is.
+static func _beside_the_vein(level: Level) -> int:
+	var vein := Array(level.eco.planet.terrain).find(Planet.Terrain.VEIN)
+	for t in level.eco.planet.tiles_within(vein, 2) if vein != -1 else PackedInt32Array():
+		if level.eco.tile_use(t) == "building":
+			return t
+	return vein
 
 
 static func _place_for(level: Level, guide: Tutorial, type: String) -> int:
