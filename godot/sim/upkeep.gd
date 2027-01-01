@@ -67,5 +67,5 @@ static func builder_coming(eco: Economy, b: Dictionary) -> bool:
 static func way_length(eco: Economy, tile: int) -> int:
 	if eco.flags.has(tile):
 		return 0
-	var to := eco._nearest_flag(tile)
+	var to := Roadworks.nearest_flag(eco, tile)
 	return eco._free_path(tile, to).size() - 1 if to != -1 else -1

@@ -24,6 +24,7 @@ const GROWTH := [
 	[[1, ["glow_rock"], 2.1, 2.3, 0.1], [4, ["glow_rock", "boulder1"], 0.5, 0.9, 0.8]],
 	[[3, ["boulder1", "boulder0", "boulder1"], 0.5, 1.0, 0.95]],
 	[[1, ["lily"], 0.6, 1.0, 0.9]],
+	[[5, ["boulder1", "boulder0", "pebble", "crystal"], 0.35, 0.7, 0.9]],
 ]
 ## What lies in the crater of a crash instead, for each ring of tiles round it.
 const DEBRIS := [
@@ -77,8 +78,9 @@ func _init(eco: Economy, ground: PlanetGround) -> void:
 	_widths.resize(PARTS)
 	for kind in spots:
 		_fields[kind] = _field(kind, spots[kind])
-	_add_butterflies()
-	_add_fish()
+	if eco.frost == null:
+		_add_butterflies()
+		_add_fish()
 	_add_clouds()
 
 
@@ -217,7 +219,7 @@ func _grow_shore(t: int, spots: Dictionary, rng: RandomNumberGenerator) -> void:
 	for i in 70:
 		var side := tangent(up).rotated(up, rng.randf() * TAU)
 		var dir := (up + side * rng.randf_range(0.05, 0.13)).normalized()
-		var h := _ground.height_at(dir, t) - 1.0
+		var h := _ground.bed_at(dir, t) - 1.0
 		if h < SHORE[0] or h > SHORE[1]:
 			continue
 		var kind := "cane" if PlanetGround.noise(dir * 17.0) > 0.52 else "pebble"
@@ -237,14 +239,14 @@ func _grow_rocks(t: int, spots: Dictionary, rng: RandomNumberGenerator) -> void:
 	for i in 40:
 		var side := tangent(up).rotated(up, rng.randf() * TAU)
 		var dir := (up + side * rng.randf_range(0.06, 0.13)).normalized()
-		var h := _ground.height_at(dir, t) - 1.0
+		var h := _ground.bed_at(dir, t) - 1.0
 		if h < SHORE[0] or h > SHORE[1] or PlanetGround.noise(dir * 9.0) > 0.56:
 			continue
 		for k in 3:
 			var near := (dir + side.rotated(up, k * 2.1) * 0.014 * mini(k, 1)).normalized()
 			var size := (rng.randf_range(0.5, 0.8) if k == 0 else rng.randf_range(0.24, 0.4)) * SCALE
 			var kind := "boulder%d" % (rng.randi() % 2)
-			var foot := _ground.height_at(near, t) - 0.002
+			var foot := _ground.bed_at(near, t) - 0.002
 			spots.get_or_add(kind, []).append(stand(near, foot, side.rotated(up, rng.randf() * TAU), size))
 		groups += 1
 		if groups == 3:
@@ -260,7 +262,7 @@ func _grow_jetty(t: int, spots: Dictionary, rng: RandomNumberGenerator) -> void:
 		# Outwards from the middle until the ground comes out of the water.
 		for step in 16:
 			var dir := (up + side * (0.03 + 0.008 * step)).normalized()
-			if _ground.height_at(dir, t) < Lakes.LEVEL:
+			if _ground.bed_at(dir, t) < Lakes.LEVEL:
 				continue
 			var out := (up - dir).slide(dir).normalized()
 			spots.get_or_add("jetty", []).append(stand(dir, Lakes.LEVEL, out, 0.7 * SCALE))
@@ -292,7 +294,7 @@ func _grow(t: int, rows: Array, spots: Dictionary, rng: RandomNumberGenerator, w
 			# The first one is the big one, the others its company.
 			var share := rng.randf() * (1.0 if i == 0 else 0.55)
 			var size: float = lerpf(row[2], row[3], share) * SCALE
-			var high := _ground.height_at(dir, t, when < 0) - 0.001
+			var high := _ground.bed_at(dir, t, when < 0) - 0.001
 			if kind == "lily":
 				high = Lakes.LEVEL + 0.001
 			var xf := stand(dir, high, side.rotated(up, rng.randf() * TAU), size)
@@ -302,7 +304,7 @@ func _grow(t: int, rows: Array, spots: Dictionary, rng: RandomNumberGenerator, w
 			if when != 0:
 				_before.append([kind, spots[kind].size(), gone if when > 0 else xf, gone if when < 0 else xf])
 			elif _ground.ring_of(t) < 99:
-				var flat := Transform3D(xf.basis, dir * (_ground.height_at(dir, t, true) - 0.001))
+				var flat := Transform3D(xf.basis, dir * (_ground.bed_at(dir, t, true) - 0.001))
 				_before.append([kind, spots[kind].size(), flat, xf])
 			if when >= 0:
 				_standing[t].append([kind, spots[kind].size(), xf])

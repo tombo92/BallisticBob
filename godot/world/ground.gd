@@ -7,8 +7,8 @@ extends MeshInstance3D
 
 const FINE := 5  ## splits per edge of a grid triangle
 ## Height over the unit sphere, and how rough it is, per Planet.Terrain.
-const HEIGHT := [0.0, 0.007, 0.042, 0.014, -0.036, 0.05, 0.05, -0.036]
-const ROUGH := [0.004, 0.006, 0.02, 0.008, 0.002, 0.022, 0.03, 0.002]
+const HEIGHT := [0.0, 0.007, 0.042, 0.014, -0.036, 0.05, 0.05, -0.036, 0.004]
+const ROUGH := [0.004, 0.006, 0.02, 0.008, 0.002, 0.022, 0.03, 0.002, 0.006]
 const PAINT := [
 	[Color(0.38, 0.55, 0.23), Color(0.57, 0.68, 0.31)],
 	[Color(0.24, 0.41, 0.22), Color(0.37, 0.49, 0.25)],
@@ -18,6 +18,7 @@ const PAINT := [
 	[Color(0.36, 0.46, 0.36), Color(0.52, 0.68, 0.44)],
 	[Color(0.45, 0.42, 0.42), Color(0.58, 0.54, 0.52)],
 	[Color(0.66, 0.57, 0.38), Color(0.76, 0.67, 0.47)],
+	[Color(0.5, 0.36, 0.22), Color(0.72, 0.5, 0.28)],
 ]
 const EARTH := Color(0.62, 0.52, 0.34)
 const SHORE := Color(0.86, 0.75, 0.52)
@@ -26,7 +27,7 @@ const POOL := Color(0.19, 0.3, 0.3)  ## the ground under a lake
 static var _cache := {}  ## "frequency:terrain:paint:crash" -> mesh, for going back to a level
 
 ## Planet.Terrain -> its layer of Grain.GROUND; 4 is earth, which is what is left.
-const LAYER := [0, 1, 2, 3, 4, 2, 2, 4]
+const LAYER := [0, 1, 2, 3, 4, 2, 2, 4, 4]
 
 ## A crash site: how much each ring of tiles round it is lifted. The floor is
 ## wide enough for the first houses, the third ring is the wall.
@@ -66,6 +67,12 @@ func _init(p: Planet, paint: Array = PAINT, pool := POOL, crash_tile := -1) -> v
 ## Distance of the surface from the planet's middle in direction `dir`;
 ## `tile` is the tile there. `whole` is the ground before the crash.
 func height_at(dir: Vector3, tile: int, whole := false) -> float:
+	var bed := bed_at(dir, tile, whole)
+	return maxf(bed, Lakes.LEVEL + 0.001) if planet.frozen.has(tile) else bed
+
+
+## The same below the ice of a frozen lake.
+func bed_at(dir: Vector3, tile: int, whole := false) -> float:
 	for first in _around[tile]:
 		var a := planet.centers[planet.triangles[first]]
 		var b := planet.centers[planet.triangles[first + 1]]

@@ -19,12 +19,14 @@ const WHY := {
 	"house": "More room, so that more Glimmers can come to a feast.",
 	"wall": "It holds Fizzers up.",
 	"bridge": "It opens the other bank.",
+	"stove": "It warms the ground around it, as long as it gets dried stalks.",
+	"heatwell": "It brings warmth up from the deep, without any fuel.",
 }
 
 ## Where these go is the player's puzzle: the beam of light shows them only for
 ## the very first house of a level.
 const OWN_CHOICE := ["house", "well", "hunter", "farm", "woodcutter", "dryer", "quarry", "sawmill", "mine",
-		"smelter", "pit", "enricher"]
+		"smelter", "pit", "enricher", "stove"]
 const LOOK_AT := 6  ## places it compares
 const FURTHER := 0.05  ## what each place further away costs
 
@@ -73,7 +75,7 @@ func left_to_player(type: String) -> bool:
 ## A free tile close to the capsule where `type` fits and has good neighbours, or -1.
 func suggest(type: String) -> int:
 	var eco := level.eco
-	var key := "%s:%d:%d:%d" % [type, eco.buildings.size(), eco.flags.size(), eco.roads.size()]
+	var key := "%s:%d:%d:%d:%d" % [type, eco.buildings.size(), eco.flags.size(), eco.roads.size(), eco.thaws]
 	if key == _cache_key:
 		return _cache_tile
 	_cache_key = key

@@ -54,6 +54,8 @@ var _stored := {}  ## ware -> what the capsule held in the last frame
 var _road_bar: PanelContainer
 var _road_text: Label
 var _seen_waves := 0
+var _seen_freed := -1
+var _seen_out := 0  ## stoves without fuel
 var _told := {}  ## ids of buildings that were finished and announced
 var _seen_fallen := 0
 var _seen_nests := 0
@@ -166,6 +168,8 @@ static func _guide_for(lv: Level) -> Tutorial:
 			return WaveGuide.new(lv)
 		"conquest":
 			return WarGuide.new(lv)
+		"frost":
+			return FrostGuide.new(lv)
 	return null
 
 
@@ -682,6 +686,21 @@ func _update_music() -> void:
 		Music.play("foe" if foe_view != null and foe_view.active else "village")
 
 
+## Tells when somebody came out of the ice, and when a stove goes out.
+func _update_frost() -> void:
+	var freed := level.eco.frost.freed()
+	if freed > _seen_freed and _seen_freed >= 0:
+		Sfx.play("bonus")
+		notify(Lang.t("The ice breaks: these Glimmers join you"), "glimmer", 4.0)
+	_seen_freed = freed
+	var out := level.eco.buildings.filter(func(b: Dictionary) -> bool:
+		return b["type"] == "stove" and Frost.heats(b) and b["timer"] <= 0.0).size()
+	if out > _seen_out:
+		Sfx.play("no")
+		notify(Lang.t("A stove has gone out: it needs dried stalks"), "stove", 4.0)
+	_seen_out = out
+
+
 ## Turns what happens in the simulation into notices and sounds.
 func _update_events() -> void:
 	var combat := level.combat
@@ -698,6 +717,8 @@ func _update_events() -> void:
 		Sfx.play("no")
 		notify(Lang.t("A Fizzer nest has grown: clean the spot"), "wave", 4.0)
 	_seen_nests = nests
+	if level.eco.frost != null:
+		_update_frost()
 	if level.eco.fallen > _seen_fallen:
 		_seen_fallen = level.eco.fallen
 		Sfx.play("fall")

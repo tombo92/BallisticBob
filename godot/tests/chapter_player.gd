@@ -14,7 +14,7 @@ var _second := 0
 
 func _init(lv: Level) -> void:
 	level = lv
-	_guide = Tutorial.new(lv)
+	_guide = Tutorial.new(lv) if lv.eco.frost == null else FrostGuide.new(lv)
 	_posts = WaveGuide.new(lv)
 
 
@@ -120,10 +120,15 @@ func _build() -> void:
 	if level.army != null and level.chapter >= (2 if level.eco.garrison == null else 1):
 		wanted["barracks"] = 2
 	var asked: Dictionary = level.chapters[level.chapter]["goal"].get("buildings", {})
+	if level.eco.frost != null:
+		wanted["stove"] = _fires()
+		wanted["barracks"] = level.chapter
 	# Watch posts first, as the guide says.
-	wanted["outpost"] = mini(2 + int(level.eco.time / 110.0), 13)
+	wanted["outpost"] = mini(2 + int(level.eco.time / 110.0), 13 if level.eco.frost == null else 3 + int(_shut_out()))
 	var order: Array = ["outpost"] + asked.keys() + wanted.keys()
 	# Without planks nothing is ever built again: that chain comes first.
+	if level.eco.frost != null:
+		order.insert(1, "stove")
 	for type: String in ["sawmill", "dryer", "woodcutter"]:
 		if level.count_placed(type) == 0:
 			order.push_front(type)
@@ -141,10 +146,24 @@ func _build() -> void:
 		var cost: Dictionary = Economy.TYPES[type]["cost"]
 		if not cost.keys().all(func(w: int) -> bool: return level.eco.stored(w) >= cost[w]):
 			continue
-		var tile := _posts.best_post() if type == "outpost" else _guide.suggest(type)
+		var tile := _posts.best_post() if type == "outpost" and not _shut_out() else _guide.suggest(type)
 		# A site right beside Fizzers is torn down before it stands.
 		if tile != -1 and not _foes_near(tile) and level.eco.build_with_road(type, tile) == "":
 			return
+
+
+## The next group in the ice lies beyond the border.
+func _shut_out() -> bool:
+	return _guide is FrostGuide and (_guide as FrostGuide).beyond() != -1
+
+
+## One more stove once those that stand have fuel, until nobody is left in the ice.
+func _fires() -> int:
+	var placed := level.count_placed("stove")
+	var all_burn := level.eco.buildings.all(func(b: Dictionary) -> bool:
+		return b["type"] != "stove" or b["state"] == Economy.State.DESTROYED or b["timer"] > 0.0)
+	var due := placed < mini(12, 2 + int(level.eco.time / 60.0)) and (placed < 3 or not _shut_out())
+	return placed + int(all_burn and due)
 
 
 func _drill(b: Dictionary) -> void:

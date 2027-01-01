@@ -13,6 +13,7 @@ const SPEEDS := [1.0, 3.0]
 var eco: Economy
 var campfire: Campfire  ## null behind the menu
 var ruins: Ruins  ## null in levels without ruins
+var winter: Winter  ## snow and ice, null where it is warm
 var warfront: Warfront  ## Fizzer camps, squads and cleaners, null where there are none
 var level: Level  ## set with show_level(); without it the view runs the M0 demo
 var menu_way := ""  ## the look of the village in the menu, see world/style.gd
@@ -58,6 +59,11 @@ func _ready() -> void:
 	if level != null and (level.army != null or level.eco.blight != null):
 		warfront = Warfront.new(self)
 		add_to_planet(warfront)
+	if level != null and eco.frost != null:
+		winter = Winter.new(self)
+		add_to_planet(winter)
+	else:
+		Snow.clear()
 	hand = Hand.new(self)
 	add_to_planet(hand)
 	_draw_roads(false)
@@ -97,6 +103,8 @@ func _process(delta: float) -> void:
 		campfire.show_state(delta, turn * eye.position)
 	if ruins != null:
 		ruins.show_state(delta, turn * eye.position)
+	if winter != null:
+		winter.show_state(delta, turn * eye.position, turn)
 	if warfront != null:
 		warfront.show_state(delta, sim_part, turn * eye.position, turn * eye.basis)
 

@@ -73,7 +73,7 @@ func test_only_phones_get_the_small_interface() -> void:
 func test_nothing_sticks_out() -> void:
 	for code: String in Lang.ALL:
 		Lang.use(code)
-		for n in Level.COUNT:
+		for n in DirAccess.get_files_at("res://levels").size():  # also those still locked
 			await _nothing_sticks_out(n + 1)
 	Lang.use("en")
 
@@ -141,12 +141,14 @@ func _check_cards(lv: Level, n: int) -> void:
 		lv.chapter = i
 		cards.show_chapter()
 		await _check_inside("chapter %d of %d" % [i, n])
-	cards.show_council()
-	await _check_inside("council %d" % n)
+	if not lv.council.is_empty():
+		cards.show_council()
+		await _check_inside("council %d" % n)
 	if not lv.meeting.is_empty():
 		cards.show_meeting()
 		await _check_inside("meeting %d" % n)
-	lv.choose(Ideas.offers(n)[0])
+	if not Ideas.offers(n).is_empty():
+		lv.choose(Ideas.offers(n)[0])
 	for result in ["won", "lost"]:
 		lv.result = result
 		cards.show_result()

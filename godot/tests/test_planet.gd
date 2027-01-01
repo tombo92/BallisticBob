@@ -40,7 +40,7 @@ func test_terrain_is_deterministic_and_varied() -> void:
 	var kinds := {}
 	for t in a.terrain:
 		kinds[t] = true
-	check(kinds.size() == Planet.Terrain.size() - 3, "all but what only levels lay out: %s" % [kinds.keys()])
+	check(kinds.size() == Planet.Terrain.size() - 4, "all but what only levels lay out: %s" % [kinds.keys()])
 	check(Planet.new(7, 5).terrain != a.terrain, "another seed, another planet")
 
 

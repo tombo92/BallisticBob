@@ -5,6 +5,7 @@ render_mode diffuse_lambert, specular_disabled;
 // how much grass, forest floor, cliff and snow there is, the rest is earth. The
 // pictures are laid on from the three sides, and the paint tints them.
 #include "res://world/bump.gdshaderinc"
+#include "res://world/snow.gdshaderinc"
 
 uniform sampler2DArray grain : filter_linear_mipmap, repeat_enable, hint_default_white;
 uniform sampler2DArray bumps : filter_linear_mipmap, repeat_enable, hint_normal;
@@ -103,6 +104,15 @@ void fragment() {
 		glow = (1.0 - smoothstep(0.004, 0.03, ridge)) * deep * smoothstep(0.42, 0.6, noise(at * 6.0 + 2.0));
 		float torn = smoothstep(0.25, 0.6, mark.y + 0.45 * (noise(at * 34.0) - 0.5));
 		paint = mix(paint, soil, torn);
+	}
+	float white = 0.0;
+	if (snowy > 0.5) {
+		// Ragged at the edge, blown thin over what sticks out; wet where it just went.
+		float rag = noise(at * 26.0) * 0.6 + noise(at * 61.0) * 0.4;
+		float much = snow_at(normalize(at));
+		white = smoothstep(0.42, 0.62, much + 0.36 * (rag - 0.5)) * (1.0 - 0.35 * cover.b * smoothstep(0.5, 0.8, rag));
+		paint *= 1.0 - 0.3 * smoothstep(0.02, 0.4, much);
+		paint = mix(paint, vec3(0.72, 0.8, 0.92) * (0.86 + 0.16 * rag), white);
 	}
 	float wave = pool > 0.01 ? noise(at * 30.0 + vec3(TIME * 0.35, TIME * 0.2, 0.0)) : 0.0;
 	ALBEDO = paint;

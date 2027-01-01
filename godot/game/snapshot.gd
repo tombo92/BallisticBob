@@ -77,6 +77,8 @@ static func restore(level: Level, bytes: PackedByteArray) -> bool:
 	# What is only worked out from the rest is worked out again.
 	for tile: int in level.eco.bridged:
 		level.eco.planet.terrain[tile] = Planet.Terrain.FORD
+	if level.eco.frost != null:
+		level.eco.frost.freeze()
 	level.eco._routes_dirty = true
 	level.eco.sites.touch()
 	level.eco.sites.changes += 1
@@ -104,6 +106,8 @@ static func _parts(level: Level) -> Dictionary:
 		out["border"] = level.eco.border
 	if level.eco.garrison != null:
 		out["garrison"] = level.eco.garrison
+	if level.eco.frost != null:
+		out["frost"] = level.eco.frost
 	if level.eco.blight != null:
 		out["blight"] = level.eco.blight
 	return out

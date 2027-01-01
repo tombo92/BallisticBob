@@ -105,6 +105,10 @@ static func from_data(data: Dictionary) -> Level:
 		DemoLevel.add_vein(lv.eco.planet, home, int(data["vein"]))
 	if data.has("landscape"):
 		Landscape.apply(lv.eco.planet, home, data["landscape"])
+	if data.has("frost"):
+		for at: Array in data["frost"].get("springs", []):
+			DemoLevel.add_spring(lv.eco.planet, Landscape.place(lv.eco.planet, home, at))
+		lv.eco.frost = Frost.new(lv.eco, data["frost"].get("sleepers", []))
 	var stock: Dictionary = data.get("stock", {})
 	for key in stock:
 		lv.eco.capsule()["stock"][WARE_KEYS[key]] = int(stock[key])
@@ -112,6 +116,10 @@ static func from_data(data: Dictionary) -> Level:
 		var id := DemoLevel.place_near(lv.eco, type, home)
 		if id != -1:
 			_finish_now(lv.eco, id)
+			if type == "stove":  # it has been burning for a while, and the next house wants its warmth
+				lv.eco.buildings[id]["stock"][Economy.Ware.DRIED] = Economy.INPUT_BUFFER
+				lv.eco.buildings[id]["wanted"][Economy.Ware.DRIED] = 0
+				lv.eco.frost.tick()
 	# What stood here before has been walked to for a while.
 	for road in lv.eco.roads:
 		road["wear"] = Roadworks.WEAR[1]
@@ -241,6 +249,8 @@ func tick() -> void:
 	if result != "":
 		return
 	eco.tick()
+	if eco.frost != null:
+		eco.frost.tick()
 	power.tick()
 	needs.tick()
 	if ship != null:
