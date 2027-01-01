@@ -62,6 +62,8 @@ godot/
             plant_field.gd (only the plants in sight), roads.gd, warm_up.gd;
             lakes.gd (the water); houses.gd, farmstead.gd, creatures.gd, crowd.gd (many figures in one draw),
             folk.gd (natives, suits, arms, tools), bob.gd (Bob and his body),
+            idlers.gd (who has no work: free Glimmers, builders, cleaners and
+            carriers meet on free meadows) and pranks.gd (what they get up to there),
             teacher.gd (Bob in the village and his lessons), settlement.gd (keeps it all in step
             with the economy), village.gd (gardens and solar fields),
             sky_planet.gd (a planet seen in the sky) with foe_planet.gd and
@@ -74,8 +76,8 @@ godot/
   tests/    headless test runner
   films/    the opening film as a video, made by tools/film/make.sh; not in the pack
   page/     the page around the game: loading picture, start script (boot.js)
-  tools/    export_web.sh, shot_level.gd, icon_sheet.gd, folk_sheet.gd and
-            model_sheet.gd (screenshots)
+  tools/    export_web.sh, shot_level.gd, icon_sheet.gd, folk_sheet.gd,
+            model_sheet.gd and prank_sheet.gd (screenshots)
 ```
 
 ## Puzzles

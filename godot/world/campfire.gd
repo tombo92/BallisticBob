@@ -21,18 +21,21 @@ func _init(view: PlanetView) -> void:
 	_crowd.add_kind("ring", Homestead.mesh("fire_ring"), Materials.shaded("solid"))
 
 
+## The tile beside the ship on which the fire burns: the first free one.
+static func tile_by(eco: Economy) -> int:
+	var near := eco.planet.neighbours[eco.capsule()["tile"]]
+	for n in near:
+		if eco.tile_use(n) == "":
+			return n
+	return near[0]
+
+
 func show_state(delta: float, eye: Vector3) -> void:
 	_clock += delta
 	_folk.clock = _clock
 	var people := _view.eco.people
-	var home: int = _view.eco.capsule()["tile"]
-	var middle: Vector3 = _view.planet.centers[home]
-	var open: int = _view.planet.neighbours[home][0]
-	for n in _view.planet.neighbours[home]:
-		if _view.eco.tile_use(n) == "":
-			open = n
-			break
-	var up: Vector3 = middle.slerp(_view.planet.centers[open], 0.95).normalized()
+	var middle: Vector3 = _view.planet.centers[_view.eco.capsule()["tile"]]
+	var up: Vector3 = middle.slerp(_view.planet.centers[tile_by(_view.eco)], 0.95).normalized()
 	var foot: Vector3 = up * (_view.ground.height_at(up, _view.nearest_tile(up)) + LIFT)
 	var feast := people.rest_until > 0.0 and _view.eco.time < people.rest_until - people.rest + DANCE
 	_crowd.begin()

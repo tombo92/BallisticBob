@@ -26,6 +26,7 @@ var flora: Flora
 var timers: Timers
 var sim_part := 0.0  ## how far the next step of the simulation is, 0..1
 var _sim_time := 0.0
+var _sides: Array[Plane] = []
 var _road_nodes: Array[MeshInstance3D] = []  ## one per road of the simulation, null once it is gone
 
 
@@ -95,7 +96,8 @@ func _process(delta: float) -> void:
 	_draw_roads(true)
 	var turn := _pivot.basis.inverse()
 	var eye := _camera if film_camera == null else film_camera
-	flora.look_from(turn * eye.position, _sides_of(eye))
+	_sides = _sides_of(eye)
+	flora.look_from(turn * eye.position, _sides)
 	settlement.show_state(delta, sim_part, turn * eye.position, turn * eye.basis)
 	timers.show_state(eco)
 	timers.visible = film_camera == null
@@ -131,6 +133,11 @@ func _spot_of(tile: int) -> Vector3:
 func is_behind_ship(tile: int) -> bool:
 	var gap := _pivot.basis * (planet.centers[tile] - eco.sites.spot(eco.capsule()["tile"]))
 	return absf(gap.x) < 0.17 and gap.y > 0.0 and gap.y < 0.36
+
+
+## The sides of the picture drawn last, see _sides_of().
+func sides() -> Array[Plane]:
+	return _sides
 
 
 ## The four sides of the camera's picture, seen from the planet. They point out.

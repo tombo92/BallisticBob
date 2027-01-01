@@ -13,7 +13,6 @@ const RUBBLE_TIME := 25.0
 const HEAVY := 1.4  ## size of a Rauscher in armour
 const BOLT_TIME := 0.2  ## seconds a shot flies
 const PUSH := -1.15  ## arms stretched to the handles of a cart
-const STROLLERS := 10  ## most villagers who are just out for a walk
 const WARES := ["log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel", "dried"]
 const HEARTS := ["wreck", "wreck_patched", "raised"]  ## Bob's ship after each step of its repair
 const SMOKE := Color(1.0, 0.98, 1.0, 0.85)
@@ -40,6 +39,7 @@ var _view: PlanetView
 var folk: Folk
 var teacher: Teacher
 var _welcome: Welcome  ## the first glimmers who come to look, null in later levels
+var idlers: Idlers  ## those without work, null where nobody is counted
 var industry: Industry
 var _arsenal: Arsenal  ## cannons and ships at work, null without a war
 var _eco: Economy
@@ -100,6 +100,8 @@ func _init(view: PlanetView) -> void:
 	_friend = Friend.new(view, crowd, folk)
 	industry = Industry.new(self, _eco)
 	crowd.add_signs()
+	if view.level != null and _eco.people != null:
+		idlers = Idlers.new(self, view)
 	if view.level != null and view.level.number == 1:
 		_welcome = Welcome.new(view, folk)
 	if view.level != null and view.level.conquest != null:
@@ -209,9 +211,10 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 		_bridge(tile)
 	for i in _eco.roads.size():
 		_carrier(i)
-	var idle := _eco.people.free if _eco.people != null else STROLLERS
-	for i in mini(mini(STROLLERS, idle), _eco.roads.size() * 2):
+	for i in mini(Idlers.walkers(_eco), _eco.roads.size() * 2):
 		_stroller(i)
+	if idlers != null and landed and (_welcome == null or not _eco.roads.is_empty()):
+		idlers.show_all(delta, _welcome == null, eye)
 	for w in _eco.builders:
 		_builder_on_the_way(w)
 	for w in _eco.porters:

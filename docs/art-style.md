@@ -68,6 +68,9 @@ rules come from the ai-toolchain (`skills/game-art`, design checks of the
 - The Glimmer are a mushroom folk (`world/glimmer.gd`): a broad flat cap, under it
   a face in the shadow with two warm lights, a pleated robe. Calm and grown up,
   never cute: no big eyes, no cheeks, no hopping. They walk with even steps.
+- Without work they are bored, and then they do absurd things with a straight face
+  (`world/pranks.gd`): towers, dominoes, cart races, curling. While Fizzers are
+  about, all that is to be seen of them is the cap.
 - In level 1 the cap has grown and the robe is brown; whoever has learned a job
   carries a tool bag and a lamp. From level 2 on cap and suit are made of metal.
 - The band round the cap, belt and cuffs tell the job. Only warriors have the
