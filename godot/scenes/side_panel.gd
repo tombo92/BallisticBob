@@ -8,6 +8,7 @@ signal closed
 signal message(text: String, icon: String)
 signal road_wanted(flag: int)
 signal research_wanted(id: String)  ## the puzzle a building waits for
+signal work_wanted(id: int)  ## the building site whose machine is missing
 
 const WIDTH := 326.0
 const MARGIN := 10.0
@@ -532,9 +533,13 @@ func _open_building(b: Dictionary) -> void:
 	_add_pause(b)
 	if Economy.TYPES[b["type"]]["output"] != -1 and b["state"] == Economy.State.ACTIVE:
 		_pages["store"].add_child(GrowSigns.carry_button(level.eco, b, _reopen))
+	if is_riddle(level.eco, b):
+		var help := UiKit.action(Lang.t("Work it out together"), "hammer", func() -> void: work_wanted.emit(b["id"]), true)
+		help.name = "Work"
+		store.add_child(help)
 	if b["state"] == Economy.State.CONSTRUCTION:
 		store.add_child(GrowSigns.first_button(level.eco, b, _reopen))
-	_built_for = GrowSigns.state_key(b)
+	_built_for = GrowSigns.state_key(b, is_riddle(level.eco, b))
 	var about := UiKit.paragraph(Lang.t(Names.BUILDING_INFO[b["type"]]), INNER, 14, Palette.TEXT_DIM)
 	_pages["info"].add_child(about)
 	_health = Meter.new("heart", Palette.GOOD, INNER)
@@ -765,7 +770,7 @@ func _refresh_building() -> void:
 		if b.get("walk", 1.0) > 1.0:
 			_holds.text += "\n" + Lang.t("Long way to work: %d%% slower") % roundi((1.0 - 1.0 / b["walk"]) * 100.0)
 	_holds.visible = _holds.text != ""
-	if _built_for != GrowSigns.state_key(b):
+	if _built_for != GrowSigns.state_key(b, is_riddle(level.eco, b)):
 		_reopen()
 		return
 	if _upgrade_text != null and Upgrades.is_growing(b):
@@ -810,7 +815,10 @@ static func seconds_left(eco: Economy, b: Dictionary) -> float:
 	if b["state"] == Economy.State.CONSTRUCTION:
 		var built: float = b["progress"]
 		pace = eco.build_speed * eco.vigor
-		return (1.0 - built) * spec["build_time"] / pace if built > 0.0 and pace > 0.0 else -1.0
+		if built <= 0.0 or pace <= 0.0:
+			return -1.0
+		var trying: float = Craft.TINKER - b.get("tinker", 0.0) if is_riddle(eco, b) else 0.0
+		return (1.0 - built) * spec["build_time"] / pace + trying / eco.vigor
 	pace *= eco.work_speed * eco.current * Upgrades.work(b) / b.get("walk", 1.0)
 	if spec["output"] == -1 or b["timer"] <= 0.0 or b.get("paused", false) or Upgrades.is_growing(b) \
 			or pace <= 0.0:
@@ -909,6 +917,11 @@ static func _arms_text(b: Dictionary, empty: bool) -> String:
 		Lang.t("Waiting for planks") if waits else Lang.t("Building the next one")]
 
 
+## Is this a building site whose machine nobody knows yet?
+static func is_riddle(eco: Economy, b: Dictionary) -> bool:
+	return not b.is_empty() and b["state"] == Economy.State.CONSTRUCTION and eco.unknown.has(b["type"])
+
+
 static func _site_text(eco: Economy, b: Dictionary) -> String:
 	var missing := []
 	var cost: Dictionary = Economy.TYPES[b["type"]]["cost"]
@@ -917,6 +930,8 @@ static func _site_text(eco: Economy, b: Dictionary) -> String:
 			missing.append(Names.count(w, cost[w] - b["delivered"][w]))
 	if not missing.is_empty():
 		return Lang.t("Waiting for ") + Lang.t(" and ").join(missing)
+	if b["builder_here"] and is_riddle(eco, b) and b["progress"] >= Craft.HOLD:
+		return Lang.t("Only the machine is missing. The Glimmers are trying things out.")
 	if b["builder_here"]:
 		return Lang.t("Being built")
 	if Upkeep.builder_coming(eco, b):

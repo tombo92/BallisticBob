@@ -39,6 +39,13 @@ const PLACES := {
 	"farm": "And now food! A garden wants open meadow and the pump close by, but no dust.",
 	"outpost": "The yellow posts are your border. A watch post widens it and guards us. Build one near the edge.",
 }
+## The machine that is still missing at a building site.
+const WORKS := {
+	"well": "A pump needs pipes! Tap the building site and let's put them together. Or let the Glimmers tinker alone.",
+	"sawmill": "The saw doesn't turn yet. Tap the building site, we need gears!",
+	"quarry": "How do we lift such heavy rocks? Tap the building site and help with the crane.",
+	"outpost": "The beacon is still dark. Tap the building site and turn the mirrors.",
+}
 ## What Bob talks about once a building is placed.
 const AFTER := {
 	"well": ["watch", "speed"], "woodcutter": ["people"], "sawmill": ["chain", "around"],
@@ -73,8 +80,9 @@ func _lesson() -> Dictionary:
 				return _talk(id)
 	var need: Dictionary = level.goal["buildings"]
 	for type: String in need:
-		if level.count_placed(type) < int(need[type]):
-			return _place(type)
+		var first := _place(type) if level.count_placed(type) < int(need[type]) else _riddle(type)
+		if not first.is_empty():
+			return first
 		for id in AFTER.get(type, []):
 			if not _passed(id):
 				return _talk(id)
@@ -82,6 +90,16 @@ func _lesson() -> Dictionary:
 		var seen: String = Lang.t("The ship flies again, but the Fizzers have seen it! Your watch post holds them off.")
 		return _tell("raid", seen, {})
 	return _ship()
+
+
+## The machine of a house that was just placed is still missing.
+func _riddle(type: String) -> Dictionary:
+	if not level.eco.unknown.has(type):
+		return {}
+	for b in level.eco.buildings:
+		if b["type"] == type and b["state"] == Economy.State.CONSTRUCTION:
+			return _tell("work_" + type, WORKS[type], {"tile": b["tile"], "hand": "tap"})
+	return {}
 
 
 ## A job waits and nobody is free: a house if the village is full, then a feast.
@@ -131,9 +149,6 @@ func _place(type: String) -> Dictionary:
 		if choosing != type:
 			text = Lang.t("First choose: %s.") % Lang.t(Names.BUILDINGS[type])
 		var id := "choose_" + type
-		if choosing == type and type in level.locked:
-			id = "research_" + type
-			text = Lang.t("The Glimmers can't build that yet. Tap “Solve puzzle” and work it out together.")
 		return _tell(id, text, {"type": type, "tile": tile, "point": "build" if choosing == type else type})
 	var own := left_to_player(type)
 	return _tell("place_" + type, PLACES[type], {"type": type, "tile": tile, "hand": "" if own else "tap", "own": own})

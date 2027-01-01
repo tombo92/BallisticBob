@@ -31,11 +31,12 @@ var guide := ""  ## which guide leads through the level: "", "first", "waves" or
 var reward := {}  ## {id, text}: what winning gives in every level from then on
 var result := ""  ## "", "won" or "lost"
 var par := 0.0  ## seconds for the time star; time is a bonus, never a way to lose
-## What has been researched, for the stages of buildings and the war engines;
+## What has been researched, for the machines at the building sites, the stages of buildings and the war engines;
 ## null: nothing asks for it.
 var research: Variant = null:
 	set(known):
 		research = known
+		eco.unknown = Workpieces.unknown(self, known) if known != null else {}
 		if army != null:
 			army.kinds = Army.BASIC + engines.filter(func(id: String) -> bool: return known != null and id in known)
 var engines: Array = []  ## war engines that fit this level, once they are researched

@@ -26,11 +26,14 @@ func show_state(eco: Economy) -> void:
 		var left: float = b["upgrade_left"] / eco.vigor / eco.grow_speed if growing else SidePanel.seconds_left(eco, b)
 		if drilling and not growing:
 			left = (Army.DRILL - b["drilled"]) / eco.vigor / _view.level.army.drill_speed
-		if left < 0.0:
+		var riddle := SidePanel.is_riddle(eco, b)
+		if left < 0.0 and not riddle:
 			continue
 		var spec: Dictionary = Economy.TYPES[b["type"]]
 		var site: bool = b["state"] == Economy.State.CONSTRUCTION
 		var share: float = b["progress"] if site else b["timer"] / maxf(spec["cycle"], 1.0)
+		if riddle:
+			share = 1.0 - b.get("tinker", 0.0) / Craft.TINKER
 		if growing:
 			share = 1.0 - b["upgrade_left"] / Upgrades.takes(Upgrades.stage(b) + 1)
 		elif drilling:
@@ -39,7 +42,9 @@ func show_state(eco: Economy) -> void:
 		(ring["ring"] as ShaderMaterial).set_shader_parameter("share", clampf(share, 0.0, 1.0))
 		(ring["ring"] as ShaderMaterial).set_shader_parameter("tint",
 				Palette.ACCENT if site or growing else Palette.CRYSTAL)
-		var words := str(ceili(left / Economy.PACE))
+		# A question mark that breathes: here the player can help.
+		var words := "?" if riddle else str(ceili(left / Economy.PACE))
+		ring["node"].scale = Vector3.ONE * (2.1 + 0.2 * sin(eco.time * 4.0) if riddle else 1.0)
 		if (ring["text"] as Label3D).text != words:
 			ring["text"].text = words
 		ring["node"].visible = true

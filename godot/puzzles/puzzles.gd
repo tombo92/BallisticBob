@@ -1,34 +1,37 @@
 class_name Puzzles
 extends RefCounted
-## The puzzles of the game and what each of them researches. A building can be
-## built once its puzzle was solved; that is remembered for every level
-## (Progress.researched). A puzzle opens with its level.
+## The puzzles of the workshop and what each of them researches. A building
+## of the later levels can be built once its puzzle was solved; that is
+## remembered for every level (Progress.researched). A puzzle opens with its
+## level. The buildings of level 1 are not locked: their machines are put
+## together at the building site (puzzles/workpieces.gd).
 
 const BANK := "res://puzzles/bank.json"
 const BUILD_BONUS := 1.25  ## how much faster everyone builds after "drone"
 
-## `unlocks` are building types, "drone" is the research of general use.
+## `unlocks` are building types, "drone" is the research of general use. Those
+## without any open an age (AGES) or are there for the fun of it.
 ## `cost` is what a hint takes from the store, in planks.
 const ALL: Array[Dictionary] = [
 	{"id": "pipes", "name": "Pipe Network", "topic": "Hydraulics", "level": 1, "cost": 1, "icon": "h_well",
-		"unlocks": ["well"],
+		"unlocks": [],
 		"rule": "Tap a pipe to turn it. The water has to reach every piece and may not leak anywhere."},
 	{"id": "gears", "name": "Gear Works", "topic": "Mechanics", "level": 1, "cost": 2, "icon": "motor",
-		"unlocks": ["sawmill"],
+		"unlocks": [],
 		"rule": "Drag gears onto the pegs to connect the motor with the saw. It has to turn the way of the arrow. " \
 			+ "Every gear on a peg has to move. One gear is left over."},
 	{"id": "trees", "name": "Felling Plan", "topic": "Statics", "level": 1, "cost": 1, "icon": "shroom0",
-		"unlocks": ["woodcutter", "dryer", "hunter", "house"],
+		"unlocks": [],
 		"rule": "Swipe from a mushroom towards where it shall fall. Its number says how far it reaches and takes others " \
 			+ "with it. No house may be hit. Three blows."},
 	{"id": "seesaw", "name": "Seesaw", "topic": "Law of the lever", "level": 1, "cost": 1, "icon": "block",
-		"unlocks": ["quarry", "wall", "bridge"],
+		"unlocks": [],
 		"rule": "Drag all the stones onto the beam until it rests level. Further out, a stone weighs more."},
-	{"id": "garden", "name": "Flower Breeding", "topic": "Genetics", "level": 1, "cost": 2, "icon": "flower_pink",
+	{"id": "garden", "name": "Flower Breeding", "topic": "Genetics", "level": 2, "cost": 2, "icon": "flower_pink",
 		"unlocks": ["farm"],
 		"rule": "Breed the wanted flower. Colour: RR red, Rr pink, rr white. Size: one G is enough to be tall."},
-	{"id": "light", "name": "Light Path", "topic": "Optics", "level": 1, "cost": 3, "icon": "h_outpost",
-		"unlocks": ["outpost", "barracks"],
+	{"id": "light", "name": "Light Path", "topic": "Optics", "level": 2, "cost": 3, "icon": "h_outpost",
+		"unlocks": ["barracks"],
 		"rule": "Drag three mirrors onto the field. Every crystal needs light of its colour. Filters colour the " \
 			+ "beam, the splitter makes two of one."},
 	{"id": "sonar", "name": "Echo Sounder", "topic": "Geophysics", "level": 2, "cost": 2, "icon": "ore",
@@ -76,9 +79,10 @@ static func for_type(type: String) -> Dictionary:
 	return {}
 
 
-## Buildings nobody has to research: how to keep a fire going everybody knows,
-## and the guide of the frozen moon shows the hot springs.
-const FREE := ["stove", "heatwell"]
+## Buildings nobody has to research: what the glimmers have always done, how to
+## pile up stones, how to keep a fire going; and the guide of the frozen moon
+## shows the hot springs.
+const FREE := ["house", "woodcutter", "dryer", "hunter", "wall", "bridge", "stove", "heatwell"]
 
 
 ## The types of `level` that still wait for their puzzle. What stands there from

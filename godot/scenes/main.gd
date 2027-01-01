@@ -12,7 +12,9 @@ var progress: Progress
 var view: PlanetView
 var ui: CanvasLayer
 var film: Opening  ## while it runs
-var workshop: PuzzleScreen  ## while a puzzle or their list is open
+var workshop: PuzzleScreen  ## while a puzzle is open
+var work: WorkScreen  ## while a machine is put together
+var map: MapScreen  ## while the player looks at what the village knows
 var current_level: Level
 var starts_with_film := true  ## tools and tests that want the menu at once clear this
 var iris := Iris.new()
@@ -49,9 +51,12 @@ func _clear() -> void:
 	for n in [ui, film, view]:
 		if n != null:
 			n.queue_free()
-	if workshop != null:
-		workshop.queue_free()
-		workshop = null
+	for n in [workshop, work, map]:
+		if n != null:
+			n.queue_free()
+	workshop = null
+	work = null
+	map = null
 	ui = null
 	film = null
 	view = null
@@ -140,26 +145,82 @@ func show_menu() -> void:
 	language.name = "Language"
 	language.pressed.connect(switch_language)
 	corner.add_child(language)
-	var puzzles := UiKit.button(Lang.t("Puzzles"), false, 120.0)
-	puzzles.name = "Puzzles"
-	puzzles.pressed.connect(open_workshop)
-	corner.add_child(puzzles)
-	corner.move_child(puzzles, 0)
+	var knowledge := UiKit.button(Lang.t("Knowledge"), false, 130.0)
+	knowledge.name = "Knowledge"
+	knowledge.pressed.connect(open_map)
+	corner.add_child(knowledge)
+	corner.move_child(knowledge, 0)
 	corner.add_child(_menu_sound)
 	root.add_child(corner)
 
 
-## All puzzles the player has reached, from the menu.
-func open_workshop() -> void:
-	_add_workshop(PuzzleScreen.new(progress.unlocked, progress.researched))
+## What the village knows, from the menu or after `fresh` was learned in a level.
+func open_map(fresh := "") -> void:
+	if map != null:
+		return
+	if current_level != null:
+		_freeze(true)
+	map = MapScreen.new(progress.unlocked, progress.researched, current_level == null, fresh)
+	map.play.connect(_replay)
+	map.puzzle.connect(open_puzzle)
+	map.closed.connect(func() -> void:
+		map = null
+		if current_level != null:
+			_freeze(false))
+	add_child(map)
 
 
 ## The one puzzle a building of the running level waits for; the level waits.
 func open_puzzle(id: String) -> void:
-	_freeze(true)
-	var screen := PuzzleScreen.new(progress.unlocked, progress.researched, current_level)
-	screen.only(id)
-	_add_workshop(screen)
+	if current_level != null:
+		_freeze(true)
+	_add_workshop(PuzzleScreen.new(id, progress.researched, current_level))
+
+
+## The machine of a building site: the camera dives down to it, the clock waits.
+func open_work(id: int) -> void:
+	if work != null or view == null or current_level == null:
+		return
+	var b: Dictionary = current_level.eco.buildings[id]
+	var was_paused: bool = view.paused
+	view.paused = true
+	ui.visible = false
+	ui.process_mode = Node.PROCESS_MODE_DISABLED
+	view.marks.visible = false
+	work = WorkScreen.new(b["type"], CloseUp.new(view, b))
+	work.solved.connect(func(type: String) -> void:
+		_learn(type)
+		view.settlement.cheer = 6.0
+		view.paused = false)  # the house is finished before the player's eyes
+	work.closed.connect(func(to_map: bool) -> void:
+		var done := work.work.done
+		work = null
+		view.paused = was_paused
+		view.marks.visible = true
+		ui.visible = true
+		ui.process_mode = Node.PROCESS_MODE_INHERIT
+		if to_map:
+			open_map(b["type"])
+		elif not done:
+			(ui as GameUI).panel.open(b["tile"]))
+	add_child(work)
+
+
+## Once more for the fun of it, from the map in the menu.
+func _replay(type: String) -> void:
+	if work != null:
+		return
+	work = WorkScreen.new(type)
+	work.closed.connect(func(_to_map: bool) -> void: work = null)
+	add_child(work)
+
+
+## The village knows how `type` works, in this level and all others.
+func _learn(type: String) -> void:
+	if not type in progress.researched:
+		progress.researched.append(type)
+	progress.save()
+	current_level.research = progress.researched
 
 
 ## Stops planet, clock and interface, or lets them go on as they were. The
@@ -177,7 +238,9 @@ func _add_workshop(screen: PuzzleScreen) -> void:
 	workshop.solved.connect(_on_researched)
 	workshop.closed.connect(func() -> void:
 		workshop = null
-		if current_level != null:
+		if map != null:
+			map.refresh()
+		elif current_level != null:
 			_freeze(false))
 	add_child(workshop)
 
@@ -298,6 +361,8 @@ func _show_ui(greet: bool) -> void:
 		_through_iris(start_level.bind(n)))
 	game_ui.sound_toggled.connect(toggle_sound)
 	game_ui.puzzle_wanted.connect(open_puzzle)
+	game_ui.work_wanted.connect(open_work)
+	game_ui.found_out.connect(_learn)
 	ui = game_ui
 	add_child(ui)
 

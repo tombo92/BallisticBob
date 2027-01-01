@@ -5,6 +5,8 @@ extends RefCounted
 
 const PRACTICE := 0.2  ## how much faster each building of a kind goes up than the one before
 const MASTERY := 5  ## buildings of a kind after which nobody gets faster any more
+const HOLD := 0.8  ## how far a house gets while nobody knows its machine
+const TINKER := 66.0  ## seconds of village time until they find out alone: two minutes at 1x
 
 
 ## Somebody who knows the job works in `b`, or it needs nobody.
@@ -19,6 +21,14 @@ static func is_manned(eco: Economy, b: Dictionary) -> bool:
 ## Nobody here has built a `type` yet: Bob shows how it is done.
 static func is_lesson(eco: Economy, type: String) -> bool:
 	return not eco.known.has(type)
+
+
+## The house stands but for its machine: the glimmers try until it runs.
+static func tinker(eco: Economy, b: Dictionary, seconds: float) -> void:
+	b["tinker"] = b.get("tinker", 0.0) + seconds
+	if b["tinker"] >= TINKER:
+		eco.unknown.erase(b["type"])
+		eco.taught.append(b["type"])
 
 
 ## How fast a `type` goes up by now: the more of them, the quicker.
