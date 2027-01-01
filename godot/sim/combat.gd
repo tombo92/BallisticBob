@@ -59,6 +59,7 @@ var friend := false  ## a Rauscher lives in the village and helps (Meetings)
 var crystal := false  ## a Crystallite sits by the ship and helps, on this planet only
 
 var scouting := false  ## they look for the weakest side before every wave, see Scouts
+var careless := 0  ## so many waves still land where most warriors stand, before they learn to look
 var seized: Array = []  ## tiles of watch posts that a party has just taken, for Raids
 
 var _scouted := -1  ## the wave that the landing place was chosen for
