@@ -131,6 +131,7 @@ func show_menu() -> void:
 		box.add_child(b)
 		UiKit.arrive(b, n + 2)
 	root.add_child(box)
+	_add_open_world(root, Level.COUNT + 2)
 	_menu_sound = UiKit.icon_button("sound" if Sfx.on else "mute")
 	_menu_sound.pressed.connect(toggle_sound)
 	var corner := UiKit.row(8)
@@ -152,6 +153,25 @@ func show_menu() -> void:
 	corner.move_child(knowledge, 0)
 	corner.add_child(_menu_sound)
 	root.add_child(corner)
+
+
+## The open world lies at the lower right, beside the story.
+func _add_open_world(root: Control, order: int) -> void:
+	var tile := OpenWorldTile.new(progress)
+	tile.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	tile.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	tile.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	tile.offset_right = -12
+	tile.offset_bottom = -12
+	tile.entered.connect(func() -> void: _through_iris(start_level.bind(Level.OPEN)))
+	tile.board_wanted.connect(func() -> void:
+		var cards := Cards.new(null)
+		cards.progress = progress
+		cards.went_on.connect(cards.queue_free)
+		root.add_child(cards)
+		cards.show_board())
+	root.add_child(tile)
+	UiKit.arrive(tile, order)
 
 
 ## What the village knows, from the menu or after `fresh` was learned in a level.
@@ -334,6 +354,8 @@ func start_level(number: int) -> void:
 	if current_level == null:
 		show_menu()
 		return
+	if current_level.endless != null:
+		current_level.endless.record = progress.best_wave
 	Snapshot.resume(current_level)
 	current_level.locked = Puzzles.locked(current_level, progress.researched)
 	current_level.research = progress.researched
@@ -352,6 +374,7 @@ func _show_planet() -> void:
 func _show_ui(greet: bool) -> void:
 	var game_ui: GameUI = PhoneUI.new(current_level, view) if UiKit.small else GameUI.new(current_level, view)
 	game_ui.greet = greet
+	game_ui.progress = progress
 	game_ui.leave_requested.connect(func() -> void: _through_iris(show_menu))
 	game_ui.level_requested.connect(func(n: int) -> void:
 		# "Restart" and "Again" begin afresh.
@@ -376,6 +399,8 @@ func _notification(what: int) -> void:
 func _keep_run() -> void:
 	_unsaved = 0.0
 	if current_level != null and film == null:
+		if current_level.endless != null:
+			progress.record_wave(current_level.endless.reached())
 		Snapshot.keep(current_level)
 
 
