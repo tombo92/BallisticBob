@@ -12,8 +12,8 @@ static func of(level: Level, guide: Tutorial) -> Dictionary:
 	if level.result != "" or level.endless != null:
 		return {}  # in the open world nobody says what to do
 	if level.goal["type"] == "chapters":
-		var need := _in_need(level, guide)
-		return _chapter(level, guide) if need.is_empty() else need
+		var urgent := _in_need(level, guide)
+		return _chapter(level, guide) if urgent.is_empty() else urgent
 	var need: Dictionary = level.goal.get("buildings", {})
 	for type: String in need:
 		var placed := level.count_placed(type)
