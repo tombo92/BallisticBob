@@ -101,6 +101,15 @@ static func next_to_clear(eco: Economy, b: Dictionary) -> int:
 	return _nearest(eco, b, CLEARS[b["type"]], REACH + (0 if b["type"] == "mine" else FURTHER))
 
 
+## Whether there is nothing left for `b` to fetch: no animal for the hunter, no mushroom for the cutter, no rock for
+## the stonemason. The hunter remembers which one it goes after.
+static func used_up(eco: Economy, b: Dictionary) -> bool:
+	if b["type"] == "hunter":
+		b["prey"] = game_near(eco, b)
+		return b["prey"] == -1
+	return b["type"] in ["quarry", "woodcutter"] and next_to_clear(eco, b) == -1
+
+
 ## Whether an animal grazes on `tile`.
 static func has_game(eco: Economy, tile: int) -> bool:
 	return tile % GAME_EVERY == 0 and eco.planet.terrain[tile] == Planet.Terrain.FOREST \

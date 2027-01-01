@@ -64,6 +64,8 @@ var _moved := 0  ## Sites.changes when the plants last made room
 var _young := {}  ## tile -> what a gardener has planted there, [kind, index, transform] each
 var _heights := {}  ## tile -> share of its growth that is shown
 var _sown := {}  ## meadow tile -> the same plants, kept for the next time
+var _wild := {}  ## sown tiles that were woods already when this was built
+var _known_sown := 0
 var _leaving: Array = []  ## [kind, index, transform, age] plants that shrink away
 var _sky := Node3D.new()
 var _extras: Array[Node3D] = []
@@ -72,6 +74,8 @@ var _extras: Array[Node3D] = []
 func _init(eco: Economy, ground: PlanetGround) -> void:
 	_eco = eco
 	_ground = ground
+	_wild = eco.sown.duplicate()
+	_known_sown = _wild.size()
 	var spots := {}
 	for t in eco.planet.tile_count():
 		if eco.tile_use(t) == "":
@@ -140,6 +144,13 @@ func _raise_young() -> void:
 		if share - _heights[t] >= RISE or share < _heights[t]:
 			_heights[t] = share
 			_size_young(t, share)
+	if _eco.sown.size() != _known_sown:
+		_known_sown = _eco.sown.size()
+		for t: int in _eco.sown:
+			# Grown up while nobody was looking.
+			if not _sown.has(t) and not _wild.has(t):
+				_young[t] = _sow(t)
+				_heights[t] = 1.0
 	for t: int in _young.keys():
 		if _eco.seedlings.has(t):
 			continue
@@ -172,7 +183,8 @@ func _sow(tile: int) -> Array:
 		for plant: Array in _places(tile, GROWTH[Planet.Terrain.FOREST].slice(0, 2), rng):
 			if _fields.has(plant[0]):
 				var gone := Transform3D((plant[1] as Transform3D).basis.scaled(Vector3.ONE * 0.001), plant[1].origin)
-				_sown[tile].append([plant[0], (_fields[plant[0]] as PlantField).add(gone, _part_at(gone.origin.normalized())), plant[1]])
+				var number := (_fields[plant[0]] as PlantField).add(gone, _part_at(gone.origin.normalized()))
+				_sown[tile].append([plant[0], number, plant[1]])
 	return _sown[tile]
 
 

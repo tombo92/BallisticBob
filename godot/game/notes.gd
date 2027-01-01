@@ -26,8 +26,8 @@ const PAGES := [
 		"text": "Draws drinking water from the lake. A pump cannot suck water much higher than ten metres, so it " \
 				+ "stands close to the shore. More lake in reach, more water."},
 	{"id": "woodcutter", "level": 1, "title": "Mushroom cutter",
-		"text": "Fells giant mushrooms one by one. On their own they take very long to grow back. More mushrooms around, more of " \
-				+ "them. If food runs out, the fresh ones in the store are eaten."},
+		"text": "Fells giant mushrooms one by one. On their own they take very long to grow back. More mushrooms around, " \
+				+ "more of them. If food runs out, the fresh ones in the store are eaten."},
 	{"id": "grower", "level": 1, "title": "Mushroom gardener",
 		"text": "A giant mushroom grows from threads under the ground. The gardener brings them to a bed you lay " \
 				+ "out, and a minute or two later new woods stand there, animals and all. Without a bed of yours he " \
@@ -47,6 +47,10 @@ const PAGES := [
 	{"id": "house", "level": 1, "title": "Mushroom House",
 		"text": "A hollow giant mushroom keeps Glimmers warm. More come only to a feast at Bob's fire, and only " \
 				+ "while there is a roof for them. In hunger some move on."},
+	{"id": "lab", "level": 1, "title": "Practice and masterpiece",
+		"text": "Nobody learns a craft from a book alone. Every ware that is made is practice. Once there is enough " \
+				+ "of it, the researchers' hut dares a masterpiece: several machines that drive each other. It " \
+				+ "opens a new age, and every house may grow."},
 	{"id": "farm", "level": 2, "title": "Garden",
 		"text": "Plants make their food from light, water and air. So the garden wants open meadow, the pump " \
 				+ "close by and no dust on its leaves."},

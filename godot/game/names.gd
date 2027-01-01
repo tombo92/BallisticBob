@@ -25,6 +25,7 @@ const BUILDINGS := {
 	"outpost": "Watch Post",
 	"barracks": "Barracks",
 	"house": "Mushroom House",
+	"lab": "Researchers' Hut",
 	"wall": "Crater Wall",
 	"bridge": "Bridge",
 	"cannon": "Cannon",
@@ -41,7 +42,7 @@ const BUILD_GROUPS := [
 		"types": ["quarry", "mine", "smelter", "pit", "enricher", "reactor"]},
 	{"id": "military", "icon": "shield", "name": "Military",
 		"types": ["outpost", "barracks", "wall", "cannon", "shipyard"]},
-	{"id": "village", "icon": "home", "name": "Village", "types": ["house", "stove", "heatwell", "bridge"]},
+	{"id": "village", "icon": "home", "name": "Village", "types": ["house", "lab", "stove", "heatwell", "bridge"]},
 ]
 
 const BUILDING_INFO := {
@@ -62,6 +63,7 @@ const BUILDING_INFO := {
 	"outpost": "Shoots at Fizzers up to three tiles away",
 	"barracks": "Drills Glimmers for an attack",
 	"house": "Room for more Glimmers: 3, later up to 8",
+	"lab": "From practice to a masterpiece: here a new age begins",
 	"wall": "Holds Fizzers up so that watch posts can hit them",
 	"bridge": "A way over the river, for your people and for theirs",
 	"cannon": "Fires stone at the Fizzers' planet",

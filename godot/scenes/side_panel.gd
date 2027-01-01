@@ -690,7 +690,11 @@ func _on_upgrade(b: Dictionary) -> void:
 		_card.reset_size()
 		return
 	if lock != "":
-		research_wanted.emit(lock)
+		var hut := Practice.hut(level.eco)
+		if Practice.calls(level.eco, hut):
+			work_wanted.emit(hut["id"])
+		else:
+			message.emit(GrowSigns.age_text(level.eco), "lab")
 		return
 	var why := Orders.order(b)
 	if why != "":
@@ -786,11 +790,12 @@ func _refresh_building() -> void:
 		close()
 		return
 	var site: bool = b["state"] == Economy.State.CONSTRUCTION
-	_state.text = status_text(eco, b)
+	_state.text = GrowSigns.hut_text(eco) if b["type"] == "lab" and not site else status_text(eco, b)
 	_state.visible = _fit == null or not _fit.visible
 	var spec: Dictionary = Economy.TYPES[b["type"]]
-	_work.visible = site or spec["output"] != -1 or b["type"] == "reactor"
-	_work.share = b["progress"] if site else b["timer"] / (spec["cycle"] if spec["cycle"] > 0.0 else Power.BURN)
+	_work.visible = site or spec["output"] != -1 or b["type"] == "reactor" or eco.next_age > 0 and b["type"] == "lab"
+	_work.share = b["progress"] if site else Practice.share(eco) if b["type"] == "lab" \
+			else b["timer"] / (spec["cycle"] if spec["cycle"] > 0.0 else Power.BURN)
 	_health.share = Combat.health(b)
 	var left := seconds_left(eco, b)
 	_work.note(Lang.t("%d s") % ceili(left / Economy.PACE) if left >= 0.0 else "")
@@ -941,9 +946,9 @@ static func _arms_text(b: Dictionary, empty: bool) -> String:
 		Lang.t("Waiting for planks") if waits else Lang.t("Building the next one")]
 
 
-## Is this a building site whose machine nobody knows yet?
+## Is a machine to be put together here: at a building site, or a masterpiece in the hut?
 static func is_riddle(eco: Economy, b: Dictionary) -> bool:
-	return not b.is_empty() and b["state"] == Economy.State.CONSTRUCTION and eco.unknown.has(b["type"])
+	return Practice.is_riddle(eco, b)
 
 
 static func _site_text(eco: Economy, b: Dictionary) -> String:

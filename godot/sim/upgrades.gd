@@ -2,7 +2,7 @@ class_name Upgrades
 extends RefCounted
 ## A workshop or watch post grows through four stages, one for each age of the
 ## village: built, craft, metal and power. An age is opened for every house by
-## solving its puzzle (see Puzzles.stage_lock); each house is then grown for
+## a masterpiece in the researchers' hut (sim/practice.gd); each house is then grown for
 ## itself and rests meanwhile.
 
 const TOP := 4

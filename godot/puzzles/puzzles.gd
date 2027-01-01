@@ -82,7 +82,7 @@ static func for_type(type: String) -> Dictionary:
 ## Buildings nobody has to research: what the glimmers have always done, how to
 ## pile up stones, how to keep a fire going; and the guide of the frozen moon
 ## shows the hot springs.
-const FREE := ["house", "woodcutter", "grower", "dryer", "hunter", "wall", "bridge", "stove", "heatwell"]
+const FREE := ["house", "woodcutter", "grower", "dryer", "hunter", "wall", "bridge", "stove", "heatwell", "lab"]
 
 
 ## The types of `level` that still wait for their puzzle. What stands there from
@@ -108,11 +108,13 @@ const STAGES := {
 }
 
 
-## The puzzle that opens each age for the whole village, as "puzzle:stage".
+## What is kept in Progress.researched once an age is open for the whole village.
+## The names are those of the puzzles that did it before there were masterpieces
+## (Workpieces.MASTER), so nobody has to earn an age twice.
 const AGES := {2: "gears:2", 3: "seesaw:3", 4: "pipes:3"}
 
 
-## What still has to be solved before `b` may grow, as "puzzle:stage", or "".
+## The age that has to be opened before `b` may grow, as its key in AGES, or "".
 static func stage_lock(b: Dictionary, researched: Array) -> String:
 	var key: String = AGES.get(Upgrades.stage(b) + 1, "")
 	return "" if key in researched else key
