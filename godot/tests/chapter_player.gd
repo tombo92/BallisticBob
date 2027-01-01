@@ -41,10 +41,9 @@ func _decide() -> void:
 		if b["type"] == "reactor":
 			b["use"] = "cannons"
 		elif b["type"] == "outpost":
-			# Warriors to the posts, a few stay with the ship.
-			var garrison := level.eco.garrison
-			if garrison != null and garrison.home.size() > 2:
-				garrison.move(b, 1)
+			# What metal is left over makes better warriors.
+			if level.eco.garrison != null:
+				level.eco.garrison.set_promoting(b, level.eco.stored(Economy.Ware.METAL) >= Forge.COST + 4)
 			if level.eco.stored(Economy.Ware.METAL) >= Forge.COST + 3 and b["fitting"] == "":
 				Forge.fit(level.eco, b, "twin" if b["id"] % 2 == 0 else "plate")
 		elif b["type"] == "barracks":

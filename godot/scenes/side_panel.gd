@@ -692,7 +692,9 @@ func _add_drill(b: Dictionary) -> void:
 		row.chosen.connect(func(text: String) -> void: message.emit(text, "hammer"))
 		_pages["store"].add_child(row)
 	elif b["type"] == "outpost" and level.eco.garrison != null:
-		_pages["store"].add_child(GarrisonBox.new(level.eco, b))
+		var box := GarrisonBox.new(level.eco, b)
+		box.told.connect(func(text: String, icon: String) -> void: message.emit(text, icon))
+		_pages["store"].add_child(box)
 
 
 ## The decisions a building offers: metal for a watch post, a use for power.

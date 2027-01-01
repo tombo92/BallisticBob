@@ -26,7 +26,7 @@ func test_forts_stand_apart_on_dry_ground() -> void:
 				var steps := war.planet.tile_path(f["tile"], other["tile"]).size() - 1
 				check(steps >= 3, "forts %d and %d are %d tiles apart" % [other["id"], f["id"], steps])
 		for near in f["after"]:
-			check(not war._way(war.forts[near]["tile"], f["tile"]).is_empty(), "there is a way to fort %d" % f["id"])
+			check(not war.planet.way(war.forts[near]["tile"], f["tile"]).is_empty(), "there is a way to fort %d" % f["id"])
 
 
 func test_forts_open_one_after_the_other() -> void:

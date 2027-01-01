@@ -111,6 +111,28 @@ func tile_path(a: int, b: int) -> PackedInt32Array:
 	return PackedInt32Array()
 
 
+## Shortest walk from `a` to `b` over dry ground, both ends included, even if `b`
+## itself is built on. Empty if there is none.
+func way(a: int, b: int) -> PackedInt32Array:
+	var prev := {a: -1}
+	var queue := [a]
+	var head := 0
+	while head < queue.size() and not prev.has(b):
+		var t: int = queue[head]
+		head += 1
+		for n in neighbours[t]:
+			if not prev.has(n) and (n == b or is_walkable(n)):
+				prev[n] = t
+				queue.append(n)
+	var path := PackedInt32Array()
+	var at: int = b if prev.has(b) else -1
+	while at != -1:
+		path.append(at)
+		at = prev[at]
+	path.reverse()
+	return path
+
+
 func _build_geometry() -> void:
 	var t := (1.0 + sqrt(5.0)) / 2.0
 	var ico := [

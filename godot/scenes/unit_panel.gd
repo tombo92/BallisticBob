@@ -123,7 +123,7 @@ func about() -> String:
 func _fizzer() -> String:
 	for e in level.combat.enemies:
 		if e["id"] == unit["id"]:
-			var text := Lang.t("Sent by Baron Entropy. It walks to the nearest building and hits it until it falls.")
+			var text := Lang.t("Sent by Baron Entropy. It heads for your watch posts and the ship.")
 			if e.get("heavy", false):
 				text += " " + Lang.t("This one wears armour: shots without metal barely dent it.")
 			return text + "\n" + Lang.t("Strength left: %d") % ceili(e["hp"])
@@ -135,7 +135,7 @@ func _squad() -> String:
 		if squad["id"] != unit["id"]:
 			continue
 		var parts := PackedStringArray()
-		for kind: String in Army.KINDS:
+		for kind: String in Army.KINDS + ["guard"]:
 			var n: int = squad["units"].filter(func(u: Dictionary) -> bool: return u["kind"] == kind).size()
 			if n > 0:
 				parts.append("%s %d" % [Lang.t(Names.KINDS[kind]), n])
@@ -143,7 +143,7 @@ func _squad() -> String:
 		if squad.get("home", false):
 			doing = Lang.t("They are going home.")
 		return ", ".join(parts) + "\n" + doing + "\n" \
-				+ Lang.t("Shields beat throwers, throwers beat hoppers, hoppers beat shields.")
+				+ Lang.t("Raiders beat throwers, rams beat shields, catapults beat hoppers.")
 	return ""
 
 

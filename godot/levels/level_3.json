@@ -221,33 +221,33 @@
 			"waves": [
 				{
 					"at": 130,
-					"count": 15,
-					"heavy": 7
-				},
-				{
-					"at": 260,
 					"count": 17,
-					"heavy": 8
-				},
-				{
-					"at": 390,
-					"count": 18,
-					"heavy": 8
-				},
-				{
-					"at": 520,
-					"count": 17,
-					"heavy": 8
-				},
-				{
-					"at": 650,
-					"count": 19,
 					"heavy": 9
 				},
 				{
-					"at": 780,
-					"count": 21,
+					"at": 260,
+					"count": 19,
 					"heavy": 10
+				},
+				{
+					"at": 390,
+					"count": 20,
+					"heavy": 10
+				},
+				{
+					"at": 520,
+					"count": 19,
+					"heavy": 10
+				},
+				{
+					"at": 650,
+					"count": 21,
+					"heavy": 11
+				},
+				{
+					"at": 780,
+					"count": 23,
+					"heavy": 12
 				}
 			]
 		}

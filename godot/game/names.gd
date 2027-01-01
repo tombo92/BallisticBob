@@ -5,7 +5,7 @@ extends RefCounted
 
 const KINDS := {
 	"raider": "Raiders", "ram": "Battering rams", "catapult": "Catapults",
-	"shield": "Shields", "thrower": "Throwers", "hopper": "Hoppers",
+	"guard": "Guards", "shield": "Shields", "thrower": "Throwers", "hopper": "Hoppers",
 }
 const BUILDINGS := {
 	"capsule": "Bob's Ship",

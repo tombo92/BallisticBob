@@ -175,12 +175,20 @@ deterministic (`test_combat_is_deterministic`).
 - **Waves.** A level lists waves as `{at, count, heavy}`. They land in pods on the
   walkable tile farthest (in steps) from the capsule; a pod needs 3 s.
 - **Rauscher** walk over free tiles (roads and flags are free, buildings
-  are not) to the nearest tile next to a standing building, then hit it
-  (1 damage per second). A building in the way makes them think again, so
+  are not) to the nearest watch post or to the ship (`Combat.PRIZES`), then hit
+  it (1 damage per second). Houses in between are left alone; they fall with the
+  land of their post. Whoever finds no way to a prize takes the nearest building. A building in the way makes them think again, so
   a crater wall either sends them round or is attacked itself.
 - **Shooting.** A finished watch post with a trained guard hits the nearest Rauscher within
   3 tiles every 1.2 s; the capsule does the same, weaker (2 tiles, 2 s). A
   Rauscher takes 3 hits.
+- **Garrisons** (`sim/garrison.gd`). Warriors walk from the ship to the posts by
+  themselves until each has the strength the player wants (`want()`), and two
+  stay behind as a reserve. At the walls each warrior outside takes on one
+  Fizzer (`enemy["duel"]` is his rank, -1 while it waits). A post with more
+  than one at its walls gets help from posts within `HELP` tiles, whose men go
+  home afterwards. With `set_promoting()` carriers bring metal to a post: one
+  bar, one rank, the last rank only with power. `world/bouts.gd` draws them.
 - **Shelter.** Warriors who hold a post take less the stronger it is (`Garrison.shelter`):
   stage, steel coat, thick walls and the force field all count.
 - **Falling.** At 0 hit points a building is destroyed: its tile is free
@@ -336,11 +344,12 @@ Level 1 asks for a watch post and ends with a small raid (`goal.raid`).
 
 ## Warriors and Fizzer camps
 
-`sim/army.gd` (levels with `"camps"`, so far level 2): a guarded watch post
-drills free Glimmers as shields, throwers or hoppers (1 food, 1 metal).
-Shields beat throwers, throwers beat hoppers, hoppers beat shields. The player
-taps a camp (`scenes/camp_panel.gd`), chooses a squad and the fight runs by
-itself. A fallen camp gives loot and land and makes the waves smaller.
+`sim/army.gd` (levels with `"camps"`): a barracks drills free Glimmers as
+raiders, rams or catapults (1 food, 1 metal), each of which beats one kind of
+guard. The player taps a camp (`scenes/camp_panel.gd`), chooses a squad and the
+fight runs by itself; guards from posts within `NEAR` tiles can go along. A
+fallen camp gives loot, makes the waves smaller, and its tower becomes a watch
+post held by guards of the squad or by one of the attackers.
 `world/warfront.gd` draws camps and squads.
 
 ## Info, upgrades and units

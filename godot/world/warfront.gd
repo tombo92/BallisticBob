@@ -4,9 +4,10 @@ extends Node3D
 ## Glimmer who cleans the poisoned ground, drawn every frame. Each kind of warrior has its colour, shown on
 ## the suit and as a light over the head.
 
-const TINT := {"shield": Color(0.35, 0.65, 1.0), "thrower": Color(1.0, 0.82, 0.25), "hopper": Color(1.0, 0.45, 0.75),
+const TINT := {"guard": Color(0.92, 0.34, 0.32), "shield": Color(0.35, 0.65, 1.0),
+	"thrower": Color(1.0, 0.82, 0.25), "hopper": Color(1.0, 0.45, 0.75),
 	"raider": Color(1.0, 0.45, 0.75), "ram": Color(0.35, 0.65, 1.0), "catapult": Color(1.0, 0.82, 0.25)}
-const JOB := {"raider": "hopper", "ram": "shieldbearer", "catapult": "thrower"}
+const JOB := {"guard": "guard", "raider": "hopper", "ram": "shieldbearer", "catapult": "thrower"}
 const ENGINES := ["ram", "catapult"]  ## pushed ahead by their Glimmer
 const TOWER := 0.14
 const SHOT_FLIES := 0.4  ## seconds a shot of a tower is in the air
@@ -24,6 +25,7 @@ var _view: PlanetView
 var _army: Army
 var _crowd := Crowd.new()
 var _folk: Folk
+var _bouts: Bouts
 var _clock := 0.0
 var _delta := 0.0
 var _since := {}  ## squad id -> when its fight began
@@ -45,6 +47,7 @@ func _init(view: PlanetView) -> void:
 		_crowd.add_kind("engine_" + kind, Houses.part_mesh("engine_" + kind), Materials.shaded("solid"), true)
 	_crowd.add_signs()
 	TarFoe.add_kinds(_crowd)
+	_bouts = Bouts.new(view, _crowd, _folk, effects)
 
 
 func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
@@ -62,6 +65,7 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 			_squad(squad, part, eye)
 		for post in _army.posts:
 			_post(post, eye)
+	_bouts.show(part, delta, eye)
 	var blight := _view.eco.blight
 	if blight != null and blight.cleaning != -1:
 		_cleaner(blight.cleaning, eye)
@@ -93,6 +97,8 @@ func _camp(camp: Dictionary, eye: Vector3, screen: Basis) -> void:
 	var foot: Vector3 = _ground(up)
 	var side: Vector3 = Flora.tangent(up)
 	_fallen(camp)
+	if camp.has("post"):
+		return  # a watch post like any other now, drawn with the village
 	if camp["razed"]:
 		_crowd.put("rubble", Flora.stand(up, foot.length(), side, 0.2))
 		return
