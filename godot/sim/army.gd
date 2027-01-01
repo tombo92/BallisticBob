@@ -140,13 +140,17 @@ func send_problem(camp: int) -> String:
 		return "friends"
 	if camps[camp].get("last", false) and camps_left() > 1:
 		return "towers first"
-	return "needs bridge" if fords.to(camps[camp]["tile"]) != -1 else ""
+	if fords.to(camps[camp]["tile"]) != -1:
+		return "needs bridge"
+	return "" if Sight.clear(eco, camps[camp]["tile"]) else "not found"
 
 
-## The next camp to attack, or an empty dictionary. One behind a river comes
-## after those that can be walked to, and lost towers count for no goal.
+## The next camp to attack, or an empty dictionary. One that still hides in the
+## fog comes after those that are known, one behind a river after both, and lost
+## towers count for no goal.
 func next_camp() -> Dictionary:
 	var cut := {}
+	var hidden := {}
 	for camp in camps:
 		if camp.get("stolen", false):
 			continue
@@ -155,7 +159,9 @@ func next_camp() -> Dictionary:
 			return camp
 		if problem == "needs bridge" and cut.is_empty():
 			cut = camp
-	return cut
+		elif problem == "not found" and hidden.is_empty():
+			hidden = camp
+	return cut if hidden.is_empty() else hidden
 
 
 ## Camps of the level that still stand; lost watch posts are not among them.

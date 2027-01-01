@@ -484,10 +484,40 @@ five (`GET /api/leaderboard/conquest`). The login cookie tells the server who pl
 a guest is asked to log in, and the best wave is sent the next time the
 leaderboard opens (`Progress.sent_wave`).
 
+## Fog, patrols and the map
+
+`sim/sight.gd` (`Economy.sight`, wherever there is a border) holds the tiles
+somebody has seen: the land inside the border and one tile beyond, two tiles
+round squads and warriors lying in wait, three round patrols. Known once is known
+for good. `Sight.clear(eco, tile)` is the question to ask, also where there is no fog.
+A camp nobody has found can't be attacked (`Army.send_problem`: "not found"), does
+not answer a tap, and its raids only show the post they are after.
+
+`sim/patrols.gd`: one warrior, two patrols at most. He walks to where he is sent,
+goes on to two more unknown places close by and comes home. A newly found camp
+makes him turn back at once; known camps he walks around, or sneaks past where
+there is no other way. Fizzers on the way are fought (`sim/skirmish.gd`). The next
+step (`game/objective.gd`, kind "scout") asks for a patrol as long as the goal is
+hidden. Neither rule knows chance, both are part of `game/snapshot.gd`.
+
+The fog is one mesh over the whole planet, built once. How thick it is on each
+tile stands in a small picture that the vertex shader reads, so nothing is rebuilt
+when it rolls away. Where it is thin it is a veil; over unknown land it is a closed
+cover above the highest mushrooms. What it hides is not drawn at all
+(`PlanetView.knows`, `Flora.hide_unknown`), only ruins, sleepers and landing rings
+glimmer through.
+
+`scenes/planet_map.gd` in `scenes/map_box.gd` is the map: the planet as a flat disc
+of equal areas around the ship. A tap turns the planet there; on fog it offers a
+patrol (`UnitPanel`, kind "fog"). `scenes/fog_news.gd` tells what was found.
+
+A test that is about fighting calls `lv.eco.sight.lift_all()` first.
+
 ## Looks of border, tar and time
 
-`world/veil.gd` lays a layer over tiles that fades into the rest: mist
-(`mist.gdshader`) beyond the border, tar (`tar.gdshader`) round Fizzer camps and
+`world/fog.gd` with `fog.gdshader` is the fog beyond the border, see "Fog,
+patrols and the map". `world/veil.gd` lays a layer over tiles that fades into
+the rest: tar (`tar.gdshader`) round Fizzer camps and
 the landing site. `world/timers.gd` hangs a dial with the seconds left above
 every house that is being built or is making something.
 

@@ -66,9 +66,10 @@ var _meeting_wait := 0.0
 var _next_step: Button  ## what to do next; a tap flies there
 var _crew: CrewBox
 var _muster: MusterBox  ## null without warriors
+var _map: MapBox  ## null where nothing is hidden
+var _fog_news: FogNews
 var _dry := {}  ## ids of workshops that are known to have nothing left to fetch
-var _feast: Button  ## a feast for more Glimmers
-var _gone := 0
+var _feast: FeastButton
 var _next := {}  ## the Objective shown there
 var _told_chapter := -1  ## the last chapter whose card was shown
 var _bored := 0.0  ## seconds there has been nothing to do
@@ -79,8 +80,7 @@ var _path_key := ""
 var foe_view: FoeView  ## the other planet, null in levels without a war
 var fort_panel: FortPanel
 var unit_panel: UnitPanel
-var _ruins := -1  ## ruins found when last looked
-var _ruins_told: Array[int] = []
+var _find_news: FindNews
 var camp_panel: CampPanel  ## null in levels without camps
 var captain_bar: CaptainBar  ## null where there is no captain
 var _mood: InkMood  ## null where there are no Inkcaps
@@ -97,6 +97,7 @@ func _init(lv: Level, planet_view: PlanetView) -> void:
 
 
 func _ready() -> void:
+	_find_news = FindNews.new(level)
 	var root := UiKit.layer_root()
 	add_child(root)
 	var guide := _guide_for(level)
@@ -160,6 +161,8 @@ func _ready() -> void:
 	_seen_waves = level.combat.next_wave
 	_raid_news = RaidNews.new(level)
 	_frost_news = FrostNews.new(level)
+	if level.eco.sight != null:
+		_fog_news = FogNews.new(level)
 	if level.eco.time > 0.0:
 		# A kept run: nothing is told twice, and it waits for the player.
 		_told_chapter = level.chapter
@@ -198,7 +201,8 @@ func _process(delta: float) -> void:
 	_update_events()
 	_update_next()
 	if level.eco.border != null:
-		view.marks.show_border(level.eco.border.tiles(), level.eco.ink.land() if level.eco.ink != null else {})
+		view.marks.show_border(level.eco.border.tiles(), level.eco.ink.land() if level.eco.ink != null else {},
+				level.eco.sight)
 	view.marks.show_tar(level.eco.blight.tiles() if level.eco.blight != null else {})
 	_update_speed(delta)
 	_update_music()
@@ -338,30 +342,15 @@ func _build_left() -> Control:
 	_next_step.name = "NextStep"
 	_next_step.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_next_step.pressed.connect(_show_next)
-	_feast = UiKit.button(Lang.t("Feast: 2 food, 2 water"))
-	_feast.name = "Feast"
-	_feast.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_feast.pressed.connect(_hold_feast)
+	_feast = FeastButton.create(level)
+	_feast.news.connect(notify)
 	var line := UiKit.row(8)
 	line.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var book := UiKit.icon_button("book")
-	book.name = "Logbook"
-	book.pressed.connect(_open_notes)
-	line.add_child(book)
-	var overview := UiKit.icon_button("chart")
-	overview.name = "Overview"
-	overview.pressed.connect(_open_overview)
-	line.add_child(overview)
-	var crew := UiKit.icon_button("glimmer")
-	crew.name = "CrewButton"
-	crew.visible = Crew.manned(level.eco)
-	crew.pressed.connect(_toggle_crew)
-	line.add_child(crew)
-	var muster := UiKit.icon_button("shield")
-	muster.name = "MusterButton"
-	muster.visible = not _warriors.is_empty()
-	muster.pressed.connect(_toggle_muster)
-	line.add_child(muster)
+	_lay_sign(line, "book", "Logbook", _open_notes)
+	_lay_sign(line, "chart", "Overview", _open_overview)
+	_lay_sign(line, "glimmer", "CrewButton", _toggle_crew, Crew.manned(level.eco))
+	_lay_sign(line, "shield", "MusterButton", _toggle_muster, not _warriors.is_empty())
+	_lay_sign(line, "map", "MapButton", _toggle_map, level.eco.sight != null)
 	line.add_child(_next_step)
 	if level.eco.ink != null:
 		_mood = InkMood.new(level.eco.ink, _see_hall)
@@ -369,16 +358,19 @@ func _build_left() -> Control:
 		line.add_child(_mood)
 	line.add_child(_feast)
 	left.add_child(line)
-	_crew = null
 	if Crew.manned(level.eco):
 		_crew = CrewBox.new(level.eco)
 		_crew.hide()
 		left.add_child(_crew)
-	_muster = null
 	if not _warriors.is_empty():
 		_muster = MusterBox.new(level)
 		_muster.hide()
 		left.add_child(_muster)
+	if level.eco.sight != null:
+		_map = MapBox.new(level, view)
+		_map.picked.connect(_go_to)
+		_map.hide()
+		left.add_child(_map)
 	_wave_card = UiKit.card(10)
 	_wave_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wave_card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -414,16 +406,51 @@ func _build_left() -> Control:
 	return left
 
 
+func _lay_sign(line: Control, icon: String, title: String, pressed: Callable, shown := true) -> void:
+	var b := UiKit.icon_button(icon)
+	b.name = title
+	b.visible = shown
+	b.pressed.connect(pressed)
+	line.add_child(b)
+
+
 func _toggle_crew() -> void:
-	_crew.visible = not _crew.visible
-	if _muster != null:
-		_muster.visible = false
+	_fold_out(_crew)
 
 
 func _toggle_muster() -> void:
-	_muster.visible = not _muster.visible
-	if _crew != null:
-		_crew.visible = false
+	_fold_out(_muster)
+
+
+func _toggle_map() -> void:
+	_fold_out(_map)
+
+
+## Opens or closes one of the lists under the stock; the others close.
+func _fold_out(box: Control) -> void:
+	for other: Control in [_crew, _muster, _map]:
+		if other != null:
+			other.visible = other == box and not other.visible
+
+
+## A tap on the map: the planet turns there, and in the fog one can send a patrol.
+func _go_to(tile: int) -> void:
+	if level.result != "" or cards.is_open():
+		return
+	if foe_view != null and foe_view.active:
+		fly_home()
+	Sfx.play("tap")
+	view.focus_tile(tile)
+	if not view.knows(tile) and road_from == -1:
+		_ask_fog(tile)
+
+
+## The window for a place nobody has seen.
+func _ask_fog(tile: int) -> void:
+	panel.close()
+	if camp_panel != null:
+		camp_panel.close()
+	unit_panel.open({"kind": "fog", "id": tile})
 
 
 func _update_left() -> void:
@@ -453,50 +480,12 @@ func _update_left() -> void:
 		_warriors["label"].text = str(Muster.at_home(level))
 	if _muster != null and _muster.visible:
 		_muster.refresh()
+	if _map != null and _map.visible:
+		_map.refresh()
 	_update_power()
 	_goal["label"].text = "%d/%d" % level.progress() if level.endless == null else str(level.endless.reached())
-	_tell_finds()
-	_update_feast()
-
-
-## A ruin of the first village has just come inside the border.
-func _tell_finds() -> void:
-	if level.finds == null or level.finds.found() == _ruins:
-		return
-	for spot: Dictionary in level.finds.spots:
-		if spot["found"] and not spot["tile"] in _ruins_told:
-			_ruins_told.append(spot["tile"])
-			# A run taken up again has told its ruins before.
-			if _ruins >= 0:
-				notify(Lang.t(spot["text"]), "capsule", 7.0)
-				Sfx.play("bonus")
-	_ruins = level.finds.found()
-
-
-func _hold_feast() -> void:
-	var people := level.eco.people
-	match people.feast_problem():
-		"no room":
-			notify(Lang.t("No room: build a mushroom house first."), "glimmer", 4.0)
-		"no food":
-			notify(Lang.t("Not enough in the store for a feast."), "food", 4.0)
-		"":
-			var came := people.feast()
-			if came == 0:
-				notify(Lang.t("The fire burns, but the woods stay quiet."), "glimmer", 4.0)
-			else:
-				Sfx.play("bonus")
-				notify(Lang.t("Glimmers join the feast: %d") % came, "glimmer", 4.0)
-
-
-## The feast button shows once somebody could be wanted.
-func _update_feast() -> void:
-	var people := level.eco.people
-	_feast.visible = level.eco.buildings.size() > 1 and people.free == 0 and level.result == ""
-	_feast.disabled = people.feast_problem() == "resting"
-	if people.gone > _gone:
-		notify(Lang.t("Hungry Glimmers have moved on."), "food", 5.0)
-	_gone = people.gone
+	_find_news.tell(notify)
+	_feast.refresh()
 
 
 func _update_power() -> void:
@@ -530,13 +519,15 @@ func _update_wave() -> void:
 	_call.visible = bonus > 0 and level.raid() == 0 and not (foe_view != null and foe_view.active)
 	_call_text.text = Lang.t("Call now +%d") % bonus
 	view.mark_warning(Raids.alarm_tile(combat) if here > 0 or (next >= 0.0 and next < WARN_BEFORE) else -1)
-	# The way changes only when buildings come or go.
-	var key := "%d:%d:%s:%d" % [level.eco.buildings.size(), level.eco.fallen, next >= 0.0, combat.landing_tile]
+	# The way changes only when buildings come or go or the fog gives way.
+	var key := "%d:%d:%s:%d:%d" % [level.eco.buildings.size(), level.eco.fallen, next >= 0.0, combat.landing_tile,
+			level.eco.sight.changes if level.eco.sight != null else 0]
 	for b in level.eco.buildings:
 		key += "x" if b["state"] == Economy.State.DESTROYED else "."
 	if key != _path_key:
 		_path_key = key
-		view.marks.show_path(combat.attack_path() if next >= 0.0 else PackedInt32Array())
+		view.marks.show_path(PlanetMarks.out_of_fog(combat.attack_path(), level.eco.sight) if next >= 0.0
+				else PackedInt32Array())
 
 
 func _call_wave() -> void:
@@ -588,14 +579,20 @@ func _show_next() -> void:
 	if _next["tile"] != -1:
 		panel.close()
 		view.focus_tile(_next["tile"], level.eco.capsule()["tile"])
-		if _next["kind"] == "finds":
+		if _next["kind"] == "scout":
+			_go_to(_next["tile"])
+		elif _next["kind"] == "finds":
 			notify(Lang.t("A ruin lies here. Build watch posts towards it until it is inside your border."), "capsule", 6.0)
 
 
 ## The Great Hall of the Inkcaps, with the window to talk to them.
 func _see_hall() -> void:
 	if level.result == "" and not cards.is_open():
-		on_tile(level.eco.ink.hall()["tile"])
+		var hall: int = level.eco.ink.hall()["tile"]
+		if view.knows(hall):
+			on_tile(hall)
+		else:
+			_go_to(level.eco.sight.rim_towards(hall))
 
 
 # --- System buttons (top right) -------------------------------------------------------------
@@ -778,6 +775,8 @@ func _update_events() -> void:
 	if level.eco.frost != null:
 		_frost_news.tell(notify)
 	_raid_news.tell(notify)
+	if _fog_news != null:
+		_fog_news.tell(notify)
 	var hungry := not level.needs.missing.is_empty()
 	if hungry != _hungry:
 		_hungry = hungry
@@ -817,7 +816,7 @@ func on_tile(tile: int, point := Vector3.ZERO) -> void:
 	if camp_panel != null:
 		var camp := level.army.camp_at(tile)
 		camp_panel.close()
-		if camp != -1:
+		if camp != -1 and view.knows(level.army.camps[camp]["tile"]):
 			panel.close()
 			Sfx.play("tap")
 			camp_panel.open(camp)
@@ -830,11 +829,19 @@ func on_tile(tile: int, point := Vector3.ZERO) -> void:
 	elif tile == level.eco.capsule()["tile"]:
 		_uncover("capsule")
 	# A house or a flag under the finger counts before whoever walks past it.
-	if not who.is_empty() and (who["kind"] in ["fizzer", "squad"] or level.eco.tile_use(tile) in ["", "road"]):
+	if not who.is_empty() and (who["kind"] in ["fizzer", "squad", "patrol"] or level.eco.tile_use(tile) in ["", "road"]):
 		panel.close()
 		Sfx.play("tap")
 		unit_panel.open(who)
 		return
+	if not view.knows(tile) and panel.type == "":
+		Sfx.play("tap")
+		_ask_fog(tile)
+	else:
+		_open_panel(tile, point)
+
+
+func _open_panel(tile: int, point: Vector3) -> void:
 	Sfx.play("open")
 	var thing := level.eco.sites.thing_at(point) if point != Vector3.ZERO else tile
 	var site := level.eco.building_at(thing) if thing != -1 else {}

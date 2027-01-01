@@ -94,6 +94,12 @@ func _toggle_muster() -> void:
 	super()
 
 
+func _toggle_map() -> void:
+	panel.close()
+	unit_panel.close()
+	super()
+
+
 func _build_system() -> Control:
 	var out := super()
 	_system.offset_right = -8
@@ -170,9 +176,9 @@ func _update_layout() -> void:
 			toast.position.y = beside.get_global_rect().end.y + 8.0 - (toast.get_parent() as Control).global_position.y
 
 
-## The list under the stock that is open: the crew or the warriors, or null.
+## The list under the stock that is open: the crew, the warriors or the map, or null.
 func _open_box() -> Control:
-	for box: Control in [_crew, _muster]:
+	for box: Control in [_crew, _muster, _map]:
 		if box != null and box.visible:
 			return box
 	return null

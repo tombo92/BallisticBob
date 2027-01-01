@@ -29,7 +29,10 @@ func tell(notify: Callable) -> void:
 	var lost := raids != null and raids.taken > _taken
 	if raids != null and raids.gone > _gone:
 		Sfx.play("wave")
-		notify.call(Lang.t("Raiders leave a camp: they want a watch post"), "wave", 4.0)
+		var hidden := _level.combat.enemies.any(func(e: Dictionary) -> bool:
+			return e.has("raid") and _level.eco.sight != null and not _level.eco.sight.knows(e["from"]))
+		notify.call(Lang.t("Something moves in the fog: raiders want a watch post") if hidden
+				else Lang.t("Raiders leave a camp: they want a watch post"), "wave", 4.0)
 	if lost:
 		Sfx.play("fall")
 		notify.call(Lang.t("The Fizzers hold your watch post! Send a squad to win it back"), "tower", 6.0)

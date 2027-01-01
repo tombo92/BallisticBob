@@ -10,7 +10,9 @@ var tree: SceneTree
 ## Level 2 and 3 as single fights, without chapters: what the tests of the
 ## fighting itself run on.
 func skirmish(perks: Array = []) -> Level:
-	return Level.load_level(2, perks, "res://tests/fixtures/skirmish.json")
+	var lv := Level.load_level(2, perks, "res://tests/fixtures/skirmish.json")
+	lv.eco.sight.lift_all()  # about fighting, not about finding
+	return lv
 
 
 func war_level(perks: Array = []) -> Level:

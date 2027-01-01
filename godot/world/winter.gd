@@ -35,13 +35,17 @@ func show_state(delta: float, eye: Vector3, turn: Basis) -> void:
 	snow.show_state(delta, turn)
 	_crowd.begin()
 	for s in _view.eco.frost.sleepers:
-		if not s["freed"]:
+		if not s["freed"] and not _view.knows(s["tile"]):
+			_crowd.halo(_foot(s["tile"]) * 1.2, Warmth.ICE, 0.09, 0.45 + 0.25 * sin(_clock * 0.9 + s["tile"]), eye)
+		elif not s["freed"]:
 			_sleep(s, eye)
 		elif not _freed.has(s["tile"]):
 			_freed[s["tile"]] = true
 			if _view.eco.time > 1.0:
 				_break_free(s["tile"])
 	for camp: Dictionary in _view.eco.frost.army.camps if _view.eco.frost.army != null else []:
+		if not _view.knows(camp["tile"]):
+			continue
 		if not camp["razed"]:
 			_breathe(camp, eye)
 		elif camp.has("post") and _view.eco.buildings[camp["post"]]["state"] == Economy.State.ACTIVE:

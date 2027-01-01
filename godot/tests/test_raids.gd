@@ -205,6 +205,7 @@ func test_the_last_camp_needs_a_bridge() -> void:
 	var lv := _quiet()
 	var army := lv.army
 	var eco := lv.eco
+	eco.sight.lift_all()
 	check(army.send_problem(0) == "" and army.send_problem(1) == "", "two can be walked to")
 	check(army.send_problem(2) == "needs bridge", "the third lies behind the river")
 	army.pool["sword"] = 5

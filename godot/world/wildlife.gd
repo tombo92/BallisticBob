@@ -30,7 +30,7 @@ static func roam(village: Settlement) -> void:
 		if b["type"] == "hunter" and Settlement.is_working(b):
 			hunted[Land.prey_of(eco, b)] = true
 	for t in eco.planet.tile_count():
-		if t % Land.GAME_EVERY != 0 or hunted.has(t) or not Land.has_game(eco, t):
+		if t % Land.GAME_EVERY != 0 or hunted.has(t) or not village._view.knows(t) or not Land.has_game(eco, t):
 			continue
 		var at := _where(village, t)
 		var pose := village.home_at(at[0], at[1]) * Transform3D(Basis.from_scale(Vector3.ONE * SIZE), Vector3.ZERO)

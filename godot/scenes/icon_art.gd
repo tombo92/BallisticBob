@@ -15,7 +15,7 @@ const NAMES := [
 			"house", "wall", "cannon", "shipyard", "bridge", "stove", "heatwell", "lab",
 	"tower", "keep", "shield", "foe", "ship", "glimmer",
 	"bob", "hand", "film", "home", "chart", "pause", "play", "close", "star", "wave", "path", "tap", "flag", "road",
-	"clock", "hammer", "trash", "sound", "mute", "lock", "check", "retry", "heart", "book",
+	"clock", "hammer", "trash", "sound", "mute", "lock", "check", "retry", "heart", "book", "map",
 ]
 const SMALL := 12.0
 
@@ -369,6 +369,15 @@ static func _sign(p: Pen, name: String) -> void:
 			for side in [-1.0, 1.0]:
 				p.line([Vector2(0, -0.4), Vector2(0.75 * side, -0.6), Vector2(0.75 * side, 0.45), Vector2(0, 0.65),
 						Vector2(0, -0.4)], 0.16, p.tint)
+		"map":
+			# A sheet with two folds, and a cross where one wants to go.
+			for i in 3:
+				var x := -0.84 + 0.56 * i
+				var up := 0.2 if i % 2 == 0 else 0.0
+				p.line([Vector2(x, -0.72 + up), Vector2(x + 0.56, -0.52 - up), Vector2(x + 0.56, 0.72 - up),
+						Vector2(x, 0.52 + up), Vector2(x, -0.72 + up)], 0.13, p.tint)
+			p.line([Vector2(0.4, -0.18), Vector2(0.72, 0.18)], 0.15, p.tint)
+			p.line([Vector2(0.72, -0.18), Vector2(0.4, 0.18)], 0.15, p.tint)
 		"pause":
 			p.line([Vector2(-0.32, -0.55), Vector2(-0.32, 0.55)], 0.32, p.tint)
 			p.line([Vector2(0.32, -0.55), Vector2(0.32, 0.55)], 0.32, p.tint)
