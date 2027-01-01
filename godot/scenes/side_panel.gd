@@ -23,6 +23,9 @@ var type := ""  ## building type picked in the build menu
 var _card: PanelContainer
 var _box: VBoxContainer
 var _tiles := {}  ## building type -> its button in the build menu
+var _group := BuildFilter.ALL  ## the filter of the build menu, kept while the level is played
+var _filter: BuildFilter  ## null in a level with few houses
+var _grid: VBoxContainer
 var _title: Label
 var _detail: VBoxContainer
 var _state: Label
@@ -103,7 +106,14 @@ func part(name: String) -> Control:
 		return _ship.button() if _ship != null and type == "" else null
 	if name == "build":
 		return _detail.get_node_or_null("Keys/Build") if type != "" else null
-	return _tiles.get(name) if type != "" else null
+	return _tile_or_filter(name) if type != "" else null
+
+
+## A house behind another filter is found by the button of its own.
+func _tile_or_filter(t: String) -> Control:
+	if _tiles.has(t) or _filter == null or not t in level.allowed:
+		return _tiles.get(t)
+	return _filter.key_for(t)
 
 
 func close() -> void:
@@ -177,6 +187,7 @@ func _start(icon: String, title: String) -> void:
 		_box.remove_child(c)
 		c.queue_free()
 	_tiles.clear()
+	_filter = null
 	_state = null
 	_repair = null
 	_ship = null
@@ -199,32 +210,65 @@ func _start(icon: String, title: String) -> void:
 func _open_build_menu() -> void:
 	if type == "":
 		type = _first_choice()
+	var other := _bring_up(type)
 	if _tiles.is_empty():
 		_start("hammer", Lang.t("Build"))
-		var row: HBoxContainer
-		for i in level.allowed.size():
-			if i % _columns() == 0:
-				row = UiKit.row(8)
-				_box.add_child(row)
-			var b := _type_button(level.allowed[i])
-			_tiles[level.allowed[i]] = b
-			row.add_child(b)
+		_grid = UiKit.column(8)
+		_box.add_child(_grid)
 		_detail = UiKit.column(8)
 		_box.add_child(_detail)
-	_shown = ""
-	_lit = ""
-	view.hand.hold(type, _wish)
-	_refresh_build()
+		other = true
+	if other:
+		_fill_grid()
+	pick(type)
 
 
-## The type the guide asks for, else the first that works on this tile.
+## Houses the filter lets through.
+func _offered() -> Array:
+	return BuildFilter.houses(level.allowed, _group)
+
+
+## Sets the filter so that `t` can be seen. Returns whether it changed.
+func _bring_up(t: String) -> bool:
+	if t == "" or t in _offered():
+		return false
+	_group = BuildFilter.group_of(t) if BuildFilter.needed(level.allowed) else BuildFilter.ALL
+	return true
+
+
+func _fill_grid() -> void:
+	for c in _grid.get_children():
+		_grid.remove_child(c)
+		c.queue_free()
+	_tiles.clear()
+	if BuildFilter.needed(level.allowed):
+		_filter = BuildFilter.new(level.allowed, _group, INNER)
+		_filter.chosen.connect(_on_filter)
+		_grid.add_child(_filter)
+	var row: HBoxContainer
+	for t: String in _offered():
+		if _tiles.size() % _columns() == 0:
+			row = UiKit.row(8)
+			_grid.add_child(row)
+		_tiles[t] = _type_button(t)
+		row.add_child(_tiles[t])
+
+
+## Another filter: the house in the hand stays if it is among those.
+func _on_filter(group: String) -> void:
+	_group = group
+	_fill_grid()
+	pick(type if type in _offered() else _first_choice())
+
+
+## The house the guide asks for, else the first that works on this tile.
 func _first_choice() -> String:
-	if guide != null and guide.step()["type"] != "":
+	if guide != null and guide.step()["type"] in _offered():
 		return guide.step()["type"]
-	for t in level.allowed:
+	for t: String in _offered():
 		if _problem(t) == "":
 			return t
-	return level.allowed[0]
+	return _offered()[0]
 
 
 ## Why `t` cannot be built around the chosen place, or "".
@@ -256,14 +300,14 @@ func _on_moved() -> void:
 
 ## Many buildings get smaller tiles without names; the heading says the name.
 func _columns() -> int:
-	var many := level.allowed.size()
+	var many := _offered().size()
 	return 3 if many <= 6 else 4 if many <= 8 else 5 if many <= 15 else 6 if many <= 18 else 7
 
 
 func _type_button(t: String) -> Button:
 	var b := UiKit.button("")
 	var columns := _columns()
-	var crowded := level.allowed.size() > 10  # three rows have to fit a phone
+	var crowded := _offered().size() > 10  # three rows have to fit a phone
 	b.custom_minimum_size = Vector2((INNER - 8.0 * (columns - 1)) / columns, 74 if columns == 3 else 54)
 	if crowded:
 		b.custom_minimum_size.y = 46
@@ -290,6 +334,8 @@ func _type_button(t: String) -> Button:
 ## Chooses what to build; the ghost on the planet shows it at once.
 func pick(t: String) -> void:
 	type = t
+	_shown = ""
+	_lit = ""
 	view.hand.hold(t, _wish)
 	_refresh_build()
 
@@ -333,7 +379,7 @@ func _refresh_build() -> void:
 	if key == _shown:
 		return
 	_shown = key
-	_title.text = Lang.t("Build") if _columns() == 3 else Names.BUILDINGS[type]
+	_title.text = Lang.t(BuildFilter.title(_group)) if _columns() == 3 else Names.BUILDINGS[type]
 	var reach := level.combat.reach_of(type, tile) if problem == "" else PackedInt32Array()
 	view.marks.mark_area(reach)
 	_fill_detail(problem, cost, short, reach, path)
@@ -373,19 +419,10 @@ func _around(at: Vector3) -> Dictionary:
 		# The two that weigh most: more does not fit beside the menu on a phone.
 		var near := own + others
 		near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return absf(a["gain"]) > absf(b["gain"]))
-		lines.append(_gains(near.slice(0, 2)))
+		lines.append(HouseTalk.gains(near.slice(0, 2)))
 	for n in others:
 		gain += n["gain"]
 	return {"text": "\n".join(lines), "gain": gain}
-
-
-static func _gains(list: Array[Dictionary]) -> String:
-	var parts := []
-	for n in list:
-		var part := "%s %+d%%" % [Lang.t(Names.BUILDINGS[n["type"]]), roundi(n["gain"] * 100.0)]
-		if not part in parts:
-			parts.append(part)
-	return ", ".join(parts)
 
 
 ## Which buildings work around here; looked up again when the place changes.
@@ -413,7 +450,7 @@ func _fill_detail(problem: String, cost: Dictionary, short: Array, reach: Packed
 		var p := UiKit.pill(Names.WARE_ICONS[w], str(cost[w]), Palette.SHORT if w in short else Palette.TEXT)
 		costs.add_child(p["root"])
 	# Beside the price: what it makes, or whether the store can pay for it.
-	var rate := _rate(type) if short.is_empty() else ""
+	var rate := HouseTalk.rate(type) if short.is_empty() else ""
 	var ready := Lang.t("ready in store") if short.is_empty() else Lang.t("red is missing")
 	var told := UiKit.label(rate if rate != "" else ready, 16 if rate == "" else 14, Palette.TEXT_DIM)
 	told.name = "Rate"
@@ -452,15 +489,6 @@ func _advice(problem: String, reach: PackedInt32Array, path: PackedInt32Array) -
 	if hit > 0:
 		return [Lang.t("Covers %d tiles of the attack path") % hit, Palette.GOOD]
 	return [Lang.t("The attack path is out of reach"), Palette.SHORT]
-
-
-## What a workshop turns into what, and how often on average ground.
-static func _rate(t: String) -> String:
-	var spec: Dictionary = Economy.TYPES[t]
-	if spec["output"] == -1:
-		return ""
-	var out := "%s %d/min" % [Lang.t(Names.WARES[spec["output"]]), roundi(60.0 / spec["cycle"])]
-	return out if spec["input"] == -1 else "%s → %s" % [Lang.t(Names.WARES[spec["input"]]), out]
 
 
 func _info(t: String) -> String:
@@ -955,41 +983,3 @@ func _on_tear() -> void:
 	Sfx.play("fall")
 	message.emit(Lang.t("Torn down"), "trash")
 	close()
-
-## An icon with a bar next to it.
-class Meter extends HBoxContainer:
-	var share := 0.0:
-		set(value):
-			if not is_equal_approx(value, share):
-				share = value
-				_bar.queue_redraw()
-	var _bar := Control.new()
-	var _note := UiKit.label("", 14, Palette.TEXT, 600)
-	var _wide := 0.0
-
-	func _init(icon: String, color: Color, width: float) -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_theme_constant_override("separation", 8)
-		add_child(Icon.new(icon, 22.0))
-		_wide = width - 30.0
-		_note.visible = false
-		_bar.custom_minimum_size = Vector2(_wide, 10)
-		_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_bar.draw.connect(func() -> void:
-			var y := _bar.size.y / 2.0
-			var right := _bar.size.x - 5.0
-			for part in [[1.0, Color(1, 1, 1, 0.12)], [clampf(share, 0.0, 1.0), color]]:
-				if part[0] > 0.0:
-					_bar.draw_line(Vector2(5, y), Vector2(lerpf(5.0, right, part[0]), y), part[1], 10.0)
-					_bar.draw_circle(Vector2(5, y), 5.0, part[1])
-					_bar.draw_circle(Vector2(lerpf(5.0, right, part[0]), y), 5.0, part[1]))
-		add_child(_bar)
-		add_child(_note)
-
-	## Words after the bar, such as the seconds left.
-	func note(text: String) -> void:
-		if _note.text == text:
-			return
-		_note.text = text
-		_note.visible = text != ""
-		_bar.custom_minimum_size.x = _wide - (40.0 if text != "" else 0.0)

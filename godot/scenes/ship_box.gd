@@ -9,7 +9,7 @@ var _ship: Shipwright
 var _eco: Economy
 var _width := 0.0
 var _go: Button
-var _work: SidePanel.Meter
+var _work: Meter
 var _shown := ""
 
 
@@ -47,7 +47,7 @@ func refresh() -> bool:
 	var step: Array = Names.SHIP[_ship.done]
 	add_child(UiKit.paragraph(step[2], _width, 17))
 	if _ship.working:
-		_work = SidePanel.Meter.new("hammer", Palette.ACCENT, _width)
+		_work = Meter.new("hammer", Palette.ACCENT, _width)
 		add_child(_work)
 		return true
 	var costs := UiKit.row(6)
