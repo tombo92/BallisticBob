@@ -49,11 +49,15 @@ var punch := 1.0  ## how much harder they hit
 var haste := 1.0  ## how much faster watch posts shoot
 var lens := false  ## the capsule shoots like a watch post
 
+var drag := 1.0  ## how fast Fizzers walk, as a factor
+
 var calls := true  ## whether the player may call waves early
 var grudge := 0  ## Rauscher more in every wave that is still to be listed, see anger()
 var friend := false  ## a Rauscher lives in the village and helps (Meetings)
+var crystal := false  ## a Crystallite sits by the ship and helps, on this planet only
 
 var _friend_waits := 0.0
+var _crystal_waits := 0.0
 var _next_enemy := 0
 var _steps := {}  ## tile -> steps from there to the nearest prize
 var _steps_for := 0  ## hash of the houses that _steps was counted with
@@ -261,7 +265,7 @@ func _walk(e: Dictionary) -> void:
 		e["next"] = -1  # something was built in the way: think again
 		e["step"] = 0.0
 		return
-	e["step"] += ENEMY_SPEED * (HEAVY["speed"] if e["heavy"] else 1.0) * Economy.TICK
+	e["step"] += drag * ENEMY_SPEED * (HEAVY["speed"] if e["heavy"] else 1.0) * Economy.TICK
 	if e["step"] >= 1.0:
 		e["tile"] = e["next"]
 		e["next"] = -1
@@ -376,11 +380,19 @@ func _update_shooters() -> void:
 		_hit(target, eco.sites.spot(b["tile"]),
 				spec["damage"] * (punch if _as(b["type"]) == "outpost" else 1.0), b["fitting"] != "")
 	if friend:
-		_friend_waits -= Economy.TICK
-		var foe := _nearest_enemy(eco.capsule()["tile"], FRIEND_REACH) if _friend_waits <= 0.0 else {}
-		if not foe.is_empty():
-			_friend_waits = FRIEND_COOLDOWN
-			_hit(foe, friend_dir(), 1.0)
+		_friend_waits = _help(_friend_waits, friend_dir())
+	if crystal:
+		_crystal_waits = _help(_crystal_waits, crystal_dir())
+
+
+## Somebody at the ship who is ready again in `waits` seconds shoots from `from`.
+func _help(waits: float, from: Vector3) -> float:
+	var left := waits - Economy.TICK
+	var foe := _nearest_enemy(eco.capsule()["tile"], FRIEND_REACH) if left <= 0.0 else {}
+	if foe.is_empty():
+		return left
+	_hit(foe, from, 1.0)
+	return FRIEND_COOLDOWN
 
 
 ## A shot from somebody who is no building, see Army.
@@ -403,6 +415,12 @@ func friend_dir() -> Vector3:
 	var next := eco.planet.centers[eco.planet.neighbours[eco.capsule()["tile"]][0]]
 	var out := home.slerp(next, 0.8).normalized()
 	return out.rotated(home, eco.time * FRIEND_WALK)
+
+
+## The Crystallite walks on the other side of the ship.
+func crystal_dir() -> Vector3:
+	var home := eco.planet.centers[eco.capsule()["tile"]]
+	return home.slerp(friend_dir(), 0.75).rotated(home, PI)
 
 
 func _nearest_enemy(tile: int, reach: int) -> Dictionary:

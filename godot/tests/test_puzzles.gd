@@ -129,6 +129,9 @@ func test_every_building_of_a_level_can_be_researched() -> void:
 		var lv := Level.load_level(n + 1)
 		for type: String in lv.allowed:
 			var entry := Puzzles.for_type(type)
+			if type in Puzzles.FREE:
+				check(entry.is_empty() and not type in Puzzles.locked(lv, []), "%s needs none" % type)
+				continue
 			check(not entry.is_empty(), "a puzzle for %s" % type)
 			check(type in lv.start or int(entry.get("level", 99)) <= n + 1, "%s is open in level %d" % [type, n + 1])
 

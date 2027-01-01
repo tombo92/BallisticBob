@@ -4,7 +4,7 @@ extends RefCounted
 ## start stock and buildings, which buildings the player may place, the goal
 ## and the wave timetable. Owns the Economy and Combat that run it.
 
-const COUNT := 3
+const COUNT := 4
 const RAID_WARNING := 9.0  ## seconds from the last building to the Rauscher of a build level
 const WARE_KEYS := {"log": Economy.Ware.LOG, "plank": Economy.Ware.PLANK, "stone": Economy.Ware.STONE,
 		"water": Economy.Ware.WATER, "food": Economy.Ware.FOOD, "metal": Economy.Ware.METAL,
@@ -72,6 +72,8 @@ static func load_level(n: int, perks: Array = [], file := "") -> Level:
 	var lv := from_data(json.data)
 	if "reach" in perks:
 		lv.combat.more_reach = 1
+	if "folk" in perks:
+		lv.eco.people.free += 2  # from the moon, beyond what the woods hold
 	if "drone" in perks:
 		lv.eco.build_speed *= Puzzles.BUILD_BONUS
 	for id in perks:

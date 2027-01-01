@@ -361,6 +361,33 @@ def track_menu():
     return ev, 16 * bar, {"flute": 0.6, "strings": 0.5, "lute": 0.4, "bell": 0.9, "brass": 0.6, "pad": 0.4}, 3.0
 
 
+def track_moon():
+    """Snow under the northern lights: bells, slow strings and a far flute. 76 bpm, B minor, 24 bars."""
+    beat = 60 / 76
+    bar = 4 * beat
+    part_a, part_b = [BM, G, D, A, BM, G, EM, FSM], [G, D, A, BM, G, D, EM, A]
+    ev = []
+    for k, chords in enumerate([part_a, part_b, part_a]):
+        at = k * 8 * bar
+        ev += held(chords, 1, "strings", at, beat, 0.2) + held(chords, 1, "pad", at, beat, 0.24)
+        ev += picked(chords, [0, 2, 3, 2, 1, 2, 3, 2], "pluck", at, beat, 0.2 if k != 1 else 0.26)
+        for i, names in enumerate(chords):
+            ev.append((at + i * bar, beat * 3, chord(names)[0], "bass", 0.3))
+            for b, v in ((0, 0.14), (2.5, 0.08)):  # steps in the snow
+                ev.append((at + (i * 4 + b) * beat, 0, 0, "tom", v))
+            for b in range(4):
+                ev.append((at + (i * 4 + b) * beat, 0, 0, "shaker", 0.1 if b % 2 else 0.16))
+    first = "F#5:3 B5:1 G5:2 D5:2 A5:3 F#5:1 E5:4 F#5:2 D5:1 B4:1 B4:2 D5:1 G5:1 G5:2 F#5:1 E5:1 C#5:4"
+    ev += tune(first, "flute", 0, beat, 0.26)
+    ev += tune("G5:2 B5:2 A5:2 F#5:2 E5:1.5 F#5:.5 A5:2 B5:3 -:1 G5:2 B5:1 D6:1 A5:2 F#5:1 D5:1 E5:2 G5:2 E5:3 -:1",
+               "choir", 8 * bar, beat, 0.18)
+    ev += tune(first, "flute", 16 * bar, beat, 0.24) + tune(first, "bell", 16 * bar, beat, 0.07, 12)
+    for i, name in enumerate(["B5", "D6", "F#6", "E6", "D6", "B5", "G6", "C#6", "B5", "A5", "E6", "F#6"]):
+        ev.append((i * 2 * bar + 2.5 * beat, 1, midi(name), "bell", 0.1))
+    return ev, 24 * bar, {"flute": 0.65, "strings": 0.5, "pluck": 0.55, "bell": 0.9, "choir": 0.6, "pad": 0.4,
+                          "tom": 0.2}, 3.2
+
+
 def track_battle():
     """The Rauscher are here: low strings that run, drums and horns. 132 bpm, D minor, 20 bars."""
     beat = 60 / 132
@@ -479,7 +506,7 @@ def track_opening():
 
 
 TRACKS = {"opening": track_opening, "menu": track_menu, "village": track_village, "battle": track_battle,
-          "foe": track_foe}
+          "foe": track_foe, "moon": track_moon}
 
 
 def write(name: str) -> None:

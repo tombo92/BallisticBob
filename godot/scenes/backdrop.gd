@@ -19,7 +19,8 @@ var _look: Dictionary
 func _init(look: Dictionary) -> void:
 	add_child(_far)
 	_look = look
-	_sky = _shaded("res://scenes/sky.gdshader", {"glow": look["glow"], "mist": look["mist"]})
+	_sky = _shaded("res://scenes/sky.gdshader", {"glow": look["glow"], "mist": look["mist"],
+		"aurora": look.get("aurora", 0.0)})
 	_far.add_child(_ball(40.0, Vector3.ZERO, _sky, 96))
 	var haze := (look["glow"] as Color).lerp(Color(0.04, 0.055, 0.15), 0.6)
 	var stone := _shaded("res://scenes/moon.gdshader", {"body": look["moon"], "haze": haze})

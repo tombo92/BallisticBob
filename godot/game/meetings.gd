@@ -38,6 +38,22 @@ const ALL := {
 			},
 		},
 	},
+	"crystal": {
+		"title": "A Crystallite Knocks",
+		"text": "A being of living crystal comes out of the snow. It has never seen a fire.",
+		"answers": {
+			"hearth": {
+				"icon": "stove", "name": "A place by the fire",
+				"text": "It shoots at Fizzers near the ship.",
+				"but": "The ship warms one ring less.",
+			},
+			"trade": {
+				"icon": "metal", "name": "Trade with it",
+				"text": "It brings 10 metal at once.",
+				"but": "The next wave brings three more Fizzers.",
+			},
+		},
+	},
 }
 const LASTING := ["friend"]  ## answers that go on in later levels
 
@@ -62,6 +78,12 @@ static func apply(answer: String, lv: Level) -> void:
 				if not f["own"] and f["guards"].size() > 1:
 					f["guards"].pop_back()
 			_give(lv, -6)
+		"hearth":
+			lv.combat.crystal = true
+			lv.eco.frost.home -= 1
+		"trade":
+			lv.eco.capsule()["stock"][Economy.Ware.METAL] += 10
+			lv.combat.anger(3, false)
 
 
 ## Puts planks and stones into the capsule, or takes what is there of them.

@@ -96,7 +96,7 @@ const LOOKS := [
 	{
 		"glow": Color(0.1, 0.3, 0.42), "mist": Color(0.22, 0.44, 0.6), "moon": Color(0.4, 0.46, 0.66),
 		"sun": Color(1.0, 0.9, 0.78), "shade": Color(0.56, 0.68, 1.0), "air": Color(0.6, 0.85, 1.0),
-		"lamps": 1.0, "foe": Vector3.ZERO,
+		"lamps": 1.0, "foe": Vector3.ZERO, "aurora": 0.5,
 	},
 ]
 ## On the Rauscher's own planet; "foe" is where Bob's planet hangs there.

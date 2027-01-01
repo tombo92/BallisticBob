@@ -62,6 +62,17 @@ func test_answers_have_a_price() -> void:
 	var guards: int = lv.conquest.forts[0]["guards"].size()
 	Meetings.apply("cargo", lv)
 	check(lv.conquest.forts[0]["guards"].size() == guards + 2, "the noise warns the next fort")
+	var moon := Level.load_level(4)
+	Meetings.apply("hearth", moon)
+	moon.advance(1.0)
+	var far: Array = Array(moon.eco.planet.tiles_within(moon.eco.capsule()["tile"], 3))
+	check(moon.combat.crystal and moon.eco.frost.home == 2, "the Crystallite stays and takes its heat")
+	check(far.any(func(t: int) -> bool: return not moon.eco.frost.warm(t)), "so less ground is warm")
+	var metal := moon.eco.stored(Economy.Ware.METAL)
+	var coming := moon.combat.wave_size(0)
+	Meetings.apply("trade", moon)
+	check(moon.eco.stored(Economy.Ware.METAL) == metal + 10, "or it brings metal")
+	check(moon.combat.wave_size(0) == coming + 3, "and somebody follows its tracks")
 	lv.eco.capsule()["stock"][Economy.Ware.STONE] = 4
 	Meetings.apply("map", lv)
 	check(lv.eco.capsule()["stock"][Economy.Ware.STONE] == 0, "the trader takes only what is there")
@@ -196,3 +207,12 @@ func test_ideas_of_level_three_help_without_a_war() -> void:
 	check(lv.eco.people.guests > People.GUESTS and lv.eco.people.rest > People.REST, "bigger feasts, less often")
 	check(lv.eco.garrison.toughness > 1.0 and lv.army.walk_speed < Army.WALK_SPEED, "tougher and slower")
 	check(lv.combat.punch > 1.0 and lv.combat.haste < 1.0, "harder and slower shots")
+
+
+func test_ideas_of_the_moon() -> void:
+	var lv := Level.load_level(2, Ideas.offers(4) + ["folk"])
+	var plain := Level.load_level(2)
+	check(lv.eco.grow_speed > 1.0 and lv.eco.build_speed < plain.eco.build_speed, "houses grow faster and start slower")
+	check(lv.army.toughness > 1.0 and lv.eco.garrison.toughness > 1.0 and lv.army.drill_speed < 1.0, "the oath")
+	check(lv.combat.drag < 1.0 and lv.eco.work_speed < plain.eco.work_speed, "the lights in the sky")
+	check(lv.eco.people.free == plain.eco.people.free + 2, "two came along from the moon")

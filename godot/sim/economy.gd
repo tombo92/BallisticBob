@@ -127,6 +127,7 @@ const TYPES := {
 
 var carrier_speed := CARRIER_SPEED
 var build_speed := 1.0  ## how fast builders walk and work
+var grow_speed := 1.0  ## how much faster houses grow to their next stage
 var work_speed := 1.0  ## how fast producers work
 var current := 1.0  ## how much faster producers work with power from a reactor (sim/power.gd)
 var powered := false  ## a reactor burns, wherever its power goes
@@ -556,7 +557,7 @@ func _update_buildings() -> void:
 					if b["type"] == "bridge":
 						_open_bridge(b)
 			continue
-		Upgrades.advance(b, TICK * vigor)
+		Upgrades.advance(b, TICK * vigor * grow_speed)
 		if spec["output"] == -1 or b.get("paused", false) or Upgrades.is_growing(b) or not Craft.is_manned(self, b):
 			continue
 		if spec["input"] != -1 and b["stock"][spec["input"]] == 0 and b["timer"] == 0.0:

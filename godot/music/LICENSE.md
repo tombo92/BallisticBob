@@ -1,6 +1,6 @@
 # Music licence
 
-The tracks in this folder (`opening`, `menu`, `village`, `battle`, `foe`) are
+The tracks in this folder (`opening`, `menu`, `village`, `battle`, `foe`, `moon`) are
 original works made for this game. They contain no samples or recordings:
 every note is synthesised by
 [`godot/tools/music/compose.py`](../tools/music/compose.py), which is the full

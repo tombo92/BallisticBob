@@ -688,12 +688,13 @@ func part(name: String) -> Control:
 
 ## The music follows what is going on.
 func _update_music() -> void:
+	var home := "village" if level.eco.frost == null else "moon"
 	if level.result != "":
-		Music.play("village")
+		Music.play(home)
 	elif not level.combat.enemies.is_empty():
 		Music.play("battle")
 	else:
-		Music.play("foe" if foe_view != null and foe_view.active else "village")
+		Music.play("foe" if foe_view != null and foe_view.active else home)
 
 
 ## Tells when somebody came out of the ice, and when a stove goes out.

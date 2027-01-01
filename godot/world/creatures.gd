@@ -45,6 +45,15 @@ static func mesh(name: String) -> ArrayMesh:
 				s.use(Color.WHITE).ball(Vector3(0, 0.5, 0) + out, Vector3(0.045, 0.02, 0.045), Vector3.ZERO, 8)
 			s.use(Paint.GOLD).ball(Vector3(0, 0.51, 0), Vector3.ONE * 0.035, Vector3.ZERO, 8)
 			s.use(Paint.LEAF).rod(Vector3(0, 0.38, 0), Vector3(0, 0.5, 0), 0.014)
+		"crystallite":
+			s.use(Color(0.55, 0.9, 1.0), 0.35).rod(Vector3(0, 0.02, 0), Vector3(0, 0.27, 0), 0.1, 0.2, 6)
+			s.rod(Vector3(0, 0.27, 0), Vector3(0, 0.56, 0), 0.2, 0.01, 6)
+			s.use(Color(0.72, 0.62, 1.0), 0.45)
+			for side in [-1.0, 1.0]:
+				s.rod(Vector3(side * 0.15, 0.24, 0), Vector3(side * 0.31, 0.46, -0.03), 0.06, 0.005, 5)
+				s.rod(Vector3(side * 0.17, 0.2, 0.02), Vector3(side * 0.3, 0.1, 0.08), 0.045, 0.012, 5)
+				s.rod(Vector3(side * 0.08, 0.05, 0), Vector3(side * 0.1, -0.02, 0.03), 0.05, 0.06, 5)
+			s.rod(Vector3(0, 0.36, -0.12), Vector3(0, 0.6, -0.26), 0.07, 0.005, 5)
 		"friend_eye":
 			s.use(Color.WHITE, 0.4).ball(Vector3(0, 0.25, 0.185), Vector3(0.09, 0.09, 0.05), Vector3.ZERO, 12)
 			s.use(Paint.INK).ball(Vector3(0, 0.245, 0.225), Vector3(0.045, 0.05, 0.015), Vector3.ZERO, 10)

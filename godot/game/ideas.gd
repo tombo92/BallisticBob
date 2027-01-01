@@ -61,6 +61,21 @@ const ALL := {
 		"text": "Shells break two shields, watch posts hit half as hard again.",
 		"but": "Both take a third longer to load.",
 	},
+	"parts": {
+		"level": 4, "way": "craft", "name": "Ready-Made Parts",
+		"text": "Every house grows half as fast again to its next stage.",
+		"but": "Parts have to fit: new buildings take a sixth longer.",
+	},
+	"oath": {
+		"level": 4, "way": "guard", "name": "Banner Oath",
+		"text": "All warriors stand half as much again.",
+		"but": "The oath takes time: drills last twice as long.",
+	},
+	"aurora": {
+		"level": 4, "way": "star", "name": "Aurora Veil",
+		"text": "Dazzled Fizzers walk a quarter slower.",
+		"but": "Nobody sleeps: workshops run a tenth slower.",
+	},
 }
 const MARKET_TIME := 20.0
 
@@ -104,6 +119,18 @@ static func apply(id: String, lv: Level) -> void:
 		"comet":
 			lv.combat.punch *= 1.5
 			lv.combat.haste *= 0.75
+		"parts":
+			lv.eco.grow_speed *= 1.5
+			lv.eco.build_speed *= 6.0 / 7.0
+		"oath":
+			if lv.eco.garrison != null:
+				lv.eco.garrison.toughness *= 1.5
+			if lv.army != null:
+				lv.army.toughness *= 1.5
+				lv.army.drill_speed *= 0.5
+		"aurora":
+			lv.combat.drag *= 0.75
+			lv.eco.work_speed *= 0.9
 	if lv.conquest != null:
 		match id:
 			"crew":
@@ -115,6 +142,8 @@ static func apply(id: String, lv: Level) -> void:
 			"comet":
 				lv.conquest.shell_power += 1.0
 				lv.conquest.shell_wait *= 4.0 / 3.0
+			"oath":
+				lv.conquest.troop_hp *= 1.5
 
 
 ## The way most of `ideas` follow, the latest one if it is a draw; "" for none.
