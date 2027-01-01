@@ -3,8 +3,8 @@ extends RefCounted
 ## The mushroom gardener. Felled woods take very long to come back by
 ## themselves, so somebody has to plant: one tile after the other inside a bed
 ## the player lays out. Where woods were felled they stand again soon, and open
-## meadow in the bed becomes new wood, as long as it keeps clear of houses and
-## roads. Seedlings keep nobody from building: then they are gone.
+## meadow in a bed the player has laid becomes new wood, as long as it keeps
+## clear of houses and roads. Seedlings keep nobody from building: then they are gone.
 ##
 ## Same rules as Economy: fixed tick, no randomness.
 

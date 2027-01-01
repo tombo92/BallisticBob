@@ -4,8 +4,9 @@ extends RefCounted
 ## free of houses and roads. Cutters, quarries and mines work their way into
 ## what is around them: after every few loads a tile is cleared and open.
 ## Mushrooms grow back by themselves if nobody has built there, but so slowly
-## that a village wants gardeners (sim/grove.gd); rock and ore never do. Animals graze in the mushroom woods: each one that is hunted is
-## gone, and only after a long while another moves in.
+## that a village wants gardeners (sim/grove.gd); rock and ore never do.
+## Animals graze in the mushroom woods: each one that is hunted is gone, and
+## only after a long while another moves in.
 
 ## The animals of the mushroom woods. They differ in looks and ways only: each
 ## one is hunted alike and feeds as many.
@@ -14,7 +15,7 @@ enum Game { SKITTERLING, DRIFTER, STILTER }
 const CLEARS := {
 	"woodcutter": Planet.Terrain.FOREST, "quarry": Planet.Terrain.ROCK, "mine": Planet.Terrain.ROCK,
 }
-const LOADS := 5  ## wares a workshop brings out of one tile before it is cleared
+const LOADS := 8  ## wares a workshop brings out of one tile before it is cleared
 const REGROW := 1200.0  ## seconds until mushrooms stand again without a gardener
 const REACH := 2  ## tiles around the workshop
 const NEAR := 0.8  ## a load from next door comes quicker than one from further out
