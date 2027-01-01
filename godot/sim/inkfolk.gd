@@ -14,7 +14,7 @@ extends RefCounted
 
 const WARY := 25.0  ## from here on they rob
 const ANGRY := 60.0  ## and from here on they storm
-const FELLED := 2.5  ## anger for a tile of mushrooms that was cut down
+const FELLED := 4.0  ## anger for a tile of mushrooms that was cut down
 const PLANTED := 2.0  ## and what a planted one takes away
 const CALMS := 0.012  ## anger that passes in a second
 const ATTACKED := 12.0  ## anger when a squad sets out against them
@@ -271,7 +271,7 @@ func _stand_by() -> void:
 	for camp in posts():
 		var left: float = _shots.get(camp["id"], 0.0) - Economy.TICK
 		if left <= 0.0:
-			var foe := _combat.fizzer_near(camp["tile"], ALLY_REACH)
+			var foe := _combat._nearest_enemy(camp["tile"], ALLY_REACH)
 			if not foe.is_empty():
 				_combat.strike(foe, _eco.planet.centers[camp["tile"]], 1.0)
 				left = ALLY_SHOT

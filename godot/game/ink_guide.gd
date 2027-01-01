@@ -12,7 +12,8 @@ func step() -> Dictionary:
 	if level.combat.fizzers() == 0 and level.count_placed("outpost") > 1:
 		if level.count_placed("grower") == 0:
 			out.merge({"id": "grower", "type": "grower", "tile": suggest("grower"), "hand": "tap", "done": false,
-				"text": Lang.t("The dark land is theirs, and every felled mushroom angers them. A mushroom gardener plants new ones.")}, true)
+				"text":
+			Lang.t("The dark land is theirs, and every felled mushroom angers them. A mushroom gardener plants new ones.")}, true)
 			return out
 		if level.chapter == 2 and ink.course == "" and not _read.has("ink"):
 			out.merge({"id": "ink", "tile": ink.hall()["tile"], "hand": "tap", "next": true, "done": false,

@@ -63,8 +63,8 @@ func open(who: Dictionary) -> void:
 	var box := UiKit.column(8)
 	_card.add_child(box)
 	var kind: String = who["kind"]
-	var titles := {"fizzer": Lang.t("Inkcap") if _inkcap() else Lang.t("Fizzer"), "squad": Lang.t("Squad"), "carrier": Lang.t("Carrier"),
-		"builder": Lang.t("Builder")}
+	var titles := {"fizzer": Lang.t("Inkcap") if _inkcap() else Lang.t("Fizzer"), "squad": Lang.t("Squad"),
+		"carrier": Lang.t("Carrier"), "builder": Lang.t("Builder")}
 	UiKit.heading(box, "wave" if kind == "fizzer" else "glimmer", titles[kind], close)
 	_text = UiKit.paragraph("", SidePanel.INNER, 17, Palette.TEXT)
 	box.add_child(_text)

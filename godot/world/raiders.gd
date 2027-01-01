@@ -99,7 +99,8 @@ func _draw(e: Dictionary, mind: Dictionary, up: Vector3, delta: float, screen: B
 		right = -1.6 - blow * 1.2
 	var hurt: float = mind["hurt"]
 	var glare := 1.0 + hurt * 4.0
-	Inkcaps.put(_crowd, pose, e["ink"], _folk.blink(own * 1.9, Glimmer.EYES), left, right, step, Color(glare, glare, glare))
+	Inkcaps.put(_crowd, pose, e["ink"], _folk.blink(own * 1.9, Glimmer.EYES), left, right, step,
+			Color(glare, glare, glare))
 	if loaded:
 		_crowd.put("ink_loot", pose)
 	_crowd.halo(pose * Vector3(0, 0.3, 0.1), Inkcaps.GLOW, 0.045, 0.6, eye)

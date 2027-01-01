@@ -38,10 +38,8 @@ static func _chapter(level: Level, guide: Tutorial) -> Dictionary:
 	match task["kind"]:
 		"buildings":
 			return _chapter_build(level, guide, task)
-		"camps", "freed", "warm":
-			return _camps(level, guide) if task["kind"] == "camps" else _thaw(level, guide, task)
-		"inkwood":
-			return _inkwood(level, guide)
+		"camps", "freed", "warm", "inkwood":
+			return _out_there(level, guide, task)
 		"forts":
 			return _out("conquer", Lang.t("Capture the towers: %d/%d") % [task["have"], task["need"]], -1)
 		"store":
@@ -50,6 +48,13 @@ static func _chapter(level: Level, guide: Tutorial) -> Dictionary:
 			return _out("wait", text, level.eco.capsule()["tile"])
 	return _out("waves", Lang.t("Survive the attacks: %d/%d") % [task["have"], task["need"]],
 			level.combat.landing_tile)
+
+
+## What has to be done beyond the village.
+static func _out_there(level: Level, guide: Tutorial, task: Dictionary) -> Dictionary:
+	if task["kind"] == "inkwood":
+		return _inkwood(level, guide)
+	return _camps(level, guide) if task["kind"] == "camps" else _thaw(level, guide, task)
 
 
 ## The nearest Glimmers in the ice.
@@ -138,9 +143,15 @@ static func _inkwood(level: Level, guide: Tutorial) -> Dictionary:
 	if ink.course == "war":
 		return _storm(level, guide)
 	var points := ink.open_points()
-	if points.is_empty():
-		return _out("ink", Lang.t("Make the pact at the Great Hall"), hall)
-	var point := points[0]
+	return _out("ink", Lang.t("Make the pact at the Great Hall"), hall) if points.is_empty() \
+			else _for_a_pact(level, guide, points)
+
+
+## The first thing a pact still asks for that can be done now.
+static func _for_a_pact(level: Level, guide: Tutorial, points: Array) -> Dictionary:
+	var ink := level.eco.ink
+	var hall: int = ink.hall()["tile"]
+	var point: Dictionary = points[0]
 	if point["kind"] == "gifts" and ink.gift_problem() == "resting" and points.size() > 1:
 		point = points[1]
 	match point["kind"]:

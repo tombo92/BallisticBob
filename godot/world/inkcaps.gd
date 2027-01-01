@@ -104,15 +104,17 @@ static func _dripping(s: Sculpt, at: Vector3, rim: Array, top: Array, drops: int
 		var a := TAU * i / drops
 		var out := Vector3(cos(a), 0, sin(a))
 		var far := thick * (2.0 + 1.5 * (i % 3))
-		s.use(INK, 0.05).of(Grain.Kind.CLOTH).rod(at + out * wide + Vector3(0, low, 0), at + out * wide + Vector3(0, low - far, 0), thick,
-				thick * 0.4, 6)
+		s.use(INK, 0.05).of(Grain.Kind.CLOTH).rod(at + out * wide + Vector3(0, low, 0),
+				at + out * wide + Vector3(0, low - far, 0), thick, thick * 0.4, 6)
 		s.ball(at + out * wide + Vector3(0, low - far, 0), Vector3.ONE * thick * 0.8, Vector3.ZERO, 6)
 
 
 ## A look-out on a stalk, with a ring of stakes and one green window to each side.
 static func _post(s: Sculpt) -> void:
-	s.use(INK, 0.05).of(Grain.Kind.CLOTH).lathe(Vector3.ZERO, [Vector2(0.62, -0.05), Vector2(0.5, 0.06), Vector2(0.0, 0.08)], 14)
-	s.use(PALE.darkened(0.25), 0.06).of(Grain.Kind.CLOTH).lathe(Vector3.ZERO, [Vector2(0.34, 0.0), Vector2(0.22, 0.3), Vector2(0.19, 0.95),
+	s.use(INK, 0.05).of(Grain.Kind.CLOTH).lathe(Vector3.ZERO,
+			[Vector2(0.62, -0.05), Vector2(0.5, 0.06), Vector2(0.0, 0.08)], 14)
+	s.use(PALE.darkened(0.25), 0.06).of(Grain.Kind.CLOTH).lathe(Vector3.ZERO,
+			[Vector2(0.34, 0.0), Vector2(0.22, 0.3), Vector2(0.19, 0.95),
 			Vector2(0.3, 1.1), Vector2(0.3, 1.35), Vector2(0.0, 1.4)], 14)
 	_dripping(s, Vector3.ZERO, [Vector2(0.15, 1.36), Vector2(0.54, 1.22), Vector2(0.57, 1.3), Vector2(0.48, 1.56)],
 			[Vector2(0.48, 1.56), Vector2(0.36, 1.86), Vector2(0.18, 2.12), Vector2(0.0, 2.24)], 11, 0.55, 1.26, 0.05)
@@ -129,8 +131,10 @@ static func _post(s: Sculpt) -> void:
 ## The Great Hall: a giant among the caps with a gate in its stalk, two small
 ## ones at its sides and lights along the rim.
 static func _hall(s: Sculpt) -> void:
-	s.use(INK, 0.05).of(Grain.Kind.CLOTH).lathe(Vector3.ZERO, [Vector2(1.0, -0.06), Vector2(0.86, 0.06), Vector2(0.0, 0.1)], 18)
-	s.use(PALE.darkened(0.2), 0.07).of(Grain.Kind.CLOTH).lathe(Vector3.ZERO, [Vector2(0.62, 0.0), Vector2(0.48, 0.35), Vector2(0.42, 1.0),
+	s.use(INK, 0.05).of(Grain.Kind.CLOTH).lathe(Vector3.ZERO,
+			[Vector2(1.0, -0.06), Vector2(0.86, 0.06), Vector2(0.0, 0.1)], 18)
+	s.use(PALE.darkened(0.2), 0.07).of(Grain.Kind.CLOTH).lathe(Vector3.ZERO,
+			[Vector2(0.62, 0.0), Vector2(0.48, 0.35), Vector2(0.42, 1.0),
 			Vector2(0.55, 1.3), Vector2(0.0, 1.35)], 18)
 	s.use(INK).ball(Vector3(0, 0.24, 0.47), Vector3(0.21, 0.36, 0.14), Vector3.ZERO, 12)
 	s.use(GLOW, 0.75).ball(Vector3(0, 0.3, 0.57), Vector3(0.05, 0.14, 0.05), Vector3.ZERO, 8)

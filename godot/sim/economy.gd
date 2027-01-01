@@ -95,7 +95,6 @@ const TYPES := {
 		"cost": {Ware.PLANK: 2, Ware.METAL: 2}, "build_time": 9.0,
 		"input": Ware.URANIUM, "output": Ware.FUEL, "cycle": 10.0, "hp": 10.0,
 	},
-	# Burns its fuel rods in sim/power.gd.
 	"reactor": {
 		"cost": {Ware.STONE: 3, Ware.METAL: 3}, "build_time": 12.0, "input": Ware.FUEL, "output": -1, "cycle": 0.0,
 		"hp": 16.0,
@@ -108,7 +107,6 @@ const TYPES := {
 		"cost": {Ware.PLANK: 3, Ware.STONE: 2}, "build_time": 9.0, "input": -1, "output": -1, "cycle": 0.0,
 		"hp": 14.0,
 	},
-	# These two warm the ground around them, see sim/frost.gd.
 	"stove": {
 		# No stone: without a quarry warm ground is the only way to one.
 		"cost": {Ware.PLANK: 3}, "build_time": 7.0, "input": Ware.DRIED, "output": -1, "cycle": 0.0, "hp": 10.0,
@@ -117,12 +115,10 @@ const TYPES := {
 		"cost": {Ware.PLANK: 4, Ware.STONE: 6}, "build_time": 14.0, "input": -1, "output": -1, "cycle": 0.0,
 		"needs_terrain": Planet.Terrain.SPRING, "reach": 0, "hp": 14.0,
 	},
-	# Opens the ages of the village, see sim/practice.gd.
 	"lab": {
 		"cost": {Ware.PLANK: 3, Ware.STONE: 2}, "build_time": 9.0, "input": -1, "output": -1, "cycle": 0.0, "hp": 8.0,
 	},
 	"wall": {"cost": {Ware.STONE: 2}, "build_time": 4.0, "input": -1, "output": -1, "cycle": 0.0, "hp": 24.0},
-	# These two use up wares for sim/conquest.gd.
 	"cannon": {
 		"cost": {Ware.PLANK: 3, Ware.STONE: 3, Ware.METAL: 1}, "build_time": 10.0, "input": Ware.STONE, "output": -1,
 		"cycle": 0.0, "hp": 14.0,

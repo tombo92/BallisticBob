@@ -443,11 +443,7 @@ func crystal_dir() -> Vector3:
 	return home.slerp(friend_dir(), 0.75).rotated(home, PI)
 
 
-## The nearest Fizzer, for friends whose quarrel with Bob is over.
-func fizzer_near(tile: int, reach: int) -> Dictionary:
-	return _nearest_enemy(tile, reach)
-
-
+## The nearest enemy within `reach` that somebody on `tile` can see.
 func _nearest_enemy(tile: int, reach: int) -> Dictionary:
 	var key := "%d:%d" % [tile, reach]
 	if not _reach_cache.has(key):

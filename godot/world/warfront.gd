@@ -205,8 +205,8 @@ func _ink(eye: Vector3) -> void:
 		var up: Vector3 = _view.planet.centers[tile]
 		var grown: float = clampf((_view.eco.time - ink.spots[tile]) / Inkfolk.SPROUT, 0.0, 1.0)
 		var at := Flora.stand(up, _ground(up).length() + 0.001, Flora.tangent(up), 0.1)
-		_crowd.put("tar_puddle", at * Transform3D(Basis.from_scale(Vector3(2.0, 1.0, 2.0) * (1.2 - grown * 0.6)), Vector3.ZERO),
-				Inkcaps.INK * 3.0)
+		var wide := Basis.from_scale(Vector3(2.0, 1.0, 2.0) * (1.2 - grown * 0.6))
+		_crowd.put("tar_puddle", at * Transform3D(wide, Vector3.ZERO), Inkcaps.INK * 3.0)
 		_crowd.halo(_ground(up) + up * 0.02, Inkcaps.GLOW, 0.03 + 0.04 * grown, 0.5 + 0.3 * sin(_clock * 2.0 + tile), eye)
 	for b in _view.eco.buildings:
 		if b.get("blind", 0.0) <= 0.0 or b["state"] != Economy.State.ACTIVE:
@@ -231,7 +231,8 @@ func _fallen(camp: Dictionary) -> void:
 	var chief := now == 0
 	var ink := camp.has("ink")
 	effects.flash(heart, Inkcaps.SKY if ink else Color(0.75, 0.55, 1.0), 0.45 if chief else 0.22, 0.35)
-	effects.burst("chip", heart, Inkcaps.INK if ink else Paint.RAUSCHER, 24 if chief else 9, 0.016 if chief else 0.01, 0.34, 0.9)
+	effects.burst("chip", heart, Inkcaps.INK if ink else Paint.RAUSCHER, 24 if chief else 9,
+			0.016 if chief else 0.01, 0.34, 0.9)
 	Sfx.play("break" if chief else "fall", 200)
 	if chief:
 		effects.confetti(heart + spot * 0.08)

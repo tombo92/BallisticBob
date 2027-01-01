@@ -119,8 +119,6 @@ static func page_for(level: Level, next: Dictionary) -> String:
 			return "ship" if level.ship != null else "roads"
 		"waves":
 			return "fizzers"
-		"conquer":
-			return "conquest"
-		"ink":
-			return "pact"
+		"conquer", "ink":
+			return "pact" if next["kind"] == "ink" else "conquest"
 	return "story"

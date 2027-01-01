@@ -175,7 +175,7 @@ func count() -> int:
 
 
 ## Watch posts close to `camp` that can spare somebody; one always stays.
-func posts_near(camp: int) -> Array:
+func _posts_near(camp: int) -> Array:
 	var near := eco.planet.tiles_within(camps[camp]["tile"], NEAR)
 	return eco.buildings.filter(func(b: Dictionary) -> bool:
 		return b["type"] == "outpost" and b["state"] == Economy.State.ACTIVE and Garrison.inside(b) > 1 \
@@ -184,13 +184,13 @@ func posts_near(camp: int) -> Array:
 
 ## Guards who could go along to `camp`.
 func guards_near(camp: int) -> int:
-	return posts_near(camp).reduce(func(n: int, b: Dictionary) -> int: return n + Garrison.inside(b) - 1, 0)
+	return _posts_near(camp).reduce(func(n: int, b: Dictionary) -> int: return n + Garrison.inside(b) - 1, 0)
 
 
 ## Up to `count` guards set out from the posts close by, each post its own squad.
 func _send_guards(camp: int, count: int) -> int:
 	var gone := 0
-	for b: Dictionary in posts_near(camp):
+	for b: Dictionary in _posts_near(camp):
 		var units := []
 		while gone < count and Garrison.inside(b) > 1:
 			var man: Dictionary = b["men"].pop_back()
