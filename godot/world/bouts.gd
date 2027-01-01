@@ -70,10 +70,10 @@ func _walker(garrison: Garrison, w: Dictionary, part: float) -> void:
 	var side := up.cross(ahead.normalized()) * (0.014 if w["id"] % 2 == 0 else -0.014)
 	up = (up + side).normalized()
 	var step := _clock * (17.0 if w["helps"] else 12.0) + own * 2.0
-	var bob := absf(sin(step)) * 0.05
+	var bob := absf(cos(step)) * 0.02
 	var frame := Flora.stand(up, _ground(up).length() + 0.002, ahead, SIZE)
-	_folk.put(frame * Transform3D(Basis(Vector3.BACK, sin(step) * 0.1), Vector3(0, bob, 0)), "guard", own,
-			sin(step) * 0.6, -sin(step) * 0.6, step)
+	_folk.put(frame * Transform3D(Basis(Vector3.BACK, sin(step) * 0.05), Vector3(0, bob, 0)), "guard", own,
+			-sin(step) * 0.6, sin(step) * 0.6, step)
 	_star(up, w["man"]["rank"])
 
 

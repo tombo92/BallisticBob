@@ -3,7 +3,7 @@ extends RefCounted
 ## Now and then a Glimmer on its way does something odd. For looks only and
 ## worked out from the clock, so the simulation knows nothing about it.
 
-const KINDS := ["flip", "spin", "headstand", "moonwalk", "balloon", "sneeze", "hat", "nap"]
+const KINDS := ["flip", "spin", "headstand", "moonwalk", "balloon", "sneeze", "spores", "nap"]
 const EVERY := 40.0  ## seconds in which a Glimmer may get one idea
 const LASTS := 2.8
 const CHANCE := 55  ## percent of those times it really does
@@ -51,9 +51,11 @@ static func act(kind: String, t: float, clock: float) -> Dictionary:
 			# Draws breath for a long time, then all of it goes out at once.
 			var lean := -0.45 * smoothstep(0.0, 0.6, t) + 1.2 * smoothstep(0.6, 0.66, t) - 0.75 * smoothstep(0.75, 1.0, t)
 			out["pose"] = _around(Basis(Vector3.RIGHT, lean), 0.0)
-		"hat":
-			out["left"] = -2.9 * held
-			out["right"] = -2.9 * held
+		"spores":
+			# Shakes the cap until it dusts.
+			out["pose"] = _around(Basis(Vector3.RIGHT, 0.35 * held) * Basis(Vector3.UP, sin(clock * 22.0) * 0.35 * held), 0.0)
+			out["left"] = -0.9 * held
+			out["right"] = -0.9 * held
 		"nap":
 			out["pose"] = _around(Basis(Vector3.BACK, 1.5 * held), -0.13 * held)
 	return out

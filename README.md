@@ -7,7 +7,7 @@ for the homeserver arcade (`/game/conquest`) and, later perhaps, iOS.
 
 Bob from the [physics game](https://github.com/tombo92/PhysicsGame) is the
 story's starting point: stranded in space, he lands on a planet of small
-glowing aliens, the Glimmer, who are busy and completely without a plan.
+mushroom people, the Glimmer, who know no technology but learn fast.
 
 ## Status
 

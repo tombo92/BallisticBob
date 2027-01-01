@@ -39,9 +39,9 @@ static func watch(village: Settlement, b: Dictionary, look: Dictionary, at: Tran
 		lean = -0.2 if p < 0.45 else 0.25
 	var post := Vector3(sin(angle), 0, cos(angle)) * OUT + Vector3(0, HIGH + absf(sin(step)) * 0.02, 0)
 	var breath := 1.0 + sin(clock * 2.6) * 0.02
-	var turn := Basis(Vector3.UP, facing) * Basis(Vector3.BACK, sin(step) * 0.14) * Basis(Vector3.RIGHT, lean)
+	var turn := Basis(Vector3.UP, facing) * Basis(Vector3.BACK, sin(step) * 0.05) * Basis(Vector3.RIGHT, lean)
 	var pose := at * Transform3D(turn * Basis.from_scale(Vector3(SIZE / breath, SIZE * breath, SIZE)), post)
-	var march := sin(step) * 0.5 if step != 0.0 else 0.0
+	var march := -sin(step) * 0.5 if step != 0.0 else 0.0
 	village.folk.put(pose, "shieldbearer", b["id"], -0.5 + march, arm, step)
 	# The spear stays in the right hand; gone for a moment after the throw.
 	if not fighting or since < THROW * 0.55 or since > THROW * 1.5:

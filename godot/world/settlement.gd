@@ -18,6 +18,7 @@ const WARES := ["log", "plank", "stone", "water", "food", "ore", "metal", "urani
 const HEARTS := ["wreck", "wreck_patched", "raised"]  ## Bob's ship after each step of its repair
 const SMOKE := Color(1.0, 0.98, 1.0, 0.85)
 const DUST := Color(0.86, 0.78, 0.62, 0.7)
+const SPORES := Color(1.0, 0.88, 0.55)
 const GLOOM := Color(0.42, 0.3, 0.6, 0.8)
 const SOOT := Color(0.25, 0.22, 0.3, 0.75)
 
@@ -673,7 +674,7 @@ func face(who: String, up: Vector3, ahead: Vector3) -> Vector3:
 	return _faces[who]
 
 
-## Waddles along a path: rocks from foot to foot, hops and leans forward.
+## Walks along a path with even steps, leaning forward a little.
 func _walk(who: String, path: PackedInt32Array, before: float, now: float, own: float, job: String,
 		loaded := false, aside := 0.0) -> Transform3D:
 	var pos := lerpf(before, now, _part)
@@ -688,24 +689,22 @@ func _walk(who: String, path: PackedInt32Array, before: float, now: float, own: 
 		ahead = (_view.roads.at(path, pos + 0.1) - _view.roads.at(path, pos - 0.1)) * signf(now - before)
 	var frame := Flora.stand(up, at.length() + 0.002, face(who, up, ahead), FOLK)
 	var step := _clock * 6.0 + own * 2.0
-	var hop := absf(sin(step)) * 0.02
-	# Waddles: rocks widely from foot to foot and barely leaves the ground.
-	var rock := Basis(Vector3.BACK, sin(step) * 0.24) * Basis(Vector3.UP, sin(step) * 0.12)
+	var hop := absf(cos(step)) * 0.008
+	var rock := Basis(Vector3.BACK, sin(step) * 0.05) * Basis(Vector3.UP, sin(step) * 0.06)
 	var pose := Transform3D(rock * Basis(Vector3.RIGHT, 0.08), Vector3(0, hop, 0))
-	var left := -0.75 * sin(step)
+	var left := -0.5 * sin(step)
 	var right := -left
 	if walking:
 		if randf() < _delta * 1.6:
 			effects.add("puff", at, up * 0.015, DUST, 0.008, 0.022, 0.5)
 	else:
-		# Waiting: breathes, and jumps for fun now and then.
+		# Waiting: breathes, and greets somebody now and then.
 		var glad := fposmod(_clock + own * 2.3, 7.0) < 1.05
-		var jump := maxf(0.0, sin(_clock * 9.0)) * 0.14 * float(glad)
 		step = 0.0
 		left = Folk.HANG
-		right = -2.7 + sin(_clock * 14.0) * 0.35 if glad else Folk.HANG
+		right = -2.6 + sin(_clock * 9.0) * 0.25 if glad else Folk.HANG
 		var squash := 1.0 + sin(_clock * 2.6 + own) * 0.03
-		pose = Transform3D(Basis.from_scale(Vector3(1.0 / squash, squash, 1.0)), Vector3(0, jump, 0))
+		pose = Transform3D(Basis.from_scale(Vector3(1.0 / squash, squash, 1.0)), Vector3.ZERO)
 	if loaded:  # both hands on the cart
 		left = PUSH
 		right = PUSH
@@ -731,9 +730,9 @@ func _odd(frame: Transform3D, up: Vector3, quirk: Dictionary, walking: bool, own
 		effects.add("puff", frame * Vector3(0, 0.35, 0.2), up * 0.02, DUST, 0.02, 0.06, 0.6)
 	elif kind == "nap" and randf() < _delta * 2.0:
 		effects.add("spark", frame * Vector3(0.1, 0.45, 0), up * 0.06, Color(0.75, 0.85, 1.0), 0.008, 0.02, 1.0)
-	elif kind == "hat" and t > 0.1 and t < 0.9:
-		var cap := Transform3D(Basis.from_scale(Vector3.ONE * 0.55), Vector3(0, 0.46, 0))
-		crowd.put("shroom", frame * cap)
+	elif kind == "spores" and t > 0.15 and t < 0.85 and randf() < _delta * 30.0:
+		var rim := Vector3(0.16, 0.38, 0).rotated(Vector3.UP, randf() * TAU)
+		effects.add("spark", frame * rim, up * 0.03, SPORES, 0.006, 0.014, 1.6)
 	return out
 
 

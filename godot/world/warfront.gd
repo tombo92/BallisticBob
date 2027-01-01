@@ -262,7 +262,7 @@ func _squad(squad: Dictionary, part: float, eye: Vector3) -> void:
 			var jump := frame * Transform3D(Basis.IDENTITY, Vector3(0, cheer * 0.12, 0))
 			_folk.put(jump, JOB[kind], row, -2.6 * cheer, -2.6 * cheer)
 		else:
-			_folk.put(frame, JOB[kind], row, sin(step) * 0.6, -sin(step) * 0.6, step)
+			_folk.put(frame, JOB[kind], row, -sin(step) * 0.6, sin(step) * 0.6, step)
 		if kind in ENGINES:
 			_engine(camp, kind, row, frame, at, up, fight, eye)
 		_crowd.halo(at + up * 0.085, TINT[kind], 0.035, 1.0, eye)
