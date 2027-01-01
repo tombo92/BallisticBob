@@ -190,8 +190,7 @@ deterministic (`test_combat_is_deterministic`).
   change, for whoever caches ways or places. `world/snow.gd` keeps the snow as
   one small picture of the planet that the shaders of ground, water and plants
   read, so a thaw rebuilds no mesh. A heat well stands on the hot spring itself,
-  as a bridge stands on its river. Level 4 uses it and stays locked
-  (`Level.COUNT`) until its look, music and puzzles are there.
+  as a bridge stands on its river. Level 4 uses it.
 - **Cold towers** are camps with a `"cold"` radius: no fire warms the ground
   around them (`Frost.cursed()`), waves with `"towers": true` come out of them by
   turns, and a taken one is a watch post that warms. The one marked `"last"`

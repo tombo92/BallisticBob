@@ -10,13 +10,13 @@ extends RefCounted
 ##
 ## Same rules as Economy: fixed tick, no randomness.
 
-const HOME := 3  ## tiles the ship warms around itself
 const REACH := {"stove": 3, "heatwell": 4}
 const BURN := 50.0  ## seconds one dried stalk burns
 const TURNED := 4  ## tiles a cold tower warms once it has been taken and turned round
 const CHILL := 33.0  ## seconds until the ground round a cold stove freezes again
 
 var sleepers: Array[Dictionary] = []  ## {tile, count, freed} Glimmers in the ice
+var home := 3  ## tiles the ship warms around itself
 var army: Army  ## whose cold towers keep the ground around them frozen, or null
 var _eco: Economy
 var _warm := {}  ## tile -> true
@@ -112,7 +112,7 @@ func _burn(b: Dictionary) -> void:
 
 
 func _spread() -> void:
-	var now: Array = [[_eco.capsule()["tile"], HOME]]
+	var now: Array = [[_eco.capsule()["tile"], home]]
 	for b in _eco.buildings:
 		if heats(b):
 			now.append([b["tile"], REACH[b["type"]]])

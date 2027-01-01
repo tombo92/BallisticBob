@@ -9,7 +9,7 @@ extends Node
 ## until then anyway) and played by the page itself, see page/music.js; the
 ## editor reads them from disk. The iOS build would have to bundle them. With the sound off nothing is fetched.
 
-const LOUD := {"opening": -5.0, "menu": -10.0, "village": -13.0, "battle": -10.0, "foe": -11.0}
+const LOUD := {"opening": -5.0, "menu": -10.0, "village": -13.0, "battle": -10.0, "foe": -11.0, "moon": -13.0}
 const SILENT := -60.0
 const FADE := 1.1
 const RETRY := [2.0, 6.0, 15.0]  ## seconds before a failed fetch is tried again

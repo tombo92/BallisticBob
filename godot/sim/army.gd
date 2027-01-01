@@ -53,6 +53,8 @@ const HURT := 0.6  ## what one of them takes
 
 var eco: Economy
 var walk_speed := WALK_SPEED
+var toughness := 1.0  ## how much more the attackers stand, as a factor
+var drill_speed := 1.0
 var combat: Combat
 var kinds: Array = BASIC  ## what the barracks here can drill
 var pool := {"sword": 0, "archer": 0, "ram": 0, "catapult": 0}  ## warriors waiting at home
@@ -368,7 +370,7 @@ func _shoot(camp: Dictionary) -> void:
 	for u: Dictionary in units:
 		if u["kind"] == "ram":
 			hit = u
-	hit["hp"] -= HURT * (RAM_HULL if hit["kind"] == "ram" else 1.0) * Captain.HURT[_order(prey)]
+	hit["hp"] -= HURT * (RAM_HULL if hit["kind"] == "ram" else 1.0) * Captain.HURT[_order(prey)] / toughness
 	if hit["hp"] <= 0.0:
 		units.erase(hit)
 	if units.is_empty():
@@ -379,7 +381,7 @@ func _drill(b: Dictionary) -> void:
 	if eco.people != null and b["skill"] < 0.0:
 		return
 	if b.get("training", "") != "":
-		b["drilled"] += Economy.TICK * eco.vigor
+		b["drilled"] += Economy.TICK * eco.vigor * drill_speed
 		if b["drilled"] >= DRILL - 1e-6:
 			_graduate(b)
 		return
@@ -461,7 +463,7 @@ func _fight(squad: Dictionary, camp: Dictionary) -> void:
 		bite *= through
 	var arrows := units.filter(func(u: Dictionary) -> bool: return u["kind"] == "archer" and u != fighter).size()
 	guard["hp"] -= (DPS * bite + ALONG * arrows * through) * Economy.TICK * Captain.FORCE[_order(squad)]
-	var back: float = (AFAR if fighter["kind"] in SHOOTERS else 1.0) * Captain.HURT[_order(squad)]
+	var back: float = (AFAR if fighter["kind"] in SHOOTERS else 1.0) * Captain.HURT[_order(squad)] / toughness
 	fighter["hp"] -= DPS * Economy.TICK * back * (STRONG if beats(guard["kind"], fighter["kind"]) else 1.0)
 	if fighter["hp"] <= 0.0:
 		units.erase(fighter)

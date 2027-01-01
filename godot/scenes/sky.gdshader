@@ -6,6 +6,7 @@ render_mode unshaded, cull_front, shadows_disabled;
 uniform vec3 night = vec3(0.04, 0.055, 0.15);
 uniform vec3 glow = vec3(0.14, 0.22, 0.42);
 uniform vec3 mist = vec3(0.4, 0.3, 0.7);
+uniform float aurora = 0.0;  // how bright the northern lights are
 varying vec3 paint;
 
 float hash(vec3 p) {
@@ -29,6 +30,16 @@ void vertex() {
 	float swirl = noise(d * 3.0 + 4.0) * 0.5 + noise(d * 7.0) * 0.3 + noise(d * 15.0) * 0.2;
 	float band = 1.0 - smoothstep(0.0, 0.62, abs(dot(d, normalize(vec3(0.45, 0.8, 0.3))) + (swirl - 0.5) * 0.7 - 0.18));
 	paint += mist * band * smoothstep(0.32, 0.75, swirl) * 0.62;
+	if (aurora > 0.0) {
+		// Two curtains over the horizon that hang down in folds.
+		for (int i = 0; i < 2; i++) {
+			float fold = noise(vec3(d.x * 5.0 + float(i) * 9.0, TIME * 0.06, d.z * 5.0));
+			float foot = 0.12 + float(i) * 0.2 + (fold - 0.5) * 0.34;
+			float high = d.y - foot;
+			float veil = smoothstep(0.0, 0.05, high) * exp(-max(high, 0.0) * 5.5) * (0.35 + fold);
+			paint += mix(vec3(0.12, 0.95, 0.6), vec3(0.5, 0.3, 1.0), smoothstep(0.0, 0.4, high)) * veil * aurora;
+		}
+	}
 }
 
 void fragment() {

@@ -76,6 +76,11 @@ static func for_type(type: String) -> Dictionary:
 	return {}
 
 
+## Buildings nobody has to research: how to keep a fire going everybody knows,
+## and the guide of the frozen moon shows the hot springs.
+const FREE := ["stove", "heatwell"]
+
+
 ## The types of `level` that still wait for their puzzle. What stands there from
 ## the start is known already.
 static func locked(level: Level, researched: Array) -> Array:

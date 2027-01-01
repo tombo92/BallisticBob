@@ -42,9 +42,14 @@ English; a button in the menu switches to German.
   digs uranium, makes fuel rods and runs a reactor. The player sends its power to
   the workshops, the cannons or a force field. A reactor that falls bursts. The village goes on working and can be attacked meanwhile. The reward
   is lasting: watch posts reach four tiles in every level.
+- **Level 4, The Frozen Moon:** houses only stand where it is warm. Mushroom
+  stoves and heat wells thaw the ground, Glimmers sit in the ice, and a
+  thawed river stops the Fizzers. Then three cold towers and the cold machine
+  have to be taken, with a captain who storms or holds. The reward: two more
+  free Glimmers in every level.
 - **Decisions:** once per level the Glimmer hold a council and you follow one of
   three ideas: craft, guard or star. Each has an advantage and a price, works in
-  all later levels and changes how the village builds. A Fizzer who gives up and a trader ask for more.
+  all later levels and changes how the village builds. A Fizzer who gives up, a trader and a Crystallite ask for more.
 - **Three stars** per level: goal reached, played well, under the par time.
 - Text scales up on phones (`UiKit.scale_for`), and turning the planet
   works like grabbing a globe, so it never spins away.

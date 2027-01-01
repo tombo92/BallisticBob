@@ -23,9 +23,9 @@ func show_state(eco: Economy) -> void:
 			continue
 		var growing: bool = Upgrades.is_growing(b)
 		var drilling: bool = b.get("training", "") != "" and b["state"] == Economy.State.ACTIVE
-		var left: float = b["upgrade_left"] / eco.vigor if growing else SidePanel.seconds_left(eco, b)
+		var left: float = b["upgrade_left"] / eco.vigor / eco.grow_speed if growing else SidePanel.seconds_left(eco, b)
 		if drilling and not growing:
-			left = (Army.DRILL - b["drilled"]) / eco.vigor
+			left = (Army.DRILL - b["drilled"]) / eco.vigor / _view.level.army.drill_speed
 		if left < 0.0:
 			continue
 		var spec: Dictionary = Economy.TYPES[b["type"]]

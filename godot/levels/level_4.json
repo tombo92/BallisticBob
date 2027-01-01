@@ -32,6 +32,9 @@
 		{"icon": "glimmer", "text": "Goal: free the Glimmers from the ice"}
 	],
 	"losses": 10,
+	"meeting": {"id": "crystal", "waves": 3},
+	"council": {"waves": 3},
+	"reward": {"id": "folk", "text": "The Glimmers from the ice come along. From now on two more of them help you in every level."},
 	"guide": "frost",
 	"people": 7,
 	"crew": {"carrier": 30, "builder": 4, "cleaner": 1},

@@ -3,9 +3,9 @@ extends TestCase
 
 
 func test_long_levels_have_chapters() -> void:
-	for n in [2, 3]:
+	for n in [2, 3, 4]:
 		var lv := Level.load_level(n)
-		check(lv.chapters.size() == n + 1, "level %d explains the new things, then one big goal" % n)
+		check(lv.chapters.size() == [3, 4, 3][n - 2], "level %d explains the new things, then one big goal" % n)
 		check(not lv.chapters.back()["goal"].has("buildings") and not lv.chapters.back()["goal"].has("store"),
 				"the big goal leaves the way open")
 		check(lv.chapter == 0 and not lv.combat.waves.is_empty(), "the first one is open")
@@ -28,7 +28,7 @@ func test_a_chapter_ends_and_the_next_begins() -> void:
 
 
 func test_a_kept_run_goes_on_exactly_as_before() -> void:
-	for n in [2, 3]:
+	for n in [2, 3, 4]:
 		var lv := Level.load_level(n)
 		var id := DemoLevel.place_near(lv.eco, "barracks", lv.eco.capsule()["tile"])
 		lv.eco.buildings[id]["drill"] = "archer"
@@ -43,17 +43,17 @@ func test_a_kept_run_goes_on_exactly_as_before() -> void:
 			check(other.combat.state_hash() == lv.combat.state_hash(), "level %d: same fight" % n)
 		if lv.army != null:
 			check(other.army.state_hash() == lv.army.state_hash(), "same warriors")
-		check(not Snapshot.restore(Level.load_level(5 - n), bytes), "not onto another level")
+		check(not Snapshot.restore(Level.load_level(2 if n > 2 else 3), bytes), "not onto another level")
 
 
 func test_the_long_levels_can_be_won_and_take_half_an_hour() -> void:
-	for n in [2, 3]:
+	for n in [2, 3, 4]:
 		var player := ChapterPlayer.new(Level.load_level(n))
 		player.play()
 		var lv := player.level
 		print("        level %d, chapters at %s" % [n, ", ".join(player.log)])
 		check(lv.result == "won", "level %d is won (%s, %s)" % [n, lv.result, Chapters.summary(lv)])
-		check(lv.eco.time >= 1800.0, "level %d takes half an hour (%s)" % [n, Names.clock(lv.eco.time)])
+		check(lv.eco.time / Economy.PACE >= 1800.0, "level %d takes half an hour (%s)" % [n, Names.clock(lv.eco.time)])
 
 
 func test_a_kept_run_remembers_warriors_and_poisoned_ground() -> void:
@@ -81,7 +81,7 @@ func test_a_friend_costs_something_in_every_chapter() -> void:
 
 
 func test_the_last_chapter_lets_the_player_call_waves() -> void:
-	for n in [2, 3]:
+	for n in [2, 3, 4]:
 		var lv := Level.load_level(n)
 		check(lv.combat.call_bonus() == 0, "not while things are explained")
 		lv.combat.waves.clear()

@@ -47,7 +47,7 @@ func _tell() -> void:
 	var chosen_kind: String = _barracks.get("drill", "")
 	var text := ""
 	if kind != "":
-		var left: float = (Army.DRILL - _barracks["drilled"]) / eco.vigor / Economy.PACE
+		var left: float = (Army.DRILL - _barracks["drilled"]) / eco.vigor / _level.army.drill_speed / Economy.PACE
 		text = Lang.t("In training: %s, %d s") % [_title(kind), ceili(left)]
 	elif chosen_kind != "":
 		var price: Dictionary = Garrison.COST.get(chosen_kind, Army.COST)
