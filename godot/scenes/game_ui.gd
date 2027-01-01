@@ -81,6 +81,7 @@ var _ruins := -1  ## ruins found when last looked
 var _ruins_told: Array[int] = []
 var camp_panel: CampPanel  ## null in levels without camps
 var captain_bar: CaptainBar  ## null where there is no captain
+var _mood: InkMood  ## null where there are no Inkcaps
 var _travel: Button  ## flies to the other planet
 var _home_button: Button
 var _alarm := 0.0  ## seconds the home button stays lit after a hit
@@ -113,7 +114,7 @@ func _ready() -> void:
 	if foe_view != null:
 		_connect_war(root)
 	if level.army != null:
-		camp_panel = CampPanel.new(level.army)
+		camp_panel = CampPanel.new(level.army) if level.eco.ink == null else InkPanel.new(level.army)
 		camp_panel.message.connect(notify)
 		root.add_child(camp_panel)
 		if level.army.captain != null:
@@ -179,6 +180,8 @@ static func _guide_for(lv: Level) -> Tutorial:
 			return WarGuide.new(lv)
 		"frost":
 			return FrostGuide.new(lv)
+		"ink":
+			return InkGuide.new(lv)
 	return null
 
 
@@ -189,7 +192,7 @@ func _process(delta: float) -> void:
 	_update_events()
 	_update_next()
 	if level.eco.border != null:
-		view.marks.show_border(level.eco.border.tiles())
+		view.marks.show_border(level.eco.border.tiles(), level.eco.ink.land() if level.eco.ink != null else {})
 	view.marks.show_tar(level.eco.blight.tiles() if level.eco.blight != null else {})
 	_update_speed(delta)
 	_update_music()
@@ -349,6 +352,11 @@ func _build_left() -> Control:
 	crew.pressed.connect(func() -> void: _crew.visible = not _crew.visible)
 	line.add_child(crew)
 	line.add_child(_next_step)
+	if level.eco.ink != null:
+		_mood = InkMood.new(level.eco.ink)
+		_mood.pressed.connect(_see_hall)
+		_mood.news.connect(notify)
+		line.add_child(_mood)
 	line.add_child(_feast)
 	left.add_child(line)
 	_crew = null
@@ -481,8 +489,10 @@ func _update_wave() -> void:
 	var next := combat.time_to_next_wave()
 	var here := combat.enemies.size()
 	_wave_card.visible = next >= 0.0 or here > 0
-	if here > 0:
-		_wave_text.text = Lang.t("%d Fizzers left") % here
+	if here > 0 and combat.fizzers() == 0:
+		_wave_text.text = Lang.t("%d Inkcaps on a raid") % here
+	elif here > 0:
+		_wave_text.text = Lang.t("%d Fizzers left") % combat.fizzers()
 	elif next >= 0.0:
 		_wave_text.text = Lang.t("%d Fizzers in %s") % [combat.wave_size(combat.next_wave), Names.clock(next)]
 		var heavy := combat.heavies(combat.next_wave)
@@ -538,6 +548,9 @@ func _open_overview() -> void:
 func _show_next() -> void:
 	if _next.is_empty() or level.result != "" or cards.is_open():
 		return
+	if _next["kind"] == "ink":
+		_see_hall()
+		return
 	if _next["kind"] == "conquer":
 		if foe_view != null and not foe_view.active:
 			fly_over()
@@ -547,6 +560,12 @@ func _show_next() -> void:
 	if _next["tile"] != -1:
 		panel.close()
 		view.focus_tile(_next["tile"], level.eco.capsule()["tile"])
+
+
+## The Great Hall of the Inkcaps, with the window to talk to them.
+func _see_hall() -> void:
+	if level.result == "" and not cards.is_open():
+		on_tile(level.eco.ink.hall()["tile"])
 
 
 # --- System buttons (top right) -------------------------------------------------------------
@@ -640,6 +659,9 @@ func _update_layout() -> void:
 	var aside := panel.taken() if panel.visible else 0.0
 	toast.position.x = (_system.get_viewport_rect().size.x - aside - toast.size.x) / 2.0 - toast.get_parent().offset_left
 	toast.position.y = 112.0 if _second_row.visible else 76.0
+	if _mood != null and _mood.visible:
+		toast.position.x = maxf(toast.position.x, _mood.get_global_rect().end.x + 10.0
+				- (toast.get_parent() as Control).global_position.x)
 	if captain_bar != null:
 		var beside := panel.visible or unit_panel.visible or camp_panel.visible
 		captain_bar.show_state(level.result == "" and road_from == -1 and not cards.is_open() and not (narrow and beside))
@@ -693,7 +715,7 @@ func _update_music() -> void:
 	var home := "village" if level.eco.frost == null else "moon"
 	if level.result != "":
 		Music.play(home)
-	elif not level.combat.enemies.is_empty():
+	elif level.combat.fizzers() > 0 or level.eco.ink != null and level.eco.ink.storming():
 		Music.play("battle")
 	else:
 		Music.play("foe" if foe_view != null and foe_view.active else home)
@@ -738,6 +760,8 @@ func _update_events() -> void:
 	_seen_nests = nests
 	if level.eco.frost != null:
 		_update_frost()
+	if _mood != null:
+		_mood.refresh()
 	if level.eco.fallen > _seen_fallen:
 		_seen_fallen = level.eco.fallen
 		Sfx.play("fall")

@@ -4,7 +4,7 @@ extends TestCase
 
 const SOURCES := ["res://game", "res://scenes", "res://sim", "res://world", "res://puzzles", "res://puzzles/kinds",
 	"res://puzzles/works"]
-var shown := [Names, Ideas, Meetings, People, Tutorial, FirstGuide, Opening, Level, Puzzles, Workpieces,
+var shown := [Names, Ideas, Meetings, InkPanel, People, Tutorial, FirstGuide, Opening, Level, Puzzles, Workpieces,
 	KnowledgeMap, Notes, Upgrades, Overview]
 const NOT_SHOWN := ["icon", "way", "id", "KINDS", "BANK", "unlocks", "backdrop"]  ## keys whose texts are ids
 

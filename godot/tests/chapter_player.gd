@@ -6,6 +6,7 @@ extends RefCounted
 const EVERY := 5  ## seconds between two new buildings
 
 var level: Level
+var peaceful := false  ## how it deals with the Inkcaps
 var log := PackedStringArray()  ## when each chapter ended
 var _guide: Tutorial
 var _posts: WaveGuide
@@ -32,8 +33,9 @@ func play(limit := 3600) -> void:
 
 func _decide() -> void:
 	if level.decision() != "":
+		var answers := Meetings.answers(level.meeting["id"])
 		level.choose(Ideas.offers(level.number)[0] if level.decision() == "council"
-				else Meetings.ALL[level.meeting["id"]]["answers"].keys()[0])
+				else answers[int(level.eco.ink != null and not peaceful)])
 	for b in level.eco.buildings:
 		if b["state"] != Economy.State.ACTIVE:
 			continue
@@ -57,7 +59,9 @@ func _decide() -> void:
 		_defend()
 	if _second % 30 == 0 and level.finds != null:
 		_explore()
-	if level.army != null:
+	if level.eco.ink != null and peaceful:
+		_befriend()
+	elif level.army != null:
 		_attack()
 	if level.conquest != null:
 		_war()
@@ -130,6 +134,8 @@ func _build() -> void:
 		if level.chapter > 0:  # every fire eats stalks that would make planks
 			wanted.merge({"woodcutter": 3, "dryer": 2 + level.chapter}, true)
 		wanted["heatwell"] = 1 if level.chapter < 2 else 3
+	if level.eco.ink != null:
+		wanted["grower"] = 2 + int(peaceful) if level.chapter > 0 else 1
 	# Watch posts first, as the guide says.
 	var most := 13 if level.eco.frost == null else 3 + 2 * level.chapter + int(_shut_out()) + _further()
 	wanted["outpost"] = mini(2 + int(level.eco.time / 110.0), most)
@@ -247,6 +253,16 @@ func _attack() -> void:
 		captain.command("storm")
 	if not camp.is_empty() and level.army.squads.is_empty() and level.army.at_home() >= camp["guards"].size() + 3:
 		level.army.send(camp["id"], level.army.pool.duplicate())
+
+
+## Gifts as soon as they take one and the village can spare it, then the pact.
+func _befriend() -> void:
+	var ink := level.eco.ink
+	if level.chapter < 2 or level.eco.stored(Economy.Ware.PLANK) < 10 and ink.gifts < Inkfolk.GIFTS:
+		return
+	if ink.gifts < Inkfolk.GIFTS and level.eco.stored(Economy.Ware.FOOD) >= 6:
+		ink.give()
+	ink.make_pact()
 
 
 func _war() -> void:

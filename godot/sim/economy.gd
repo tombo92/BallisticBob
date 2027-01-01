@@ -144,6 +144,7 @@ var planet: Planet
 var cleared := {}  ## tile -> time when forest or rock that was worked away, see sim/land.gd
 var porters: Array[Dictionary] = []  ## carriers on their way to another road, see Porters
 var first_ware := -1  ## the ware carriers take before all others, -1: none
+var planted := 0  ## tiles of mushrooms that a grower has raised
 var bridged := {}  ## tile -> true: water a bridge has been built over
 var hunted := {}  ## tile -> time when its animal was hunted
 var time := 0.0
@@ -152,6 +153,7 @@ var flags := {}  ## tile -> Array of ware ids waiting there
 var border: Territory  ## null: the whole planet may be built on
 var garrison: Garrison  ## warriors in the watch posts, null where posts are held by one glimmer
 var blight: Blight  ## ground the Fizzers have poisoned, null if there are none
+var ink: Inkfolk  ## the Inkcaps who share this planet, null where there are none
 var frost: Frost  ## the cold of a frozen moon, null where it is warm
 var thaws := 0  ## counts up whenever ground froze or thawed
 var sites: Sites  ## where exactly everything stands, and what neighbours do to each other
@@ -389,7 +391,7 @@ func _land_problem(type: String, tile: int) -> String:
 	if blight != null and blight.holds(tile):
 		return "infected ground"
 	if border != null and not border.holds(tile):
-		return "outside border"
+		return border.problem(tile)
 	if frost == null or frost.takes(type, tile):
 		return ""
 	return "cold tower" if frost.cursed(tile) else "frozen ground"

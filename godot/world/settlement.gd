@@ -835,6 +835,8 @@ func _enemies() -> void:
 	var here := {}
 	var crowded := {}  ## "house:tile" -> Fizzers who stand there already
 	for e in combat.enemies:
+		if e.has("ink"):
+			continue  # Raiders
 		here[e["id"]] = true
 		var now := combat.enemy_dir(e)
 		var before: Vector3 = _was.get("e%d" % e["id"], now)

@@ -154,6 +154,10 @@ func _update_layout() -> void:
 		var beside: Control = _line if _line.visible else _crew
 		toast.position.x = maxf(toast.position.x, beside.get_global_rect().end.x + 10.0
 				- (toast.get_parent() as Control).global_position.x)
+		var wide := get_viewport().get_visible_rect().size.x
+		if toast.global_position.x + toast.size.x > wide - 8.0:  # no room beside it: below
+			toast.position.x -= toast.global_position.x + toast.size.x - wide + 8.0
+			toast.position.y = beside.get_global_rect().end.y + 8.0 - (toast.get_parent() as Control).global_position.y
 
 
 ## Safari's bars take more height on some days than on others: what would stick

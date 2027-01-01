@@ -95,7 +95,12 @@ func far_tile() -> int:
 
 
 func waves_done() -> bool:
-	return next_wave >= waves.size() and enemies.is_empty()
+	return next_wave >= waves.size() and fizzers() == 0
+
+
+## Fizzers on the planet; Inkcaps on a raid do not count.
+func fizzers() -> int:
+	return enemies.reduce(func(n: int, e: Dictionary) -> int: return n + int(not e.has("ink")), 0)
 
 
 ## How many of wave `i` wear armour. They are part of its size.
@@ -105,7 +110,7 @@ func heavies(i: int) -> int:
 
 ## Waves that landed and were stopped completely.
 func waves_beaten() -> int:
-	return next_wave if enemies.is_empty() else next_wave - 1
+	return next_wave if fizzers() == 0 else next_wave - 1
 
 
 ## Bob made the Baron angry: `more` Rauscher in the next wave, or in all that come.
@@ -231,7 +236,7 @@ func _update_enemies() -> void:
 					e["phase"] = Phase.WALKING
 			Phase.ATTACKING:
 				var target: Dictionary = eco.buildings[e["target"]]
-				if target["state"] == Economy.State.DESTROYED:
+				if target["state"] == Economy.State.DESTROYED or e.get("done", false):
 					e["phase"] = Phase.WALKING
 					e["target"] = -1
 				else:
@@ -242,16 +247,22 @@ func _update_enemies() -> void:
 
 ## Warriors step in front of a post or the ship; otherwise the walls take it.
 func _strike_at(e: Dictionary, target: Dictionary) -> void:
+	if e.get("ink", "") == "thrower" and not e.has("thrown") and target["type"] == "outpost":
+		e["thrown"] = true
+		target["blind"] = Inkfolk.BLIND
 	var dps: float = ENEMY_DPS * (HEAVY["dps"] if e["heavy"] else 1.0)
 	if eco.garrison == null or not eco.garrison.defend(target, e, dps):
 		eco.damage(target["id"], dps * Economy.TICK)
 	elif e["hp"] <= 0.0:
-		enemies.erase(e)
-		killed += 1
+		_fell(e)
 
 
 func _walk(e: Dictionary) -> void:
-	if e["next"] == -1:
+	if e["next"] == -1 and Inkfolk.strays(e):
+		e["next"] = eco.ink.prowl(e)
+		if e["next"] == -1:
+			return
+	elif e["next"] == -1:
 		_count_steps()
 		var adjacent := _adjacent_building(e["tile"], PRIZES if _steps.has(e["tile"]) else [])
 		if adjacent != -1:
@@ -368,6 +379,9 @@ func _update_shooters() -> void:
 	for b in eco.buildings:
 		if b["state"] != Economy.State.ACTIVE or not SHOOTERS.has(b["type"]) or not Craft.is_manned(eco, b):
 			continue
+		if b.get("blind", 0.0) > 0.0:  # ink over the slits until the guards have wiped it off
+			b["blind"] -= Economy.TICK * clampi(Garrison.inside(b), 1, 3)
+			continue
 		var spec: Dictionary = SHOOTERS[_as(b["type"])]
 		var cd: float = _cooldowns.get(b["id"], 0.0) - Economy.TICK
 		_cooldowns[b["id"]] = cd
@@ -405,8 +419,14 @@ func _hit(target: Dictionary, from: Vector3, damage: float, metal := false) -> v
 	shots.append({"from": from, "to": enemy_dir(target), "age": 0.0})
 	target["hp"] -= damage * (DENT if target["heavy"] and not metal else 1.0)
 	if target["hp"] <= 0.0:
-		enemies.erase(target)
-		killed += 1
+		_fell(target)
+
+
+func _fell(e: Dictionary) -> void:
+	enemies.erase(e)
+	killed += 1
+	if e.has("ink"):
+		eco.ink.melt(e)
 
 
 ## Where the friend is on its walk round the capsule, as a unit vector.
@@ -423,6 +443,11 @@ func crystal_dir() -> Vector3:
 	return home.slerp(friend_dir(), 0.75).rotated(home, PI)
 
 
+## The nearest Fizzer, for friends whose quarrel with Bob is over.
+func fizzer_near(tile: int, reach: int) -> Dictionary:
+	return _nearest_enemy(tile, reach)
+
+
 func _nearest_enemy(tile: int, reach: int) -> Dictionary:
 	var key := "%d:%d" % [tile, reach]
 	if not _reach_cache.has(key):
@@ -435,7 +460,7 @@ func _nearest_enemy(tile: int, reach: int) -> Dictionary:
 	var best_d := INF
 	var here := eco.planet.centers[tile]
 	for e in enemies:
-		if e["phase"] == Phase.LANDING or not area.has(e["tile"]):
+		if e["phase"] == Phase.LANDING or e.get("done", false) and eco.ink.peace or not area.has(e["tile"]):
 			continue
 		var d := here.distance_to(enemy_dir(e))
 		if d < best_d - 1e-6:

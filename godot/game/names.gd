@@ -7,6 +7,8 @@ const KINDS := {
 	"sword": "Swordfighters", "archer": "Archers", "ram": "Battering rams", "catapult": "Catapults",
 	"guard": "Guards", "shield": "Shields", "thrower": "Throwers", "hopper": "Hoppers",
 }
+## The same three, as the Inkcaps fight.
+const INK_KINDS := {"shield": "Cap bearers", "thrower": "Ink throwers", "hopper": "Robbers"}
 const BUILDINGS := {
 	"capsule": "Bob's Ship",
 	"woodcutter": "Mushroom Cutter",
@@ -119,6 +121,7 @@ const PROBLEMS := {
 	"no power yet": "Needs power: a reactor has to burn.",
 	"no warriors": "No warriors ready",
 	"no way there": "No way leads there. A river needs a bridge",
+	"ink land": "This land belongs to the Inkcaps.",
 	"outside border": "Outside your border. A watch post widens it.",
 	"infected ground": "Infected ground. Beat the Fizzers, then your Glimmers clean it.",
 	"fort before it": "Capture the tower before it first",

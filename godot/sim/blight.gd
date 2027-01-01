@@ -29,7 +29,7 @@ func _init(eco: Economy, combat: Combat, army: Army) -> void:
 	_combat = combat
 	_army = army
 	if _army != null:
-		for camp in _army.camps:
+		for camp in _army.camps.filter(func(c: Dictionary) -> bool: return not c.has("ink")):
 			_poison(camp["tile"], camp["id"])
 	_land()
 

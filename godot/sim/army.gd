@@ -72,23 +72,27 @@ func _init(economy: Economy, home_combat: Combat, data: Array) -> void:
 	combat = home_combat
 	_far = combat.landing_tile
 	for spec: Dictionary in data:
-		var guards := []
-		for kind: String in spec["guards"]:
-			guards.append({"kind": kind, "hp": HP})
-		# The last to stand is their chieftain.
-		guards[-1]["hp"] = HP * CHIEF_HP
-		guards[-1]["chief"] = true
-		var tile := _site(int(spec.get("far", 9))) if not spec.has("at") else _near(spec["at"])
-		var loot := {}
-		for key: String in spec.get("loot", {}):
-			loot[Level.WARE_KEYS[key]] = int(spec["loot"][key])
-		camps.append({"id": camps.size(), "tile": tile, "guards": guards, "loot": loot, "razed": false,
-			"hit_at": -INF, "reload": 0.0, "shot_at": -INF, "shot_to": Vector3.ZERO})
-		if spec.has("cold"):
-			camps[-1]["cold"] = int(spec["cold"])
-		if spec.get("last", false):
-			camps[-1]["last"] = true
-		eco._occupied[tile] = "camp"
+		add_camp(spec, _site(int(spec.get("far", 9))) if not spec.has("at") else _near(spec["at"]))
+
+
+## A camp as a level file describes it, on `tile`.
+func add_camp(spec: Dictionary, tile: int) -> void:
+	var guards := []
+	for kind: String in spec["guards"]:
+		guards.append({"kind": kind, "hp": HP})
+	# The last to stand is their chieftain.
+	guards[-1]["hp"] = HP * CHIEF_HP
+	guards[-1]["chief"] = true
+	var loot := {}
+	for key: String in spec.get("loot", {}):
+		loot[Level.WARE_KEYS[key]] = int(spec["loot"][key])
+	var camp := {"id": camps.size(), "tile": tile, "guards": guards, "loot": loot, "razed": false,
+		"hit_at": -INF, "reload": 0.0, "shot_at": -INF, "shot_to": Vector3.ZERO}
+	for mark: String in ["cold", "last", "ink"]:
+		if spec.has(mark):
+			camp[mark] = spec[mark]
+	camps.append(camp)
+	eco._occupied[tile] = "camp"
 
 
 ## A free tile about `far` steps from the ship, as far from other camps as possible.
@@ -128,6 +132,8 @@ func _near(at: Array) -> int:
 func send_problem(camp: int) -> String:
 	if camps[camp]["razed"]:
 		return "already yours"
+	if camps[camp].has("ink") and eco.ink.peace:
+		return "friends"
 	if camps[camp].get("last", false) and camps_left() > 1:
 		return "towers first"
 	return ""
@@ -196,6 +202,8 @@ func _send_guards(camp: int, count: int) -> int:
 
 
 func _set_out(camp: int, from: int, units: Array) -> void:
+	if camps[camp].has("ink"):
+		eco.ink.attacked()
 	squads.append({"id": _next_id, "camp": camp, "path": eco.planet.way(from, camps[camp]["tile"]),
 		"pos": 0.0, "before": 0.0, "units": units, "fighting": false})
 	_next_id += 1
@@ -481,8 +489,9 @@ func _raze(camp: Dictionary, squad: Dictionary) -> void:
 	eco._occupied.erase(camp["tile"])
 	for w: int in camp["loot"]:
 		eco.capsule()["stock"][w] += camp["loot"][w]
-	combat.weaker += 1
-	if eco.people != null:
+	if not camp.has("ink"):
+		combat.weaker += 1
+	if eco.people != null and not camp.has("ink"):
 		eco.people.free += FREED  # they were here all along, beyond what the woods hold
 	if eco.garrison != null and _move_in(camp, squad):
 		return

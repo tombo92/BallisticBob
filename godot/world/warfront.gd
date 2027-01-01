@@ -27,6 +27,7 @@ var _army: Army
 var _crowd := Crowd.new()
 var _folk: Folk
 var _bouts: Bouts
+var _raiders: Raiders  ## null where there are no Inkcaps
 var _clock := 0.0
 var _delta := 0.0
 var _since := {}  ## squad id -> when its fight began
@@ -51,7 +52,12 @@ func _init(view: PlanetView) -> void:
 		_crowd.add_kind("banner", Creatures.mesh("banner"), Materials.shaded("solid"), true)
 		_crowd.add_kind("cold_tower", Warmth.tower_mesh(), Materials.shaded("solid"), true)
 	TarFoe.add_kinds(_crowd)
+	if view.eco.ink != null:
+		Inkcaps.add_kinds(_crowd)
+		Inkcaps.add_houses(_crowd)
+		_raiders = Raiders.new(view, _crowd, _folk, effects)
 	_bouts = Bouts.new(view, _crowd, _folk, effects)
+	_bouts.raiders = _raiders
 
 
 func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
@@ -69,6 +75,8 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 			_squad(squad, part, eye)
 		for post in _army.posts:
 			_post(post, eye)
+	if _raiders != null:
+		_raiders.show(part, delta, screen, eye)
 	_bouts.show(part, delta, eye)
 	var blight := _view.eco.blight
 	if blight != null and blight.cleaning != -1:
@@ -76,6 +84,8 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 	if blight != null:
 		for nest: int in blight.nests():
 			_nest(nest)
+	if _view.eco.ink != null:
+		_ink(eye)
 	_crowd.finish()
 	effects.update(delta)
 
@@ -107,7 +117,9 @@ func _camp(camp: Dictionary, eye: Vector3, screen: Basis) -> void:
 		_crowd.put("rubble", Flora.stand(up, foot.length(), side, 0.2))
 		return
 	var size := TOWER * (MACHINE if camp.get("last", false) else 1.0)
-	_crowd.put("cold_tower" if camp.has("cold") else "foe_tower", Flora.stand(up, foot.length(), side, size))
+	if camp.has("ink"):
+		size = Inkcaps.SIZE
+	_crowd.put(_tower_of(camp), Flora.stand(up, foot.length(), side, size))
 	var fight: bool = _view.eco.time - camp["hit_at"] < 0.3
 	for i in camp["guards"].size():
 		_guard(camp, i, fight, eye)
@@ -154,12 +166,57 @@ func _guard(camp: Dictionary, i: int, fight: bool, eye: Vector3) -> void:
 	var pose := Transform3D(Basis(Vector3.RIGHT, -knock * 0.35) * squash, Vector3(0, hop, lunge * 0.4 - knock * 0.35))
 	var at := frame * pose
 	var glare: float = 1.0 + maxf(0.0, 1.0 - since * 7.0) * 1.6
+	if camp.has("ink"):
+		_inkcap(camp, guard, i, spot, facing, lunge - knock * 0.35, glare, eye)
+		return
 	TarFoe.put(_crowd, at, _clock, i * 1.9 + camp["id"], _folk.blink(i * 1.9, 0.25), Color(glare, glare, glare))
 	var high := 0.085
 	if chief:
 		_crowd.put("chief_crown", at)
 		high = 0.135
 	_crowd.halo(_ground(spot) + spot * high, TINT[guard["kind"]], 0.05 if chief else 0.035, 1.0, eye)
+
+
+func _tower_of(camp: Dictionary) -> String:
+	if camp.has("ink"):
+		return "ink_hall" if camp.get("last", false) else "ink_post"
+	return "cold_tower" if camp.has("cold") else "foe_tower"
+
+
+## A guard of the Inkcaps; the eldest is taller than the others.
+func _inkcap(camp: Dictionary, guard: Dictionary, i: int, spot: Vector3, facing: Vector3, lunge: float, glare: float,
+		eye: Vector3) -> void:
+	var chief: bool = guard.get("chief", false)
+	var size := Settlement.FOLK * (1.6 if chief else 1.2)
+	var frame := Flora.stand(spot, _ground(spot).length() + 0.002, facing, size)
+	var at := frame * Transform3D(Basis(Vector3.RIGHT, lunge * 0.5), Vector3(0, 0, lunge * 0.4))
+	var sway := sin(_clock * 1.6 + i * 2.1 + camp["id"]) * 0.15
+	Inkcaps.put(_crowd, at, guard["kind"], _folk.blink(i * 1.9, Glimmer.EYES), Folk.HANG + sway,
+			-1.5 - lunge if lunge > 0.0 else Folk.HANG - sway, 0.0, Color(glare, glare, glare))
+	if not _view.eco.ink.peace:
+		_crowd.halo(_ground(spot) + spot * (0.15 if chief else 0.11), TINT[guard["kind"]], 0.045 if chief else 0.03, 1.0, eye)
+
+
+## Puddles where Inkcaps melted away, with a small cap that comes out of them,
+## and the ink that runs over a blinded post.
+func _ink(eye: Vector3) -> void:
+	var ink := _view.eco.ink
+	for tile: int in ink.spots:
+		var up: Vector3 = _view.planet.centers[tile]
+		var grown: float = clampf((_view.eco.time - ink.spots[tile]) / Inkfolk.SPROUT, 0.0, 1.0)
+		var at := Flora.stand(up, _ground(up).length() + 0.001, Flora.tangent(up), 0.1)
+		_crowd.put("tar_puddle", at * Transform3D(Basis.from_scale(Vector3(2.0, 1.0, 2.0) * (1.2 - grown * 0.6)), Vector3.ZERO),
+				Inkcaps.INK * 3.0)
+		_crowd.halo(_ground(up) + up * 0.02, Inkcaps.GLOW, 0.03 + 0.04 * grown, 0.5 + 0.3 * sin(_clock * 2.0 + tile), eye)
+	for b in _view.eco.buildings:
+		if b.get("blind", 0.0) <= 0.0 or b["state"] != Economy.State.ACTIVE:
+			continue
+		var up: Vector3 = _view.eco.sites.spot(b["tile"])
+		for i in 5:
+			var k := fposmod(_clock * 0.35 + i * 0.2, 1.0)
+			var side := Flora.tangent(up).rotated(up, i * TAU / 5.0)
+			var at := Flora.stand((up + side * 0.045).normalized(), _ground(up).length() + 0.17 - 0.1 * k, side, 0.1)
+			_crowd.put("tar_bubble", at * Transform3D(Basis.from_scale(Vector3(1.6, 2.4, 1.6)), Vector3.ZERO), Inkcaps.INK * 3.0)
 
 
 ## Bursts what was a guard a moment ago; the chieftain goes with a bang.
@@ -172,8 +229,9 @@ func _fallen(camp: Dictionary) -> void:
 	var spot := _guard_spot(camp, 0)
 	var heart := _ground(spot) + spot * 0.03
 	var chief := now == 0
-	effects.flash(heart, Color(0.75, 0.55, 1.0), 0.45 if chief else 0.22, 0.35)
-	effects.burst("chip", heart, Paint.RAUSCHER, 24 if chief else 9, 0.016 if chief else 0.01, 0.34, 0.9)
+	var ink := camp.has("ink")
+	effects.flash(heart, Inkcaps.SKY if ink else Color(0.75, 0.55, 1.0), 0.45 if chief else 0.22, 0.35)
+	effects.burst("chip", heart, Inkcaps.INK if ink else Paint.RAUSCHER, 24 if chief else 9, 0.016 if chief else 0.01, 0.34, 0.9)
 	Sfx.play("break" if chief else "fall", 200)
 	if chief:
 		effects.confetti(heart + spot * 0.08)

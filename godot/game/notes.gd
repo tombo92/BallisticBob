@@ -76,6 +76,14 @@ const PAGES := [
 		"text": "No fire burns beside a cold tower. Take it, and it warms four tiles around. The captain goes along with " \
 				+ "one squad. Storm: fast and hard, but they take more blows and then need to rest. Hold: they stand " \
 				+ "behind their shields, recover on the way and wait for the others."},
+	{"id": "inkcaps", "level": 5, "title": "The Inkcaps",
+		"text": "The caps of real ink mushrooms melt into black ink, and people used to write with it. The Inkcaps hold " \
+				+ "the woods holy. Felling angers them, planting calms them. Wary ones rob roads that no post " \
+				+ "watches, angry ones storm your posts and keep them."},
+	{"id": "pact", "level": 5, "title": "War or peace",
+		"text": "A pact wants four gifts, new mushrooms and calm. Then their posts shoot at Fizzers, and " \
+				+ "their land is open to you. War is quicker: every post you take is yours, land and all, but every squad " \
+				+ "makes them angrier."},
 ]
 ## Buildings and steps that share a page.
 const SAME := {
@@ -104,4 +112,6 @@ static func page_for(level: Level, next: Dictionary) -> String:
 			return "fizzers"
 		"conquer":
 			return "conquest"
+		"ink":
+			return "pact"
 	return "story"

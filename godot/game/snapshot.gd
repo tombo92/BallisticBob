@@ -127,6 +127,8 @@ static func _parts(level: Level) -> Dictionary:
 		out["border"] = level.eco.border
 	if level.eco.garrison != null:
 		out["garrison"] = level.eco.garrison
+	if level.eco.ink != null:
+		out["ink"] = level.eco.ink
 	if level.eco.frost != null:
 		out["frost"] = level.eco.frost
 	if level.eco.blight != null:

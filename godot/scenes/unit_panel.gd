@@ -63,7 +63,7 @@ func open(who: Dictionary) -> void:
 	var box := UiKit.column(8)
 	_card.add_child(box)
 	var kind: String = who["kind"]
-	var titles := {"fizzer": Lang.t("Fizzer"), "squad": Lang.t("Squad"), "carrier": Lang.t("Carrier"),
+	var titles := {"fizzer": Lang.t("Inkcap") if _inkcap() else Lang.t("Fizzer"), "squad": Lang.t("Squad"), "carrier": Lang.t("Carrier"),
 		"builder": Lang.t("Builder")}
 	UiKit.heading(box, "wave" if kind == "fizzer" else "glimmer", titles[kind], close)
 	_text = UiKit.paragraph("", SidePanel.INNER, 17, Palette.TEXT)
@@ -120,9 +120,21 @@ func about() -> String:
 	return ""
 
 
+func _inkcap() -> bool:
+	return unit["kind"] == "fizzer" and level.combat.enemies.any(func(e: Dictionary) -> bool:
+		return e["id"] == unit["id"] and e.has("ink"))
+
+
 func _fizzer() -> String:
 	for e in level.combat.enemies:
 		if e["id"] == unit["id"]:
+			if e.has("ink"):
+				var deed := Lang.t("It storms your watch posts. A post that falls is theirs.")
+				if e.has("loot"):
+					deed = Lang.t("It runs home with: %s") % Lang.t(Names.WARES[e["loot"]])
+				elif Inkfolk.strays(e):
+					deed = Lang.t("It looks for wares on roads that no watch post sees.")
+				return deed + "\n" + Lang.t("Strength left: %d") % ceili(e["hp"])
 			var text := Lang.t("Sent by Baron Entropy. It heads for your watch posts and the ship.")
 			if e.get("heavy", false):
 				text += " " + Lang.t("This one wears armour: shots without metal barely dent it.")
@@ -142,6 +154,8 @@ func _squad() -> String:
 		var doing: String = Lang.t("On the way to a Fizzer camp.")
 		if level.army.camps[squad["camp"]].has("cold"):
 			doing = Lang.t("On the way to a cold tower.")
+		elif level.eco.ink != null:
+			doing = Lang.t("On the way to the Inkcaps.")
 		if squad.get("home", false):
 			doing = Lang.t("They are going home.")
 		return ", ".join(parts) + "\n" + doing + "\n" \

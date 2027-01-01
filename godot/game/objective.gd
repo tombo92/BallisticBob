@@ -40,6 +40,8 @@ static func _chapter(level: Level, guide: Tutorial) -> Dictionary:
 			return _chapter_build(level, guide, task)
 		"camps", "freed", "warm":
 			return _camps(level, guide) if task["kind"] == "camps" else _thaw(level, guide, task)
+		"inkwood":
+			return _inkwood(level, guide)
 		"forts":
 			return _out("conquer", Lang.t("Capture the towers: %d/%d") % [task["have"], task["need"]], -1)
 		"store":
@@ -125,6 +127,41 @@ static func _camps(level: Level, guide: Tutorial) -> Dictionary:
 		return _out("army", Lang.t("Storm the cold machine"), target["tile"])
 	var text := Lang.t("Take the cold towers: %d/%d") if target.has("cold") else Lang.t("Destroy the Fizzer camps: %d/%d")
 	return _out("army", text % [done, army.camps.size()], target["tile"])
+
+
+## The Inkcaps: the way the player has shown, the pact or their Great Hall.
+static func _inkwood(level: Level, guide: Tutorial) -> Dictionary:
+	var ink := level.eco.ink
+	var hall: int = ink.hall()["tile"]
+	if ink.course == "":
+		return _out("ink", Lang.t("War or peace? Talk at the Great Hall"), hall)
+	if ink.course == "war":
+		return _storm(level, guide)
+	var points := ink.open_points()
+	if points.is_empty():
+		return _out("ink", Lang.t("Make the pact at the Great Hall"), hall)
+	var point := points[0]
+	if point["kind"] == "gifts" and ink.gift_problem() == "resting" and points.size() > 1:
+		point = points[1]
+	match point["kind"]:
+		"gifts":
+			return _out("ink", Lang.t("Bring the Inkcaps gifts: %d/%d") % [point["have"], point["need"]], hall)
+		"trees":
+			var text := Lang.t("Grow mushrooms: %d/%d") % [point["have"], point["need"]]
+			if level.count_placed("grower") > 1:
+				return _out("wait", text, -1)
+			return _out("build", text, guide.suggest("grower") if guide != null else -1, "grower")
+	return _out("ink", Lang.t("Calm the Inkcaps: plant more than you fell"), hall)
+
+
+static func _storm(level: Level, guide: Tutorial) -> Dictionary:
+	var army := level.army
+	if army.at_home() == 0 and army.squads.is_empty():
+		return _camps(level, guide)
+	var target := army.next_camp()
+	if target.get("last", false):
+		return _out("army", Lang.t("Storm the Great Hall"), target["tile"])
+	return _out("army", Lang.t("Take the posts of the Inkcaps: %d left") % (army.camps_left() - 1), target["tile"])
 
 
 static func _ship(level: Level) -> Dictionary:

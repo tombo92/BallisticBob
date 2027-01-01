@@ -12,6 +12,7 @@ const RANK_LIGHT := [0.0, 0.03, 0.045]  ## size of the star over the head, by ra
 const STAR := Color(1.0, 0.85, 0.4)
 const CHEER := 1.6  ## seconds a promoted warrior is cheered
 
+var raiders: Raiders  ## null where there are no Inkcaps
 var _view: PlanetView
 var _crowd: Crowd
 var _folk: Folk
@@ -79,7 +80,7 @@ func _walker(garrison: Garrison, w: Dictionary, part: float) -> void:
 
 ## The warrior who has taken on Fizzer `e`, between it and the house.
 func _fighter(e: Dictionary) -> void:
-	var foe := _view.settlement.foe_at(e["id"])
+	var foe := raiders.foe_at(e["id"]) if e.has("ink") else _view.settlement.foe_at(e["id"])
 	if foe == Vector3.ZERO:
 		return
 	var house := _view.eco.sites.spot(_view.eco.buildings[e["target"]]["tile"])

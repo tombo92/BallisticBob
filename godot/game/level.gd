@@ -4,7 +4,7 @@ extends RefCounted
 ## start stock and buildings, which buildings the player may place, the goal
 ## and the wave timetable. Owns the Economy and Combat that run it.
 
-const COUNT := 4
+const COUNT := 5
 const RAID_WARNING := 9.0  ## seconds from the last building to the Rauscher of a build level
 const WARE_KEYS := {"log": Economy.Ware.LOG, "plank": Economy.Ware.PLANK, "stone": Economy.Ware.STONE,
 		"water": Economy.Ware.WATER, "food": Economy.Ware.FOOD, "metal": Economy.Ware.METAL,
@@ -73,6 +73,8 @@ static func load_level(n: int, perks: Array = [], file := "") -> Level:
 	var lv := from_data(json.data)
 	if "reach" in perks:
 		lv.combat.more_reach = 1
+	if "ink" in perks:
+		lv.combat.punch *= 1.2
 	if "folk" in perks:
 		lv.eco.people.free += 2  # from the moon, beyond what the woods hold
 	if "drone" in perks:
@@ -163,6 +165,8 @@ static func from_data(data: Dictionary) -> Level:
 		lv.engines = data.get("engines", [])
 		if data.get("captain", false):
 			lv.army.captain = Captain.new(lv.eco)
+		if lv.army.camps.any(func(c: Dictionary) -> bool: return c.has("ink")):
+			lv.eco.ink = Inkfolk.new(lv.eco, lv.army, lv.combat)
 		if lv.eco.frost != null:
 			lv.eco.frost.army = lv.army
 			lv.eco.frost.tick()
@@ -282,6 +286,8 @@ func tick() -> void:
 		finds.tick()
 	if army != null:
 		army.tick()
+	if eco.ink != null:
+		eco.ink.tick()
 	if eco.garrison != null:
 		eco.garrison.tick()
 	if eco.blight != null:

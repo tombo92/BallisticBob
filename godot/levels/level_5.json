@@ -1,0 +1,70 @@
+{
+	"id": 5,
+	"title": "The Ink Forest",
+	"intro": "Somebody else lives on this planet: the Inkcaps. The mushroom woods are holy to them, and the Baron has told them that Bob comes to cut everything down.",
+	"planet": {"frequency": 9, "seed": 2},
+	"lake": 4,
+	"landscape": {
+		"theme": "ink",
+		"clear": 5,
+		"rivers": [[[-1.1, -1.3], [-1.35, -0.45], [-1.3, 0.5], [-0.8, 1.3]]],
+		"ranges": [[[0.1, -1.75], [-0.6, -1.9], [-1.3, -2.0]], [[0.2, 1.8], [-0.4, 2.1]]],
+		"woods": [[1.55, -0.4, 2], [0.55, -1.5, 2], [1.1, 1.2, 2], [3.4, -0.6, 3], [0.1, 0.72, 1], [-2.2, 0.4, 3]]
+	},
+	"rocks": [[-0.5, -0.45]],
+	"stock": {"plank": 26, "stone": 20, "water": 10, "food": 12},
+	"start": ["well", "woodcutter"],
+	"allowed": [
+		"house", "outpost", "barracks", "wall", "bridge", "grower", "mine", "smelter",
+		"woodcutter", "dryer", "quarry", "sawmill", "well", "hunter", "farm"
+	],
+	"par": 1800,
+	"losses": 8,
+	"briefing": [
+		{"icon": "woodcutter", "text": "Every mushroom you cut makes the Inkcaps angrier"},
+		{"icon": "grower", "text": "Every mushroom you plant calms them"},
+		{"icon": "keep", "text": "Goal: take their Great Hall or make peace"}
+	],
+	"guide": "ink",
+	"council": {"waves": 3},
+	"meeting": {"id": "envoy", "waves": 2},
+	"reward": {"id": "ink", "text": "Ink on your arrows: from now on watch posts hit a fifth harder in every level."},
+	"people": 9,
+	"crew": {"carrier": 30, "builder": 4, "cleaner": 1},
+	"warriors": 14,
+	"cap": 120,
+	"after": {"smelter": ["mine"]},
+	"border": 6,
+	"captain": true,
+	"camps": [
+		{"at": [1.55, -0.4], "ink": true, "guards": ["hopper", "thrower", "hopper", "shield"], "loot": {"plank": 6, "food": 4}},
+		{"at": [0.55, -1.5], "ink": true, "guards": ["thrower", "hopper", "shield", "hopper", "thrower"], "loot": {"metal": 4, "food": 4}},
+		{"at": [1.1, 1.2], "ink": true, "guards": ["shield", "hopper", "thrower", "shield", "hopper"], "loot": {"metal": 4, "plank": 6}},
+		{"at": [3.4, -0.6], "ink": true, "last": true, "guards": ["shield", "hopper", "thrower", "hopper", "shield", "thrower", "hopper", "shield", "thrower"], "loot": {"metal": 8}}
+	],
+	"chapters": [
+		{
+			"title": "Two villages",
+			"text": "The dark land belongs to the Inkcaps, nobody can build there. Robbers come out of it and take wares from roads that no watch post sees.",
+			"goal": {"buildings": {"sawmill": 1, "hunter": 1, "grower": 1, "outpost": 2}},
+			"waves": [{"at": 150, "count": 4}, {"at": 260, "count": 5}]
+		},
+		{
+			"title": "The envoy",
+			"text": "The Inkcaps watch what you do. Arm the village and keep the woods alive: an angry neighbour storms your posts and keeps what falls.",
+			"goal": {"buildings": {"mine": 1, "smelter": 1, "barracks": 1}},
+			"waves": [{"at": 110, "count": 6, "heavy": 1}, {"at": 220, "count": 8, "heavy": 1}, {"at": 330, "count": 9, "heavy": 2}]
+		},
+		{
+			"title": "War or peace",
+			"text": "You decide. Take their posts one by one and then the Great Hall. Or bring gifts, plant mushrooms and offer a pact: then their posts help you against the Baron.",
+			"gift": {"metal": 6, "warriors": 4},
+			"goal": {"inkwood": 1},
+			"waves": [
+				{"at": 150, "count": 9, "heavy": 2}, {"at": 270, "count": 11, "heavy": 3},
+				{"at": 390, "count": 12, "heavy": 3}, {"at": 510, "count": 13, "heavy": 4},
+				{"at": 640, "count": 14, "heavy": 5}, {"at": 780, "count": 15, "heavy": 6}
+			]
+		}
+	]
+}

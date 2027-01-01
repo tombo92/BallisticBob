@@ -25,6 +25,7 @@ var _ghost_type := ""
 var _chosen_at := Vector3.ZERO  ## where on its tile the chosen spot is, ZERO: where its house stands
 var _mist: Veil
 var _tar: Veil
+var _dusk: Veil
 var _border_tiles := {}
 var _ripples: Array[Dictionary] = []  ## {node, age, tile}
 var _plane := PlaneMesh.new()
@@ -53,6 +54,7 @@ func _init(globe: Globe) -> void:
 	_path = _dots(dot, red)
 	_mist = _veil("mist", 0.035, 0)
 	_tar = _veil("tar", 0.012, 1)
+	_dusk = _veil("inkland", 0.02, 0)
 
 
 func _process(delta: float) -> void:
@@ -173,14 +175,16 @@ func mark_area(tiles: PackedInt32Array) -> void:
 		mm.set_instance_transform(i, xf)
 
 
-## Mist lies over everything that is not in `held` (tile -> true).
-func show_border(held: Dictionary) -> void:
+## Mist lies over everything that is not in `held` (tile -> true), and dusk over
+## the land of the Inkcaps.
+func show_border(held: Dictionary, theirs := {}) -> void:
 	if is_same(held, _border_tiles):
 		return
 	_border_tiles = held
+	_dusk.cover(theirs)
 	var beyond := {}
 	for t in view.planet.tile_count():
-		if not held.has(t):
+		if not held.has(t) and not theirs.has(t):
 			beyond[t] = true
 	_mist.cover(beyond)
 

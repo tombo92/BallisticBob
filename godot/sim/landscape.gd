@@ -5,11 +5,13 @@ extends RefCounted
 ## sphere. Nothing comes closer to the ship than `clear` tiles, and every tile
 ## that could be walked to before can still be walked to.
 ##
-## {"rivers": [[place, place, ...]], "ranges": [[place, ...]], "theme": name, "clear": tiles}
+## {"rivers": [[place, place, ...]], "ranges": [[place, ...]], "theme": name, "clear": tiles,
+##  "woods": [[right, ahead, tiles], ...]}
 
 const CLEAR := 5  ## tiles around the ship that stay as they are, unless the level says otherwise
 const PASS_EVERY := 4  ## one tile in this many along a range is a way through
 const FOOT_ROCK := 2  ## one meadow tile in this many at a mountain's foot is stone
+const THICK := 4  ## one meadow tile in this many stays a clearing in the woods
 const VALLEY := 2  ## meadow this close to a river is fertile
 
 
@@ -31,6 +33,11 @@ static func apply(planet: Planet, home: int, data: Dictionary) -> void:
 			if i % PASS_EVERY != PASS_EVERY - 1 and not near.has(t) and _can_rise(planet, t):
 				planet.terrain[t] = Planet.Terrain.PEAK
 	_keep_open(planet, home, reachable)
+	for wood: Array in data.get("woods", []):
+		var middle := place(planet, home, wood)
+		for t in [middle] + Array(planet.tiles_within(middle, int(wood[2]))):
+			if planet.terrain[t] == Planet.Terrain.MEADOW and not near.has(t) and t % THICK != 0:
+				planet.terrain[t] = Planet.Terrain.FOREST
 	_stone_at_foot(planet, near)
 	for t: int in planet.river:
 		for n in planet.tiles_within(t, VALLEY):

@@ -64,6 +64,8 @@ static func work(eco: Economy, b: Dictionary) -> void:
 		return
 	if tile != -1:
 		eco.cleared[tile] = eco.time
+		if eco.ink != null and b["type"] == "woodcutter":
+			eco.ink.felled()
 		eco.sites.changes += 1
 
 
