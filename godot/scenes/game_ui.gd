@@ -62,12 +62,12 @@ var _told := {}  ## ids of buildings that were finished and announced
 var _seen_fallen := 0
 var _told_age := 0  ## the last age the village was ready for
 var _seen_nests := 0
-var _seen_changes := -1  ## of the sites, when cutters were last looked at
-var _bare := {}  ## cutter id -> true once it was told that its woods are gone
 var _stuck_for := 0.0
 var _meeting_wait := 0.0
 var _next_step: Button  ## what to do next; a tap flies there
 var _crew: CrewBox
+var _muster: MusterBox  ## null without warriors
+var _dry := {}  ## ids of workshops that are known to have nothing left to fetch
 var _feast: Button  ## a feast for more Glimmers
 var _gone := 0
 var _next := {}  ## the Objective shown there
@@ -154,6 +154,8 @@ func _ready() -> void:
 	for b in level.eco.buildings:
 		if b["state"] == Economy.State.ACTIVE:
 			_told[b["id"]] = true
+		if b.get("dry", false):
+			_dry[b["id"]] = true
 	for w in _stock:
 		_stored[w] = level.eco.stored(w)
 	_seen_waves = level.combat.next_wave
@@ -318,8 +320,8 @@ func _build_left() -> Control:
 	_power = UiKit.pill("power", "")
 	_power["root"].visible = false
 	row.add_child(_power["root"])
-	_goal = UiKit.pill({"build": "hammer", "ship": "capsule", "conquer": "tower"}.get(level.goal["type"], "wave"),
-			"", Palette.ACCENT)
+	var signs := {"build": "hammer", "ship": "capsule", "conquer": "tower", "chapters": "book"}
+	_goal = UiKit.pill(signs.get(level.goal["type"], "wave"), "", Palette.ACCENT)
 	row.add_child(_goal["root"])
 	_first_row = row
 	_second_row = UiKit.row(6)
@@ -351,8 +353,13 @@ func _build_left() -> Control:
 	var crew := UiKit.icon_button("glimmer")
 	crew.name = "CrewButton"
 	crew.visible = Crew.manned(level.eco)
-	crew.pressed.connect(func() -> void: _crew.visible = not _crew.visible)
+	crew.pressed.connect(_toggle_crew)
 	line.add_child(crew)
+	var muster := UiKit.icon_button("shield")
+	muster.name = "MusterButton"
+	muster.visible = not _warriors.is_empty()
+	muster.pressed.connect(_toggle_muster)
+	line.add_child(muster)
 	line.add_child(_next_step)
 	line.add_child(_feast)
 	left.add_child(line)
@@ -361,6 +368,11 @@ func _build_left() -> Control:
 		_crew = CrewBox.new(level.eco)
 		_crew.hide()
 		left.add_child(_crew)
+	_muster = null
+	if not _warriors.is_empty():
+		_muster = MusterBox.new(level)
+		_muster.hide()
+		left.add_child(_muster)
 	_wave_card = UiKit.card(10)
 	_wave_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wave_card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -396,6 +408,18 @@ func _build_left() -> Control:
 	return left
 
 
+func _toggle_crew() -> void:
+	_crew.visible = not _crew.visible
+	if _muster != null:
+		_muster.visible = false
+
+
+func _toggle_muster() -> void:
+	_muster.visible = not _muster.visible
+	if _crew != null:
+		_crew.visible = false
+
+
 func _update_left() -> void:
 	for w in _stock:
 		var l: Label = _stock[w]["label"]
@@ -420,8 +444,9 @@ func _update_left() -> void:
 	if _crew != null and _crew.visible:
 		_crew.refresh()
 	if not _warriors.is_empty():
-		var ready := level.eco.garrison.home.size() + (level.army.at_home() if level.army != null else 0)
-		_warriors["label"].text = str(ready)
+		_warriors["label"].text = str(Muster.at_home(level))
+	if _muster != null and _muster.visible:
+		_muster.refresh()
 	_update_power()
 	_goal["label"].text = "%d/%d" % level.progress() if level.endless == null else str(level.endless.reached())
 	_tell_finds()
@@ -552,6 +577,8 @@ func _show_next() -> void:
 	if _next["tile"] != -1:
 		panel.close()
 		view.focus_tile(_next["tile"], level.eco.capsule()["tile"])
+		if _next["kind"] == "finds":
+			notify(Lang.t("A ruin lies here. Build watch posts towards it until it is inside your border."), "capsule", 6.0)
 
 
 # --- System buttons (top right) -------------------------------------------------------------
@@ -645,6 +672,10 @@ func _update_layout() -> void:
 	var aside := panel.taken() if panel.visible else 0.0
 	toast.position.x = (_system.get_viewport_rect().size.x - aside - toast.size.x) / 2.0 - toast.get_parent().offset_left
 	toast.position.y = 112.0 if _second_row.visible else 76.0
+	# Beside what is to be done next, not on it, where there is room for both.
+	var free_from := _next_step.get_global_rect().end.x + 10.0 - (toast.get_parent() as Control).global_position.x
+	if _next_step.is_visible_in_tree() and free_from + toast.size.x <= _system.get_viewport_rect().size.x - aside - 12.0:
+		toast.position.x = maxf(toast.position.x, free_from)
 	if captain_bar != null:
 		var beside := panel.visible or unit_panel.visible or camp_panel.visible
 		captain_bar.show_state(level.result == "" and road_from == -1 and not cards.is_open() and not (narrow and beside))
@@ -737,7 +768,6 @@ func _update_events() -> void:
 				else Lang.t("Wave %d of %d is landing") % [_seen_waves, combat.waves.size()], "wave", 4.0)
 	if not combat.shots.is_empty() and combat.shots[-1]["age"] < Economy.TICK * 1.5:
 		Sfx.play("shot", 180)
-	_look_for_wood()
 	if level.eco.next_age > _told_age and Practice.is_enough(level.eco):
 		_told_age = level.eco.next_age
 		Sfx.play("bonus")
@@ -770,19 +800,9 @@ func _update_events() -> void:
 			_told[b["id"]] = true
 			Sfx.play("done")
 			notify(Lang.t("%s finished") % Lang.t(Names.BUILDINGS[b["type"]]), b["type"])
-
-
-## Tells once for each cutter that it has felled all it reaches.
-func _look_for_wood() -> void:
-	if level.eco.sites.changes == _seen_changes or not "grower" in level.allowed:
-		return
-	_seen_changes = level.eco.sites.changes
-	for b in level.eco.buildings:
-		if b["type"] == "woodcutter" and b["state"] == Economy.State.ACTIVE and not _bare.has(b["id"]) \
-				and Land.next_to_clear(level.eco, b) == -1:
-			_bare[b["id"]] = true
-			Sfx.play("no")
-			notify(Lang.t("A cutter has no mushrooms left. A gardener can plant new ones"), "grower", 5.0)
+		if b.get("dry", false) and b["state"] == Economy.State.ACTIVE and not _dry.has(b["id"]):
+			_dry[b["id"]] = true
+			notify(HouseTalk.stopped(level, b), b["type"], 5.0)
 
 
 # --- Taps and roads ------------------------------------------------------------------------------

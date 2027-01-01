@@ -588,13 +588,15 @@ func _update_buildings() -> void:
 		if spec["input"] != -1 and b["stock"][spec["input"]] == 0 and b["timer"] == 0.0:
 			report.worked(b["id"], TICK, false)
 			continue  # nothing to work on
+		if b["timer"] == 0.0:
+			b["dry"] = Land.used_up(self, b)
 		if (flags[b["flag"]] as Array).size() >= FLAG_CAPACITY - MAKER_LEAVES:
 			report.worked(b["id"], TICK, false)
 			continue  # flag full: production waits
 		if b["timer"] == 0.0 and Craft.is_idle(self, b):
 			report.worked(b["id"], TICK, false)
 			continue
-		if b["timer"] == 0.0 and Land.used_up(self, b):
+		if b["timer"] == 0.0 and b["dry"]:
 			report.worked(b["id"], TICK, false)
 			continue
 		if b["timer"] == 0.0 and spec["input"] != -1:

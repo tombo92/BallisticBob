@@ -286,3 +286,21 @@ func test_an_old_run_gets_its_warriors_back() -> void:
 	check(Snapshot.restore(again, bytes), "it is taken up")
 	check(again.army.pool["sword"] == 3 and again.army.pool["archer"] == 3, "as swords and bows")
 	check(again.army.posts[0]["kind"] == "archer", "also those on the lookout")
+
+
+func test_the_muster_counts_everybody_once() -> void:
+	var lv := Level.load_level(2)
+	lv.combat.waves.clear()
+	var id := DemoLevel.place_near(lv.eco, "outpost", lv.eco.capsule()["tile"])
+	Level._finish_now(lv.eco, id)
+	lv.army.pool["sword"] = 3
+	check(Muster.at_home(lv) == 21, "18 guards and 3 swordfighters are ready")
+	check(lv.army.send(0, {"sword": 2}) == "", "two set out")
+	lv.advance(5.0)
+	var by_kind := {}
+	for one in Muster.of(lv):
+		by_kind[one["kind"]] = [one["home"], one["out"]]
+	check(by_kind["sword"] == [1, 2], "one is left (%s)" % [by_kind])
+	check(by_kind["guard"][0] + by_kind["guard"][1] == 18 and by_kind["guard"][1] > 0, "guards on the way count as out")
+	check(Muster.posts(lv)[1] == 3 and Muster.posts(lv)[0] == by_kind["guard"][1], "and fill the post")
+	check(not by_kind.has("veteran"), "no row for a rank nobody has")

@@ -28,3 +28,22 @@ func test_the_logbook_has_a_page_for_every_step() -> void:
 		for type: String in lv.allowed:
 			check(Notes.SAME.get(type, type) in readable, "level %d: a page about the %s" % [n + 1, type])
 	check(Notes.page_for(Level.load_level(1), {"kind": "ship"}) == "ship" and "story" in ids, "the ship has one")
+
+
+func test_ruins_still_to_be_found_are_named_and_shown() -> void:
+	var lv := Level.load_level(2)
+	lv._open_chapter(2)
+	# All towers taken and every wave beaten, as on Tom's screen.
+	for camp in lv.army.camps:
+		camp["razed"] = true
+	lv.combat.next_wave = lv.combat.waves.size()
+	for i in 3:
+		lv.finds.spots[i]["found"] = true
+	var next := Objective.of(lv, null)
+	check(next["kind"] == "finds" and next["text"] == "Find the ruins: 3/6", "it asks for ruins (%s)" % [next])
+	check(lv.finds.spots.any(func(s: Dictionary) -> bool: return s["tile"] == next["tile"] and not s["found"]),
+			"and leads to one that is not found yet")
+	for spot in lv.finds.spots:
+		spot["found"] = true
+	lv.tick()
+	check(lv.result == "won", "with the last one the level is won")
