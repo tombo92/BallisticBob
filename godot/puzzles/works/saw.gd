@@ -1,3 +1,4 @@
+class_name Saw
 extends Workpiece
 ## The sawmill: gears carry the turning of the mill wheel to the saw blade.
 
@@ -50,25 +51,33 @@ func slot_under(at: Vector2) -> int:
 
 ## Turns the whole train: 1 or -1 for each wheel, 0 where nothing drives it.
 func train(wheels: Array) -> void:
-	spin = wheels.map(func(_w: Vector3) -> int: return 0)
-	spin[0] = -1
-	stuck = false
-	clash = false
+	var out := turn_all(wheels)
+	spin = out["spin"]
+	stuck = out["stuck"]
+	clash = out["clash"]
+
+
+## {spin, stuck, clash} of a train of wheels (x, y, radius); the first drives.
+static func turn_all(wheels: Array) -> Dictionary:
+	var spins := wheels.map(func(_w: Vector3) -> int: return 0)
+	spins[0] = -1
+	var jams := false
+	var collide := false
 	for i in wheels.size():
 		for j in range(i + 1, wheels.size()):
-			clash = clash or _gap(wheels[i], wheels[j]) < -TOUCH
+			collide = collide or _gap(wheels[i], wheels[j]) < -TOUCH
 	var open := [0]
 	while not open.is_empty():
 		var i: int = open.pop_back()
 		for j in wheels.size():
 			if j == i or absf(_gap(wheels[i], wheels[j])) > TOUCH:
 				continue
-			if spin[j] == 0:
-				spin[j] = -spin[i]
+			if spins[j] == 0:
+				spins[j] = -spins[i]
 				open.append(j)
-			elif spin[j] == spin[i]:
-				stuck = true
-	stuck = stuck or clash
+			elif spins[j] == spins[i]:
+				jams = true
+	return {"spin": spins, "stuck": jams or collide, "clash": collide}
 
 
 static func _gap(a: Vector3, b: Vector3) -> float:

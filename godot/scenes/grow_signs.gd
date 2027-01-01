@@ -51,7 +51,29 @@ static func fill(into: Container, level: Level, b: Dictionary) -> void:
 		_chip(into, "hammer", "+%d%%" % roundi((Upgrades.STAGES[to]["work"] / before["work"] - 1.0) * 100.0), Palette.GOOD)
 	_chip(into, "heart", "+%d%%" % roundi((Upgrades.STAGES[to]["hp"] / before["hp"] - 1.0) * 100.0), Palette.GOOD)
 	if level.research != null and Puzzles.stage_lock(b, level.research) != "":
-		_chip(into, "lock", "?", Palette.ACCENT)
+		var need: int = Practice.NEED.get(level.eco.next_age, 0)
+		_chip(into, "lab", "%d/%d" % [mini(need, Practice.made(level.eco)), need] if need > 0 else "?", Palette.ACCENT)
+
+
+## Why an age is still closed and what opens it.
+static func age_text(eco: Economy) -> String:
+	if eco.next_age == 0:
+		return Lang.t("This planet has nothing for the next age. A later level brings it.")
+	if Practice.hut(eco).is_empty():
+		return Lang.t("A new age begins in the Researchers' Hut. Build one!")
+	return Lang.t("The village still has to practise: %d of %d goods made") % [Practice.made(eco),
+			Practice.NEED[eco.next_age]]
+
+
+## What the researchers' hut is busy with.
+static func hut_text(eco: Economy) -> String:
+	if eco.next_age == 0:
+		return Lang.t("Everything that can be learned here is known.")
+	var age := Lang.t(Upgrades.STAGES[eco.next_age]["name"])
+	if Practice.is_enough(eco):
+		return Lang.t("%s: enough practice! The masterpiece can begin.") % age
+	return Lang.t("%s: practice %d of %d. Every ware the village makes counts.") % [age, Practice.made(eco),
+			Practice.NEED[eco.next_age]]
 
 
 static func _chip(into: Container, icon: String, text: String, tint := Palette.TEXT) -> void:

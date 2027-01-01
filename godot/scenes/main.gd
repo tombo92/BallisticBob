@@ -207,7 +207,8 @@ func open_work(id: int) -> void:
 	ui.visible = false
 	ui.process_mode = Node.PROCESS_MODE_DISABLED
 	view.marks.visible = false
-	work = WorkScreen.new(b["type"], CloseUp.new(view, b))
+	var what := Practice.work_at(current_level.eco, b)
+	work = WorkScreen.new(what, CloseUp.new(view, b))
 	work.solved.connect(func(type: String) -> void:
 		_learn(type)
 		view.settlement.cheer = 6.0
@@ -220,7 +221,7 @@ func open_work(id: int) -> void:
 		ui.visible = true
 		ui.process_mode = Node.PROCESS_MODE_INHERIT
 		if to_map:
-			open_map(b["type"])
+			open_map(what)
 		elif not done:
 			(ui as GameUI).panel.open(b["tile"]))
 	add_child(work)

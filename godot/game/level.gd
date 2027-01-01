@@ -39,6 +39,7 @@ var research: Variant = null:
 	set(known):
 		research = known
 		eco.unknown = Workpieces.unknown(self, known) if known != null else {}
+		eco.next_age = Practice.offered(self, known) if known != null else 0
 		if army != null:
 			army.kinds = Army.BASIC + engines.filter(func(id: String) -> bool: return known != null and id in known)
 var engines: Array = []  ## war engines that fit this level, once they are researched

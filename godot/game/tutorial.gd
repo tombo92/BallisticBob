@@ -17,6 +17,7 @@ const WHY := {
 	"outpost": "It widens your border and shoots at Fizzers.",
 	"barracks": "It drills Glimmers who go and attack.",
 	"house": "More room, so that more Glimmers can come to a feast.",
+	"lab": "Here the Glimmers turn practice into a masterpiece, and a new age begins.",
 	"wall": "It holds Fizzers up.",
 	"bridge": "It opens the other bank.",
 	"stove": "It warms the ground around it, as long as it gets dried stalks.",
