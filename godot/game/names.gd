@@ -39,7 +39,7 @@ const BUILDING_INFO := {
 	"sawmill": "Saws dried stalks into planks",
 	"quarry": "Breaks stone from the rocks",
 	"well": "Pumps drinking water from the lake",
-	"hunter": "Hunts the skitterlings of the mushroom woods for food",
+	"hunter": "Hunts the animals of the mushroom woods for food",
 	"farm": "Grows fruit and vegetables with water",
 	"mine": "Digs ore from the rocks",
 	"smelter": "Melts ore into metal",

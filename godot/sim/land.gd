@@ -7,6 +7,10 @@ extends RefCounted
 ## never do. Animals graze in the mushroom woods: each one that is hunted is
 ## gone, and only after a long while another moves in.
 
+## The animals of the mushroom woods. They differ in looks and ways only: each
+## one is hunted alike and feeds as many.
+enum Game { SKITTERLING, DRIFTER, STILTER }
+
 const CLEARS := {
 	"woodcutter": Planet.Terrain.FOREST, "quarry": Planet.Terrain.ROCK, "mine": Planet.Terrain.ROCK,
 }
@@ -18,6 +22,7 @@ const FAR := 1.2  ## a load from two tiles away
 const FURTHER := 3  ## tiles beyond the reach that hunters and stonemasons walk, once nothing is nearer
 const STONE_LOADS := 9  ## stones out of one tile of rock, which never comes back
 const GAME_EVERY := 2  ## one tile of mushroom wood in this many has an animal
+const MEALS := 2  ## food out of one animal, whatever its kind
 const BREED := 90.0  ## seconds until an animal moves in where one was hunted
 
 
@@ -91,6 +96,12 @@ static func next_to_clear(eco: Economy, b: Dictionary) -> int:
 static func has_game(eco: Economy, tile: int) -> bool:
 	return tile % GAME_EVERY == 0 and eco.planet.terrain[tile] == Planet.Terrain.FOREST \
 			and not eco.cleared.has(tile) and not eco.hunted.has(tile) and eco.tile_use(tile) == ""
+
+
+## Which kind of animal lives on `tile`. Neighbouring tiles differ, so every
+## wood has a bit of each.
+static func kind_of(tile: int) -> Game:
+	return ((tile / GAME_EVERY) % Game.size()) as Game
 
 
 ## The nearest animal a hunter can reach, as its tile, or -1.
