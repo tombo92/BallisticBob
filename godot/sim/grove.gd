@@ -71,6 +71,14 @@ static func count(eco: Economy, b: Dictionary) -> Dictionary:
 	return out
 
 
+## A gardener whose bed is planted all over, or {}.
+static func idler(eco: Economy) -> Dictionary:
+	for b in eco.buildings:
+		if b["type"] == "grower" and b["state"] == Economy.State.ACTIVE and count(eco, b)["free"] == 0:
+			return b
+	return {}
+
+
 ## Whether `b` would plant `tile`. Meadow is building ground: only where the player has laid the bed, or where a
 ## cutter has nothing left to fell.
 static func _wants(eco: Economy, b: Dictionary, tile: int) -> bool:

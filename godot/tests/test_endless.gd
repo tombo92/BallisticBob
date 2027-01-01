@@ -32,6 +32,19 @@ func test_every_wave_is_worse_than_the_one_before() -> void:
 		before = power
 
 
+func test_the_first_waves_change_sides_but_spare_the_open_ones() -> void:
+	var lv := _open()
+	check(lv.combat.scouting and lv.combat.careless == Endless.CARELESS, "they learn to look after a few waves")
+	var places := []
+	for _i in Endless.CARELESS:
+		lv.endless.tick()
+		lv.combat.tick()
+		places.append(lv.combat.landing_tile)
+		lv.combat.next_wave += 1
+	for i in range(1, places.size()):
+		check(places[i] != places[i - 1], "wave %d comes from another side" % (i + 1))
+
+
 func test_a_big_wave_lands_as_a_whole() -> void:
 	var lv := _open()
 	lv.combat.waves = [Endless.wave(40).merged({"at": 0.0})]

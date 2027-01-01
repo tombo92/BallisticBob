@@ -67,5 +67,10 @@ static func builder_coming(eco: Economy, b: Dictionary) -> bool:
 static func way_length(eco: Economy, tile: int) -> int:
 	if eco.flags.has(tile):
 		return 0
-	var to := Roadworks.nearest_flag(eco, tile)
-	return eco._free_path(tile, to).size() - 1 if to != -1 else -1
+	var path := eco.pathways.to_ship(tile)
+	if path.is_empty():
+		return -1
+	var steps := 0
+	for part in eco.pathways.missing(path):
+		steps += part.size() - 1
+	return steps

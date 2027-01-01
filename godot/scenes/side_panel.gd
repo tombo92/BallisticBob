@@ -168,7 +168,7 @@ func open(at: int, point := Vector3.ZERO) -> void:
 				if level > 0:
 					_box.add_child(UiKit.paragraph(Lang.t("Carriers are %d%% faster here.")
 							% roundi((Roadworks.PACE[level] - 1.0) * 100.0), INNER))
-				_box.add_child(UiKit.paragraph(Lang.t("A carrier brings goods from flag to flag here."), INNER))
+				_box.add_child(UiKit.paragraph(Lang.t("Carriers bring goods along here."), INNER))
 				_box.add_child(UiKit.action(Lang.t("Remove the road"), "trash", _remove_road))
 			_:
 				_start("close", Names.TERRAIN[eco.planet.terrain[at]])

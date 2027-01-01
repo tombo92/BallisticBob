@@ -37,6 +37,7 @@ func _build_left() -> Control:
 	# The stock opens the overview and the glimmers their jobs.
 	(_line.get_node("Overview") as Control).visible = false
 	_line.get_node("CrewButton").visible = false
+	_line.get_node("MusterButton").visible = false
 	_next_step.clip_text = false
 	_next_step.add_theme_font_size_override("font_size", 18)
 	_feast.add_theme_font_size_override("font_size", 16)
@@ -66,6 +67,9 @@ func _tighten_stock() -> void:
 	if Crew.manned(level.eco):
 		_lay_button(_people["root"], "PeopleButton", _toggle_crew)
 		((_people["root"] as Control).get_theme_stylebox("panel") as StyleBoxFlat).bg_color = Palette.KEY
+	if not _warriors.is_empty():
+		_lay_button(_warriors["root"], "WarriorsButton", _toggle_muster)
+		((_warriors["root"] as Control).get_theme_stylebox("panel") as StyleBoxFlat).bg_color = Palette.KEY
 
 
 ## An unseen button under what `on` holds. Its contents let the finger through.
@@ -82,7 +86,12 @@ func _lay_button(on: PanelContainer, title: String, pressed: Callable) -> void:
 
 func _toggle_crew() -> void:
 	panel.close()
-	_crew.visible = not _crew.visible
+	super()
+
+
+func _toggle_muster() -> void:
+	panel.close()
+	super()
 
 
 func _build_system() -> Control:
@@ -122,17 +131,17 @@ func _wrap_stock(_two_rows: bool) -> void:
 func _update_layout() -> void:
 	super()
 	var over := foe_view != null and foe_view.active
-	var crew := _crew != null and _crew.visible
+	var box := _open_box()
 	var busy := panel.visible or unit_panel.visible or (camp_panel != null and camp_panel.visible) \
 			or (over and fort_panel.visible)
-	if crew and (busy or over):
-		_crew.visible = false
-		crew = false
-	if busy or crew or road_from != -1:
+	if box != null and (busy or over):
+		box.visible = false
+		box = null
+	if busy or box != null or road_from != -1:
 		_wave_card.visible = false
 		if _coach != null:
 			_coach.step_back()
-	_line.visible = not crew and not (panel as PhonePanel).is_building()
+	_line.visible = box == null and not (panel as PhonePanel).is_building()
 	var top := minf(panel.card_top() if panel.visible else INF, minf(camp_panel.card_top() if camp_panel != null else INF,
 			unit_panel.card_top()))
 	_system.visible = (fort_panel.card_top() if over else top) > _system.size.y + 8.0
@@ -150,10 +159,23 @@ func _update_layout() -> void:
 					_shrink(card, room, holder == cards)
 	var toast: Control = _toast["root"]
 	toast.position.y = 62.0
-	if _line.visible or crew:
-		var beside: Control = _line if _line.visible else _crew
+	if _line.visible or box != null:
+		var beside: Control = _line if _line.visible else box
 		toast.position.x = maxf(toast.position.x, beside.get_global_rect().end.x + 10.0
 				- (toast.get_parent() as Control).global_position.x)
+		var wide := get_viewport().get_visible_rect().size.x - maxf(panel.taken() if panel.visible else 0.0,
+				camp_panel.taken() if camp_panel != null else 0.0)
+		if toast.global_position.x + toast.size.x > wide - 8.0:  # no room beside it: below
+			toast.position.x -= toast.global_position.x + toast.size.x - wide + 8.0
+			toast.position.y = beside.get_global_rect().end.y + 8.0 - (toast.get_parent() as Control).global_position.y
+
+
+## The list under the stock that is open: the crew or the warriors, or null.
+func _open_box() -> Control:
+	for box: Control in [_crew, _muster]:
+		if box != null and box.visible:
+			return box
+	return null
 
 
 ## Safari's bars take more height on some days than on others: what would stick
@@ -226,5 +248,6 @@ func _on_sky(_at: Vector2) -> void:
 		camp_panel.close()
 	if fort_panel != null and fort_panel.visible:
 		fort_panel.close()
-	if _crew != null:
-		_crew.visible = false
+	var box := _open_box()
+	if box != null:
+		box.visible = false

@@ -76,6 +76,21 @@ const ALL := {
 		"text": "Dazzled Fizzers walk a quarter slower.",
 		"but": "Nobody sleeps: workshops run a tenth slower.",
 	},
+	"paths": {
+		"level": 5, "way": "craft", "name": "Woodland Paths",
+		"text": "Carriers are a quarter faster.",
+		"but": "Soft ground: new buildings take a sixth longer.",
+	},
+	"spores": {
+		"level": 5, "way": "guard", "name": "Spore Arrows",
+		"text": "Watch posts shoot a third faster.",
+		"but": "Light arrows: every hit is an eighth weaker.",
+	},
+	"mycel": {
+		"level": 5, "way": "star", "name": "Threads Underground",
+		"text": "Feasts come sooner and bring one more Glimmer.",
+		"but": "The threads eat too: meals come a tenth sooner.",
+	},
 }
 const MARKET_TIME := 20.0
 
@@ -131,6 +146,16 @@ static func apply(id: String, lv: Level) -> void:
 		"aurora":
 			lv.combat.drag *= 0.75
 			lv.eco.work_speed *= 0.9
+		"paths":
+			lv.eco.carrier_speed *= 1.25
+			lv.eco.build_speed *= 6.0 / 7.0
+		"spores":
+			lv.combat.haste *= 4.0 / 3.0
+			lv.combat.punch *= 7.0 / 8.0
+		"mycel":
+			lv.eco.people.guests += 1
+			lv.eco.people.rest *= 0.75
+			lv.needs.every *= 0.9
 	if lv.conquest != null:
 		match id:
 			"crew":

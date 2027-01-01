@@ -174,12 +174,10 @@ func _look_name(type: String) -> String:
 ## Call right before every step of the simulation.
 func remember() -> void:
 	_was.clear()
-	for i in _eco.roads.size():
-		_was["c%d" % i] = _eco.roads[i]["carrier"]["pos"]
+	for p in _eco.porters:
+		_was["c%d" % p["id"]] = [p["leg"], p["pos"]]
 	for w in _eco.builders:
 		_was["w%d" % w["building"]] = w["pos"]
-	for w in _eco.porters:
-		_was["p%d" % w["road"]] = w["pos"]
 	if _view.level != null:
 		for e in _view.level.combat.enemies:
 			_was["e%d" % e["id"]] = _view.level.combat.enemy_dir(e)
@@ -208,17 +206,14 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 		_welcome.show_all(delta, _clock, eye, landed)
 	for tile: int in _eco.bridged:
 		_bridge(tile)
-	for i in _eco.roads.size():
-		_carrier(i)
+	for p in _eco.porters:
+		_carrier(p)
 	for i in mini(Idlers.walkers(_eco), _eco.roads.size() * 2):
 		_stroller(i)
 	if idlers != null and landed and (_welcome == null or not _eco.roads.is_empty()):
 		idlers.show_all(delta, _welcome == null, eye)
 	for w in _eco.builders:
 		_builder_on_the_way(w)
-	for w in _eco.porters:
-		var who := "p%d" % w["road"]
-		_walk(who, w["route"], _was.get(who, w["pos"]), w["pos"], w["road"], "carrier")
 	Wildlife.roam(self)
 	if _view.level != null:
 		_enemies()
@@ -329,6 +324,8 @@ func _building(b: Dictionary) -> void:
 	if People.needs_somebody(b):
 		glare *= 0.55  # dark windows: nobody is in
 		_vacant(b, at)
+	elif b.get("dry", false):
+		_vacant(b, at)
 	crowd.put(b["type"], body, Color(glare, glare, glare))
 	_stages(b, body, Color(glare, glare, glare))
 	Homestead.put(crowd, b, at)
@@ -381,7 +378,7 @@ func _stage_life(b: Dictionary, body: Transform3D, tint: Color) -> void:
 				effects.burst("chip", at, Color(1.0, 0.8, 0.9), 2, 0.007, 0.05)
 
 
-## Out of order: a sign that hops and swings over a house nobody works in.
+## Out of order: a sign that hops and swings over a house nobody works in, or that has nothing left to fetch.
 func _vacant(b: Dictionary, at: Transform3D) -> void:
 	var beat: float = _clock * 3.0 + b["id"]
 	var swing := Basis(Vector3.BACK, sin(beat) * 0.3)
@@ -740,21 +737,20 @@ func _odd(frame: Transform3D, up: Vector3, quirk: Dictionary, walking: bool, own
 	return out
 
 
-func _carrier(i: int) -> void:
-	var road: Dictionary = _eco.roads[i]
-	if road["gone"]:
-		return
-	var c: Dictionary = road["carrier"]
-	if c["target"] < 0.0 and Crew.manned(_eco) and not c.get("manned", false):
-		return
-	var loaded: bool = c["ware"] != -1 and _eco.wares.has(c["ware"])
-	var at := _walk("c%d" % i, road["path"], _was.get("c%d" % i, c["pos"]), c["pos"], i, "carrier", loaded)
+func _carrier(p: Dictionary) -> void:
+	if Porters.is_home(_eco, p) and p["pos"] >= p["route"].size() - 1:
+		return  # sits by the fire, see Idlers
+	var who := "c%d" % p["id"]
+	var was: Array = _was.get(who, [-1, 0.0])
+	var loaded: bool = p["ware"] != -1 and _eco.wares.has(p["ware"])
+	# On a new way the last place counts on the old one: start where this one does.
+	var at := _walk(who, p["route"], was[1] if was[0] == p["leg"] else p["pos"], p["pos"], p["id"], "carrier", loaded)
 	if loaded:
 		var cart := at * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.42))
 		crowd.put("handcart", cart)
-		var jolt := Vector3(0, 0.19 + absf(sin(_clock * 17.0 + i)) * 0.012, 0)
+		var jolt := Vector3(0, 0.19 + absf(sin(_clock * 17.0 + p["id"])) * 0.012, 0)
 		var load_of := Transform3D(Basis.from_scale(Vector3.ONE * 1.7), jolt)
-		crowd.put(WARES[_eco.wares[c["ware"]]["type"]], cart * load_of)
+		crowd.put(WARES[_eco.wares[p["ware"]]["type"]], cart * load_of)
 
 
 ## Villagers walk up and down the paths, on the side of them, so they never
@@ -836,6 +832,8 @@ func _enemies() -> void:
 	var here := {}
 	var crowded := {}  ## "house:tile" -> Fizzers who stand there already
 	for e in combat.enemies:
+		if e.has("ink"):
+			continue  # Raiders
 		here[e["id"]] = true
 		var now := combat.enemy_dir(e)
 		var before: Vector3 = _was.get("e%d" % e["id"], now)
@@ -927,7 +925,7 @@ func _stomp(e: Dictionary, mind: Dictionary, at: Vector3, up: Vector3, moved: Ve
 	var flat := 1.0 - 0.22 * pow(1.0 - hop, 3.0)
 	var push := 0.0
 	var lean := 0.12
-	if e["phase"] == Combat.Phase.ATTACKING and e.get("duel", 0) >= 0:
+	if (e["phase"] == Combat.Phase.ATTACKING and e.get("duel", 0) >= 0) or e.has("held"):
 		# Draws back, then throws itself against the wall.
 		var k := fposmod(_clock * 1.4 + own * 0.3, 1.0)
 		push = -0.16 * smoothstep(0.0, 0.55, k) + 0.5 * smoothstep(0.55, 0.68, k) - 0.34 * smoothstep(0.72, 1.0, k)

@@ -87,6 +87,21 @@ func tiles_within(tile: int, radius: int) -> PackedInt32Array:
 	return out
 
 
+## Walkable tile -> steps from `start`, whatever is built there.
+func steps_from(start: int) -> Dictionary:
+	var dist := {start: 0}
+	var queue := [start]
+	var head := 0
+	while head < queue.size():
+		var t: int = queue[head]
+		head += 1
+		for n in neighbours[t]:
+			if not dist.has(n) and is_walkable(n):
+				dist[n] = dist[t] + 1
+				queue.append(n)
+	return dist
+
+
 func are_neighbours(a: int, b: int) -> bool:
 	return b in neighbours[a]
 

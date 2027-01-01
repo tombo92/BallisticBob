@@ -12,6 +12,7 @@ var _eco: Economy
 var _held := {}  ## tile -> true
 var _posts := PackedInt32Array()  ## tiles of the posts `_held` was counted with
 var _counted := false
+var _theirs := {}  ## land of the Inkcaps that `_held` was counted with
 var _taken: Array = []  ## [tile, radius] of land won for good
 
 
@@ -24,14 +25,21 @@ func holds(tile: int) -> bool:
 	return tiles().has(tile)
 
 
+## Why nobody may build on `tile`, which lies outside.
+func problem(tile: int) -> String:
+	return "ink land" if _eco.ink != null and _eco.ink.land().has(tile) else "outside border"
+
+
 ## All tiles inside the border, as tile -> true.
 func tiles() -> Dictionary:
 	var posts := PackedInt32Array()
 	for b in _eco.buildings:
 		if b["type"] == "outpost" and _manned(b):
 			posts.append(b["tile"])
-	if not _counted or posts != _posts:
+	var theirs := _eco.ink.land() if _eco.ink != null else _theirs
+	if not _counted or posts != _posts or not is_same(theirs, _theirs):
 		_counted = true
+		_theirs = theirs
 		_posts = posts
 		# A new dictionary, so who draws the border sees that it moved.
 		_held = {}
@@ -40,6 +48,8 @@ func tiles() -> Dictionary:
 			_claim(tile, POST_RADIUS)
 		for land: Array in _taken:
 			_claim(land[0], land[1])
+		for tile: int in theirs:
+			_held.erase(tile)
 	return _held
 
 

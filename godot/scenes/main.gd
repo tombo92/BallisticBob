@@ -3,6 +3,7 @@ extends Node
 ## over the slowly turning demo planet, and the levels. Keeps the local save
 ## (game/progress.gd) and changes screens through the iris.
 
+const LEVEL_WIDE := 300.0
 const BUILDING := 45  ## most pictures the iris waits for a new planet
 
 const SAVE_EVERY := 10.0  ## seconds between two saves of a long level
@@ -117,7 +118,7 @@ func show_menu() -> void:
 	var box := UiKit.column(10)
 	box.set_anchors_preset(Control.PRESET_CENTER_LEFT)
 	box.grow_vertical = Control.GROW_DIRECTION_BOTH
-	box.offset_left = 36
+	box.offset_left = 20 if UiKit.small else 36
 	var title: BoxContainer = UiKit.row(10) if UiKit.small else UiKit.column(-10)
 	title.add_child(UiKit.label("Bob", 36 if UiKit.small else 64, Palette.ACCENT, 700))
 	title.add_child(UiKit.label("The Conqueror", 36 if UiKit.small else 40, Palette.TEXT, 600))
@@ -126,10 +127,19 @@ func show_menu() -> void:
 		box.add_child(UiKit.paragraph(Lang.t("Settle little planets and conquer those of the Fizzers."), 340, 18))
 	UiKit.arrive(title)
 	var newest := mini(progress.unlocked, Level.COUNT)
+	# Two beside each other: a list of all would not fit the height any more.
+	var list := GridContainer.new()
+	list.columns = 2
+	list.add_theme_constant_override("h_separation", 10)
+	list.add_theme_constant_override("v_separation", 10)
+	box.add_child(list)
 	for n in Level.COUNT:
 		var b := _level_button(n + 1, n + 1 == newest)
-		box.add_child(b)
+		list.add_child(b)
 		UiKit.arrive(b, n + 2)
+	var later := _coming_button(Level.COUNT + 1, Lang.t("The Mycelium"))
+	list.add_child(later)
+	UiKit.arrive(later, Level.COUNT + 2)
 	root.add_child(box)
 	_add_open_world(root, Level.COUNT + 2)
 	_menu_sound = UiKit.icon_button("sound" if Sfx.on else "mute")
@@ -279,7 +289,7 @@ func _on_researched(id: String) -> void:
 
 ## A level in the menu: number, title, the stars earned and the best time.
 func _level_button(number: int, primary: bool) -> Button:
-	var b := UiKit.button("", primary, 340)
+	var b := UiKit.button("", primary, 240.0 if UiKit.small else LEVEL_WIDE)
 	b.custom_minimum_size.y = 66
 	b.disabled = number > progress.unlocked
 	var ink := Palette.INK if primary else Palette.TEXT
@@ -290,17 +300,15 @@ func _level_button(number: int, primary: bool) -> Button:
 	row.offset_left = 18
 	row.offset_right = -14
 	row.offset_bottom = -5
-	row.add_child(UiKit.label(str(number), 32, ink, 700))
+	row.add_child(_number(number, ink))
 	var v := UiKit.column(-2)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(UiKit.label(_level_title(number), 21, ink, 600))
+	v.add_child(UiKit.label(_level_title(number), 19 if UiKit.small else 21, ink, 600))
 	var best: Variant = progress.best.get(str(number))
 	var saved := Snapshot.saved_chapter(number)
-	if saved >= 0:
-		v.add_child(UiKit.label(Lang.t("Saved: chapter %d") % (saved + 1), 15, Color(ink, 0.8)))
-	elif best != null:
-		v.add_child(UiKit.label(Lang.t("Best time %s") % Names.clock(best), 15, Color(ink, 0.8)))
+	var below := UiKit.row(3)
+	v.add_child(below)
 	row.add_child(v)
 	var idea: String = progress.ideas.get(str(number), "")
 	if idea != "" and not b.disabled:
@@ -312,9 +320,46 @@ func _level_button(number: int, primary: bool) -> Button:
 			var got := i < int(progress.stars.get(str(number), 0))
 			var off := Palette.ACCENT_LIP if primary else Palette.KEY_LIP
 			var on := Color.WHITE if primary else Palette.ACCENT
-			row.add_child(Icon.new("star", 26.0, on if got else off))
+			below.add_child(Icon.new("star", 19.0, on if got else off))
+	var note := ""
+	if saved >= 0:
+		note = Lang.t("Saved: chapter %d") % (saved + 1)
+	elif best != null:
+		note = Lang.t("Best time %s") % Names.clock(best)
+	if note != "":
+		below.add_child(UiKit.label(" " + note, 15, Color(ink, 0.8)))
 	b.add_child(row)
 	b.pressed.connect(func() -> void: _through_iris(start_level.bind(number)))
+	return b
+
+
+## All titles start at the same place, however wide the number is.
+func _number(number: int, ink: Color) -> Label:
+	var out := UiKit.label(str(number), 32, ink, 700)
+	out.custom_minimum_size.x = 22
+	return out
+
+
+## The level that is being built next: to be seen, not to be played.
+func _coming_button(number: int, title: String) -> Button:
+	var b := UiKit.button("", false, 240.0 if UiKit.small else LEVEL_WIDE)
+	b.name = "Coming"
+	b.custom_minimum_size.y = 66
+	b.disabled = true
+	var ink := Color(Palette.TEXT_DIM, 0.85)
+	var row := UiKit.row(12)
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 18
+	row.offset_right = -14
+	row.offset_bottom = -5
+	row.add_child(_number(number, ink))
+	var v := UiKit.column(-2)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(UiKit.label(title, 19 if UiKit.small else 21, ink, 600))
+	v.add_child(UiKit.label(Lang.t("Coming soon"), 15, Palette.ACCENT))
+	row.add_child(v)
+	b.add_child(row)
 	return b
 
 
@@ -413,5 +458,7 @@ func _process(delta: float) -> void:
 	if current_level != null and current_level.result == "won" \
 			and current_level.get_meta("saved", "-") != current_level.chosen:
 		current_level.set_meta("saved", current_level.chosen)
+		if current_level.eco.ink != null:
+			progress.answers["pact"] = "peace" if current_level.eco.ink.peace else "war"
 		progress.record_win(current_level.number, current_level.eco.time, current_level.star_count(),
 			current_level.chosen, current_level.answer)

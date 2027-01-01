@@ -275,9 +275,9 @@ func show_result() -> void:
 	var v := _card(Lang.t("%s complete!") % Lang.t(level.title) if won else Lang.t("Bob's ship has fallen"))
 	if won:
 		_stars(v)
-		if level.ship != null:
-			_text(v, Lang.t("Bob's ship stands again, and the Glimmers know how to build. It's a beginning!"))
-		elif not level.reward.is_empty():
+		if Endings.text(level) != "":
+			_text(v, Endings.text(level))
+		if not level.reward.is_empty():
 			_text(v, level.reward["text"])
 		elif level.way() != "":
 			var way: Dictionary = Ideas.WAYS[level.way()]

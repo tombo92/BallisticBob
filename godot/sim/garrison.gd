@@ -77,6 +77,8 @@ func tick() -> void:
 	_send_out()
 	for w in walkers.duplicate():
 		w["before"] = w["pos"]
+		if w.get("foe", -1) != -1:
+			continue  # fights on the way, see Skirmish
 		w["pos"] += WALK * Economy.TICK * _eco.vigor
 		if w["pos"] >= w["path"].size() - 1.0:
 			walkers.erase(w)
@@ -225,7 +227,7 @@ func defend(b: Dictionary, enemy: Dictionary, dps: float) -> bool:
 		else:
 			aid.remove_at(turn - own)
 		if men.is_empty() and aid.is_empty() and not at_ship:
-			_fall(b)
+			_fall(b, enemy.has("ink"))
 	return true
 
 
@@ -236,8 +238,8 @@ func shelter(b: Dictionary) -> float:
 	return _eco.softness * _eco.screen / (walls * toughness)
 
 
-## The post is lost, and everything on the land that only it held.
-func _fall(post: Dictionary) -> void:
+## The post is lost, and everything on the land that only it held. Inkcaps move in.
+func _fall(post: Dictionary, to_ink := false) -> void:
 	var before := _eco.border.tiles() if _eco.border != null else {}
 	var tile: int = post["tile"]
 	_eco.fallen += 1
@@ -249,7 +251,9 @@ func _fall(post: Dictionary) -> void:
 					and before.has(b["tile"]) and not after.has(b["tile"]):
 				_eco.fallen += 1
 				_eco.remove(b)
-	if _eco.blight != null:
+	if to_ink:
+		_eco.ink.settle(tile)
+	elif _eco.blight != null:
 		_eco.blight.foul(tile)
 
 
