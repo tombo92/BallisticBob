@@ -54,10 +54,17 @@ static func _chapter(level: Level, guide: Tutorial) -> Dictionary:
 			level.finds.nearest(level.eco.capsule()["tile"]) if ruins else level.combat.landing_tile)
 
 
-## Houses stand empty, nobody new can come, and carriers sit at the ship.
+## A house or a barracks waits for somebody, no more than one could still come,
+## and carriers sit at the ship.
 static func _short_of_hands(eco: Economy) -> bool:
-	return Crew.manned(eco) and eco.people.free == 0 and (eco.people.cap == 0 or eco.people.feast_problem() == "no room") \
-			and eco.buildings.any(People.needs_somebody) and eco.porters.filter(Porters.is_idle).size() >= IDLE
+	var people := eco.people
+	return Crew.manned(eco) and people.free == 0 and (people.cap == 0 or people.count() >= people.room() - 1) \
+			and eco.buildings.any(_wants_somebody) and eco.porters.filter(Porters.is_idle).size() >= IDLE
+
+
+static func _wants_somebody(b: Dictionary) -> bool:
+	return People.needs_somebody(b) \
+			or (b["type"] == "barracks" and b["state"] == Economy.State.ACTIVE and b["drill"] != "")
 
 
 ## What has to be done beyond the village.

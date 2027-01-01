@@ -31,7 +31,8 @@ English; a button in the menu switches to German.
 - **Woods run out:** felled mushrooms take very long to grow back. A mushroom
   gardener plants new ones in a bed you lay out with two taps, and the animals
   return with the woods.
-- **Level 2, Grey Sparks:** four waves of Fizzers, the last ones in armour. A
+- **Level 2, Grey Sparks:** three chapters in about 40 minutes: 15 waves of
+  Fizzers, later ones in armour, and three camps to drive them out of. A
   mine and a smelter make metal, and with metal a watch post gets a steel coat
   (holds twice as much, shoots slower) or a twin barrel (twice as fast, breaks
   sooner); only such posts pierce armour. Red dots show the way

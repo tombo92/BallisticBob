@@ -41,8 +41,8 @@
 	"guide": "waves",
 	"council": {"waves": 1},
 	"meeting": {"id": "deserter", "waves": 2},
-	"people": 7,
-	"crew": {"carrier": 30, "builder": 4, "cleaner": 1},
+	"people": 19,
+	"crew": {"carrier": 18, "builder": 4, "cleaner": 1},
 	"warriors": 18,
 	"cap": 160,
 	"after": {"smelter": ["mine"], "farm": ["hunter"]},
@@ -56,12 +56,12 @@
 		},
 		{
 			"far": 10,
-			"guards": ["shield", "shield", "hopper", "hopper", "thrower", "shield", "thrower"],
+			"guards": ["shield", "hopper", "hopper", "thrower", "shield", "thrower"],
 			"loot": {"metal": 4, "plank": 6}
 		},
 		{
 			"at": [-0.71, 0.71, 0.05],
-			"guards": ["hopper", "shield", "thrower", "hopper", "shield", "shield", "thrower"],
+			"guards": ["hopper", "shield", "thrower", "hopper", "shield", "thrower"],
 			"loot": {"metal": 12, "plank": 12, "stone": 12}
 		}
 	],
@@ -89,21 +89,18 @@
 		},
 		{
 			"title": "Push back the tribe",
-			"text": "Now it is your village. Survive ten attacks, find all six ruins and drive the Fizzers out of three camps. One lies on an island in the river: only a bridge leads there, and once it stands it leads both ways.",
+			"text": "Now it is your village. Survive seven attacks, find all six ruins and drive the Fizzers out of three camps. One lies on an island in the river: only a bridge leads there, and once it stands it leads both ways.",
 			"raid": {"count": 3, "heavy": 1},
 			"gift": {"warriors": 6},
 			"goal": {"camps": 3, "finds": 6},
 			"waves": [
-				{"at": 90, "count": 7, "heavy": 2},
-				{"at": 170, "count": 7, "heavy": 2},
-				{"at": 250, "count": 8, "heavy": 2},
-				{"at": 320, "count": 8, "heavy": 3},
-				{"at": 400, "count": 8, "heavy": 3},
-				{"at": 480, "count": 9, "heavy": 3},
-				{"at": 570, "count": 9, "heavy": 3},
-				{"at": 680, "count": 9, "heavy": 4},
-				{"at": 820, "count": 10, "heavy": 4},
-				{"at": 1015, "count": 12, "heavy": 4}
+				{"at": 80, "count": 7, "heavy": 2},
+				{"at": 150, "count": 7, "heavy": 2},
+				{"at": 220, "count": 8, "heavy": 2},
+				{"at": 290, "count": 8, "heavy": 3},
+				{"at": 360, "count": 9, "heavy": 3},
+				{"at": 430, "count": 10, "heavy": 4},
+				{"at": 510, "count": 12, "heavy": 4}
 			]
 		}
 	],

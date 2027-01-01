@@ -110,7 +110,7 @@ func people_full() -> bool:
 	if level.eco.ink != null:  # every warrior leaves his bed as soon as he is drilled
 		return people.free < 2 and people.count() >= people.room() - 2 and level.count_placed("house") < 10 \
 				and level.count_placed("house") == level.count_active("house")
-	return people.free < crew and people.count() >= people.room() and level.count_placed("house") < 8 \
+	return people.free < crew and people.count() >= people.room() - 1 and level.count_placed("house") < 8 \
 			and level.count_placed("house") == level.count_active("house") \
 			and (crew > 1 or level.eco.buildings.any(People.needs_somebody) or _recruiting())
 
