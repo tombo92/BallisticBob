@@ -165,9 +165,16 @@ static func _their_ore(level: Level, guide: Tutorial, far: int) -> Dictionary:
 	if ink.course == "peace":
 		return _out("ink", Lang.t("Gifts open the way to the ore: %d/%d") % [ink.gifts, Inkfolk.WELCOME], ink.hall()["tile"])
 	if ink.course == "war" and level.army.at_home() == 0 and level.army.squads.is_empty():
+		if level.eco.stored(Economy.Ware.METAL) == 0 and not level.eco.buildings.any(_is_drilling):
+			return _out("ink", Lang.t("No metal left: plant mushrooms, then bring gifts"), ink.hall()["tile"])
 		return _camps(level, guide)
 	return _out("army", Lang.t("Ore lies in their land: take the post or bring gifts") if ink.course == "" \
 			else Lang.t("Take the post at the ore"), asked.get("tile", far))
+
+
+## Whether somebody is being made a warrior in the barracks `b`.
+static func _is_drilling(b: Dictionary) -> bool:
+	return b["type"] == "barracks" and b.get("training", "") != ""
 
 
 static func _post_over(ink: Inkfolk, tile: int) -> Dictionary:

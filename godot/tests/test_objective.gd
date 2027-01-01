@@ -167,5 +167,20 @@ func test_the_house_that_shuts_off_the_ore_is_named() -> void:
 	check(Objective._shuts_off(lv, ore) == gap, "nothing gets past it")
 	lv._open_chapter(2)
 	eco.sight.lift_all()
-	var next := Objective._chapter_build(lv, InkGuide.new(lv), {"key": "mine", "have": 0, "need": 1})
+	var guide := InkGuide.new(lv)
+	var task := {"key": "mine", "have": 0, "need": 1}
+	var next := Objective._chapter_build(lv, guide, task)
 	check("No road to" in next["text"] and next["tile"] == gap, str(next))
+	Upkeep.demolish(eco, eco.building_at(gap))
+	next = Objective._chapter_build(lv, guide, task)
+	check(next["type"] == "mine", "once it is gone the mine has its place (%s)" % next)
+
+
+func test_a_war_without_metal_is_told_the_other_way() -> void:
+	var lv := Level.load_level(5)
+	lv._open_chapter(2)
+	lv.eco.sight.lift_all()
+	lv.eco.ink.course = "war"
+	lv.eco.capsule()["stock"][Economy.Ware.METAL] = 0
+	var next := Objective._chapter_build(lv, InkGuide.new(lv), {"key": "mine", "have": 0, "need": 1})
+	check("bring gifts" in next["text"] and next["kind"] == "ink", str(next))

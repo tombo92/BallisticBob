@@ -88,7 +88,9 @@ func _refresh() -> void:
 	var eco := level.eco
 	var held := eco.border.tiles().size() if eco.border != null else 0
 	var theirs := eco.ink.land().size() if eco.ink != null else 0
-	var key := str([level.chapter, held, theirs, eco.buildings.size(), eco.flags.size(), eco.roads.size(), eco.thaws])
+	var foul := eco.blight.tiles().size() if eco.blight != null else 0
+	var key := str([level.chapter, held, theirs, foul, eco.buildings.size(), eco._occupied.size(), eco.cleared.size(),
+		eco.flags.size(), eco.roads.size(), eco.thaws])
 	if key != _cache_key:
 		_cache_key = key
 		_cache.clear()
