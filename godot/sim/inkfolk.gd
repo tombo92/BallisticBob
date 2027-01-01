@@ -108,12 +108,12 @@ func storming() -> bool:
 
 ## Their land, as tile -> true. With a pact it is open to Bob.
 func land() -> Dictionary:
-	var now := [peace, digs(), posts().map(func(c: Dictionary) -> int: return c["id"])].hash()
+	var now := [peace, _digs(), posts().map(func(c: Dictionary) -> int: return c["id"])].hash()
 	if now != _land_of:
 		_land_of = now
 		_land = {}
 		for camp in posts() if not peace else []:
-			if digs() and _has_ore(camp):
+			if _digs() and _has_ore(camp):
 				continue
 			for t: int in camp["land"]:
 				_land[t] = true
@@ -121,20 +121,12 @@ func land() -> Dictionary:
 
 
 ## Whether their gifts have earned Bob a mine at their ore, before any pact.
-func digs() -> bool:
+func _digs() -> bool:
 	return course == "peace" and gifts >= WELCOME
 
 
 func _has_ore(camp: Dictionary) -> bool:
 	return Array(camp["land"]).any(func(t: int) -> bool: return _eco.planet.ore.has(t))
-
-
-## Their post that stands over the ore, or {}.
-func ore_post() -> Dictionary:
-	for camp in posts():
-		if _has_ore(camp):
-			return camp
-	return {}
 
 
 ## What a post holds when it is founded: nothing that is Bob's or another post's already.

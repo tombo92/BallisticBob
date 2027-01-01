@@ -16,6 +16,10 @@ func step() -> Dictionary:
 				"text": text}, true)
 			return out
 		if level.chapter == 2 and ink.course == "" and not _read.has("ink"):
+			if not Sight.clear(level.eco, ink.hall()["tile"]):
+				out.merge({"id": "scout", "tile": level.eco.sight.rim_towards(ink.hall()["tile"]), "hand": "tap",
+					"done": false, "text": Lang.t("The Inkcaps live somewhere out there. Tap the fog and send a patrol.")}, true)
+				return out
 			out.merge({"id": "ink", "tile": ink.hall()["tile"], "hand": "tap", "next": true, "done": false,
 				"text": Lang.t("This is their Great Hall. Tap it to talk or to fight.")}, true)
 			return out

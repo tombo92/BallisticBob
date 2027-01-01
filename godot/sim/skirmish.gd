@@ -43,6 +43,9 @@ func tick() -> void:
 	if _army != null:
 		for squad in _army.squads.duplicate():
 			_meet_squad(squad)
+	if _eco.patrols != null:
+		for p in _eco.patrols.out.duplicate():
+			_meet_patrol(p)
 	if Crew.manned(_eco):
 		_meet_workers()
 
@@ -101,6 +104,21 @@ func _meet_squad(squad: Dictionary) -> void:
 		_mourn(dir)
 		if units.is_empty():
 			_army._disband(squad, true)
+
+
+func _meet_patrol(p: Dictionary) -> void:
+	var dir := _eco.patrols.dir_of(p)
+	var foe := _foe(dir, TOUCH) if p["pos"] > 0.0 else {}
+	p["foe"] = foe.get("id", -1)
+	if foe.is_empty():
+		return
+	foe["held"] = true
+	var man: Dictionary = p["man"]
+	man["hp"] -= _force(foe) * Economy.TICK
+	_combat._wound(foe, Garrison.STRIKE * Garrison.RANKS[man["rank"]] * Economy.TICK)
+	if man["hp"] <= 0.0:
+		_eco.patrols.fall(p)
+		_mourn(dir)
 
 
 func _meet_workers() -> void:

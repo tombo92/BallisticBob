@@ -12,7 +12,7 @@
 		"woods": [[1.55, -0.4, 2], [0.55, -1.5, 2], [1.1, 1.2, 2], [3.4, -0.6, 3], [0.1, 0.72, 1], [-2.2, 0.4, 3]]
 	},
 	"rocks": [[-0.5, -0.45]],
-	"stock": {"plank": 26, "stone": 20, "water": 10, "food": 12, "metal": 20},
+	"stock": {"plank": 26, "stone": 20, "water": 10, "food": 12, "metal": 24},
 	"start": ["well", "woodcutter"],
 	"allowed": [
 		"house", "lab", "outpost", "barracks", "wall", "bridge", "grower", "mine", "smelter",

@@ -5,6 +5,7 @@ extends TestCase
 func _moon() -> Level:
 	var lv := Level.load_level(4)
 	lv.combat.waves.clear()
+	lv.eco.sight.lift_all()
 	return lv
 
 

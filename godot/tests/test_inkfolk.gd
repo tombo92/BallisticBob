@@ -65,6 +65,13 @@ func test_moods_decide_who_comes() -> void:
 	check(lv.combat.fizzers() == 0 and lv.combat.waves_done(), "but they are no wave")
 
 
+func test_the_alarm_shows_where_robbers_come_from() -> void:
+	var lv := Level.load_level(5)
+	lv.eco.sight.lift_all()
+	lv.eco.ink._raid()
+	check(Raids.alarm_tile(lv.combat) == lv.combat.enemies[0]["home"], "their post")
+
+
 func test_robbers_take_wares_from_roads_nobody_watches() -> void:
 	var lv := _level()
 	var eco := lv.eco

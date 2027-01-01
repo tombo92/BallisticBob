@@ -863,7 +863,8 @@ func _enemies() -> void:
 			_touchdown(at, up)
 		mind["phase"] = e["phase"]
 		mind["out"] = minf(1.0, mind["out"] + _delta * 1.8)
-		_stomp(e, mind, at, up, now - before)
+		if _view.knows(e["tile"]):
+			_stomp(e, mind, at, up, now - before)
 	for id in _rauscher.keys():
 		if here.has(id):
 			continue

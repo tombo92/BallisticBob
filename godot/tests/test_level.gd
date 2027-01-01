@@ -48,7 +48,7 @@ func test_site_problem_explains_terrain() -> void:
 	var home: int = lv.eco.capsule()["tile"]
 	lv.eco.border = null  # the ground is asked about, not the border
 	for t in lv.eco.planet.tile_count():
-		if lv.eco.planet.is_buildable(t) and lv.eco._terrain_problem(Economy.TYPES["quarry"], t) != "":
+		if lv.eco.planet.is_buildable(t) and lv.eco._terrain_problem("quarry", t) != "":
 			far_meadow = t
 			break
 	check(far_meadow != -1, "some meadow is far from rock")

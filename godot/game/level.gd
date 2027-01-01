@@ -117,9 +117,11 @@ static func from_data(data: Dictionary) -> Level:
 	lv.eco.place_building("capsule", home, lv.eco.flag_for("capsule", home), true)
 	if data.has("lake"):
 		DemoLevel.add_lake(lv.eco.planet, home, int(data["lake"]))
+	if data.has("vein") and not data["vein"] is Array:
+		DemoLevel.add_vein(lv.eco.planet, home, int(data["vein"]))
 	if data.has("landscape"):
 		Landscape.apply(lv.eco.planet, home, data["landscape"])
-	if data.has("vein"):
+	if data.get("vein") is Array:  # a place of its own, far from home
 		lv.eco.planet.terrain[Landscape.place(lv.eco.planet, home, data["vein"])] = Planet.Terrain.VEIN
 	for at: Array in data.get("rocks", []):
 		DemoLevel.add_rocks(lv.eco.planet, Landscape.place(lv.eco.planet, home, at))
@@ -172,6 +174,7 @@ static func from_data(data: Dictionary) -> Level:
 		for i in data["camps"].size():
 			if data["camps"][i].get("ore", false):
 				DemoLevel.add_ore(lv.eco.planet, lv.army.camps[i]["tile"], home)
+		lv.eco.army = lv.army
 		lv.engines = data.get("engines", [])
 		if data.get("captain", false):
 			lv.army.captain = Captain.new(lv.eco)
@@ -192,6 +195,10 @@ static func from_data(data: Dictionary) -> Level:
 		lv._open_chapter(0)
 	if lv.army != null or not lv.combat.waves.is_empty():
 		lv.eco.blight = Blight.new(lv.eco, lv.combat, lv.army)
+	if lv.eco.border != null:
+		lv.eco.sight = Sight.new(lv.eco)
+		lv.eco.patrols = Patrols.new(lv.eco)
+		lv.eco.sight.tick()
 	return lv
 
 
@@ -313,6 +320,9 @@ func tick() -> void:
 		eco.garrison.tick()
 	if eco.blight != null:
 		eco.blight.tick()
+	if eco.sight != null:
+		eco.patrols.tick()
+		eco.sight.tick()
 	eco.pathways.tick()
 	if conquest != null:
 		conquest.tick()

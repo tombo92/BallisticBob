@@ -7,13 +7,13 @@ extends RefCounted
 const IDLE := 12  ## carriers without work until the bar says so
 
 ## {"kind", "text", "tile", "type"}; empty once the level is decided. `kind` is "build",
-## "wait", "ship", "waves", "finds" or "conquer"; `tile` is -1 where there is no place to show.
+## "wait", "ship", "waves", "finds", "scout" or "conquer"; `tile` is -1 where there is no place to show.
 static func of(level: Level, guide: Tutorial) -> Dictionary:
 	if level.result != "" or level.endless != null:
 		return {}  # in the open world nobody says what to do
 	if level.goal["type"] == "chapters":
-		return _chapter(level, guide) if not _short_of_hands(level.eco) \
-				else _out("crew", Lang.t("Nobody is free: give carriers other work"), -1)
+		var need := _in_need(level, guide)
+		return _chapter(level, guide) if need.is_empty() else need
 	var need: Dictionary = level.goal.get("buildings", {})
 	for type: String in need:
 		var placed := level.count_placed(type)
@@ -28,6 +28,16 @@ static func of(level: Level, guide: Tutorial) -> Dictionary:
 		if need.has(b["type"]) and b["state"] == Economy.State.CONSTRUCTION:
 			return _wait_for(b)
 	return _fight(level)
+
+
+## What keeps the village from growing at all, or {}.
+static func _in_need(level: Level, guide: Tutorial) -> Dictionary:
+	if level.chapter > 0 and _is_dry(level):
+		var text := Lang.t("No water, nobody new comes. Build: Water Pump")
+		return _out("build", text, _place_for(level, guide, "well"), "well")
+	if _short_of_hands(level.eco):
+		return _out("crew", Lang.t("Nobody is free: give carriers other work"), -1)
+	return {}
 
 
 ## The first open task of the running chapter.
@@ -60,6 +70,13 @@ static func _short_of_hands(eco: Economy) -> bool:
 	var people := eco.people
 	return Crew.manned(eco) and people.free == 0 and (people.cap == 0 or people.count() >= people.room() - 1) \
 			and eco.buildings.any(_wants_somebody) and eco.porters.filter(Porters.is_idle).size() >= IDLE
+
+
+## The water is gone, and no pump that goods can be fetched from is left.
+static func _is_dry(level: Level) -> bool:
+	return "well" in level.allowed and level.eco.stored(Economy.Ware.WATER) == 0 \
+			and not level.eco.buildings.any(func(b: Dictionary) -> bool:
+				return b["type"] == "well" and b["state"] != Economy.State.DESTROYED and level.eco._on_network(b["flag"]))
 
 
 static func _wants_somebody(b: Dictionary) -> bool:
@@ -114,21 +131,50 @@ static func _chapter_build(level: Level, guide: Tutorial, task: Dictionary) -> D
 static func _reach(level: Level, guide: Tutorial, type: String, far: int) -> Dictionary:
 	var ink := level.eco.ink
 	if ink != null and ink.land().has(far):
-		if ink.course == "peace":
-			return _out("ink", Lang.t("Gifts open the way to the ore: %d/%d") % [ink.gifts, Inkfolk.WELCOME], ink.hall()["tile"])
-		if ink.course == "war" and level.army.at_home() == 0 and level.army.squads.is_empty():
-			return _camps(level, guide)
-		return _out("army", Lang.t("Ore lies in their land: take the post or bring gifts") if ink.course == "" \
-				else Lang.t("Take the post at the ore"), ink.ore_post().get("tile", far))
+		return _their_ore(level, guide, far)
+	if level.eco.border.holds(far) and _shuts_off(level, far) != -1:
+		return _out("wait", Lang.t("No road to: %s. Tear down what blocks it") % Lang.t(Names.BUILDINGS[type]),
+				_shuts_off(level, far))
 	var post := guide.suggest("outpost")
 	if post == -1 and ink != null and ink.course == "war":
 		return _storm(level, guide)
-	var coming := _coming_post(level)
-	if not coming.is_empty():
-		return _wait_for(coming)
+	if post == -1 or not _coming_post(level).is_empty():
+		return _crowded(level, guide, type)
 	var text := Lang.t("Widen the border towards the ore: Watch Post") if type == "mine" \
 			else Lang.t("Widen the border towards the uranium: Watch Post")
-	return _out("build", text, post, "outpost") if post != -1 else _crowded(level, guide, type)
+	return _out("build", text, post, "outpost")
+
+
+## The house that stands in the only way from the ship to `far`, or -1.
+static func _shuts_off(level: Level, far: int) -> int:
+	var eco := level.eco
+	var by_road := -1
+	for t in eco.planet.way(eco.capsule()["tile"], far):
+		if eco.tile_use(t) == "building" and t != eco.capsule()["tile"] and eco.building_at(t)["type"] != "bridge":
+			by_road = t
+	return by_road if Array(eco.planet.tiles_within(far, 2)).all(func(t: int) -> bool:
+		return eco.pathways.cost_to_ship(t) == -1) else -1
+
+
+## The ore belongs to the Inkcaps: won in a war, or opened by gifts.
+static func _their_ore(level: Level, guide: Tutorial, far: int) -> Dictionary:
+	var ink := level.eco.ink
+	var asked := ink.hall() if ink.course == "peace" else _post_over(ink, far)
+	if not asked.is_empty() and not Sight.clear(level.eco, asked["tile"]):
+		return _seek(level, asked)
+	if ink.course == "peace":
+		return _out("ink", Lang.t("Gifts open the way to the ore: %d/%d") % [ink.gifts, Inkfolk.WELCOME], ink.hall()["tile"])
+	if ink.course == "war" and level.army.at_home() == 0 and level.army.squads.is_empty():
+		return _camps(level, guide)
+	return _out("army", Lang.t("Ore lies in their land: take the post or bring gifts") if ink.course == "" \
+			else Lang.t("Take the post at the ore"), asked.get("tile", far))
+
+
+static func _post_over(ink: Inkfolk, tile: int) -> Dictionary:
+	for camp: Dictionary in ink.posts():
+		if tile in camp["land"]:
+			return camp
+	return {}
 
 
 static func _coming_post(level: Level) -> Dictionary:
@@ -195,18 +241,34 @@ static func _camps(level: Level, guide: Tutorial) -> Dictionary:
 	var target := army.next_camp()
 	if not target.is_empty() and army.fords.to(target["tile"]) != -1:
 		return _cross(level, army.fords.to(target["tile"]))
+	if not target.is_empty() and not Sight.clear(level.eco, target["tile"]):
+		return _seek(level, target)
 	if army.at_home() == 0 and army.squads.is_empty():
-		for b in level.eco.buildings:
-			if b["type"] == "barracks" and b["state"] == Economy.State.ACTIVE:
-				return _out("army", Lang.t("Drill attackers at the barracks"), b["tile"])
-		if guide is FrostGuide and level.count_placed("barracks") == 0 and guide.suggest("barracks") == -1:
-			return _no_room(guide, "barracks")
-		return _out("army", Lang.t("Build a barracks to attack the camps"), target["tile"])
+		return _drill(level, guide, target["tile"])
 	var done := army.goal_camps - army.camps_left()
 	if target.get("last", false):
 		return _out("army", Lang.t("Storm the cold machine"), target["tile"])
 	var text := Lang.t("Take the cold towers: %d/%d") if target.has("cold") else Lang.t("Destroy the Fizzer camps: %d/%d")
 	return _out("army", text % [done, army.goal_camps], target["tile"])
+
+
+static func _drill(level: Level, guide: Tutorial, tile: int) -> Dictionary:
+	for b in level.eco.buildings:
+		if b["type"] == "barracks" and b["state"] == Economy.State.ACTIVE:
+			return _out("army", Lang.t("Drill attackers at the barracks"), b["tile"])
+	if guide is FrostGuide and level.count_placed("barracks") == 0 and guide.suggest("barracks") == -1:
+		return _no_room(guide, "barracks")
+	return _out("army", Lang.t("Build a barracks to attack the camps"), tile)
+
+
+## Nobody has seen `camp` yet: the bar leads to where the fog begins on the way there.
+static func _seek(level: Level, camp: Dictionary) -> Dictionary:
+	var text := Lang.t("Find the Fizzer camp: send a patrol")
+	if camp.has("ink"):
+		text = Lang.t("Find the Inkcaps: send a patrol")
+	elif camp.has("cold"):
+		text = Lang.t("Find the cold tower: send a patrol")
+	return _out("scout", text, level.eco.sight.rim_towards(camp["tile"]))
 
 
 ## The camp lies behind a river: a bridge first, on `tile`.
@@ -223,6 +285,8 @@ static func _cross(level: Level, tile: int) -> Dictionary:
 static func _inkwood(level: Level, guide: Tutorial) -> Dictionary:
 	var ink := level.eco.ink
 	var hall: int = ink.hall()["tile"]
+	if ink.course != "war" and not Sight.clear(level.eco, hall):
+		return _seek(level, ink.hall())
 	if ink.course == "":
 		return _out("ink", Lang.t("War or peace? Talk at the Great Hall"), hall)
 	if ink.course == "war":
@@ -262,6 +326,8 @@ static func _storm(level: Level, guide: Tutorial) -> Dictionary:
 	if army.at_home() == 0 and army.squads.is_empty():
 		return _camps(level, guide)
 	var target := army.next_camp()
+	if not target.is_empty() and not Sight.clear(level.eco, target["tile"]):
+		return _seek(level, target)
 	if target.get("last", false):
 		return _out("army", Lang.t("Storm the Great Hall"), target["tile"])
 	return _out("army", Lang.t("Take the posts of the Inkcaps: %d left") % (army.camps_left() - 1), target["tile"])

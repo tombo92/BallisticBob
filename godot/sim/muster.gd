@@ -20,6 +20,8 @@ static func of(level: Level) -> Array[Dictionary]:
 		var gone := army.posts.filter(func(p: Dictionary) -> bool: return p["kind"] == kind).size()
 		for squad in army.squads:
 			gone += squad["units"].filter(func(u: Dictionary) -> bool: return u["kind"] == kind).size()
+		for p in level.eco.patrols.out if level.eco.patrols != null else []:
+			gone += int(p["man"].get("kind", "") == kind)
 		out.append({"kind": kind, "home": army.pool[kind], "out": gone})
 	return out
 
@@ -43,6 +45,9 @@ static func posts(level: Level) -> Array[int]:
 ## Guards in the posts, helping at another one, on the way, or along with a squad.
 static func _guards_out(level: Level) -> Array:
 	var men := level.eco.garrison.walkers.map(func(w: Dictionary) -> Dictionary: return w["man"])
+	for p in level.eco.patrols.out if level.eco.patrols != null else []:
+		if not p["man"].has("kind"):
+			men.append(p["man"])
 	for b in level.eco.buildings:
 		men.append_array(b.get("men", []))
 		men.append_array(b.get("aid", []).map(func(one: Dictionary) -> Dictionary: return one["man"]))

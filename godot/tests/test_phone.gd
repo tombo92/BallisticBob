@@ -92,6 +92,13 @@ func _nothing_sticks_out(n: int) -> void:
 		_ui._toggle_muster()
 		check(not _ui._crew.visible, "one list at a time")
 		await _check_inside("warriors %d" % n)
+	if _ui._map != null:
+		_ui._toggle_map()
+		await _check_inside("map %d" % n)
+		_ui._go_to(lv.eco.sight.rim_towards(lv.eco.planet.tile_count() - 1))
+		await _check_inside("fog %d" % n)
+		_ui.unit_panel.close()
+		lv.eco.sight.lift_all()
 	_ui._open_build()
 	await _check_inside("sheet %d" % n)
 	if BuildFilter.needed(lv.allowed):

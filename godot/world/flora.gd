@@ -26,6 +26,7 @@ const GROWTH := [
 	[[1, ["lily"], 0.6, 1.0, 0.9]],
 	[[5, ["boulder1", "boulder0", "pebble", "crystal"], 0.35, 0.7, 0.9]],
 ]
+const ORE_ROCKS := [[2, ["ore_rock"], 1.2, 1.7, 0.45], [3, ["ore_rock", "boulder1"], 0.5, 0.8, 0.85]]
 ## What lies in the crater of a crash instead, for each ring of tiles round it.
 const DEBRIS := [
 	[],
@@ -35,7 +36,7 @@ const DEBRIS := [
 ]
 const WINGS := [Color(1.0, 0.75, 0.35), Color(0.6, 0.8, 1.0), Color(1.0, 0.6, 0.75), Color(1.0, 0.98, 0.85)]
 const STILL := ["jetty", "ice", "crystal", "clod", "scrap", "pipe", "hatch", "ember", "burnt", "lily",
-		"pebble", "glow_rock"]  ## no wind moves them
+		"pebble", "glow_rock", "ore_rock"]  ## no wind moves them
 ## Have leaves cut out of a picture.
 const LEAFY := ["tuft", "meadow", "fern", "bush"]
 const NO_SHADOW := ["tuft", "meadow", "fern", "flower0", "flower1", "flower2", "lily", "pebble"]
@@ -54,6 +55,9 @@ var _ground: PlanetGround
 var _fields := {}  ## kind -> PlantField
 var _middles := PackedVector3Array()  ## of the parts of the planet
 var _widths := PackedFloat32Array()  ## radians from there to the furthest plant of the part
+var _tiles_of: Array[PackedInt32Array] = []  ## part -> the tiles its plants stand on
+var _hidden := {}  ## parts that lie in thick fog altogether
+var _sight_seen := -1  ## Sight.changes when that was worked out
 var _seen := PackedInt32Array()  ## the parts that are shown
 var _standing := {}  ## tile -> Array of [kind, index, transform] while it is free
 var _before: Array = []  ## [kind, index, place before the crash, place after it]
@@ -196,7 +200,7 @@ func look_from(eye: Vector3, sides: Array[Plane]) -> void:
 	var horizon := acos(1.0 / far) + TALL
 	var seen := PackedInt32Array()
 	for i in PARTS:
-		if _widths[i] == 0.0 or up.angle_to(_middles[i]) > horizon + _widths[i]:
+		if _widths[i] == 0.0 or _hidden.has(i) or up.angle_to(_middles[i]) > horizon + _widths[i]:
 			continue
 		var beside := false
 		for side in sides:
@@ -210,6 +214,24 @@ func look_from(eye: Vector3, sides: Array[Plane]) -> void:
 	_seen = seen
 	for kind: String in _fields:
 		(_fields[kind] as PlantField).show_parts(seen)
+
+
+## Parts of the planet nobody has seen need not be drawn: the fog covers them.
+func hide_unknown(sight: Sight) -> void:
+	if sight.changes == _sight_seen:
+		return
+	_sight_seen = sight.changes
+	if _tiles_of.is_empty():
+		for i in PARTS:
+			var near := PackedInt32Array()
+			for t in _eco.planet.tile_count():
+				if _eco.planet.centers[t].angle_to(_middles[i]) < _widths[i] + SCALE:
+					near.append(t)
+			_tiles_of.append(near)
+	_hidden.clear()
+	for i in PARTS:
+		if not Array(_tiles_of[i]).any(sight.knows):
+			_hidden[i] = true
 
 
 ## Lets everything on `tile` shrink away. What is small stays beside a road.
@@ -273,16 +295,21 @@ func thin(share: float) -> void:
 		node.visible = share > 0.5
 
 
+## What grows or lies on `t`; rocks with the only ore of a planet can be told from others.
+func _growth(t: int) -> Array:
+	return ORE_ROCKS if _eco.planet.ore.has(t) else GROWTH[_eco.planet.terrain[t]]
+
+
 func _plant(t: int, spots: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = t * 7919 + _eco.planet.seed_value
 	_standing[t] = []
 	var ring := _ground.ring_of(t)
 	if ring < DEBRIS.size() and (ring < 3 or _eco.planet.terrain[t] == Planet.Terrain.MEADOW):
-		_grow(t, GROWTH[_eco.planet.terrain[t]], spots, rng, -1)
+		_grow(t, _growth(t), spots, rng, -1)
 		_grow(t, DEBRIS[ring], spots, rng, 1)
 	else:
-		_grow(t, GROWTH[_eco.planet.terrain[t]], spots, rng, 0)
+		_grow(t, _growth(t), spots, rng, 0)
 	if _eco.planet.terrain[t] == Planet.Terrain.LAKE or _eco.planet.terrain[t] == Planet.Terrain.FORD:
 		_grow_shore(t, spots, rng)
 

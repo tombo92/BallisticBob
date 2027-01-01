@@ -38,7 +38,8 @@ func show(part: float, delta: float, screen: Basis, eye: Vector3) -> void:
 		var up := _place(e, mind, crowded, part, delta)
 		mind["hurt"] = 0.35 if e["hp"] < mind["hp"] else maxf(0.0, mind["hurt"] - delta)
 		mind["hp"] = e["hp"]
-		_draw(e, mind, up, delta, screen, eye)
+		if _view.knows(e["tile"]) or not mind.has("pose"):
+			_draw(e, mind, up, delta, screen, eye)
 	for id: int in _seen.keys():
 		if here.has(id):
 			continue

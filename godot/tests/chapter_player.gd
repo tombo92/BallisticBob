@@ -46,7 +46,8 @@ func _decide() -> void:
 		elif b["type"] == "outpost":
 			# What metal is left over makes better warriors.
 			if level.eco.garrison != null:
-				level.eco.garrison.set_promoting(b, not _saving() and not _thrifty() and level.eco.stored(Economy.Ware.METAL) >= Forge.COST + 4)
+				level.eco.garrison.set_promoting(b, not _saving() and not _thrifty()
+						and level.eco.stored(Economy.Ware.METAL) >= Forge.COST + 4)
 			if level.eco.stored(Economy.Ware.METAL) >= Forge.COST + 3 and b["fitting"] == "" and not _saving() \
 					and not _thrifty():
 				Forge.fit(level.eco, b, "twin" if b["id"] % 2 == 0 else "plate")
@@ -128,11 +129,18 @@ func _dry(b: Dictionary, type := "quarry") -> bool:
 
 ## What the chapter asks for first, then what keeps the village alive.
 func _build() -> void:
-	var next := Objective.of(level, _guide) if level.conquest != null else {}
-	if "Tear something down" in next.get("text", "") and level.eco.tile_use(next["tile"]) == "building":
+	var next := Objective.of(level, _guide) if level.conquest != null or level.eco.ink != null else {}
+	if "Tear " in next.get("text", "") and level.eco.tile_use(next["tile"]) == "building":
 		Upkeep.demolish(level.eco, level.eco.building_at(next["tile"]))
 		return
 	if level.eco.ink != null and _squeeze():
+		return
+	if Objective._is_dry(level):  # without water nobody new comes
+		var spring := _guide.suggest("well")
+		if spring == -1:
+			_tear_down()
+		elif _enough(Economy.TYPES["well"]["cost"]):
+			level.eco.build_with_road("well", spring)
 		return
 	var wanted := {"woodcutter": 2, "dryer": 2, "quarry": 2, "sawmill": 2, "hunter": 1, "farm": 3, "well": 3,
 		"grower": 1 + int(level.eco.buildings.any(_dry.bind("woodcutter")))}
@@ -310,6 +318,8 @@ func _attack() -> void:
 		if _second % 20 == 0:
 			_cross(level.army.fords.to(camp["tile"]))
 		return
+	if not camp.is_empty() and not _look_for(camp):
+		return
 	var captain := level.army.captain
 	if captain != null and captain.order == "" and level.army.squads.any(func(s: Dictionary) -> bool:
 			return s["id"] == captain.squad and s["fighting"]):
@@ -318,10 +328,21 @@ func _attack() -> void:
 		level.army.send(camp["id"], level.army.pool.duplicate())
 
 
+## Whether `camp` is known; until then patrols go and look for it.
+func _look_for(camp: Dictionary) -> bool:
+	if Sight.clear(level.eco, camp["tile"]):
+		return true
+	if level.eco.patrols.out.is_empty():
+		level.eco.patrols.send(level.eco.sight.rim_towards(camp["tile"]))
+	return false
+
+
 ## Gifts as soon as they take one and the village can spare it, then the pact.
 func _befriend() -> void:
 	var ink := level.eco.ink
 	if level.chapter < 2 or level.eco.stored(Economy.Ware.PLANK) < 14 and ink.gifts < Inkfolk.GIFTS:
+		return
+	if not _look_for(ink.hall()):
 		return
 	if ink.gifts < Inkfolk.GIFTS and level.eco.stored(Economy.Ware.FOOD) >= 8:
 		ink.give()

@@ -114,7 +114,9 @@ static func wishes(ink: Inkfolk) -> String:
 func _give() -> void:
 	if army.eco.ink.give() == "":
 		Sfx.play("bonus")
-		message.emit(Lang.t("The Inkcaps take your gift and nod"), "heart")
+		var digs := army.eco.ink.gifts == Inkfolk.WELCOME and not army.eco.planet.ore.is_empty()
+		message.emit(Lang.t("The Inkcaps let you dig for ore on their land") if digs
+				else Lang.t("The Inkcaps take your gift and nod"), "heart")
 	else:
 		Sfx.play("no")
 
