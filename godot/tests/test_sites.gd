@@ -162,6 +162,107 @@ func test_a_road_follows_the_finger() -> void:
 	check(eco.roads.all(func(r: Dictionary) -> bool: return r["gone"]), "with all of its parts")
 
 
+## The straight way from `a` over open meadow, `steps` long, or nothing.
+func _meadow_walk(eco: Economy) -> PackedInt32Array:
+	var home: int = eco.capsule()["flag"]
+	for t in eco.planet.tile_count():
+		var path := eco._free_path(home, t)
+		if path.size() == 9 and eco.can_place_flag(t):
+			return path
+	return PackedInt32Array()
+
+
+func test_a_house_beside_a_road_joins_it_right_there() -> void:
+	var eco := _level().eco
+	eco.border = null
+	var path := _meadow_walk(eco)
+	eco.place_flag(path[-1])
+	check(eco.build_road(path) != -1, "one long road without flags on it")
+	var before := eco._occupied.size()
+	var beside := -1
+	for t in eco.planet.neighbours[path[4]]:
+		if eco.site_problem("dryer", t) == "":
+			beside = t
+	check(eco.build_with_road("dryer", beside) == "", "a house goes up beside the middle of it")
+	check(eco.buildings[-1]["flag"] in path, "its flag is on the road")
+	check(eco._occupied.size() == before, "and no other road is laid")
+	check(eco._distance(eco.capsule()["flag"], path[-1]) == 8.0, "the road still leads on")
+
+
+func test_a_long_way_round_gets_a_short_cut() -> void:
+	var eco := _level().eco
+	eco.border = null
+	var home: int = eco.capsule()["flag"]
+	var goal := -1
+	var round_about := PackedInt32Array()
+	for t in eco.planet.tile_count():
+		var near := eco._free_path(home, t)
+		if near.size() != 5 or not eco.can_place_flag(t):
+			continue
+		var closed := near.slice(1, -1)
+		for c in closed:
+			eco._occupied[c] = "road"
+		for c in closed.duplicate():
+			for n in eco.planet.neighbours[c]:
+				if Roadworks.is_free(eco, n) and n != t and not eco.planet.are_neighbours(n, home):
+					closed.append(n)
+					eco._occupied[n] = "road"
+		round_about = eco._free_path(home, t)
+		for c in closed:
+			eco._occupied.erase(c)
+		if round_about.size() >= 10:
+			goal = t
+			break
+	check(goal != -1, "a place with a long and a short way")
+	eco.place_flag(goal)
+	eco.build_road(round_about)
+	var house := -1
+	for n in eco.planet.neighbours[goal]:
+		if house == -1 and eco.placement_problem("dryer", n, goal) == "":
+			house = eco.place_building("dryer", n, goal, true)
+	check(eco._distance(home, goal) >= 9.0, "goods go round about")
+	eco.pathways.shorten(eco.buildings[house])
+	check(eco._distance(home, goal) <= 6.0, "until there is a short cut (%d)" % eco._distance(home, goal))
+	var tile := -1
+	for r in eco.roads:
+		if r["id"] > 0 and not r["gone"] and r["path"].size() > 2 and tile == -1 and not r.get("split", false):
+			tile = r["path"][1]
+	check(Roadworks.remove(eco, tile) == "", "the player takes it away")
+	eco.pathways.shorten(eco.buildings[house])
+	check(eco._distance(home, goal) >= 9.0, "then it stays away")
+
+
+func test_roads_keep_off_poisoned_ground() -> void:
+	var lv := Level.load_level(2)
+	var eco := lv.eco
+	lv.combat.waves.clear()
+	eco.capsule()["stock"][Economy.Ware.PLANK] = 20
+	eco.capsule()["stock"][Economy.Ware.STONE] = 20
+	var tile := -1
+	for t in eco.planet.tile_count():
+		if tile == -1 and eco.site_problem("dryer", t) == "" and Upkeep.way_length(eco, eco.flag_for("dryer", t)) >= 5:
+			tile = t
+	check(eco.build_with_road("dryer", tile) == "", "a house far off")
+	var flag: int = eco.buildings[-1]["flag"]
+	var path := eco._walk_route(eco.capsule()["flag"], flag)
+	@warning_ignore("integer_division")
+	eco.blight.foul(path[path.size() / 2])
+	eco.people.crew["cleaner"] = 0
+	lv.advance(3.0)
+	var is_clean := func() -> bool:
+		return eco.roads.all(func(r: Dictionary) -> bool:
+			return r["gone"] or not Array(r["path"]).any(func(t: int) -> bool: return eco.blight.holds(t)))
+	check(is_clean.call(), "no road leads over poison")
+	check(eco.blight.holds(flag) or eco._on_network(flag), "and the house is joined another way")
+	for w: int in eco.wares:
+		check(eco.wares[w]["carried"] or w in eco.flags[eco.wares[w]["flag"]], "no ware is lost")
+	eco.blight.foul(eco.capsule()["flag"])
+	check(not eco.blight.holds(eco.capsule()["flag"]), "the ship's own flag stays clean")
+	eco.people.crew["cleaner"] = 6
+	lv.advance(120.0)
+	check(eco._on_network(flag) and eco.buildings[-1]["state"] == Economy.State.ACTIVE, "in the end it is built")
+
+
 func test_feet_turn_a_trail_into_a_paved_road() -> void:
 	var lv := _level()
 	var eco := lv.eco

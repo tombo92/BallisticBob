@@ -163,8 +163,8 @@ func test_every_mix_wins_level_three() -> void:
 ## A player who builds one thing after another and lands when it looks good.
 func _play(lv: Level, idea: String) -> void:
 	var war := lv.conquest
-	var plan := ["cannon", "shipyard", "outpost", "outpost", "woodcutter", "pit", "enricher", "reactor", "cannon",
-		"outpost"]
+	var plan := ["cannon", "shipyard", "outpost", "woodcutter", "quarry", "outpost", "pit", "enricher", "reactor",
+		"cannon", "outpost"]
 	var guide := WaveGuide.new(lv)
 	for second in 700:
 		if not plan.is_empty() and second % 5 == 0 and Economy.TYPES[plan[0]]["cost"].keys().all(

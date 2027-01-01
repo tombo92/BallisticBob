@@ -83,8 +83,8 @@ func test_construction_site_gets_materials_builder_and_finishes() -> void:
 	var carried := false
 	for _i in 50:
 		eco.tick()
-		for r in eco.roads:
-			carried = carried or r["carrier"]["ware"] != -1
+		for p in eco.porters:
+			carried = carried or p["ware"] != -1
 	check(carried, "the carrier picks up material within 5 s")
 	eco.advance(60.0)
 	var b: Dictionary = eco.buildings[id]

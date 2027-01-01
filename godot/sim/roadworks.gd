@@ -38,8 +38,10 @@ static func way_of(eco: Economy, tile: int) -> Dictionary:
 	for r in eco.roads:
 		if not r["gone"] and tile in (r["path"] as PackedInt32Array).slice(1, -1):
 			first = r
-	if first.is_empty():
-		return {}
+	return _whole(eco, first) if not first.is_empty() else {}
+
+
+static func _whole(eco: Economy, first: Dictionary) -> Dictionary:
 	var way := {"a": first["a"], "b": first["b"], "roads": [first["id"]], "flags": []}
 	for end: String in ["a", "b"]:
 		while way["a"] != way["b"]:
@@ -69,6 +71,9 @@ static func remove(eco: Economy, tile: int) -> String:
 		return "no road there"
 	if _is_needed(eco, way):
 		return "road is needed"
+	for id in way["roads"]:
+		for t in eco.roads[id]["path"].slice(1, -1):
+			eco.unwanted[t] = true
 	_take_up(eco, way)
 	return ""
 
@@ -172,15 +177,13 @@ static func _is_needed(eco: Economy, way: Dictionary) -> bool:
 		return b["state"] != Economy.State.DESTROYED and not seen.has(b["flag"]))
 
 
-## The road goes; what lies on it waits at the end that is nearer to Bob's ship.
+## The road goes; what lies at its flags waits at the end that is nearer to Bob's ship.
 static func _take_up(eco: Economy, way: Dictionary) -> void:
 	var home: int = eco.capsule()["flag"]
 	var end: int = way["a"] if eco._distance(way["a"], home) <= eco._distance(way["b"], home) else way["b"]
 	var left := []
 	for id in way["roads"]:
 		var road: Dictionary = eco.roads[id]
-		if road["carrier"]["ware"] != -1:
-			left.append(road["carrier"]["ware"])
 		_drop_road(eco, road)
 	for f in way["flags"]:
 		left.append_array(eco.flags[f])
@@ -189,6 +192,27 @@ static func _take_up(eco: Economy, way: Dictionary) -> void:
 		eco.wares[id]["carried"] = false
 		eco.wares[id]["flag"] = end
 		(eco.flags[end] as Array).append(id)
+
+
+## The way that `road` belongs to goes, and flags that lead nowhere then. Their
+## wares come back to the ship.
+static func give_up(eco: Economy, road: Dictionary) -> void:
+	var way := _whole(eco, road)
+	_take_up(eco, way)
+	var home: int = eco.capsule()["flag"]
+	for end: int in [way["a"], way["b"]]:
+		if end == home or not eco.flags.has(end) or _has_road(eco, end) \
+				or eco.buildings.any(func(b: Dictionary) -> bool:
+					return b["flag"] == end and b["state"] != Economy.State.DESTROYED):
+			continue
+		for id in eco.flags[end]:
+			eco.wares[id]["flag"] = home
+			(eco.flags[home] as Array).append(id)
+		drop_flag(eco, end)
+
+
+static func _has_road(eco: Economy, flag: int) -> bool:
+	return eco.roads.any(func(r: Dictionary) -> bool: return not r["gone"] and flag in [r["a"], r["b"]])
 
 
 # --- Laying and taking up ---------------------------------------------------------------
@@ -205,9 +229,29 @@ static func lay_path(eco: Economy, path: PackedInt32Array) -> int:
 	return eco.build_road(path.slice(from))
 
 
+## A flag goes onto the road on `tile`, which is two roads from then on.
+static func split(eco: Economy, tile: int) -> bool:
+	if eco.tile_use(tile) != "road" or eco.planet.terrain[tile] == Planet.Terrain.FORD:
+		return false
+	var road := {}
+	for r in eco.roads:
+		if not r["gone"] and tile in r["path"]:
+			road = r
+	var path: PackedInt32Array = road["path"]
+	var at := path.find(tile)
+	for part: PackedInt32Array in [path.slice(0, at + 1), path.slice(at)]:
+		eco.roads.append({"id": eco.roads.size(), "path": part, "a": part[0], "b": part[-1], "gone": false,
+			"wear": road["wear"], "split": true})
+	road["gone"] = true
+	eco._occupied.erase(tile)
+	eco.flags[tile] = []
+	eco._routes_dirty = true
+	return true
+
+
 ## Nothing stands on `tile` and a road could lead over it.
 static func is_free(eco: Economy, tile: int) -> bool:
-	return Land.is_open(eco, tile) and eco.tile_use(tile) == ""
+	return Land.is_open(eco, tile) and eco.tile_use(tile) == "" and not Pathways.is_foul(eco, tile)
 
 
 ## Whether a road leads from one of the neighbours `a` and `b` straight to the other.
@@ -224,37 +268,16 @@ static func are_joined(eco: Economy, a: int, b: int) -> bool:
 ## by their number.
 static func _drop_road(eco: Economy, road: Dictionary) -> void:
 	road["gone"] = true
-	road["carrier"]["ware"] = -1
 	for t in road["path"].slice(1, -1):
 		eco._occupied.erase(t)
 		eco.sites.clear(t)
 	eco._routes_dirty = true
 
 
+## Unless a road still needs it.
 static func drop_flag(eco: Economy, tile: int) -> void:
+	if _has_road(eco, tile):
+		return
 	eco.flags.erase(tile)
 	eco.sites.clear(tile)
 	eco._routes_dirty = true
-
-
-## The first flag of the ship's network that a walk over free tiles from `flag`
-## comes to, not leading over `taken`.
-static func nearest_flag(eco: Economy, flag: int, taken := -1) -> int:
-	var seen := {flag: true, taken: true}
-	var queue := [flag]
-	var head := 0
-	while head < queue.size():
-		var ns := Array(eco.planet.neighbours[queue[head]])
-		head += 1
-		ns.sort()
-		for n in ns:
-			if seen.has(n):
-				continue
-			seen[n] = true
-			if eco.flags.has(n):
-				if eco._on_network(n):
-					return n
-				continue
-			if is_free(eco, n):
-				queue.append(n)
-	return -1

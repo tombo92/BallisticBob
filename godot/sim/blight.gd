@@ -95,6 +95,9 @@ func _poison(center: int, source: int) -> void:
 	var wide := RADIUS if source >= 0 and not _army.camps[source].has("cold") else LANDING_RADIUS
 	for t in _eco.planet.tiles_within(center, wide):
 		_foul[t] = source
+	# Right at the ship Bob sees to it that nothing takes hold: all roads start there.
+	for t in _eco.planet.tiles_within(_eco.capsule()["tile"], 1):
+		_foul.erase(t)
 
 
 func _next() -> int:

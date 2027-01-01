@@ -200,6 +200,7 @@ func test_level_two_is_won_with_posts_and_attackers() -> void:
 			# Nor does it farm: drills and feasts need the larder filled.
 			for ware in [Economy.Ware.FOOD, Economy.Ware.WATER]:
 				lv.eco.capsule()["stock"][ware] += 2
+			lv.eco.capsule()["stock"][Economy.Ware.PLANK] += 1  # nor can its sawmill saw: there is no dryer
 			houses = houses.filter(func(id: int) -> bool: return lv.eco.buildings[id]["state"] != Economy.State.DESTROYED)
 			if houses.size() < 2:
 				lv.eco.capsule()["stock"][Economy.Ware.PLANK] += 3  # this fight has no sawmill
