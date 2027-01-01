@@ -35,7 +35,7 @@ const BUILDINGS := {
 
 ## The filters of the build menu. Every house one can build is in exactly one.
 const BUILD_GROUPS := [
-	{"id": "mushrooms", "icon": "log", "name": "Mushrooms", "types": ["woodcutter", "dryer", "sawmill"]},
+	{"id": "mushrooms", "icon": "log", "name": "Mushrooms", "types": ["woodcutter", "grower", "dryer", "sawmill"]},
 	{"id": "food", "icon": "food", "name": "Food", "types": ["well", "hunter", "farm"]},
 	{"id": "materials", "icon": "ore", "name": "Materials",
 		"types": ["quarry", "mine", "smelter", "pit", "enricher", "reactor"]},
