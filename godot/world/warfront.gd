@@ -70,7 +70,8 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 		_knocked[key] += delta
 	if _army != null:
 		for camp in _army.camps:
-			_camp(camp, eye, screen)
+			if Sight.clear(_view.eco, camp["tile"]):
+				_camp(camp, eye, screen)
 		for squad in _army.squads:
 			_squad(squad, part, eye)
 		for post in _army.posts:

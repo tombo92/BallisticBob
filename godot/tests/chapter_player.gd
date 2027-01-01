@@ -281,6 +281,8 @@ func _attack() -> void:
 		if _second % 20 == 0:
 			_cross(level.army.fords.to(camp["tile"]))
 		return
+	if not camp.is_empty() and not _look_for(camp):
+		return
 	var captain := level.army.captain
 	if captain != null and captain.order == "" and level.army.squads.any(func(s: Dictionary) -> bool:
 			return s["id"] == captain.squad and s["fighting"]):
@@ -289,10 +291,21 @@ func _attack() -> void:
 		level.army.send(camp["id"], level.army.pool.duplicate())
 
 
+## Whether `camp` is known; until then patrols go and look for it.
+func _look_for(camp: Dictionary) -> bool:
+	if Sight.clear(level.eco, camp["tile"]):
+		return true
+	if level.eco.patrols.out.is_empty():
+		level.eco.patrols.send(level.eco.sight.rim_towards(camp["tile"]))
+	return false
+
+
 ## Gifts as soon as they take one and the village can spare it, then the pact.
 func _befriend() -> void:
 	var ink := level.eco.ink
 	if level.chapter < 2 or level.eco.stored(Economy.Ware.PLANK) < 14 and ink.gifts < Inkfolk.GIFTS:
+		return
+	if not _look_for(ink.hall()):
 		return
 	if ink.gifts < Inkfolk.GIFTS and level.eco.stored(Economy.Ware.FOOD) >= 8:
 		ink.give()

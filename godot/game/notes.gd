@@ -62,6 +62,10 @@ const PAGES := [
 		"text": "Only land inside your border may be built on. A watch post with a guard widens it, and it shoots at " \
 				+ "Fizzers that pass. Warriors walk there by themselves, and posts close by " \
 				+ "help. If it falls, its land and houses are lost."},
+	{"id": "fog", "level": 1, "title": "Fog, patrols and the map",
+		"text": "Nobody knows what lies in the fog. Land near your border is clear, so every watch post shows more of " \
+				+ "the planet. Or tap the fog and send a patrol: one warrior looks round and comes home by himself, if " \
+				+ "nobody catches him. The map keeps whatever somebody has seen."},
 	{"id": "bridge", "level": 2, "title": "Rivers and bridges",
 		"text": "A river stops everyone, Fizzers too. Build a bridge to open the far bank, and guard it: " \
 				+ "whoever lives there comes over it as well. Mountains let nobody over, only their passes do."},
@@ -118,8 +122,4 @@ static func page_for(level: Level, next: Dictionary) -> String:
 			return "ship"
 		"wait":
 			return "ship" if level.ship != null else "roads"
-		"waves":
-			return "fizzers"
-		"conquer", "ink":
-			return "pact" if next["kind"] == "ink" else "conquest"
-	return "story"
+	return {"waves": "fizzers", "scout": "fog", "ink": "pact", "conquer": "conquest"}.get(next.get("kind", ""), "story")

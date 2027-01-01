@@ -161,6 +161,9 @@ static func _parts(level: Level) -> Dictionary:
 		out["finds"] = level.finds
 	if level.eco.border != null:
 		out["border"] = level.eco.border
+	if level.eco.sight != null:
+		out["sight"] = level.eco.sight
+		out["patrols"] = level.eco.patrols
 	if level.eco.garrison != null:
 		out["garrison"] = level.eco.garrison
 	if level.eco.ink != null:

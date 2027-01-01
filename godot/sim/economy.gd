@@ -160,6 +160,9 @@ var time := 0.0
 var report := Report.new()  ## what was made, used and done lately
 var flags := {}  ## tile -> Array of ware ids waiting there
 var border: Territory  ## null: the whole planet may be built on
+var sight: Sight  ## what the village knows of the planet, null where nothing is hidden
+var patrols: Patrols  ## warriors out in the fog, null where there is none
+var army: Army  ## the same as Level.army
 var garrison: Garrison  ## warriors in the watch posts, null where posts are held by one glimmer
 var blight: Blight  ## ground the Fizzers have poisoned, null if there are none
 var ink: Inkfolk  ## the Inkcaps who share this planet, null where there are none

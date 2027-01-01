@@ -295,6 +295,7 @@ func test_the_muster_counts_everybody_once() -> void:
 	Level._finish_now(lv.eco, id)
 	lv.army.pool["sword"] = 3
 	check(Muster.at_home(lv) == 21, "18 guards and 3 swordfighters are ready")
+	lv.eco.sight.lift_all()
 	check(lv.army.send(0, {"sword": 2}) == "", "two set out")
 	lv.advance(5.0)
 	var by_kind := {}

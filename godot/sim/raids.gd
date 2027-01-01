@@ -85,10 +85,17 @@ func _target(from: int) -> int:
 
 
 ## Where the danger comes from right now: the landing place, or the camp whose
-## party is on its way.
+## party is on its way. While nobody has found that camp, the post they are after.
 static func alarm_tile(combat: Combat) -> int:
 	var here := combat.enemies
-	return combat.landing_tile if here.is_empty() or combat._wave_here() else int(here[0]["from"])
+	if here.is_empty() or combat._wave_here():
+		return combat.landing_tile
+	var from: int = here[0]["from"]
+	var eco := combat.eco
+	if eco.sight == null or eco.sight.knows(from):
+		return from
+	var goal: int = here[0].get("goal", -1)
+	return eco.buildings[goal if goal >= 0 and goal < eco.buildings.size() else eco.capsule()["id"]]["tile"]
 
 
 ## The raiders hold the tower that stood on `tile` from now on.
