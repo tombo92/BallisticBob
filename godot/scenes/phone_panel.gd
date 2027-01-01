@@ -7,6 +7,7 @@ extends SidePanel
 
 const NEAR := 4  ## steps around the wanted place that are searched for a free one
 const GAP := 6.0
+const TILE := 80.0  ## height of a house in the sheet
 const CALM := 0.3  ## seconds the new bar ignores a finger that taps twice
 const LINE := 236.0  ## width of the words in the bar
 
@@ -46,7 +47,7 @@ func part(name: String) -> Control:
 	if not _dock.visible:
 		return super(name)
 	if type == "":
-		return _tiles.get(name)
+		return _tile_or_filter(name)
 	if name == "build":
 		return _go
 	return _swap if name in level.allowed else null
@@ -117,6 +118,7 @@ func _empty_dock() -> void:
 		_dock.remove_child(c)
 		c.queue_free()
 	_tiles.clear()
+	_filter = null
 	_shown = ""
 	_dock.visible = true
 
@@ -124,48 +126,71 @@ func _empty_dock() -> void:
 # --- The sheet ------------------------------------------------------------------------
 
 
-func _show_sheet() -> void:
+func _show_sheet(fresh := true) -> void:
 	type = ""
 	view.hand.let_go()
 	view.marks.mark_area(PackedInt32Array())
 	_empty_dock()
+	var top := UiKit.row(8)
+	top.alignment = BoxContainer.ALIGNMENT_END
+	_dock.add_child(top)
+	if BuildFilter.needed(level.allowed):
+		_filter = BuildFilter.new(level.allowed, _group)
+		_filter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_filter.chosen.connect(_on_filter)
+		top.add_child(_filter)
 	var x := UiKit.icon_button("close")
 	x.name = "Close"
-	x.size_flags_horizontal = Control.SIZE_SHRINK_END
 	x.pressed.connect(close)
-	_dock.add_child(x)
+	top.add_child(x)
 	var card := UiKit.card(8)
 	var rows := UiKit.column(int(GAP))
 	card.add_child(rows)
 	_dock.add_child(card)
-	var many := level.allowed.size()
-	var columns := many if many < 10 else ceili(many / 2.0)
-	var wide := minf(104.0, floorf((size.x - 24.0 - GAP * (columns - 1)) / columns))
+	var all := level.allowed.size()
+	var columns := all if all < 10 else ceili(all / 2.0)
+	var full := size.x - 24.0
+	var tile_size := Vector2(minf(104.0, floorf((full - GAP * (columns - 1)) / columns)), TILE)
+	if _group != BuildFilter.ALL:
+		# As big a sheet as with all of them, so the filters stay under the finger.
+		rows.custom_minimum_size.x = tile_size.x * columns + GAP * (columns - 1)
+		columns = _offered().size()
+		tile_size = Vector2(minf(128.0, floorf((full - GAP * (columns - 1)) / columns)), TILE * 2.0 + GAP)
 	var row: HBoxContainer
-	for i in many:
-		if i % columns == 0:
+	for t: String in _offered():
+		if _tiles.size() % columns == 0:
 			row = UiKit.row(int(GAP))
+			if _group != BuildFilter.ALL:
+				row.alignment = BoxContainer.ALIGNMENT_CENTER
 			rows.add_child(row)
-		_tiles[level.allowed[i]] = _sheet_tile(level.allowed[i], wide)
-		row.add_child(_tiles[level.allowed[i]])
+		_tiles[t] = _sheet_tile(t, tile_size)
+		row.add_child(_tiles[t])
 	_dock.reset_size()
-	UiKit.arrive(card, 0, 0.96)
+	if fresh:
+		UiKit.arrive(card, 0, 0.96)
 
 
-func _sheet_tile(t: String, wide: float) -> Button:
+func _on_filter(group: String) -> void:
+	_group = group
+	_show_sheet(false)
+
+
+func _sheet_tile(t: String, room: Vector2) -> Button:
 	var b := UiKit.button("")
 	b.name = "Tile_" + t
-	b.custom_minimum_size = Vector2(wide, 80)
+	b.custom_minimum_size = room
+	var big := room.y > TILE
 	var v := UiKit.column(0)
 	v.name = "Column"
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_top = 4
+	v.offset_top = 16 if big else 4
 	v.offset_bottom = -6
 	var works := level.order_problem(t) == ""
-	var pic := Icon.new(t, 34.0, Color(1, 1, 1, 1.0 if works else 0.45))
+	var pic := Icon.new(t, 76.0 if big else 34.0, Color(1, 1, 1, 1.0 if works else 0.45))
 	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(pic)
-	var l := UiKit.paragraph(Names.BUILDINGS[t], wide - 4.0, 14, Color(Palette.TEXT, 1.0 if works else 0.7))
+	var l := UiKit.paragraph(Names.BUILDINGS[t], room.x - 4.0, 17 if big else 14,
+			Color(Palette.TEXT, 1.0 if works else 0.7))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

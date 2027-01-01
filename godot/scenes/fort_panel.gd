@@ -14,7 +14,7 @@ var view: FoeView
 var fort := -1
 
 var _card: PanelContainer
-var _shield: SidePanel.Meter
+var _shield: Meter
 var _guards: Dictionary
 var _force: Dictionary
 var _state: Label
@@ -48,7 +48,7 @@ func open(id: int) -> void:
 	_card.add_child(box)
 	var keep: bool = war.forts[id]["keep"]
 	UiKit.heading(box, "keep" if keep else "tower", Lang.t("Fortress") if keep else Lang.t("Tower %d") % (id + 1), close)
-	_shield = SidePanel.Meter.new("shield", Color(1.0, 0.45, 0.52), INNER)
+	_shield = Meter.new("shield", Color(1.0, 0.45, 0.52), INNER)
 	box.add_child(_shield)
 	var row := UiKit.row(8)
 	_guards = UiKit.pill("wave", "", Palette.TEXT)
