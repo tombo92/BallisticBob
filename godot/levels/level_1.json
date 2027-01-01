@@ -18,6 +18,7 @@
 	"crashed": true,
 	"allowed": [
 		"house",
+		"lab",
 		"well",
 		"woodcutter",
 		"dryer",

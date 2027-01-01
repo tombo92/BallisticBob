@@ -1,3 +1,4 @@
+class_name Pump
 extends Workpiece
 ## The water pump: pipes lead the water from the lake to tank and trough.
 
@@ -73,7 +74,7 @@ func flow(pipes: Array) -> void:
 			var to := Vector2i(i % COLUMNS, floori(i / float(COLUMNS))) + Vector2i(WAYS[side])
 			var next := to.y * COLUMNS + to.x
 			var inside := to.x >= 0 and to.x < COLUMNS and to.y >= 0 and to.y < ROWS
-			if not inside or not pipes[next] & _across(side):
+			if not inside or not pipes[next] & across(side):
 				_leaks.append([i, side])
 			elif not _wet.has(next):
 				_wet[next] = true
@@ -84,7 +85,7 @@ func runs() -> bool:
 	return _out.size() == OUTLETS.size() and _leaks.is_empty()
 
 
-static func _across(side: int) -> int:
+static func across(side: int) -> int:
 	return side << 2 if side < DOWN else side >> 2
 
 

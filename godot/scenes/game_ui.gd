@@ -59,6 +59,7 @@ var _seen_freed := -1
 var _seen_out := 0  ## stoves without fuel
 var _told := {}  ## ids of buildings that were finished and announced
 var _seen_fallen := 0
+var _told_age := 0  ## the last age the village was ready for
 var _seen_nests := 0
 var _stuck_for := 0.0
 var _meeting_wait := 0.0
@@ -731,6 +732,11 @@ func _update_events() -> void:
 		notify(Lang.t("Wave %d of %d is landing") % [_seen_waves, combat.waves.size()], "wave", 4.0)
 	if not combat.shots.is_empty() and combat.shots[-1]["age"] < Economy.TICK * 1.5:
 		Sfx.play("shot", 180)
+	if level.eco.next_age > _told_age and Practice.is_enough(level.eco):
+		_told_age = level.eco.next_age
+		Sfx.play("bonus")
+		notify(Lang.t("Enough practice! Build a Researchers' Hut.") if Practice.hut(level.eco).is_empty() \
+				else Lang.t("Enough practice! The Researchers' Hut waits for you."), "lab", 5.0)
 	var nests := level.eco.blight.nests().size() if level.eco.blight != null else 0
 	if nests > _seen_nests:
 		Sfx.play("no")
