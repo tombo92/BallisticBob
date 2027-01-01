@@ -4,7 +4,7 @@ extends RefCounted
 ## use the ids.
 
 const KINDS := {
-	"raider": "Raiders", "ram": "Battering rams", "catapult": "Catapults",
+	"sword": "Swordfighters", "archer": "Archers", "ram": "Battering rams", "catapult": "Catapults",
 	"guard": "Guards", "shield": "Shields", "thrower": "Throwers", "hopper": "Hoppers",
 }
 const BUILDINGS := {
@@ -53,8 +53,8 @@ const BUILDING_INFO := {
 	"bridge": "A way over the river, for your people and for theirs",
 	"cannon": "Fires stone at the Fizzers' planet",
 	"shipyard": "Builds a ship for three Glimmers from three planks",
-	"stove": "Warms the ground two tiles around, burns dried stalks",
-	"heatwell": "Warms the ground three tiles around and needs no fuel",
+	"stove": "Warms the ground three tiles around, burns dried stalks",
+	"heatwell": "Warms the ground four tiles around and needs no fuel",
 }
 
 const WARE_ICONS := ["log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel", "dried"]
@@ -88,8 +88,9 @@ const PROBLEMS := {
 	"needs rock nearby": "Too far from the rocks",
 	"needs lake nearby": "Too far from the lake",
 	"needs vein nearby": "Too far from the glowing rock",
-	"needs spring nearby": "Too far from a hot spring",
+	"needs spring nearby": "Only on a hot spring",
 	"frozen ground": "Frozen ground. Warm it first, with a stove close by.",
+	"cold tower": "A cold tower freezes this ground. Take the tower first.",
 	"needs mine first": "Build the ore mine first",
 	"needs pit first": "Build the uranium mine first",
 	"needs enricher first": "Build the centrifuge first",

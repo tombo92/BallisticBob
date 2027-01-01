@@ -79,12 +79,31 @@ static func restore(level: Level, bytes: PackedByteArray) -> bool:
 		level.eco.planet.terrain[tile] = Planet.Terrain.FORD
 	if level.eco.frost != null:
 		level.eco.frost.freeze()
+	if level.army != null:
+		_rename_warriors(level.army)
 	level.eco._routes_dirty = true
 	level.eco.sites.touch()
 	level.eco.sites.changes += 1
 	if level.conquest != null:
 		level.combat.weaker = int(data["combat"]["weaker"])
 	return true
+
+
+## Warriors of a run kept before there were swords and bows, as they are called now.
+static func _rename_warriors(army: Army) -> void:
+	const NOW := {"raider": "sword", "ram": "sword", "catapult": "archer"}
+	if not army.pool.has("raider"):
+		return
+	army.pool = {"sword": army.pool["raider"] + army.pool["ram"], "archer": army.pool["catapult"], "ram": 0, "catapult": 0}
+	for post in army.posts:
+		post["kind"] = NOW[post["kind"]]
+	for squad in army.squads:
+		for u: Dictionary in squad["units"]:
+			u["kind"] = NOW.get(u["kind"], u["kind"])
+	for b in army.eco.buildings:
+		for key in ["drill", "training"]:
+			if b.has(key):
+				b[key] = NOW.get(b[key], b[key])
 
 
 static func _stamp(number: int) -> int:
@@ -100,6 +119,8 @@ static func _parts(level: Level) -> Dictionary:
 		out["ship"] = level.ship
 	if level.army != null:
 		out["army"] = level.army
+		if level.army.captain != null:
+			out["captain"] = level.army.captain
 	if level.finds != null:
 		out["finds"] = level.finds
 	if level.eco.border != null:

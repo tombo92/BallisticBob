@@ -189,8 +189,18 @@ deterministic (`test_combat_is_deterministic`).
   in the ice join once their tile is warm. `Economy.thaws` counts up with every
   change, for whoever caches ways or places. `world/snow.gd` keeps the snow as
   one small picture of the planet that the shaders of ground, water and plants
-  read, so a thaw rebuilds no mesh. Level 4 uses it and stays locked
-  (`Level.COUNT`) until its last chapter is there.
+  read, so a thaw rebuilds no mesh. A heat well stands on the hot spring itself,
+  as a bridge stands on its river. Level 4 uses it and stays locked
+  (`Level.COUNT`) until its look, music and puzzles are there.
+- **Cold towers** are camps with a `"cold"` radius: no fire warms the ground
+  around them (`Frost.cursed()`), waves with `"towers": true` come out of them by
+  turns, and a taken one is a watch post that warms. The one marked `"last"`
+  can only be attacked once the others are taken (`Army.next_camp()`).
+- **Captain** (`sim/captain.gd`, only where a level has `"captain"`). Walks with
+  one squad at a time and gives it an order: storm (fast and hard, then out of
+  breath) or hold. `Army` asks it for factors on force, hurt and pace, and a
+  level can be won without ever giving an order. `scenes/captain_bar.gd` has the
+  buttons, `world/warfront.gd` the banner.
 - **Garrisons** (`sim/garrison.gd`). Warriors walk from the ship to the posts by
   themselves until each has the strength the player wants (`want()`), and two
   stay behind as a reserve. At the walls each warrior outside takes on one
@@ -354,8 +364,9 @@ Level 1 asks for a watch post and ends with a small raid (`goal.raid`).
 ## Warriors and Fizzer camps
 
 `sim/army.gd` (levels with `"camps"`): a barracks drills free Glimmers as
-raiders, rams or catapults (1 food, 1 metal), each of which beats one kind of
-guard. The player taps a camp (`scenes/camp_panel.gd`), chooses a squad and the
+swordfighters or archers (1 food, 1 metal). `Army.BEATS` says who has the upper
+hand; archers also shoot along from behind, and shields stop their arrows. War
+engines (`Army.ENGINES`) need their key in `Progress.researched` and a level that names them in `"engines"`. The player taps a camp (`scenes/camp_panel.gd`), chooses a squad and the
 fight runs by itself; guards from posts within `NEAR` tiles can go along. A
 fallen camp gives loot, makes the waves smaller, and its tower becomes a watch
 post held by guards of the squad or by one of the attackers.

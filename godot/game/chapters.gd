@@ -4,7 +4,7 @@ extends RefCounted
 
 
 ## What the running chapter still asks for, as {kind, key, have, need}. `kind`
-## is "buildings", "finds", "freed", "camps", "forts", "store" or "waves"; empty once all is done.
+## is "buildings", "finds", "freed", "warm", "camps", "forts", "store" or "waves"; empty once all is done.
 static func tasks(level: Level) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var want: Dictionary = level.chapters[level.chapter]["goal"]
@@ -21,6 +21,9 @@ static func tasks(level: Level) -> Array[Dictionary]:
 	var iced := int(want.get("freed", 0))
 	if level.eco.frost != null and level.eco.frost.freed() < iced:
 		out.append({"kind": "freed", "key": "", "have": level.eco.frost.freed(), "need": iced})
+	var warm := int(want.get("warm", 0))
+	if level.eco.frost != null and level.eco.frost.share() < warm:
+		out.append({"kind": "warm", "key": "", "have": level.eco.frost.share(), "need": warm})
 	var ruins := int(want.get("finds", 0))
 	if level.finds != null and level.finds.found() < ruins:
 		out.append({"kind": "finds", "key": "", "have": level.finds.found(), "need": ruins})
@@ -47,11 +50,14 @@ static func summary(level: Level) -> String:
 			"store":
 				parts.append("%s %d/%d" % [Lang.t(Names.WARES[Level.WARE_KEYS[key]]), task["have"], task["need"]])
 			"camps":
-				parts.append(Lang.t("Fizzer camps %d/%d") % [task["have"], task["need"]])
+				var name := Lang.t("Cold towers %d/%d") if level.eco.frost != null else Lang.t("Fizzer camps %d/%d")
+				parts.append(name % [task["have"], task["need"]])
 			"forts":
 				parts.append(Lang.t("Towers %d/%d") % [task["have"], task["need"]])
 			"freed":
 				parts.append(Lang.t("Thawed out %d/%d") % [task["have"], task["need"]])
+			"warm":
+				parts.append(Lang.t("Moon thawed %d%% of %d%%") % [task["have"], task["need"]])
 			"finds":
 				parts.append(Lang.t("Ruins found %d/%d") % [task["have"], task["need"]])
 			"waves":

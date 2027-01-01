@@ -6,10 +6,11 @@ extends Node3D
 
 const TINT := {"guard": Color(0.92, 0.34, 0.32), "shield": Color(0.35, 0.65, 1.0),
 	"thrower": Color(1.0, 0.82, 0.25), "hopper": Color(1.0, 0.45, 0.75),
-	"raider": Color(1.0, 0.45, 0.75), "ram": Color(0.35, 0.65, 1.0), "catapult": Color(1.0, 0.82, 0.25)}
-const JOB := {"guard": "guard", "raider": "hopper", "ram": "shieldbearer", "catapult": "thrower"}
-const ENGINES := ["ram", "catapult"]  ## pushed ahead by their Glimmer
+	"sword": Color(0.35, 0.65, 1.0), "archer": Color(0.5, 0.9, 0.35),
+	"ram": Color(1.0, 0.6, 0.3), "catapult": Color(1.0, 0.82, 0.25)}
+const JOB := {"guard": "guard", "sword": "sword", "archer": "archer", "ram": "shieldbearer", "catapult": "thrower"}
 const TOWER := 0.14
+const MACHINE := 1.55  ## size of the cold machine
 const SHOT_FLIES := 0.4  ## seconds a shot of a tower is in the air
 const BLOW := 1.1  ## seconds of one swing in close combat
 const HIT := 0.56  ## share of the swing at which it lands
@@ -43,9 +44,12 @@ func _init(view: PlanetView) -> void:
 	for name in ["foe_tower", "rubble"]:
 		var mesh: Mesh = Houses.part_mesh(name) if name == "rubble" else Creatures.mesh(name)
 		_crowd.add_kind(name, mesh, Materials.shaded("solid"), true)
-	for kind: String in ENGINES:
+	for kind: String in Army.ENGINES:
 		_crowd.add_kind("engine_" + kind, Houses.part_mesh("engine_" + kind), Materials.shaded("solid"), true)
 	_crowd.add_signs()
+	if _army != null and _army.captain != null:
+		_crowd.add_kind("banner", Creatures.mesh("banner"), Materials.shaded("solid"), true)
+		_crowd.add_kind("cold_tower", Warmth.tower_mesh(), Materials.shaded("solid"), true)
 	TarFoe.add_kinds(_crowd)
 	_bouts = Bouts.new(view, _crowd, _folk, effects)
 
@@ -102,7 +106,8 @@ func _camp(camp: Dictionary, eye: Vector3, screen: Basis) -> void:
 	if camp["razed"]:
 		_crowd.put("rubble", Flora.stand(up, foot.length(), side, 0.2))
 		return
-	_crowd.put("foe_tower", Flora.stand(up, foot.length(), side, TOWER))
+	var size := TOWER * (MACHINE if camp.get("last", false) else 1.0)
+	_crowd.put("cold_tower" if camp.has("cold") else "foe_tower", Flora.stand(up, foot.length(), side, size))
 	var fight: bool = _view.eco.time - camp["hit_at"] < 0.3
 	for i in camp["guards"].size():
 		_guard(camp, i, fight, eye)
@@ -241,6 +246,8 @@ func _squad(squad: Dictionary, part: float, eye: Vector3) -> void:
 		charged = smoothstep(0.0, CHARGE, _clock - _since[squad["id"]])
 	else:
 		_since.erase(squad["id"])
+	if _army.captain != null and _army.captain.squad == squad["id"]:
+		_captain(squad, part, goal, fight, eye)
 	for row in squad["units"].size():
 		var ahead := to_camp
 		var kind: String = squad["units"][row]["kind"]
@@ -251,21 +258,52 @@ func _squad(squad: Dictionary, part: float, eye: Vector3) -> void:
 		var up: Vector3 = march[0]
 		if not fight:
 			ahead = march[1]
-		if fight and row < FRONT and kind != "catapult":
+		if fight and row < FRONT and not kind in Army.SHOOTERS:
 			_duel(camp, row, kind, up, charged, eye)
 			continue
 		var at := _ground(up)
 		var frame: Transform3D = Flora.stand(up, at.length() + 0.002, ahead, Settlement.FOLK * 1.15)
 		var step: float = _clock * 12.0 + row * 2.0
-		if fight:
+		if fight and kind == "archer":
+			_shooting(camp, row, frame, at, up, eye)
+		elif fight:
 			var cheer := absf(sin(_clock * 5.0 + row * 1.3))
 			var jump := frame * Transform3D(Basis.IDENTITY, Vector3(0, cheer * 0.12, 0))
 			_folk.put(jump, JOB[kind], row, -2.6 * cheer, -2.6 * cheer)
 		else:
 			_folk.put(frame, JOB[kind], row, -sin(step) * 0.6, sin(step) * 0.6, step)
-		if kind in ENGINES:
+		if kind in Army.ENGINES:
 			_engine(camp, kind, row, frame, at, up, fight, eye)
 		_crowd.halo(at + up * 0.085, TINT[kind], 0.035, 1.0, eye)
+
+
+## The captain with the banner: ahead of them on the way, behind the front rank
+## in the fight. One sees on him what was ordered.
+func _captain(squad: Dictionary, part: float, goal: Vector3, fight: bool, eye: Vector3) -> void:
+	var march := _march(squad, part, 3 if fight else -2)
+	if march.is_empty():
+		march = _march(squad, part, 0)
+	if march.is_empty():
+		return
+	var up: Vector3 = march[0]
+	var ahead: Vector3 = (goal - up).slide(up).normalized() if fight else march[1]
+	var order := _army.captain.order
+	var foot := _ground(up)
+	var step := 0.0 if fight or order == "hold" else _clock * (18.0 if order == "storm" else 12.0)
+	var frame: Transform3D = Flora.stand(up, foot.length() + 0.002, ahead, Settlement.FOLK * 1.35)
+	var wave := sin(_clock * (9.0 if order == "storm" else 3.0))
+	var lift := -2.5 if order == "storm" else -1.5
+	_folk.put(frame, "guard", 40, -1.9 if order == "hold" else sin(step) * 0.5, lift, step)
+	var lean := Basis(Vector3.RIGHT, 0.5 if order == "storm" else 0.0) * Basis(Vector3.BACK, wave * 0.1)
+	_crowd.put("banner", frame * Transform3D(lean.scaled(Vector3.ONE * 0.85), Vector3(0.19, 0.04, 0.05)))
+	_crowd.halo(foot + up * 0.15, STAR, 0.05, 1.0, eye)
+	if order == "":
+		return
+	var tint := STAR if order == "storm" else TINT["shield"]
+	for i in 8:
+		var k := fposmod(_clock * 1.4 + i / 8.0, 1.0) if order == "storm" else 0.5
+		var out := Flora.tangent(up).rotated(up, i * TAU / 8.0 + _clock * (0.0 if order == "storm" else 0.8))
+		_crowd.halo(foot + out * (0.03 + 0.08 * k) + up * 0.015, tint, 0.035, 1.2 * (1.0 - absf(k - 0.5)), eye)
 
 
 ## Where warrior `row` of the squad walks and where he looks: [up, ahead], or
@@ -294,6 +332,17 @@ func _on_way(path: PackedInt32Array, at: float) -> Vector3:
 		var i := mini(int(pos), path.size() - 2)
 		sum += _view.planet.centers[path[i]].slerp(_view.planet.centers[path[i + 1]], pos - i)
 	return sum.normalized()
+
+
+## An archer draws the bow and lets an arrow fly over the heads of the others.
+func _shooting(camp: Dictionary, row: int, frame: Transform3D, at: Vector3, up: Vector3, eye: Vector3) -> void:
+	var k := fposmod(_clock / (BLOW * 1.3) + row * 0.29, 1.0)
+	var drawn := smoothstep(0.1, HIT, k) if k < HIT else 0.0
+	_folk.put(frame, JOB["archer"], row, -1.55, -1.2 + 0.5 * drawn)
+	if k < HIT or k > HIT + 0.3:
+		return
+	var spot := _guard_spot(camp, row % camp["guards"].size())
+	Garde.arrow(_crowd, at + up * 0.06, _ground(spot) + spot * 0.03, (k - HIT) / 0.3, _folk.age, TINT["archer"], eye)
 
 
 ## A ram beside its Glimmer swings, a catapult throws.

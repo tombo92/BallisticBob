@@ -31,8 +31,14 @@ var guide := ""  ## which guide leads through the level: "", "first", "waves" or
 var reward := {}  ## {id, text}: what winning gives in every level from then on
 var result := ""  ## "", "won" or "lost"
 var par := 0.0  ## seconds for the time star; time is a bonus, never a way to lose
-## What has been researched, for the stages of buildings; null: nothing asks for it.
-var research: Variant = null
+## What has been researched, for the stages of buildings and the war engines;
+## null: nothing asks for it.
+var research: Variant = null:
+	set(known):
+		research = known
+		if army != null:
+			army.kinds = Army.BASIC + engines.filter(func(id: String) -> bool: return known != null and id in known)
+var engines: Array = []  ## war engines that fit this level, once they are researched
 var frugal := 0  ## most buildings for the second star, 0: that star is about losses
 var losses := 0  ## most buildings that may fall for the second star
 var ideas: Array = []  ## ids of game/ideas.gd that work in this level, oldest first
@@ -105,6 +111,8 @@ static func from_data(data: Dictionary) -> Level:
 		DemoLevel.add_vein(lv.eco.planet, home, int(data["vein"]))
 	if data.has("landscape"):
 		Landscape.apply(lv.eco.planet, home, data["landscape"])
+	for at: Array in data.get("rocks", []):
+		DemoLevel.add_rocks(lv.eco.planet, Landscape.place(lv.eco.planet, home, at))
 	if data.has("frost"):
 		for at: Array in data["frost"].get("springs", []):
 			DemoLevel.add_spring(lv.eco.planet, Landscape.place(lv.eco.planet, home, at))
@@ -149,6 +157,12 @@ static func from_data(data: Dictionary) -> Level:
 		lv.conquest = Conquest.new(lv.eco, lv.combat, data["foe"])
 	if data.has("camps"):
 		lv.army = Army.new(lv.eco, lv.combat, data["camps"])
+		lv.engines = data.get("engines", [])
+		if data.get("captain", false):
+			lv.army.captain = Captain.new(lv.eco)
+		if lv.eco.frost != null:
+			lv.eco.frost.army = lv.army
+			lv.eco.frost.tick()
 	if data.has("finds"):
 		lv.finds = Finds.new(lv.eco, data["finds"])
 	lv.power = Power.new(lv.eco, lv.conquest)
@@ -181,12 +195,16 @@ func _open_chapter(i: int) -> void:
 	var now: Dictionary = chapters[i]
 	for w: Dictionary in now.get("waves", []):
 		combat.waves.append({"at": eco.time + float(w["at"]), "count": int(w["count"]) + combat.grudge,
-			"heavy": int(w.get("heavy", 0))})
+			"heavy": int(w.get("heavy", 0)), "towers": bool(w.get("towers", false))})
 	# Calling waves early would skip most of a long level, but the last chapter
 	# is the player's: whoever is strong enough need not wait for the clock.
 	combat.calls = i == chapters.size() - 1
 	var gift: Dictionary = now.get("gift", {})
 	for key: String in gift:
+		if key == "warriors":
+			for _i in int(gift[key]):
+				eco.garrison.enlist(0)
+			continue
 		eco.capsule()["stock"][WARE_KEYS[key]] += int(gift[key])
 	if conquest != null:
 		# Towers fall only as far as the story has come.

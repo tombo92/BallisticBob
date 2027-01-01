@@ -121,8 +121,9 @@ func test_a_kept_run_keeps_its_warmth() -> void:
 		check(other.eco.state_hash() == lv.eco.state_hash(), "the same village")
 
 
-func test_a_player_gets_through_the_first_two_chapters() -> void:
+func test_a_player_wins_the_level() -> void:
 	var player := ChapterPlayer.new(Level.load_level(4))
-	player.play(1500)
+	player.play(2400)
 	print("        level 4, chapters at %s" % ", ".join(player.log))
 	check(player.level.result == "won", "%s" % Chapters.summary(player.level) if player.level.result == "" else "won")
+	check(player.level.eco.time / Economy.PACE >= 1800.0, "after half an hour at least")

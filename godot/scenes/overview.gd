@@ -140,7 +140,7 @@ func _army() -> Control:
 		v.add_child(_note(Lang.t("No warriors yet: they come when the Fizzers have camps")))
 		return v
 	var kinds := _tiles()
-	for kind: String in Army.KINDS:
+	for kind: String in army.kinds:
 		var away := 0
 		for squad in army.squads:
 			away += int(squad["units"].filter(func(u: Dictionary) -> bool: return u["kind"] == kind).size())

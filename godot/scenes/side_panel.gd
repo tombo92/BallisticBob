@@ -131,10 +131,12 @@ func open(at: int, point := Vector3.ZERO) -> void:
 	tile = at
 	view.mark_tile(at)
 	view.marks.mark_area(PackedInt32Array())
-	# A river under the finger offers the bridge.
-	var river: bool = eco.planet.is_open_river(at) and "bridge" in level.allowed
-	if use == "" and (river or Land.is_open(eco, at)):
-		type = "bridge" if river else "" if type == "bridge" else type
+	# A river under the finger offers the bridge, a hot spring the heat well.
+	var only := "bridge" if eco.planet.is_open_river(at) else "heatwell" if eco.site_problem("heatwell", at) == "" else ""
+	if not only in level.allowed:
+		only = ""
+	if use == "" and (only != "" or Land.is_open(eco, at)):
+		type = only if only != "" else "" if type in ["bridge", "heatwell"] else type
 		_wish = point if point != Vector3.ZERO else eco.planet.centers[at]
 		_open_build_menu()
 	else:

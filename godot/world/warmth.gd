@@ -66,6 +66,28 @@ static func heatwell(s: Sculpt) -> void:
 		Vector2(0.0, 0.02)], 10)
 
 
+## A tower of the Fizzers that breathes cold: tar below, a crown of ice round an
+## eye that never blinks.
+static func cold_tower(s: Sculpt) -> void:
+	s.use(Paint.RAUSCHER_DARK).lathe(Vector3.ZERO, [
+		Vector2(0.56, -0.05), Vector2(0.44, 0.12), Vector2(0.31, 0.36), Vector2(0.25, 0.8), Vector2(0.24, 1.15),
+		Vector2(0.34, 1.36), Vector2(0.0, 1.42)], 14)
+	for i in 9:
+		var a := i * TAU / 9.0
+		var out := Vector3(cos(a), 0, sin(a))
+		var high := 0.5 + 0.28 * ((i * 4) % 3)
+		s.use(ICE if i % 2 else ICE.lightened(0.3), 0.22)
+		s.rod(out * 0.46 + Vector3(0, -0.04, 0), out * 0.34 + Vector3(0, high, 0), 0.12, 0.004, 5)
+		s.rod(out * 0.27 + Vector3(0, 1.28, 0), out * 0.5 + Vector3(0, 1.72 + 0.12 * (i % 2), 0), 0.07, 0.003, 5)
+	s.use(Color(0.6, 0.92, 1.0), 0.9).ball(Vector3(0, 1.62, 0), Vector3(0.21, 0.24, 0.21), Vector3.ZERO, 14)
+	for side in 3:
+		var a := side * TAU / 3.0 + 0.5
+		var out := Vector3(cos(a), 0, sin(a))
+		s.use(Paint.INK).ball(out * 0.17 + Vector3(0, 1.63, 0), Vector3(0.05, 0.12, 0.05), Vector3.ZERO, 8)
+		s.use(Color(0.5, 0.88, 1.0), 0.8)
+		s.box(out * 0.27 + Vector3(0, 0.86, 0), Vector3(0.05, 0.24, 0.05), Vector3(0, -a, 0), 0.02)
+
+
 ## Jagged ice behind somebody and low shards before them, so that one sees who
 ## sits there.
 static func block(s: Sculpt) -> void:
@@ -79,6 +101,7 @@ static func block(s: Sculpt) -> void:
 
 
 static var _block: ArrayMesh
+static var _tower: ArrayMesh
 
 
 static func block_mesh() -> ArrayMesh:
@@ -87,3 +110,11 @@ static func block_mesh() -> ArrayMesh:
 		block(s)
 		_block = s.done()
 	return _block
+
+
+static func tower_mesh() -> ArrayMesh:
+	if _tower == null:
+		var s := Sculpt.new()
+		cold_tower(s)
+		_tower = s.done()
+	return _tower

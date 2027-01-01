@@ -38,8 +38,8 @@ static func _chapter(level: Level, guide: Tutorial) -> Dictionary:
 	match task["kind"]:
 		"buildings":
 			return _chapter_build(level, guide, task)
-		"camps", "freed":
-			return _camps(level) if task["kind"] == "camps" else _thaw(level, task)
+		"camps", "freed", "warm":
+			return _camps(level, guide) if task["kind"] == "camps" else _thaw(level, guide, task)
 		"forts":
 			return _out("conquer", Lang.t("Capture the towers: %d/%d") % [task["have"], task["need"]], -1)
 		"store":
@@ -51,7 +51,11 @@ static func _chapter(level: Level, guide: Tutorial) -> Dictionary:
 
 
 ## The nearest Glimmers in the ice.
-static func _thaw(level: Level, task: Dictionary) -> Dictionary:
+static func _thaw(level: Level, guide: Tutorial, task: Dictionary) -> Dictionary:
+	if task["kind"] == "warm" and guide is FrostGuide and guide.suggest("stove") == -1:
+		return _out("build", Lang.t("Widen the border: Watch Post"), guide.suggest("outpost"), "outpost")
+	if task["kind"] == "warm":
+		return _out("thaw", Lang.t("Warm the moon: %d%% of %d%%") % [task["have"], task["need"]], -1, "stove")
 	var home := level.eco.planet.centers[level.eco.capsule()["tile"]]
 	var best := -1
 	for s in level.eco.frost.sleepers:
@@ -60,6 +64,8 @@ static func _thaw(level: Level, task: Dictionary) -> Dictionary:
 			best = s["tile"]
 	if not level.eco.frost.in_reach(best):
 		return _out("build", Lang.t("Widen the border towards the ice: Watch Post"), best, "outpost")
+	if guide is FrostGuide and (guide as FrostGuide).crossing() != -1:
+		return _out("build", Lang.t("Build: %s") % Lang.t(Names.BUILDINGS["bridge"]), guide.suggest("bridge"), "bridge")
 	return _out("thaw", Lang.t("Thaw the Glimmers in the ice: %d/%d") % [task["have"], task["need"]], best, "stove")
 
 
@@ -67,10 +73,23 @@ static func _chapter_build(level: Level, guide: Tutorial, task: Dictionary) -> D
 	var key: String = task["key"]
 	if int(task["have"]) >= int(task["need"]):
 		return _out("wait", Lang.t("Wait: %s") % Lang.t(Names.BUILDINGS[key]), -1)
+	if guide is FrostGuide and guide.suggest(key) == -1:
+		return _no_room(guide, key)
 	var text := Lang.t("Build: %s") % Lang.t(Names.BUILDINGS[key])
 	if int(task["need"]) > 1:
 		text += " (%d/%d)" % [task["have"], task["need"]]
 	return _out("build", text, _place_for(level, guide, key), key)
+
+
+## Warm ground is short on the moon: what makes more of it.
+static func _no_room(guide: FrostGuide, type: String) -> Dictionary:
+	var fire := guide.make_room(type)
+	if fire != -1:
+		return _out("build", Lang.t("No room for: %s. One more stove") % Lang.t(Names.BUILDINGS[type]), fire, "stove")
+	var post := guide.suggest("outpost")
+	if post != -1:
+		return _out("build", Lang.t("No room for: %s. Widen the border") % Lang.t(Names.BUILDINGS[type]), post, "outpost")
+	return _out("wait", Lang.t("No room for: %s. Tear something down") % Lang.t(Names.BUILDINGS[type]), -1)
 
 
 static func _place_for(level: Level, guide: Tutorial, type: String) -> int:
@@ -85,22 +104,27 @@ static func _fight(level: Level) -> Dictionary:
 	if level.goal["type"] == "conquer":
 		return _out("conquer", Lang.t("Capture the towers: %d/%d") % level.progress(), -1)
 	if level.army != null and level.army.camps_left() > 0:
-		return _camps(level)
+		return _camps(level, null)
 	return _out("waves", Lang.t("Beat the waves: %d/%d") % [level.combat.waves_beaten(), level.combat.waves.size()],
 			level.combat.landing_tile)
 
 
 ## Drill warriors first, then send them.
-static func _camps(level: Level) -> Dictionary:
+static func _camps(level: Level, guide: Tutorial) -> Dictionary:
 	var army := level.army
-	var target: Dictionary = army.camps.filter(func(c: Dictionary) -> bool: return not c["razed"])[0]
+	var target := army.next_camp()
 	if army.at_home() == 0 and army.squads.is_empty():
 		for b in level.eco.buildings:
 			if b["type"] == "barracks" and b["state"] == Economy.State.ACTIVE:
 				return _out("army", Lang.t("Drill attackers at the barracks"), b["tile"])
+		if guide is FrostGuide and level.count_placed("barracks") == 0 and guide.suggest("barracks") == -1:
+			return _no_room(guide, "barracks")
 		return _out("army", Lang.t("Build a barracks to attack the camps"), target["tile"])
 	var done := army.camps.size() - army.camps_left()
-	return _out("army", Lang.t("Destroy the Fizzer camps: %d/%d") % [done, army.camps.size()], target["tile"])
+	if target.get("last", false):
+		return _out("army", Lang.t("Storm the cold machine"), target["tile"])
+	var text := Lang.t("Take the cold towers: %d/%d") if target.has("cold") else Lang.t("Destroy the Fizzer camps: %d/%d")
+	return _out("army", text % [done, army.camps.size()], target["tile"])
 
 
 static func _ship(level: Level) -> Dictionary:

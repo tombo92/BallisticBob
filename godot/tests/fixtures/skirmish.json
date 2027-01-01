@@ -90,11 +90,7 @@
 	"camps": [
 		{
 			"far": 8,
-			"guards": [
-				"thrower",
-				"thrower",
-				"shield"
-			],
+			"guards": ["thrower", "shield", "thrower"],
 			"loot": {
 				"metal": 3,
 				"stone": 6
@@ -102,13 +98,7 @@
 		},
 		{
 			"far": 10,
-			"guards": [
-				"shield",
-				"shield",
-				"hopper",
-				"hopper",
-				"thrower"
-			],
+			"guards": ["shield", "shield", "hopper", "hopper", "thrower"],
 			"loot": {
 				"metal": 4,
 				"plank": 6

@@ -116,6 +116,13 @@ func _nothing_sticks_out(n: int) -> void:
 		await _check_inside("camp %d" % n)
 		_ui.camp_panel.close()
 	_ui.panel.close()
+	if _ui.captain_bar != null:
+		lv.army.pool["sword"] = 3
+		lv.army.send(0, {"sword": 3})
+		await _check_inside("captain %d" % n)
+		check(_ui.captain_bar.visible, "the captain's orders are at hand")
+		for other: Control in [_ui._build, _ui._stock_card, _ui._system]:
+			check(not _ui.captain_bar.get_global_rect().intersects(other.get_global_rect()), "clear of %s" % other.name)
 	if _ui.fort_panel != null:
 		_ui._switch()
 		_ui.fort_panel.open(0)
@@ -167,6 +174,26 @@ func test_the_next_step_is_built_with_two_taps() -> void:
 	(_ui.panel.part("build") as Button).pressed.emit()
 	check(lv.count_placed(type) == before + 1, "%s is placed" % type)
 	check(not _ui.panel.visible, "the bar is gone")
+	await _shut()
+
+
+func test_a_tap_on_a_hot_spring_offers_the_heat_well() -> void:
+	var lv := await _open(4)
+	var spring := -1
+	for t in lv.eco.planet.tile_count():
+		if spring == -1 and lv.eco.planet.terrain[t] == Planet.Terrain.SPRING:
+			spring = t
+	lv.eco.border = null
+	DemoLevel.place_near(lv.eco, "stove", spring)
+	for b in lv.eco.buildings:
+		if b["state"] == Economy.State.CONSTRUCTION:
+			Level._finish_now(lv.eco, b["id"])
+			b["timer"] = 60.0
+	lv.eco.frost.tick()
+	_ui.on_tile(spring)
+	await tree.process_frame
+	check(_ui.panel.type == "heatwell", "the spring offers %s" % _ui.panel.type)
+	check(not _view.hand.site.is_empty(), "the heat well is in the hand")
 	await _shut()
 
 

@@ -140,10 +140,12 @@ func _squad() -> String:
 			if n > 0:
 				parts.append("%s %d" % [Lang.t(Names.KINDS[kind]), n])
 		var doing: String = Lang.t("On the way to a Fizzer camp.")
+		if level.army.camps[squad["camp"]].has("cold"):
+			doing = Lang.t("On the way to a cold tower.")
 		if squad.get("home", false):
 			doing = Lang.t("They are going home.")
 		return ", ".join(parts) + "\n" + doing + "\n" \
-				+ Lang.t("Raiders beat throwers, rams beat shields, catapults beat hoppers.")
+				+ Lang.t("Swordfighters beat throwers, archers beat hoppers. Shields stop arrows.")
 	return ""
 
 

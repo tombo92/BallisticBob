@@ -75,9 +75,11 @@ var _path_key := ""
 var foe_view: FoeView  ## the other planet, null in levels without a war
 var fort_panel: FortPanel
 var unit_panel: UnitPanel
+var _seen_camps := 0  ## cold towers that stood when last looked
 var _ruins := -1  ## ruins found when last looked
 var _ruins_told: Array[int] = []
 var camp_panel: CampPanel  ## null in levels without camps
+var captain_bar: CaptainBar  ## null where there is no captain
 var _travel: Button  ## flies to the other planet
 var _home_button: Button
 var _alarm := 0.0  ## seconds the home button stays lit after a hit
@@ -112,6 +114,11 @@ func _ready() -> void:
 		camp_panel = CampPanel.new(level.army)
 		camp_panel.message.connect(notify)
 		root.add_child(camp_panel)
+		if level.army.captain != null:
+			captain_bar = CaptainBar.new(level.army)
+			captain_bar.message.connect(notify)
+			captain_bar.wanted_to_see.connect(func(at: Vector3) -> void: view.focus_tile(view.nearest_tile(at)))
+			root.add_child(captain_bar)
 	_toast = UiKit.pill("check", "", Palette.TEXT, 19)
 	var toast: PanelContainer = _toast["root"]
 	(toast.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = Color(Palette.CARD, 0.95)
@@ -631,6 +638,9 @@ func _update_layout() -> void:
 	var aside := panel.taken() if panel.visible else 0.0
 	toast.position.x = (_system.get_viewport_rect().size.x - aside - toast.size.x) / 2.0 - toast.get_parent().offset_left
 	toast.position.y = 112.0 if _second_row.visible else 76.0
+	if captain_bar != null:
+		var beside := panel.visible or unit_panel.visible or camp_panel.visible
+		captain_bar.show_state(level.result == "" and road_from == -1 and not cards.is_open() and not (narrow and beside))
 	if over:
 		foe_view.side_shift = (fort_panel.taken() - left) / 2.0
 	if narrow and covered:
@@ -693,6 +703,12 @@ func _update_frost() -> void:
 		Sfx.play("bonus")
 		notify(Lang.t("The ice breaks: these Glimmers join you"), "glimmer", 4.0)
 	_seen_freed = freed
+	var camps := level.army.camps_left() if level.army != null else 0
+	if camps < _seen_camps:
+		var all_but_one: bool = camps == 1 and level.army.next_camp().get("last", false)
+		notify(Lang.t("The cold machine stands alone now: storm it") if all_but_one
+				else Lang.t("The tower turns round: now it warms the ground"), "tower", 5.0)
+	_seen_camps = camps
 	var out := level.eco.buildings.filter(func(b: Dictionary) -> bool:
 		return b["type"] == "stove" and Frost.heats(b) and b["timer"] <= 0.0).size()
 	if out > _seen_out:

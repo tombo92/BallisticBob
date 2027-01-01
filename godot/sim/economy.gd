@@ -111,7 +111,7 @@ const TYPES := {
 	},
 	"heatwell": {
 		"cost": {Ware.PLANK: 4, Ware.STONE: 6}, "build_time": 14.0, "input": -1, "output": -1, "cycle": 0.0,
-		"needs_terrain": Planet.Terrain.SPRING, "reach": 2, "hp": 14.0,
+		"needs_terrain": Planet.Terrain.SPRING, "reach": 0, "hp": 14.0,
 	},
 	"wall": {"cost": {Ware.STONE: 2}, "build_time": 4.0, "input": -1, "output": -1, "cycle": 0.0, "hp": 24.0},
 	# These two use up wares for sim/conquest.gd.
@@ -371,8 +371,10 @@ func _no_flag(type: String, tile: int) -> String:
 
 
 ## Whether the ground of `tile` can carry a `type` at all: a house wants open
-## land, a bridge a river with a bank on two sides.
+## land, a bridge a river with a bank on two sides, a heat well the spring itself.
 func _takes(type: String, tile: int) -> bool:
+	if type == "heatwell":
+		return planet.terrain[tile] == Planet.Terrain.SPRING and not flags.has(tile)
 	if type != "bridge":
 		return Land.is_open(self, tile) and planet.terrain[tile] != Planet.Terrain.FORD
 	return planet.is_open_river(tile) and planet.has_two_banks(tile)
@@ -381,12 +383,14 @@ func _takes(type: String, tile: int) -> bool:
 ## Water, rock and the like, or land that is not yours; "" if a house may stand.
 func _land_problem(type: String, tile: int) -> String:
 	if not _takes(type, tile):
-		return "not buildable"
+		return "not buildable" if type != "heatwell" else "needs spring nearby"
 	if blight != null and blight.holds(tile):
 		return "infected ground"
 	if border != null and not border.holds(tile):
 		return "outside border"
-	return "" if frost == null or frost.takes(type, tile) else "frozen ground"
+	if frost == null or frost.takes(type, tile):
+		return ""
+	return "cold tower" if frost.cursed(tile) else "frozen ground"
 
 
 ## The neighbour of `tile` that works as the flag of `type`: an existing flag

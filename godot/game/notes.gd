@@ -56,8 +56,8 @@ const PAGES := [
 		"text": "A river stops everyone, Fizzers too. Build a bridge to open the far bank, and guard it: " \
 				+ "all of them have to cross there. Mountains let nobody over, only their passes do."},
 	{"id": "army", "level": 2, "title": "Warriors",
-		"text": "A barracks drills attackers: raiders beat throwers, rams beat shields and take the tower's shots, " \
-				+ "catapults beat hoppers from behind. Tap a camp to send them, and its tower " \
+		"text": "A barracks drills attackers. Swordfighters beat throwers. Archers beat hoppers and shoot along from " \
+				+ "behind, but shields stop their arrows. Tap a camp to send them, and its tower " \
 				+ "is yours. On rocks and in the woods they lie in wait."},
 	{"id": "mine", "level": 2, "title": "Ore and metal",
 		"text": "A mine digs ore from the rock. In the smelter heat and carbon take the oxygen out of it, and " \
@@ -69,9 +69,13 @@ const PAGES := [
 		"text": "Cannons break the shields, ships carry your Glimmers across. A captured tower is yours and opens " \
 				+ "the way to the next."},
 	{"id": "frost", "level": 4, "title": "The cold and the fire",
-		"text": "Nothing stands on frozen ground. Every stove warms two tiles around it, as long as carriers bring " \
-				+ "dried stalks; a heat well warms three and lives from hot water of the deep. Ice floats on " \
+		"text": "Only watch posts stand on frozen ground. Every stove warms three tiles around it, as long as " \
+				+ "carriers bring dried stalks; a heat well warms four and lives from hot water of the deep. Ice floats on " \
 				+ "water and carries everybody, Fizzers too. Thaw a river and it stops them."},
+	{"id": "captain", "level": 4, "title": "The captain",
+		"text": "No fire burns beside a cold tower. Take it, and it warms four tiles around. The captain goes along with " \
+				+ "one squad. Storm: fast and hard, but they take more blows and then need to rest. Hold: they stand " \
+				+ "behind their shields, recover on the way and wait for the others."},
 ]
 ## Buildings and steps that share a page.
 const SAME := {
