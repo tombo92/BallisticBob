@@ -34,7 +34,7 @@ class Page(unittest.TestCase):
             self.assertIn(f'id="{name}"', _SHELL)
 
     def test_what_the_page_loads_is_exported_and_served(self):
-        for name in ("conquest.boot.js", "conquest.music.js", "conquest.loading.jpg"):
+        for name in ("conquest.boot.js", "conquest.music.js", "conquest.board.js", "conquest.loading.jpg"):
             self.assertIn(name, _SHELL)
             self.assertIn(f"$OUT/{name}", _EXPORT)
             self.assertIn(f'"{name}"', _ROUTER)

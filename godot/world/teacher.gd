@@ -34,7 +34,7 @@ func _init(settlement: Settlement, view: PlanetView) -> void:
 	_view = view
 	_eco = view.eco
 	_bob = BobBody.new(settlement.crowd)
-	_bob.crowned = view.level != null and view.level.number > 1
+	_bob.crowned = view.level != null and view.level.number != 1
 	settlement.crowd.add_kind("bulb", Creatures.mesh("bulb"), Materials.shaded("solid"), true, false)
 	_learned = _eco.known.duplicate()
 
