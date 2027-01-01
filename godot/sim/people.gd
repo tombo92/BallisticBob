@@ -12,7 +12,7 @@ extends RefCounted
 const JOBS := {
 	"well": "Pump Keeper", "hunter": "Hunter", "farm": "Gardener", "woodcutter": "Mushroom Cutter",
 			"dryer": "Mushroom Dryer",
-	"sawmill": "Sawyer",
+	"sawmill": "Sawyer", "grower": "Mushroom Gardener",
 	"mine": "Miner", "smelter": "Metalworker", "pit": "Uranium Miner", "enricher": "Lab Worker",
 	"reactor": "Reactor Keeper", "quarry": "Stonemason", "outpost": "Warrior", "barracks": "Drill Sergeant",
 	"cannon": "Gunner",

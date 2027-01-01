@@ -28,6 +28,9 @@ English; a button in the menu switches to German.
 - **Glimmer are a resource:** every building needs a free one who learns its job.
   New ones come when there is enough water and food. If something is missing,
   everybody works at half speed until it is there, but no level is lost by it.
+- **Woods run out:** felled mushrooms take very long to grow back. A mushroom
+  gardener plants new ones in a bed you lay out with two taps, and the animals
+  return with the woods.
 - **Level 2, Grey Sparks:** four waves of Fizzers, the last ones in armour. A
   mine and a smelter make metal, and with metal a watch post gets a steel coat
   (holds twice as much, shoots slower) or a twin barrel (twice as fast, breaks

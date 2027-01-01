@@ -5,6 +5,7 @@ extends MultiMeshInstance3D
 ## behind the horizon or beside the screen, and drawing it anyway costs a phone
 ## more than all it shows.
 
+const ROOM := 48  ## plants the field grows by when it is full
 const FLOATS := 20  ## per plant: 12 for the place, 4 for the colour, 4 for the wind
 
 var _parts: Array[PackedFloat32Array] = []  ## part of the planet -> its plants
@@ -44,6 +45,22 @@ func _init(mesh: Mesh, places: Array, parts: PackedInt32Array, count: int, still
 	for part in count:
 		_shown.append(part)
 	refresh()
+
+
+## One more plant at `place` in `part`. Returns its number.
+func add(place: Transform3D, part: int) -> int:
+	var i := _part_of.size()
+	_part_of.append(part)
+	var list := _parts[part]
+	@warning_ignore("integer_division")
+	_slot_of.append(list.size() / FLOATS)
+	list.append_array(_floats(place))
+	list.append_array([1.0, 1.0, 1.0, 1.0, fposmod(i * 0.618, 1.0), fposmod(i * 0.414, 1.0), 1.0, 1.0])
+	_parts[part] = list
+	if i >= multimesh.instance_count:
+		multimesh.instance_count = i + ROOM  # forgets what it holds: refresh() fills it again
+	_stale = true
+	return i
 
 
 ## Moves plant `i`; seen after the next refresh().

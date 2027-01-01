@@ -16,7 +16,8 @@ godot/
             pathways.gd  where roads go: shortest way, short cuts, never over poison
             porters.gd  the carriers, who bring wares all the way
             land.gd   no building on water, forest or rock; cutters, quarries
-            and mines clear around them, mushrooms grow back
+            and mines clear around them, mushrooms grow back very slowly
+            grove.gd  the mushroom gardener, his bed and what he has planted
             economy.gd  flags, roads, carriers, builders, construction sites,
                         production, ware routing, damage
             craft.gd    who can do what: lessons, practice, idle workshops
@@ -458,3 +459,11 @@ Pilzfäller → Trockengestelle (`dryer`) → Sägewerk: frische Pilze (`Ware.LO
 Stielen (`Ware.DRIED`), erst diese lassen sich sägen. Fehlt Essen im Lager, werden frische Pilze
 gegessen (`sim/needs.gd`). Gang in den Wald, Axthiebe und Gestelle sind reine Darstellung
 (`world/timber.gd`), die Simulation zählt nur die Waren.
+
+Gefällter Wald kommt von selbst erst nach `Land.REGROW` (20 Minuten Dorfzeit) wieder. Der Pilzgärtner
+(`grower`, `sim/grove.gd`) setzt ein Feld nach dem anderen nach, es steht nach `Grove.RIPE`. Sein Beet hat
+eine Mitte (höchstens `Grove.RANGE` Felder vom Haus) und zwei Größen. Solange der Spieler keins festlegt,
+sucht er es selbst dort, wo Pilzfäller hinkommen, und nimmt Wiese nur, wenn ein Pilzfäller nichts mehr
+hat: Wiese ist Baugrund. Er arbeitet auch in der Kälte, sonst ginge dem Mond der Brennstoff für immer aus.
+Die Bedienung steht in `scenes/bed_box.gd`, Gang und Pflanzen in `world/nursery.gd`, das Wachsen zeigt
+`world/flora.gd`.

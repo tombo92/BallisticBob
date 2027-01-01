@@ -9,6 +9,7 @@ const WHY := {
 	"hunter": "Animals live where giant mushrooms stand. Fell them all and the hunt is over.",
 	"farm": "Food grows here as long as there is water.",
 	"woodcutter": "It fells giant mushrooms at the forest's edge.",
+	"grower": "Felled woods take very long to come back. He plants new mushrooms where you want them.",
 	"quarry": "It breaks stone from the rocks.",
 	"dryer": "Fresh mushrooms are soft. Dried ones can be sawn.",
 	"sawmill": "It turns dried stalks into new planks.",
@@ -84,7 +85,7 @@ func suggest(type: String) -> int:
 	if type == "outpost" and eco.border != null:
 		_cache_tile = _frontier()
 		return _cache_tile
-	var start: int = eco.capsule()["tile"]
+	var start := _start_for(type)
 	var seen := {start: true}
 	var queue := [start]
 	var head := 0
@@ -110,6 +111,23 @@ func suggest(type: String) -> int:
 				seen[n] = true
 				queue.append(n)
 	return _cache_tile
+
+
+## Where the search for a place begins: at the ship, for a gardener at the
+## cutter that runs out of mushrooms first.
+func _start_for(type: String) -> int:
+	var best: int = level.eco.capsule()["tile"]
+	var least := INF
+	for b in level.eco.buildings if type == "grower" else []:
+		if b["type"] != "woodcutter" or b["state"] == Economy.State.DESTROYED:
+			continue
+		var wood := 0
+		for t in level.eco.planet.tiles_within(b["tile"], Land.REACH + Land.FURTHER):
+			wood += int(level.eco.planet.terrain[t] == Planet.Terrain.FOREST and not level.eco.cleared.has(t))
+		if wood < least:
+			least = wood
+			best = b["tile"]
+	return best
 
 
 ## Where a watch post wins the most new land, not too far from the village.
