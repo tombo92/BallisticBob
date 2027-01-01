@@ -17,7 +17,7 @@ const PAGES := [
 		"text": "Everybody drinks and eats from the store. A body works on stored energy and water, so when one " \
 				+ "runs out, all work only half as fast. Secure both before you grow."},
 	{"id": "roads", "level": 1, "title": "Roads and carriers",
-		"text": "Each stretch between two flags has one carrier. Short ways mean less waiting. Ground that is " \
+		"text": "A carrier brings goods all the way, one at a time. One can do it all, more are quicker. Ground that is " \
 				+ "walked often turns from meadow to track to cobbles to a firm road."},
 	{"id": "ship", "level": 1, "title": "Bob's ship",
 		"text": "First the hull, so no rain gets in. Then the legs, so it stands. Last the engine: electricity " \

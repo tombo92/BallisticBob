@@ -93,6 +93,7 @@ static func restore(level: Level, bytes: PackedByteArray) -> bool:
 		level.eco.planet.terrain[tile] = Planet.Terrain.FOREST
 	if level.eco.frost != null:
 		level.eco.frost.freeze()
+	_free_carriers(level.eco)
 	if level.army != null:
 		_rename_warriors(level.army)
 	level.eco._routes_dirty = true
@@ -101,6 +102,22 @@ static func restore(level: Level, bytes: PackedByteArray) -> bool:
 	if level.conquest != null:
 		level.combat.weaker = int(data["combat"]["weaker"])
 	return true
+
+
+## Runs kept while each road had a carrier of its own: what they carried lies at the
+## ship, and all of them start anew from there.
+static func _free_carriers(eco: Economy) -> void:
+	if not eco.roads.any(func(r: Dictionary) -> bool: return r.has("carrier")):
+		return
+	eco.porters.clear()
+	for r in eco.roads:
+		r.erase("carrier")
+	var home: int = eco.capsule()["flag"]
+	for id: int in eco.wares:
+		if eco.wares[id]["carried"]:
+			eco.wares[id]["carried"] = false
+			eco.wares[id]["flag"] = home
+			(eco.flags[home] as Array).append(id)
 
 
 ## Warriors of a run kept before there were swords and bows, as they are called now.

@@ -153,10 +153,10 @@ func _build() -> void:
 		order.insert(1 + asked.size(), "house")
 	for type: String in order:
 		var need := maxi(int(asked.get(type, 0)), int(wanted.get(type, 0)))
-		# A quarry that has nothing left to break does not count: build another.
+		# A quarry or a mine that has nothing left to break does not count: build another.
 		var have: int = level.count_placed(type)
-		if type == "quarry":
-			have -= level.eco.buildings.filter(_dry).size()
+		if type in ["quarry", "mine"]:
+			have -= level.eco.buildings.filter(_dry.bind(type)).size()
 		if have < need and asked.has(type) and _guide is FrostGuide and _enough(Economy.TYPES["stove"]["cost"]):
 			if _guide.suggest(type) == -1 and _make_room(_guide, type):
 				return

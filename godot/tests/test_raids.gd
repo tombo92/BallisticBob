@@ -148,26 +148,38 @@ func test_warriors_fight_whom_they_meet() -> void:
 	check(garrison.walkers.is_empty() and lv.skirmish.slain == 1, "a stronger one beats him")
 
 
+## The first carrier, standing at the far end of the first road.
+func _carrier(lv: Level) -> Dictionary:
+	var p: Dictionary = lv.eco.porters[0]
+	p["route"] = PackedInt32Array(lv.eco.roads[0]["path"])
+	if p["route"][0] == lv.eco.capsule()["flag"]:
+		p["route"].reverse()
+	p["roads"] = []
+	p["pos"] = 0.0
+	return p
+
+
 func test_a_carrier_who_stays_too_close_falls_and_is_replaced() -> void:
 	var lv := _quiet()
 	lv.advance(20.0)
-	var road: Dictionary = lv.eco.roads.filter(func(r: Dictionary) -> bool: return r["carrier"].get("manned", false))[0]
 	var people := lv.eco.people
 	people.free = 1
 	var carriers: int = people.crew["carrier"]
-	road["carrier"]["pos"] = 0.0
-	var foe := _foe(lv, road["path"][0])
+	var p := _carrier(lv)
+	var foe := _foe(lv, p["route"][0])
 	for _i in 4:
 		lv.skirmish.tick()
 	check(lv.skirmish.slain == 0, "whoever hurries past gets away")
 	for _i in 10:
 		lv.skirmish.tick()
-	check(lv.skirmish.slain == 1 and not road["carrier"]["manned"], "whoever stays falls")
+	check(lv.skirmish.slain == 1 and p not in lv.eco.porters, "whoever stays falls")
 	check(people.free == 0 and people.crew["carrier"] == carriers, "a free Glimmer steps in")
 	check(foe["full"] > lv.eco.time, "and the Fizzer has had enough for a while")
+	Porters.tick(lv.eco)
+	check(lv.eco.porters.size() == carriers, "and sets off from the ship")
 	foe.erase("full")
 	people.crew["carrier"] = Skirmish.FEWEST["carrier"]
-	road["carrier"]["manned"] = true
+	_carrier(lv)
 	for _i in 30:
 		lv.skirmish.tick()
 	check(lv.skirmish.slain == 1, "the last ones always get away")
@@ -175,14 +187,16 @@ func test_a_carrier_who_stays_too_close_falls_and_is_replaced() -> void:
 
 func test_a_load_is_not_lost_with_its_carrier() -> void:
 	var lv := _quiet()
-	var road: Dictionary = lv.eco.roads[0]
-	lv.eco._spawn_ware(Economy.Ware.PLANK, road["a"], lv.eco.capsule_id)
-	var id: int = lv.eco.flags[road["a"]].pop_back()
-	lv.eco.wares[id]["carried"] = true
-	road["carrier"]["ware"] = id
-	road["carrier"]["pos"] = 0.0
-	lv.skirmish._drop_load(road)
-	check(id in lv.eco.flags[road["a"]] and not lv.eco.wares[id]["carried"], "it lies at the flag")
+	lv.advance(1.0)
+	var p := _carrier(lv)
+	var flag: int = p["route"][0]
+	lv.eco._spawn_ware(Economy.Ware.PLANK, flag, lv.eco.capsule_id)
+	var id: int = lv.eco.flags[flag].pop_back()
+	lv.eco.wares[id].merge({"carried": true, "flag": -1}, true)
+	p["ware"] = id
+	lv.skirmish._drop_load(p)
+	check(id in lv.eco.flags[flag] and not lv.eco.wares[id]["carried"], "it lies at the flag")
+	check(lv.eco.wares[id]["flag"] == flag and p["ware"] == -1, "and can be fetched from there")
 
 
 func test_the_last_camp_needs_a_bridge() -> void:
@@ -226,9 +240,15 @@ func test_the_player_hears_of_it() -> void:
 	var hear := func(_text: String, icon: String, _seconds: float) -> void: told.append(icon)
 	_post(lv, 1)
 	_raid(lv)
-	check(news.tell(hear) and "tower" in told and "wave" in told, "a raid and a lost tower (%s)" % [told])
+	news.tell(hear)
+	check("tower" in told and told.count("wave") == 1, "a raid and a lost tower (%s)" % [told])
 	told.clear()
-	check(not news.tell(hear) and told.is_empty(), "once is enough")
+	news.tell(hear)
+	check(told.is_empty(), "once is enough")
 	lv.skirmish._mourn(Vector3.UP)
 	news.tell(hear)
 	check(told == ["glimmer"], "and of whoever fell")
+	told.clear()
+	lv.eco.fallen += 1
+	news.tell(hear)
+	check(told == ["wave"], "and of a building that fell")

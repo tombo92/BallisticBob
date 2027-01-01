@@ -23,7 +23,7 @@ var _eco: Economy
 var _combat: Combat
 var _army: Army
 var _tile := 0.0  ## how far two tiles are apart
-var _close := {}  ## who ("c<road>", "p<road>", "b<building>") -> seconds next to a Fizzer
+var _close := {}  ## who ("p<carrier>", "b<building>") -> seconds next to a Fizzer
 
 
 func _init(combat: Combat, army: Army) -> void:
@@ -103,14 +103,11 @@ func _meet_workers() -> void:
 	if _combat.enemies.is_empty():
 		_close = still
 		return
-	for road in _eco.roads:
-		var c: Dictionary = road["carrier"]
-		if not road["gone"] and c.get("manned", false) \
-				and _caught("c%d" % road["id"], _along(road["path"], c["pos"]), "carrier", still):
-			_drop_load(road)
-			c["manned"] = false
 	for p in _eco.porters.duplicate():
-		if _caught("p%d" % p["road"], _along(p["route"], p["pos"]), "carrier", still):
+		if Porters.is_home(_eco, p) and p["pos"] >= p["route"].size() - 1:
+			continue  # safe at the ship
+		if _caught("p%d" % p["id"], _along(p["route"], p["pos"]), "carrier", still):
+			_drop_load(p)
 			_eco.porters.erase(p)
 	for w in _eco.builders.duplicate():
 		if _caught("b%d" % w["building"], _along(w["route"], w["pos"]), "builder", still):
@@ -121,6 +118,8 @@ func _meet_workers() -> void:
 func _along(path: PackedInt32Array, pos: float) -> Vector3:
 	var at := clampf(pos, 0.0, path.size() - 1.0)
 	var i := mini(int(at), path.size() - 2)
+	if path.size() == 1:
+		return _eco.planet.centers[path[0]]
 	return _eco.planet.centers[path[i]].slerp(_eco.planet.centers[path[i + 1]], at - i).normalized()
 
 
@@ -143,16 +142,19 @@ func _caught(who: String, dir: Vector3, role: String, still: Dictionary) -> bool
 	return true
 
 
-## What the carrier had in hand lies at the nearer end of its road.
-func _drop_load(road: Dictionary) -> void:
-	var c: Dictionary = road["carrier"]
-	if c["ware"] != -1:
-		var flag: int = road["a"] if c["pos"] < (road["path"].size() - 1) / 2.0 else road["b"]
-		_eco.wares[c["ware"]]["carried"] = false
-		_eco.wares[c["ware"]]["flag"] = flag
-		_eco.flags[flag].append(c["ware"])
-	c["ware"] = -1
-	c["target"] = -1.0
+## What the carrier had in hand lies at the nearest flag on its way, or else at the ship.
+func _drop_load(p: Dictionary) -> void:
+	if p["ware"] == -1:
+		return
+	var flag: int = _eco.capsule()["flag"]
+	var near := INF
+	for i in p["route"].size():
+		if _eco.flags.has(p["route"][i]) and absf(i - p["pos"]) < near:
+			near = absf(i - p["pos"])
+			flag = p["route"][i]
+	_eco.wares[p["ware"]].merge({"carried": false, "flag": flag, "since": _eco.time}, true)
+	_eco.flags[flag].append(p["ware"])
+	p["ware"] = -1
 
 
 func _mourn(dir: Vector3) -> void:

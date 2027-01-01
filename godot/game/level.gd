@@ -305,6 +305,7 @@ func tick() -> void:
 		eco.garrison.tick()
 	if eco.blight != null:
 		eco.blight.tick()
+	eco.pathways.tick()
 	if conquest != null:
 		conquest.tick()
 	_check_result()

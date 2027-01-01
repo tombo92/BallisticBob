@@ -64,14 +64,19 @@ func refresh() -> bool:
 	return true
 
 
-## One pill per step: done ones are green, the next one is lit.
+## One sign per step: done ones are green with a tick, the next one is lit.
 func _steps() -> Control:
 	var row := UiKit.row(5)
 	for i in _ship.steps.size():
 		var color := Palette.TEXT_DIM
 		if i <= _ship.done:
 			color = Palette.GOOD if i < _ship.done else Palette.ACCENT
-		row.add_child(UiKit.label(("✓ " if i < _ship.done else "%d " % (i + 1)) + Lang.t(Names.SHIP[i][0]), 15, color, 550))
+		var title := Lang.t(Names.SHIP[i][0])
+		if i < _ship.done:
+			row.add_child(Icon.new("check", 18.0, color))
+		else:
+			title = "%d %s" % [i + 1, title]
+		row.add_child(UiKit.label(title, 15, color, 550))
 	return row
 
 

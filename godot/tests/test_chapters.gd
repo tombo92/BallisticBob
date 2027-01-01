@@ -70,6 +70,31 @@ func test_a_kept_run_remembers_warriors_and_poisoned_ground() -> void:
 	check(Snapshot.restore(Level.load_level(2), var_to_bytes(old)), "a run from before that still opens")
 
 
+## Until 0.13 each road had a carrier of its own.
+func test_a_run_with_a_carrier_per_road_goes_on() -> void:
+	var lv := Level.load_level(2)
+	lv.eco.capsule()["stock"][Economy.Ware.PLANK] = 10
+	lv.eco.capsule()["stock"][Economy.Ware.STONE] = 10
+	for t in lv.eco.planet.tile_count():
+		if Upkeep.way_length(lv.eco, t) >= 4 and lv.eco.build_with_road("outpost", t) == "":
+			break
+	lv.advance(0.2)
+	var old: Dictionary = bytes_to_var(Snapshot.take(lv))
+	var id: int = old["eco"]["wares"].keys()[0]
+	for f in old["eco"]["flags"]:
+		old["eco"]["flags"][f].erase(id)
+	old["eco"]["wares"][id].merge({"carried": true, "flag": -1}, true)
+	for r in old["eco"]["roads"]:
+		r["carrier"] = {"pos": 1.0, "ware": id, "target": 2.0, "from": -1}
+	old["eco"]["porters"] = [{"road": 0, "route": PackedInt32Array([0]), "pos": 0.0}]
+	for key in ["next_porter", "maps", "unwanted"]:
+		old["eco"].erase(key)
+	var other := Level.load_level(2)
+	check(Snapshot.restore(other, var_to_bytes(old)), "it is taken up")
+	other.advance(90.0)
+	check(other.eco.buildings[-1]["state"] == Economy.State.ACTIVE, "and what was carried still arrives")
+
+
 func test_a_friend_costs_something_in_every_chapter() -> void:
 	var plain := Level.load_level(2)
 	var lv := Level.load_level(2)

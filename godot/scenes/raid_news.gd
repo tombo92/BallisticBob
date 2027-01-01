@@ -1,7 +1,7 @@
 class_name RaidNews
 extends RefCounted
-## Tells of parties out of the camps, of towers they have taken, and of Glimmers
-## who met Fizzers on the way.
+## Tells of parties out of the camps, of towers they have taken, of
+## buildings that fell, and of Glimmers who met Fizzers on the way.
 
 const MOURN_EVERY := 20.0  ## seconds between two notices about somebody who fell
 
@@ -9,6 +9,7 @@ var _level: Level
 var _gone := 0
 var _taken := 0
 var _slain := 0
+var _fallen := 0
 var _next_mourning := 0.0
 
 
@@ -16,13 +17,14 @@ var _next_mourning := 0.0
 func _init(level: Level) -> void:
 	_level = level
 	_slain = level.skirmish.slain
+	_fallen = level.eco.fallen
 	if level.raids != null:
 		_gone = level.raids.gone
 		_taken = level.raids.taken
 
 
-## Calls `notify` (text, icon, seconds) for what is new. True if a tower was lost.
-func tell(notify: Callable) -> bool:
+## Calls `notify` (text, icon, seconds) for what is new.
+func tell(notify: Callable) -> void:
 	var raids := _level.raids
 	var lost := raids != null and raids.taken > _taken
 	if raids != null and raids.gone > _gone:
@@ -31,6 +33,10 @@ func tell(notify: Callable) -> bool:
 	if lost:
 		Sfx.play("fall")
 		notify.call(Lang.t("The Fizzers hold your watch post! Send a squad to win it back"), "tower", 6.0)
+	elif _level.eco.fallen > _fallen:
+		Sfx.play("fall")
+		notify.call(Lang.t("A building has fallen"), "wave", 2.6)
+	_fallen = _level.eco.fallen
 	if raids != null:
 		_gone = raids.gone
 		_taken = raids.taken
@@ -38,4 +44,3 @@ func tell(notify: Callable) -> bool:
 		_next_mourning = _level.eco.time + MOURN_EVERY
 		notify.call(Lang.t("A Glimmer fell to the Fizzers on the way"), "glimmer", 3.0)
 	_slain = _level.skirmish.slain
-	return lost

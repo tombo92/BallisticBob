@@ -117,7 +117,9 @@ func _draw_roads(roll_out: bool) -> void:
 		var road := eco.roads[i]
 		var level := Roadworks.level_of(road)
 		if i == _road_nodes.size():
-			_road_nodes.append(null if road["gone"] else roads.add(road["path"], roll_out, 0.0, -1.0, level))
+			# Two halves of a road that was there already just lie where it lay.
+			var rolls: bool = roll_out and not road.get("split", false)
+			_road_nodes.append(null if road["gone"] else roads.add(road["path"], rolls, 0.0, -1.0, level))
 		elif road["gone"] and _road_nodes[i] != null:
 			_road_nodes[i].queue_free()
 			_road_nodes[i] = null
