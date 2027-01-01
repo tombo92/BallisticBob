@@ -65,7 +65,7 @@ static func builder_coming(eco: Economy, b: Dictionary) -> bool:
 ## Steps of the road that a flag on `tile` would get, 0 if one stands there
 ## already, -1 if there is no way.
 static func way_length(eco: Economy, tile: int) -> int:
-	if eco.flags.has(tile):
+	if eco.flags.has(tile) and eco._on_network(tile):
 		return 0
 	var path := eco.pathways.to_ship(tile)
 	if path.is_empty():

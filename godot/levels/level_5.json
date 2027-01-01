@@ -12,7 +12,7 @@
 		"woods": [[1.55, -0.4, 2], [0.55, -1.5, 2], [1.1, 1.2, 2], [3.4, -0.6, 3], [0.1, 0.72, 1], [-2.2, 0.4, 3]]
 	},
 	"rocks": [[-0.5, -0.45]],
-	"stock": {"plank": 26, "stone": 20, "water": 10, "food": 12},
+	"stock": {"plank": 26, "stone": 20, "water": 10, "food": 12, "metal": 20},
 	"start": ["well", "woodcutter"],
 	"allowed": [
 		"house", "lab", "outpost", "barracks", "wall", "bridge", "grower", "mine", "smelter",
@@ -21,8 +21,8 @@
 	"par": 1800,
 	"losses": 8,
 	"briefing": [
-		{"icon": "woodcutter", "text": "Every mushroom you cut makes the Inkcaps angrier"},
-		{"icon": "grower", "text": "Every mushroom you plant calms them"},
+		{"icon": "grower", "text": "Cutting mushrooms angers the Inkcaps, planting calms them"},
+		{"icon": "mine", "text": "Ore lies only in their land. Until then your metal has to last"},
 		{"icon": "keep", "text": "Goal: take their Great Hall or make peace"}
 	],
 	"guide": "ink",
@@ -37,7 +37,7 @@
 	"border": 6,
 	"captain": true,
 	"camps": [
-		{"at": [1.55, -0.4], "ink": true, "guards": ["hopper", "shield", "thrower", "hopper"], "loot": {"plank": 6, "food": 4}},
+		{"at": [1.55, -0.4], "ink": true, "ore": true, "guards": ["hopper", "shield", "thrower"], "loot": {"plank": 6, "metal": 6}},
 		{"at": [0.55, -1.5], "ink": true, "guards": ["thrower", "hopper", "shield", "hopper", "thrower"], "loot": {"metal": 4, "food": 4}},
 		{"at": [1.1, 1.2], "ink": true, "guards": ["shield", "hopper", "thrower", "shield", "hopper"], "loot": {"metal": 4, "plank": 6}},
 		{"at": [3.4, -0.6], "ink": true, "last": true, "guards": ["shield", "hopper", "thrower", "hopper", "shield", "thrower", "hopper", "shield", "thrower"], "loot": {"metal": 8}}
@@ -51,15 +51,15 @@
 		},
 		{
 			"title": "The envoy",
-			"text": "The Inkcaps watch what you do. Arm the village and keep the woods alive: an angry neighbour storms your posts and keeps what falls.",
-			"goal": {"buildings": {"mine": 1, "smelter": 1, "barracks": 1}},
+			"text": "The Inkcaps watch what you do, and the only ore lies in their land. Save your metal and keep the woods alive: an angry neighbour storms your posts and keeps what falls.",
+			"goal": {"buildings": {"barracks": 1, "outpost": 4}},
 			"waves": [{"at": 110, "count": 6, "heavy": 1}, {"at": 220, "count": 8, "heavy": 1}, {"at": 330, "count": 9, "heavy": 2}]
 		},
 		{
 			"title": "War or peace",
-			"text": "You decide. Take their posts one by one and then the Great Hall. Or bring gifts, plant mushrooms and offer a pact: then their posts help you against the Baron.",
-			"gift": {"metal": 6, "warriors": 4},
-			"goal": {"inkwood": 1},
+			"text": "You decide. Take the post at the ore, then the others and the Great Hall. Or bring gifts: after two you may dig, and with a pact their posts help you against the Baron.",
+			"gift": {"metal": 12, "warriors": 6},
+			"goal": {"buildings": {"mine": 1, "smelter": 1}, "inkwood": 1},
 			"waves": [
 				{"at": 150, "count": 9, "heavy": 2}, {"at": 270, "count": 11, "heavy": 3},
 				{"at": 390, "count": 12, "heavy": 3}, {"at": 510, "count": 13, "heavy": 4},

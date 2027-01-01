@@ -103,6 +103,8 @@ const PROBLEMS := {
 	"no room for its flag": "No room for its flag",
 	"needs forest nearby": "Too far from the mushroom forest",
 	"needs rock nearby": "Too far from the rocks",
+	"needs ore nearby": "Too far from the ore",
+	"ink ore": "This ore belongs to the Inkcaps",
 	"needs lake nearby": "Too far from the lake",
 	"needs vein nearby": "Too far from the glowing rock",
 	"needs spring nearby": "Only on a hot spring",

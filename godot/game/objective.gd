@@ -99,13 +99,57 @@ static func _chapter_build(level: Level, guide: Tutorial, task: Dictionary) -> D
 		return _out("wait", Lang.t("Wait: %s") % Lang.t(Names.BUILDINGS[key]), -1)
 	if guide is FrostGuide and guide.suggest(key) == -1:
 		return _no_room(guide, key)
-	if guide != null and Economy.TYPES[key].get("needs_terrain", -1) == Planet.Terrain.VEIN and guide.suggest(key) == -1:
-		return _out("wait", Lang.t("No room for: %s. Tear something down") % Lang.t(Names.BUILDINGS[key]),
-				_beside_the_vein(level), "")
+	var far := guide.out_of_reach(key) if guide != null and int(task["have"]) == 0 else -1
+	if far != -1:
+		return _reach(level, guide, key, far)
+	if guide != null and key != "outpost" and key in level.allowed and guide.suggest(key) == -1:
+		return _crowded(level, guide, key)
 	var text := Lang.t("Build: %s") % Lang.t(Names.BUILDINGS[key])
 	if int(task["need"]) > 1:
 		text += " (%d/%d)" % [task["have"], task["need"]]
 	return _out("build", text, _place_for(level, guide, key), key)
+
+
+## What a `type` lives from lies beyond the border, at `far`.
+static func _reach(level: Level, guide: Tutorial, type: String, far: int) -> Dictionary:
+	var ink := level.eco.ink
+	if ink != null and ink.land().has(far):
+		if ink.course == "peace":
+			return _out("ink", Lang.t("Gifts open the way to the ore: %d/%d") % [ink.gifts, Inkfolk.WELCOME], ink.hall()["tile"])
+		if ink.course == "war" and level.army.at_home() == 0 and level.army.squads.is_empty():
+			return _camps(level, guide)
+		return _out("army", Lang.t("Ore lies in their land: take the post or bring gifts") if ink.course == "" \
+				else Lang.t("Take the post at the ore"), ink.ore_post().get("tile", far))
+	var post := guide.suggest("outpost")
+	if post == -1 and ink != null and ink.course == "war":
+		return _storm(level, guide)
+	var coming := _coming_post(level)
+	if not coming.is_empty():
+		return _wait_for(coming)
+	var text := Lang.t("Widen the border towards the ore: Watch Post") if type == "mine" \
+			else Lang.t("Widen the border towards the uranium: Watch Post")
+	return _out("build", text, post, "outpost") if post != -1 else _crowded(level, guide, type)
+
+
+static func _coming_post(level: Level) -> Dictionary:
+	for b in level.eco.buildings:
+		if b["type"] == "outpost" and b["state"] == Economy.State.CONSTRUCTION:
+			return b
+	return {}
+
+
+## Nothing is free for a `type` inside the border: more land, or one house less.
+static func _crowded(level: Level, guide: Tutorial, type: String) -> Dictionary:
+	var name := Lang.t(Names.BUILDINGS[type])
+	var coming := _coming_post(level)
+	if not coming.is_empty():
+		return _wait_for(coming)
+	if type == "pit" and _in_the_way(level) != -1:
+		return _out("wait", Lang.t("No room for: %s. Tear something down") % name, _in_the_way(level))
+	var post := guide.suggest("outpost")
+	if post != -1:
+		return _out("build", Lang.t("No room for: %s. Widen the border") % name, post, "outpost")
+	return _out("wait", Lang.t("No room for: %s. Tear something down") % name, -1)
 
 
 ## Warm ground is short on the moon: what makes more of it.
@@ -119,13 +163,13 @@ static func _no_room(guide: FrostGuide, type: String) -> Dictionary:
 	return _out("wait", Lang.t("No room for: %s. Tear something down") % Lang.t(Names.BUILDINGS[type]), -1)
 
 
-## A house of Bob's that stands in the way at the only uranium there is.
-static func _beside_the_vein(level: Level) -> int:
+## A house of Bob's that stands in the way at the only uranium there is, or -1.
+static func _in_the_way(level: Level) -> int:
 	var vein := Array(level.eco.planet.terrain).find(Planet.Terrain.VEIN)
 	for t in level.eco.planet.tiles_within(vein, 2) if vein != -1 else PackedInt32Array():
 		if level.eco.tile_use(t) == "building":
 			return t
-	return vein
+	return -1
 
 
 static func _place_for(level: Level, guide: Tutorial, type: String) -> int:
@@ -248,7 +292,7 @@ static func _nearest_ground(level: Level, type: String) -> int:
 	var best := home
 	var far := INF
 	for t in level.eco.planet.tile_count():
-		if Sites.FED_BY.get(type, -1) != level.eco.planet.terrain[t] or level.eco.cleared.has(t):
+		if not Land.feeds(level.eco, type, t):
 			continue
 		var gap := level.eco.planet.centers[t].distance_to(level.eco.planet.centers[home])
 		if gap < far:

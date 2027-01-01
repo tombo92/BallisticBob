@@ -17,6 +17,7 @@ var seed_value: int
 var theme := ""  ## how its mountains look, see Landscape and world/mountains.gd
 var river := {}  ## tile -> true: water that a bridge can span
 var fertile := {}  ## tile -> true: a valley floor, where things grow faster
+var ore := {}  ## tile -> true: rock with ore in it; while it is empty, every rock has some
 var frozen := {}  ## tile -> true: water under ice, which one can walk on (sim/frost.gd)
 ## Unit vectors, one per tile.
 var centers: PackedVector3Array = PackedVector3Array()

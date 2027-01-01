@@ -117,10 +117,10 @@ static func from_data(data: Dictionary) -> Level:
 	lv.eco.place_building("capsule", home, lv.eco.flag_for("capsule", home), true)
 	if data.has("lake"):
 		DemoLevel.add_lake(lv.eco.planet, home, int(data["lake"]))
-	if data.has("vein"):
-		DemoLevel.add_vein(lv.eco.planet, home, int(data["vein"]))
 	if data.has("landscape"):
 		Landscape.apply(lv.eco.planet, home, data["landscape"])
+	if data.has("vein"):
+		lv.eco.planet.terrain[Landscape.place(lv.eco.planet, home, data["vein"])] = Planet.Terrain.VEIN
 	for at: Array in data.get("rocks", []):
 		DemoLevel.add_rocks(lv.eco.planet, Landscape.place(lv.eco.planet, home, at))
 	if data.has("frost"):
@@ -169,6 +169,9 @@ static func from_data(data: Dictionary) -> Level:
 		lv.conquest = Conquest.new(lv.eco, lv.combat, data["foe"])
 	if data.has("camps"):
 		lv.army = Army.new(lv.eco, lv.combat, data["camps"])
+		for i in data["camps"].size():
+			if data["camps"][i].get("ore", false):
+				DemoLevel.add_ore(lv.eco.planet, lv.army.camps[i]["tile"], home)
 		lv.engines = data.get("engines", [])
 		if data.get("captain", false):
 			lv.army.captain = Captain.new(lv.eco)

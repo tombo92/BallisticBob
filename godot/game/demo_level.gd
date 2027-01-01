@@ -11,6 +11,7 @@ const LAKE := 5  ## steps from the capsule to the middle of the lake
 const START_STOCK := {Economy.Ware.PLANK: 14, Economy.Ware.STONE: 6}
 ## Order matters: each building is linked by road to the nearest flag that
 ## already exists. The capsule is placed separately.
+const ORE_TILES := 4  ## rocks with ore in a place a level names
 const DETOUR := 7  ## no house where the road to it would be longer
 const BUILD_ORDER := ["woodcutter", "dryer", "quarry", "sawmill", "outpost"]
 
@@ -76,26 +77,28 @@ static func add_lake(planet: Planet, home: int, far: int) -> int:
 	return best
 
 
-## Uranium shines through the rock nearest to `far` steps from the capsule. Where it
-## lies there is meadow close by, so somebody can dig for it.
-static func add_vein(planet: Planet, home: int, far: int) -> int:
-	var seen := planet.tiles_within(home, far - 1)
-	for r in range(far, 9):
-		for t in planet.tiles_within(home, r):
-			if t in seen or planet.terrain[t] != Planet.Terrain.ROCK:
-				continue
-			var room := Array(planet.neighbours[t]).filter(func(n: int) -> bool: return planet.is_buildable(n)).size()
-			if room >= 2:
-				planet.terrain[t] = Planet.Terrain.VEIN
-				return t
-	return -1
-
-
 ## A few rocks together on the meadow around `near`, for a mine.
 static func add_rocks(planet: Planet, near: int) -> void:
 	for t in planet.tiles_within(near, 1):
 		if planet.is_buildable(t):
 			planet.terrain[t] = Planet.Terrain.ROCK
+
+
+## Rocks with ore in them behind the camp on `camp`, as seen from `home`. Mines work only
+## at such rocks then.
+static func add_ore(planet: Planet, camp: int, home: int) -> void:
+	var ground := Array(planet.tiles_within(camp, 2)).filter(func(t: int) -> bool:
+		return t != camp and planet.terrain[t] in [Planet.Terrain.MEADOW, Planet.Terrain.ROCK, Planet.Terrain.FOREST])
+	var middle := planet.centers[home]
+	ground.sort_custom(func(a: int, b: int) -> bool:
+		return planet.centers[a].distance_to(middle) > planet.centers[b].distance_to(middle))
+	for t: int in ground.slice(0, ORE_TILES):
+		planet.terrain[t] = Planet.Terrain.ROCK
+		planet.ore[t] = true
+	# The Inkcaps have trodden a path through the woods, wide enough for a road.
+	for t in Array(planet.way(home, camp)) + Array(planet.tiles_within(camp, 1)):
+		if not planet.ore.has(t) and planet.terrain[t] in [Planet.Terrain.FOREST, Planet.Terrain.ROCK]:
+			planet.terrain[t] = Planet.Terrain.MEADOW
 
 
 ## Hot water comes up on the meadow nearest to `near` with room for a house beside it.

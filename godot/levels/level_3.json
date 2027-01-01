@@ -1,7 +1,7 @@
 {
 	"id": 3,
 	"title": "Tower by Tower",
-	"intro": "The old valley lies under Fizzer tar. You move on to a clean one with a pump and a cutter. Above it hangs their planet: this time we fly to them!",
+	"intro": "The old valley lies under Fizzer tar. You move on to a clean one with a pump and a cutter. The uranium glows far out, beyond your border. Above it all hangs their planet: this time we fly to them!",
 	"planet": {
 		"frequency": 7,
 		"seed": 4
@@ -95,11 +95,11 @@
 		},
 		{
 			"icon": "reactor",
-			"text": "Uranium gives the power to break the fortress's shield"
+			"text": "Uranium breaks the fortress's shield, but it lies far beyond your border"
 		},
 		{
 			"icon": "keep",
-			"text": "Goal: take the fortress in five chapters"
+			"text": "Goal: take the fortress in four chapters"
 		}
 	],
 	"council": {
@@ -113,7 +113,7 @@
 	"crew": {"carrier": 30, "builder": 4, "cleaner": 1},
 	"warriors": 18,
 	"cap": 120,
-	"vein": 4,
+	"vein": [-0.89, -0.44, -0.12],
 	"after": {
 		"enricher": [
 			"pit"
@@ -185,7 +185,7 @@
 		},
 		{
 			"title": "Uranium",
-			"text": "The fortress shield only breaks with power. Dig uranium, enrich it and light a reactor.",
+			"text": "The fortress shield only breaks with power. Push your watch posts out to the uranium, enrich it and light a reactor.",
 			"goal": {
 				"buildings": {
 					"pit": 1,

@@ -38,6 +38,8 @@ func step() -> Dictionary:
 ## What is still missing on the way to the first fitted post: "mine",
 ## "smelter", "fit" or "" for nothing to do right now.
 func _metal_step() -> String:
+	if out_of_reach("mine") != -1:
+		return ""
 	for type in ["mine", "smelter"]:
 		if level.count_placed(type) == 0:
 			return type

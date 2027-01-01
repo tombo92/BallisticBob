@@ -229,16 +229,25 @@ func placement_problem(type: String, tile: int, flag_tile: int) -> String:
 	elif not flags.has(flag_tile) and not can_place_flag(flag_tile):
 		problem = "no room for its flag"
 	else:
-		problem = _terrain_problem(TYPES[type], tile)
+		problem = _terrain_problem(type, tile)
 	return problem
 
 
-func _terrain_problem(spec: Dictionary, tile: int) -> String:
+func _terrain_problem(type: String, tile: int) -> String:
+	var spec: Dictionary = TYPES[type]
 	if not spec.has("needs_terrain"):
 		return ""
+	var theirs := false
 	for t in planet.tiles_within(tile, spec["reach"]):
+		if type in Sites.FED_BY and not Land.feeds(self, type, t):
+			continue
+		if type == "mine" and ink != null and ink.land().has(t):
+			theirs = theirs or planet.ore.has(t)
+			continue
 		if planet.terrain[t] == spec["needs_terrain"] and not cleared.has(t) and not planet.frozen.has(t):
 			return ""
+	if type == "mine" and not planet.ore.is_empty():
+		return "ink ore" if theirs else "needs ore nearby"
 	return "needs %s nearby" % Planet.TERRAIN_NAMES[spec["needs_terrain"]]
 
 
@@ -376,7 +385,7 @@ func site_problem(type: String, tile: int) -> String:
 	var ground := _land_problem(type, tile)
 	if ground != "":
 		return ground
-	var terrain := _terrain_problem(TYPES[type], tile)
+	var terrain := _terrain_problem(type, tile)
 	if terrain != "":
 		return terrain
 	if sites.fit(tile, planet.centers[tile]) == Vector3.ZERO:

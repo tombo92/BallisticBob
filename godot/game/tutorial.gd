@@ -29,12 +29,13 @@ const WHY := {
 ## the very first house of a level.
 const OWN_CHOICE := ["house", "well", "hunter", "farm", "woodcutter", "dryer", "quarry", "sawmill", "mine",
 		"smelter", "pit", "enricher", "stove"]
+const SCARCE := ["pit", "mine"]  ## may live from ground that a level puts beyond the border
 const LOOK_AT := 6  ## places it compares
 const FURTHER := 0.05  ## what each place further away costs
 
 var level: Level
 var _cache_key := ""
-var _cache_tile := -1
+var _cache := {}  ## what was asked -> tile, as long as nothing in the village changes
 
 
 func _init(lv: Level) -> void:
@@ -76,15 +77,26 @@ func left_to_player(type: String) -> bool:
 
 ## A free tile close to the capsule where `type` fits and has good neighbours, or -1.
 func suggest(type: String) -> int:
+	_refresh()
+	if not _cache.has(type):
+		_cache[type] = _frontier(towards()) if type == "outpost" and level.eco.border != null else _look_round(type)
+	return _cache[type]
+
+
+## Forgets what was found out as soon as something in the village is different.
+func _refresh() -> void:
 	var eco := level.eco
-	var key := "%s:%d:%d:%d:%d" % [type, eco.buildings.size(), eco.flags.size(), eco.roads.size(), eco.thaws]
-	if key == _cache_key:
-		return _cache_tile
-	_cache_key = key
-	_cache_tile = -1
-	if type == "outpost" and eco.border != null:
-		_cache_tile = _frontier()
-		return _cache_tile
+	var held := eco.border.tiles().size() if eco.border != null else 0
+	var theirs := eco.ink.land().size() if eco.ink != null else 0
+	var key := str([level.chapter, held, theirs, eco.buildings.size(), eco.flags.size(), eco.roads.size(), eco.thaws])
+	if key != _cache_key:
+		_cache_key = key
+		_cache.clear()
+
+
+func _look_round(type: String) -> int:
+	var eco := level.eco
+	var found := -1
 	var start := _start_for(type)
 	var seen := {start: true}
 	var queue := [start]
@@ -101,7 +113,7 @@ func suggest(type: String) -> int:
 			var worth := eco.sites.worth(type, eco.planet.centers[t]) - FURTHER * tried
 			if worth > best + 1e-6:
 				best = worth
-				_cache_tile = t
+				found = t
 			tried += 1
 			if tried == LOOK_AT:
 				break
@@ -111,18 +123,20 @@ func suggest(type: String) -> int:
 			if not seen.has(n):
 				seen[n] = true
 				queue.append(n)
-	return _cache_tile
+	return found
 
 
-## The uranium and the tiles round it: nothing else is advised there while the
-## level still wants its mine, for there may be no second vein.
+## Uranium, marked ore and the tiles round them: nothing else is advised there while
+## the level still wants the mine for it, for there may be no second place.
 func _kept_free(type: String) -> Dictionary:
 	var out := {}
-	if type != "pit" and "pit" in level.allowed and level.count_placed("pit") == 0:
-		var ground := level.eco.planet.terrain
-		for t in ground.size():
-			if ground[t] == Planet.Terrain.VEIN:
-				for n in level.eco.planet.tiles_within(t, Economy.TYPES["pit"]["reach"]):
+	for mine: String in SCARCE:
+		if type == mine or not mine in level.allowed or level.count_placed(mine) > 0 \
+				or (mine == "mine" and level.eco.planet.ore.is_empty()):
+			continue
+		for t in level.eco.planet.tile_count():
+			if Land.feeds(level.eco, mine, t):
+				for n in level.eco.planet.tiles_within(t, Economy.TYPES[mine]["reach"]):
 					out[n] = true
 	return out
 
@@ -144,8 +158,70 @@ func _start_for(type: String) -> int:
 	return best
 
 
-## Where a watch post wins the most new land, not too far from the village.
-func _frontier() -> int:
+## The nearest ground a `type` lives from if the village does not reach it yet, or -1.
+func out_of_reach(type: String) -> int:
+	var eco := level.eco
+	if eco.border == null or (type == "mine" and eco.planet.ore.is_empty()) or not type in SCARCE:
+		return -1
+	_refresh()
+	if not _cache.has("far " + type):
+		_cache["far " + type] = _far_ground(type)
+	return _cache["far " + type]
+
+
+func _far_ground(type: String) -> int:
+	var eco := level.eco
+	if suggest(type) != -1:
+		return -1
+	var held := eco.border.tiles()
+	var home := eco.planet.centers[eco.capsule()["tile"]]
+	var best := -1
+	for t in eco.planet.tile_count():
+		if not Land.feeds(eco, type, t):
+			continue
+		var room := Array(eco.planet.tiles_within(t, Economy.TYPES[type]["reach"]))
+		if room.any(func(n: int) -> bool: return held.has(n) and eco.tile_use(n) == "building"):
+			return -1  # the border is there, but a house is in the way
+		if best == -1 or eco.planet.centers[t].distance_to(home) < eco.planet.centers[best].distance_to(home):
+			best = t
+	return best
+
+
+## What the running chapter asks for and the border does not reach yet: where the next
+## watch post should lead, or -1. Land of the Inkcaps opens in other ways.
+func towards() -> int:
+	if level.chapter >= level.chapters.size():
+		return -1
+	for type: String in level.chapters[level.chapter]["goal"].get("buildings", {}):
+		if level.count_placed(type) == 0:
+			var tile := out_of_reach(type)
+			if tile != -1 and not (level.eco.ink != null and level.eco.ink.land().has(tile)):
+				return tile
+	return -1
+
+
+## How many tiles of open land lie between each tile and the ground round `goal`.
+func _ways_to(goal: int) -> Dictionary:
+	var out := {}
+	var queue := []
+	for t in level.eco.planet.tiles_within(goal, 2):
+		if Land.is_open(level.eco, t):
+			out[t] = 0.0
+			queue.append(t)
+	var head := 0
+	while head < queue.size():
+		var t: int = queue[head]
+		head += 1
+		for n in level.eco.planet.neighbours[t]:
+			if not out.has(n) and Land.is_open(level.eco, n):
+				out[n] = out[t] + 1.0
+				queue.append(n)
+	return out
+
+
+## Where a watch post wins the most new land, not too far from the village, or comes
+## closest to the tile `goal`.
+func _frontier(goal := -1) -> int:
 	var eco := level.eco
 	var held := eco.border.tiles()
 	var home := eco.planet.centers[eco.capsule()["tile"]]
@@ -154,12 +230,15 @@ func _frontier() -> int:
 	var sorted := held.keys()
 	sorted.sort()
 	var kept := _kept_free("outpost")
+	var steps := _ways_to(goal) if goal != -1 else {}
 	for t: int in sorted:
 		if kept.has(t) or eco.site_problem("outpost", t) != "":
 			continue
 		var gain := -eco.planet.centers[t].distance_to(home)
 		for n in eco.planet.tiles_within(t, Territory.POST_RADIUS):
 			gain += 0.1 * int(not held.has(n))
+		if goal != -1:
+			gain = -steps.get(t, INF)
 		if gain > most:
 			most = gain
 			best = t

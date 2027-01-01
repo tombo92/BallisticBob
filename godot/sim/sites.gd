@@ -219,7 +219,7 @@ func feeding(type: String, tile: int) -> int:
 	if not FED_BY.has(type):
 		return -1
 	for t in _eco.planet.tiles_within(tile, REACH):
-		found += int(_eco.planet.terrain[t] == FED_BY[type] and not _eco.cleared.has(t) and not _eco.planet.frozen.has(t))
+		found += int(Land.feeds(_eco, type, t) and not _eco.planet.frozen.has(t))
 	return mini(found, YIELD.size() - 1)
 
 
