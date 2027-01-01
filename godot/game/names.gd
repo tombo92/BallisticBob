@@ -28,6 +28,8 @@ const BUILDINGS := {
 	"bridge": "Bridge",
 	"cannon": "Cannon",
 	"shipyard": "Shipyard",
+	"stove": "Mushroom Stove",
+	"heatwell": "Heat Well",
 }
 
 const BUILDING_INFO := {
@@ -51,6 +53,8 @@ const BUILDING_INFO := {
 	"bridge": "A way over the river, for your people and for theirs",
 	"cannon": "Fires stone at the Fizzers' planet",
 	"shipyard": "Builds a ship for three Glimmers from three planks",
+	"stove": "Warms the ground two tiles around, burns dried stalks",
+	"heatwell": "Warms the ground three tiles around and needs no fuel",
 }
 
 const WARE_ICONS := ["log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel", "dried"]
@@ -65,7 +69,9 @@ const WARE_MANY := [
 	"dried stalks",
 ]
 
-const TERRAIN := ["Meadow", "Mushroom forest", "Rock", "Ice", "Lake", "Uranium rock", "Mountain", "Bridge"]
+const TERRAIN := [
+	"Meadow", "Mushroom forest", "Rock", "Ice", "Lake", "Uranium rock", "Mountain", "Bridge", "Hot spring",
+]
 
 ## Economy problem strings -> what the player reads.
 const PROBLEMS := {
@@ -82,6 +88,8 @@ const PROBLEMS := {
 	"needs rock nearby": "Too far from the rocks",
 	"needs lake nearby": "Too far from the lake",
 	"needs vein nearby": "Too far from the glowing rock",
+	"needs spring nearby": "Too far from a hot spring",
+	"frozen ground": "Frozen ground. Warm it first, with a stove close by.",
 	"needs mine first": "Build the ore mine first",
 	"needs pit first": "Build the uranium mine first",
 	"needs enricher first": "Build the centrifuge first",
@@ -157,7 +165,7 @@ const ROADS := ["Trail", "Dirt road", "Cobbled road", "Paved road"]
 const FEEDS := {
 	"woodcutter": "Mushrooms", "quarry": "Rocks", "mine": "Rocks", "well": "Lake", "pit": "Uranium",
 	"farm": "Meadow",
-	"hunter": "Mushrooms",
+	"hunter": "Mushrooms", "heatwell": "Hot spring",
 }
 
 const SHIP := [

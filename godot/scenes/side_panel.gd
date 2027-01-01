@@ -132,8 +132,7 @@ func open(at: int, point := Vector3.ZERO) -> void:
 	view.mark_tile(at)
 	view.marks.mark_area(PackedInt32Array())
 	# A river under the finger offers the bridge.
-	var river: bool = eco.planet.river.has(at) and eco.planet.terrain[at] == Planet.Terrain.LAKE \
-			and "bridge" in level.allowed
+	var river: bool = eco.planet.is_open_river(at) and "bridge" in level.allowed
 	if use == "" and (river or Land.is_open(eco, at)):
 		type = "bridge" if river else "" if type == "bridge" else type
 		_wish = point if point != Vector3.ZERO else eco.planet.centers[at]
@@ -160,13 +159,7 @@ func open(at: int, point := Vector3.ZERO) -> void:
 				_box.add_child(UiKit.action(Lang.t("Remove the road"), "trash", _remove_road))
 			_:
 				_start("close", Names.TERRAIN[eco.planet.terrain[at]])
-				var kind := eco.planet.terrain[at]
-				var how := Lang.t("Nothing can be built here. Tap a meadow.")
-				if kind == Planet.Terrain.FOREST:
-					how = Lang.t("A mushroom cutter nearby clears this in time. Then you can build here.")
-				elif kind == Planet.Terrain.ROCK:
-					how = Lang.t("A quarry or mine nearby clears this in time. Then you can build here.")
-				_box.add_child(UiKit.paragraph(how, INNER))
+				_box.add_child(UiKit.paragraph(HouseTalk.ground(eco, at), INNER))
 				if PostBox.fits(self.level, at):
 					_box.add_child(PostBox.new(self.level.army, at, INNER, open.bind(at)))
 	visible = true
@@ -858,10 +851,8 @@ static func holds_text(eco: Economy, b: Dictionary) -> String:
 static func status_text(eco: Economy, b: Dictionary) -> String:
 	if b["state"] == Economy.State.CONSTRUCTION:
 		return _site_text(eco, b)
-	if not Craft.is_manned(eco, b):
-		if b["type"] == "outpost" and eco.garrison != null:
-			return Lang.t("No warrior inside. Until one comes the post does nothing")
-		return _lesson_text(b)
+	if HouseTalk.warmth(eco, b) != "" or not Craft.is_manned(eco, b):
+		return HouseTalk.rest(eco, b)
 	if b.get("paused", false):
 		return Lang.t("Paused: it uses nothing and makes nothing")
 	var spec: Dictionary = Economy.TYPES[b["type"]]
@@ -902,17 +893,6 @@ static func _maker_text(eco: Economy, b: Dictionary, spec: Dictionary) -> String
 	if (eco.flags[b["flag"]] as Array).size() >= Economy.FLAG_CAPACITY - Economy.MAKER_LEAVES:
 		return Lang.t("The flag is full, the carriers can't keep up")
 	return Lang.t("Working. So far ") + Names.count(spec["output"], b["produced"])
-
-
-## Nobody works here yet, or somebody is still learning how.
-static func _lesson_text(b: Dictionary) -> String:
-	if b["type"] == "outpost":
-		if b["skill"] < 0.0:
-			return Lang.t("Empty: a warrior needs a free Glimmer and a portion of food")
-		return Lang.t("A Glimmer is training as a warrior. Until then the post does nothing")
-	if b["skill"] < 0.0:
-		return Lang.t("Waiting for a free Glimmer. New ones come when there is enough water and food")
-	return Lang.t("A Glimmer is learning this job: ") + Lang.t(People.JOBS[b["type"]])
 
 
 ## What a cannon or a shipyard is up to.

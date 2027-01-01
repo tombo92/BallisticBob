@@ -182,6 +182,15 @@ deterministic (`test_combat_is_deterministic`).
 - **Shooting.** A finished watch post with a trained guard hits the nearest Rauscher within
   3 tiles every 1.2 s; the capsule does the same, weaker (2 tiles, 2 s). A
   Rauscher takes 3 hits.
+- **Frost** (`sim/frost.gd`, only where a level has `"frost"`). The ship, stoves
+  and heat wells warm tiles around them; houses need warm ground, and one that
+  gets cold rests. `Planet.frozen` holds the water under ice: it stays `LAKE`
+  in `terrain` but can be walked on, and thaws into a moat. Groups of Glimmers
+  in the ice join once their tile is warm. `Economy.thaws` counts up with every
+  change, for whoever caches ways or places. `world/snow.gd` keeps the snow as
+  one small picture of the planet that the shaders of ground, water and plants
+  read, so a thaw rebuilds no mesh. Level 4 uses it and stays locked
+  (`Level.COUNT`) until its last chapter is there.
 - **Garrisons** (`sim/garrison.gd`). Warriors walk from the ship to the posts by
   themselves until each has the strength the player wants (`want()`), and two
   stay behind as a reserve. At the walls each warrior outside takes on one

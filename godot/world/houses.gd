@@ -121,6 +121,8 @@ static func body(type: String, way := "") -> ArrayMesh:
 			"outpost": _outpost(s)
 			"barracks": _barracks(s)
 			"wall": _wall(s)
+			"stove": Warmth.stove(s)
+			"heatwell": Warmth.heatwell(s)
 			"bridge": _bridge_start(s)
 			"house": _cottage(s, Vector3(-0.1, 0, -0.1), 1.0, Paint.RED)
 			"cannon": _cannon(s)

@@ -91,6 +91,16 @@ static func add_vein(planet: Planet, home: int, far: int) -> int:
 	return -1
 
 
+## Hot water comes up on the meadow nearest to `near` with room for a house beside it.
+static func add_spring(planet: Planet, near: int) -> int:
+	for t in planet.tiles_within(near, 4):
+		var room := Array(planet.neighbours[t]).filter(func(n: int) -> bool: return planet.is_buildable(n)).size()
+		if planet.is_buildable(t) and room >= 4:
+			planet.terrain[t] = Planet.Terrain.SPRING
+			return t
+	return -1
+
+
 ## Places `type` on the free tile closest to `near` that works for it and can
 ## be reached by road, and links its flag to the nearest existing flag.
 static func place_near(eco: Economy, type: String, near: int) -> int:

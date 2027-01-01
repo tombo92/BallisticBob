@@ -68,11 +68,15 @@ const PAGES := [
 	{"id": "conquest", "level": 3, "title": "Tower by tower",
 		"text": "Cannons break the shields, ships carry your Glimmers across. A captured tower is yours and opens " \
 				+ "the way to the next."},
+	{"id": "frost", "level": 4, "title": "The cold and the fire",
+		"text": "Nothing stands on frozen ground. Every stove warms two tiles around it, as long as carriers bring " \
+				+ "dried stalks; a heat well warms three and lives from hot water of the deep. Ice floats on " \
+				+ "water and carries everybody, Fizzers too. Thaw a river and it stops them."},
 ]
 ## Buildings and steps that share a page.
 const SAME := {
 	"smelter": "mine", "pit": "reactor", "enricher": "reactor", "wall": "outpost", "barracks": "army",
-	"cannon": "conquest",
+	"cannon": "conquest", "stove": "frost", "heatwell": "frost",
 	"shipyard": "conquest",
 }
 

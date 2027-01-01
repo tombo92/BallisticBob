@@ -41,7 +41,7 @@ static func _build(ground: PlanetGround) -> ArrayMesh:
 				if not index.has(key):
 					index[key] = points.size()
 					points.append(dir * LEVEL)
-					var depth := LEVEL - ground.height_at(dir, planet.triangles[first])
+					var depth := LEVEL - ground.bed_at(dir, planet.triangles[first])
 					marks.append(Vector2(depth / DEEP, 0.0))
 				row.append(index[key])
 			rows.append(row)

@@ -1,0 +1,53 @@
+class_name HouseTalk
+extends RefCounted
+## Lines of the side panel on houses and ground that need more than a word.
+
+
+## Why `b` does nothing: the cold, or nobody is there.
+static func rest(eco: Economy, b: Dictionary) -> String:
+	if warmth(eco, b) != "":
+		return warmth(eco, b)
+	if b["type"] == "outpost" and eco.garrison != null:
+		return Lang.t("No warrior inside. Until one comes the post does nothing")
+	return lesson(b)
+
+
+## Nobody works here yet, or somebody is still learning how.
+static func lesson(b: Dictionary) -> String:
+	if b["type"] == "outpost":
+		if b["skill"] < 0.0:
+			return Lang.t("Empty: a warrior needs a free Glimmer and a portion of food")
+		return Lang.t("A Glimmer is training as a warrior. Until then the post does nothing")
+	if b["skill"] < 0.0:
+		return Lang.t("Waiting for a free Glimmer. New ones come when there is enough water and food")
+	return Lang.t("A Glimmer is learning this job: ") + Lang.t(People.JOBS[b["type"]])
+
+
+## Whether the house is too cold, and how long a stove still keeps the frost away; or "".
+static func warmth(eco: Economy, b: Dictionary) -> String:
+	if eco.frost == null or b["state"] != Economy.State.ACTIVE:
+		return ""
+	if b["type"] == "stove":
+		var left := Frost.freezes_in(b)
+		if left < 0.0:
+			return Lang.t("Burning. Fuel in reserve: %d") % b["stock"][Economy.Ware.DRIED]
+		if left == 0.0:
+			return Lang.t("Cold: it waits for dried stalks")
+		return Lang.t("Out of fuel! The ground freezes in %s") % Names.clock(left)
+	return "" if eco.frost.warm(b["tile"]) else Lang.t("Too cold to work. A stove close by has to burn")
+
+
+## What can be done with ground where nothing can be built.
+static func ground(eco: Economy, tile: int) -> String:
+	var kind := eco.planet.terrain[tile]
+	if eco.frost != null and not eco.frost.asleep_at(tile).is_empty():
+		return Lang.t("%d Glimmers sit in the ice. Bring warmth here and they join you.") % eco.frost.asleep_at(tile)["count"]
+	if eco.planet.frozen.has(tile):
+		return Lang.t("Frozen water. Fizzers walk over it. Where it is warm it thaws and stops them.")
+	if kind == Planet.Terrain.SPRING:
+		return Lang.t("Hot water from the deep. A heat well beside it warms the ground without fuel.")
+	if kind == Planet.Terrain.FOREST:
+		return Lang.t("A mushroom cutter nearby clears this in time. Then you can build here.")
+	if kind == Planet.Terrain.ROCK:
+		return Lang.t("A quarry or mine nearby clears this in time. Then you can build here.")
+	return Lang.t("Nothing can be built here. Tap a meadow.")

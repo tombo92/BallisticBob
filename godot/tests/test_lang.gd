@@ -30,8 +30,9 @@ func _all_texts() -> Dictionary:
 	for script: Script in shown:
 		_texts(script.get_script_constant_map().values().filter(func(v: Variant) -> bool:
 			return v is Array or v is Dictionary), out)
-	for n in Level.COUNT:
-		var json: JSON = load(Level.path_for(n + 1))
+	# Also those that wait for their last chapter and cannot be chosen yet.
+	for file in DirAccess.get_files_at("res://levels"):
+		var json: JSON = load("res://levels".path_join(file))
 		_texts(json.data, out)
 	var call := RegEx.create_from_string("Lang\\.t\\(\"((?:[^\"\\\\]|\\\\.)*)\"")
 	for folder: String in SOURCES:

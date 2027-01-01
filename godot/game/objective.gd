@@ -38,8 +38,8 @@ static func _chapter(level: Level, guide: Tutorial) -> Dictionary:
 	match task["kind"]:
 		"buildings":
 			return _chapter_build(level, guide, task)
-		"camps":
-			return _camps(level)
+		"camps", "freed":
+			return _camps(level) if task["kind"] == "camps" else _thaw(level, task)
 		"forts":
 			return _out("conquer", Lang.t("Capture the towers: %d/%d") % [task["have"], task["need"]], -1)
 		"store":
@@ -48,6 +48,19 @@ static func _chapter(level: Level, guide: Tutorial) -> Dictionary:
 			return _out("wait", text, level.eco.capsule()["tile"])
 	return _out("waves", Lang.t("Survive the attacks: %d/%d") % [task["have"], task["need"]],
 			level.combat.landing_tile)
+
+
+## The nearest Glimmers in the ice.
+static func _thaw(level: Level, task: Dictionary) -> Dictionary:
+	var home := level.eco.planet.centers[level.eco.capsule()["tile"]]
+	var best := -1
+	for s in level.eco.frost.sleepers:
+		var gap := home.distance_to(level.eco.planet.centers[s["tile"]])
+		if not s["freed"] and (best == -1 or gap < home.distance_to(level.eco.planet.centers[best])):
+			best = s["tile"]
+	if not level.eco.frost.in_reach(best):
+		return _out("build", Lang.t("Widen the border towards the ice: Watch Post"), best, "outpost")
+	return _out("thaw", Lang.t("Thaw the Glimmers in the ice: %d/%d") % [task["have"], task["need"]], best, "stove")
 
 
 static func _chapter_build(level: Level, guide: Tutorial, task: Dictionary) -> Dictionary:

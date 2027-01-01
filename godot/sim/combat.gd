@@ -151,8 +151,10 @@ func attack_path() -> PackedInt32Array:
 	return _walk_path(landing_tile)
 
 
-## Tiles a building of `type` on `tile` can shoot at (empty for non-shooters).
+## Tiles a building of `type` on `tile` can shoot at, or warm (empty for all others).
 func reach_of(type: String, tile: int) -> PackedInt32Array:
+	if Frost.REACH.has(type):
+		return eco.planet.tiles_within(tile, Frost.REACH[type])
 	if not SHOOTERS.has(type):
 		return PackedInt32Array()
 	return eco.planet.tiles_within(tile, _reach(type))
@@ -289,7 +291,7 @@ func _count_steps() -> void:
 		if b["state"] != Economy.State.DESTROYED:
 			standing[b["tile"]] = b["type"]
 			opened += int(b["type"] == "bridge" and b["state"] == Economy.State.ACTIVE)
-	var now := [standing, opened, eco.bridged].hash()
+	var now := [standing, opened, eco.bridged, eco.thaws].hash()
 	if now == _steps_for:
 		return
 	_steps_for = now

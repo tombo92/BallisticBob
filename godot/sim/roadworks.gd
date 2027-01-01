@@ -235,3 +235,26 @@ static func drop_flag(eco: Economy, tile: int) -> void:
 	eco.flags.erase(tile)
 	eco.sites.clear(tile)
 	eco._routes_dirty = true
+
+
+## The first flag of the ship's network that a walk over free tiles from `flag`
+## comes to, not leading over `taken`.
+static func nearest_flag(eco: Economy, flag: int, taken := -1) -> int:
+	var seen := {flag: true, taken: true}
+	var queue := [flag]
+	var head := 0
+	while head < queue.size():
+		var ns := Array(eco.planet.neighbours[queue[head]])
+		head += 1
+		ns.sort()
+		for n in ns:
+			if seen.has(n):
+				continue
+			seen[n] = true
+			if eco.flags.has(n):
+				if eco._on_network(n):
+					return n
+				continue
+			if is_free(eco, n):
+				queue.append(n)
+	return -1

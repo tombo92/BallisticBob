@@ -168,7 +168,7 @@ func _cards_and_panel_fit_a_phone() -> void:
 	var host := SubViewport.new()
 	host.size = Vector2i(741, 417)  # 667x375 points with the phone text scale
 	tree.root.add_child(host)
-	for n in Level.COUNT:
+	for n in DirAccess.get_files_at("res://levels").size():  # also those still locked
 		var lv := Level.load_level(n + 1)
 		var view := PlanetView.new()
 		view.show_level(lv)
@@ -196,7 +196,8 @@ func _cards_and_panel_fit_a_phone() -> void:
 			for b: Button in ui.cards.find_children("*", "Button", true, false):
 				var text := b.get_child(0) as Control
 				check(text.get_combined_minimum_size().y + 18.0 <= b.size.y, "%s: its text fits" % b.name)
-		lv.choose(Ideas.offers(n + 1)[0])
+		if not Ideas.offers(n + 1).is_empty():
+			lv.choose(Ideas.offers(n + 1)[0])
 		for result in ["won", "lost"]:
 			lv.result = result
 			ui.cards.show_result()
@@ -237,7 +238,7 @@ func _the_stock_leaves_room_on_a_phone() -> void:
 	var host := SubViewport.new()
 	host.size = Vector2i(741, 417)
 	tree.root.add_child(host)
-	for n in Level.COUNT:
+	for n in DirAccess.get_files_at("res://levels").size():  # also those still locked
 		var lv := Level.load_level(n + 1)
 		for w in [Economy.Ware.PLANK, Economy.Ware.STONE, Economy.Ware.METAL]:
 			lv.eco.capsule()["stock"][w] = 60
@@ -286,7 +287,7 @@ func test_every_icon_draws() -> void:
 			icon.queue_free()
 	for type in Economy.TYPES:
 		check(type in IconArt.NAMES, "%s has an icon" % type)
-	for n in Level.COUNT:
+	for n in DirAccess.get_files_at("res://levels").size():  # also those still locked
 		for part in Level.load_level(n + 1).briefing:
 			check(part["icon"] in IconArt.NAMES, "briefing icon %s exists" % part["icon"])
 

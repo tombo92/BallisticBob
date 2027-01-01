@@ -12,7 +12,7 @@ const NAMES := [
 	"log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel", "dried",
 	"mine", "smelter", "pit", "enricher", "reactor", "power", "field", "plate", "twin",
 	"capsule", "woodcutter", "dryer", "sawmill", "quarry", "well", "hunter", "farm", "outpost", "barracks",
-			"house", "wall", "cannon", "shipyard", "bridge",
+			"house", "wall", "cannon", "shipyard", "bridge", "stove", "heatwell",
 	"tower", "keep", "shield", "foe", "ship", "glimmer",
 	"bob", "hand", "film", "home", "chart", "pause", "play", "close", "star", "wave", "path", "tap", "flag", "road",
 	"clock", "hammer", "trash", "sound", "mute", "lock", "check", "retry", "heart", "book",

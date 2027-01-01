@@ -3,6 +3,9 @@
 // 0 for stones and ice. With LEAFY it also shows leaves and needles that are
 // cut out of a picture (UV2.x from 10 on).
 #include "res://world/bump.gdshaderinc"
+#include "res://world/snow.gdshaderinc"
+uniform mat3 to_planet = mat3(1.0);
+varying float white;  // snow on this plant
 
 uniform vec3 sky = vec3(0.45, 0.6, 1.0);
 uniform float sway = 0.16;
@@ -24,6 +27,7 @@ void vertex() {
 	float h = max(VERTEX.y, 0.0) * root.b;
 	VERTEX.x += sin(beat) * h * sway * gust;
 	VERTEX.z += cos(beat * 0.8) * h * sway * 0.6 * gust;
+	white = snowy > 0.5 ? snow_at(normalize(to_planet * MODEL_MATRIX[3].xyz)) : 0.0;
 	layer = floor(UV2.x + 0.5);
 	much = UV2.y;
 	// No two plants of one kind have quite the same green.
@@ -58,6 +62,8 @@ void fragment() {
 		// Moss and snow lie where rain falls on a stone.
 		paint = mix(paint, mossy, mossy_much * smoothstep(0.74, 0.9, open + 0.25 * (texture(grain, vec3(UV * 0.6, 7.0)).r - 0.5)));
 	}
+	paint = mix(paint, vec3(0.86, 0.92, 1.0), white * (leaf > 0.5 ? 0.72 : smoothstep(0.35, 0.75, open)));
+	glow *= 1.0 - 0.5 * white;
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	ALBEDO = paint;
 	AO = 0.35 + 0.65 * open;

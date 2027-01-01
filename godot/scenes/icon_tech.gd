@@ -8,14 +8,14 @@ const BRICK := Color(0.8, 0.46, 0.36)
 const FIRE := Color(1.0, 0.66, 0.25)
 
 const NAMES := ["ore", "metal", "uranium", "fuel", "mine", "smelter", "pit", "enricher", "reactor", "power", "field",
-	"plate", "twin"]
+	"plate", "twin", "stove", "heatwell"]
 
 
 static func draw(p: IconArt.Pen, name: String) -> void:
 	match name:
 		"ore", "metal", "uranium", "fuel":
 			_ware(p, name)
-		"mine", "smelter", "pit", "enricher", "reactor":
+		"mine", "smelter", "pit", "enricher", "reactor", "stove", "heatwell":
 			_house(p, name)
 		_:
 			_power(p, name)
@@ -67,6 +67,18 @@ static func _house(p: IconArt.Pen, name: String) -> void:
 				0.85]), BRICK)
 			p.solid(IconArt.Pen.dome(Vector2(0, 0.85), 0.36, 0.7), FIRE)
 			p.dot(Vector2(0, 0.62), 0.15, Color(1.0, 0.93, 0.6))
+		"stove":
+			p.solid(_points([-0.14, -0.1, -0.14, -0.7, 0.14, -0.7, 0.14, -0.1]), Palette.MUSHROOM_STEM)
+			p.solid(IconArt.Pen.dome(Vector2(0, -0.5), 0.52, 0.45), Palette.WARES[0])
+			p.solid(IconArt.Pen.dome(Vector2(0, 0.85), 0.78, 1.05), BRICK)
+			p.solid(IconArt.Pen.dome(Vector2(0, 0.85), 0.38, 0.6), FIRE)
+			p.dot(Vector2(0, 0.66), 0.14, Color(1.0, 0.93, 0.6))
+		"heatwell":
+			p.solid(IconArt.Pen.capsule(Vector2(0.0, -0.1), Vector2(0.0, 0.5), 0.16), BRICK)
+			p.line([Vector2(-0.55, 0.5), Vector2(-0.1, -0.42), Vector2(0.1, -0.42), Vector2(0.55, 0.5)], 0.13, Palette.WOOD)
+			p.solid(_points([-0.85, 0.42, 0.85, 0.42, 0.68, 0.88, -0.68, 0.88]), Palette.STONE)
+			for spot in [Vector3(-0.2, -0.66, 0.17), Vector3(0.14, -0.78, 0.2)]:
+				p.dot(Vector2(spot.x, spot.y), spot.z, Color.WHITE)
 		"pit":
 			p.solid(_points([-0.9, 0.85, -0.55, 0.4, 0.5, 0.4, 0.9, 0.85]), Palette.STONE)
 			p.line([Vector2(-0.5, 0.5), Vector2(-0.1, -0.85)], 0.13, Palette.METAL)

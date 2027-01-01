@@ -7,6 +7,7 @@ uniform vec3 sky = vec3(0.45, 0.6, 1.0);
 uniform vec3 shallow = vec3(0.36, 0.9, 0.82);
 uniform vec3 middle = vec3(0.06, 0.66, 0.72);
 uniform vec3 deep = vec3(0.02, 0.34, 0.54);
+#include "res://world/snow.gdshaderinc"
 varying vec3 at;
 varying vec3 up;
 
@@ -14,7 +15,7 @@ void vertex() {
 	at = VERTEX;
 	up = normalize(VERTEX);
 	float swell = sin(dot(at, vec3(41.0, 23.0, 37.0)) + TIME * 1.3) + sin(dot(at, vec3(-29.0, 47.0, 31.0)) - TIME * 1.7);
-	VERTEX += up * swell * 0.0006;
+	VERTEX += up * swell * 0.0006 * (1.0 - (snowy > 0.5 ? snow_at(up) : 0.0));
 }
 
 float hash(vec3 p) {
@@ -76,6 +77,18 @@ void fragment() {
 	ROUGHNESS = foam;
 	float body = mix(0.3, 0.94, smoothstep(0.0, 0.6, depth));
 	ALPHA = clamp(max(body, max(foam, mirror)), 0.0, 1.0) * smoothstep(0.0, 0.02, UV.x);
+	if (snowy > 0.5) {
+		float ice = smoothstep(0.4, 0.55, snow_at(up) + 0.2 * (noise(at * 40.0) - 0.5));
+		float drift = smoothstep(0.5, 0.72, noise(at * 11.0) * 0.6 + noise(at * 31.0) * 0.4);
+		float crack = 1.0 - smoothstep(0.006, 0.03, abs(noise(at * 17.0) - 0.5) + 0.3 * abs(noise(at * 41.0) - 0.5));
+		vec3 sheet = mix(vec3(0.42, 0.68, 0.84), vec3(0.62, 0.84, 0.94), noise(at * 23.0));
+		sheet = mix(mix(sheet, vec3(0.9, 0.97, 1.0), crack * 0.8), vec3(0.88, 0.94, 1.0), drift);
+		ALBEDO = mix(ALBEDO, sheet, ice);
+		NORMAL = normalize(mix(NORMAL, normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(up, 0.0)).xyz), ice));
+		EMISSION = mix(EMISSION, sky * (1.0 - drift) * (0.06 + 0.5 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0)), ice);
+		ROUGHNESS = mix(ROUGHNESS, 0.5 + 0.5 * drift, ice);
+		ALPHA = mix(ALPHA, smoothstep(0.0, 0.02, UV.x), ice);
+	}
 }
 
 void light() {

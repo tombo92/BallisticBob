@@ -104,6 +104,15 @@ const TYPES := {
 		"cost": {Ware.PLANK: 3, Ware.STONE: 2}, "build_time": 9.0, "input": -1, "output": -1, "cycle": 0.0,
 		"hp": 14.0,
 	},
+	# These two warm the ground around them, see sim/frost.gd.
+	"stove": {
+		# No stone: without a quarry warm ground is the only way to one.
+		"cost": {Ware.PLANK: 3}, "build_time": 7.0, "input": Ware.DRIED, "output": -1, "cycle": 0.0, "hp": 10.0,
+	},
+	"heatwell": {
+		"cost": {Ware.PLANK: 4, Ware.STONE: 6}, "build_time": 14.0, "input": -1, "output": -1, "cycle": 0.0,
+		"needs_terrain": Planet.Terrain.SPRING, "reach": 2, "hp": 14.0,
+	},
 	"wall": {"cost": {Ware.STONE: 2}, "build_time": 4.0, "input": -1, "output": -1, "cycle": 0.0, "hp": 24.0},
 	# These two use up wares for sim/conquest.gd.
 	"cannon": {
@@ -141,6 +150,8 @@ var flags := {}  ## tile -> Array of ware ids waiting there
 var border: Territory  ## null: the whole planet may be built on
 var garrison: Garrison  ## warriors in the watch posts, null where posts are held by one glimmer
 var blight: Blight  ## ground the Fizzers have poisoned, null if there are none
+var frost: Frost  ## the cold of a frozen moon, null where it is warm
+var thaws := 0  ## counts up whenever ground froze or thawed
 var sites: Sites  ## where exactly everything stands, and what neighbours do to each other
 var roads: Array[Dictionary] = []  ## {id, path, a, b, carrier, gone}
 var buildings: Array[Dictionary] = []
@@ -192,12 +203,8 @@ func placement_problem(type: String, tile: int, flag_tile: int) -> String:
 		problem = "unknown building"
 	elif flags.has(tile) or _occupied.has(tile):
 		problem = "tile taken"
-	elif not _takes(type, tile):
-		problem = "not buildable"
-	elif blight != null and blight.holds(tile):
-		problem = "infected ground"
-	elif border != null and not border.holds(tile):
-		problem = "outside border"
+	elif _land_problem(type, tile) != "":
+		problem = _land_problem(type, tile)
 	elif not planet.are_neighbours(tile, flag_tile):
 		problem = "flag must be next to the building"
 	elif not flags.has(flag_tile) and not can_place_flag(flag_tile):
@@ -211,7 +218,7 @@ func _terrain_problem(spec: Dictionary, tile: int) -> String:
 	if not spec.has("needs_terrain"):
 		return ""
 	for t in planet.tiles_within(tile, spec["reach"]):
-		if planet.terrain[t] == spec["needs_terrain"] and not cleared.has(t):
+		if planet.terrain[t] == spec["needs_terrain"] and not cleared.has(t) and not planet.frozen.has(t):
 			return ""
 	return "needs %s nearby" % Planet.TERRAIN_NAMES[spec["needs_terrain"]]
 
@@ -368,7 +375,7 @@ func _no_flag(type: String, tile: int) -> String:
 func _takes(type: String, tile: int) -> bool:
 	if type != "bridge":
 		return Land.is_open(self, tile) and planet.terrain[tile] != Planet.Terrain.FORD
-	return planet.river.has(tile) and planet.terrain[tile] == Planet.Terrain.LAKE and planet.has_two_banks(tile)
+	return planet.is_open_river(tile) and planet.has_two_banks(tile)
 
 
 ## Water, rock and the like, or land that is not yours; "" if a house may stand.
@@ -377,7 +384,9 @@ func _land_problem(type: String, tile: int) -> String:
 		return "not buildable"
 	if blight != null and blight.holds(tile):
 		return "infected ground"
-	return "" if border == null or border.holds(tile) else "outside border"
+	if border != null and not border.holds(tile):
+		return "outside border"
+	return "" if frost == null or frost.takes(type, tile) else "frozen ground"
 
 
 ## The neighbour of `tile` that works as the flag of `type`: an existing flag
@@ -412,7 +421,7 @@ func _flag_before(type: String, tile: int, at: Vector3, door: Vector3) -> int:
 
 ## Builds a road from `flag` to the other flag that is the fewest steps away.
 func link_to_network(flag: int) -> bool:
-	var to := _nearest_flag(flag)
+	var to := Roadworks.nearest_flag(self, flag)
 	return to != -1 and connect_flags(flag, to) != -1
 
 
@@ -423,30 +432,7 @@ func _on_network(tile: int) -> bool:
 
 ## Whether a flag on `flag` for a house on `tile` is, or can be, linked to the ship.
 func _can_reach(flag: int, tile: int) -> bool:
-	return _on_network(flag) or _nearest_flag(flag, tile) != -1
-
-
-## The first flag of the ship's network that a walk over free tiles from `flag`
-## comes to, not leading over `taken`.
-func _nearest_flag(flag: int, taken := -1) -> int:
-	var seen := {flag: true, taken: true}
-	var queue := [flag]
-	var head := 0
-	while head < queue.size():
-		var ns := Array(planet.neighbours[queue[head]])
-		head += 1
-		ns.sort()
-		for n in ns:
-			if seen.has(n):
-				continue
-			seen[n] = true
-			if flags.has(n):
-				if _on_network(n):
-					return n
-				continue
-			if Roadworks.is_free(self, n):
-				queue.append(n)
-	return -1
+	return _on_network(flag) or Roadworks.nearest_flag(self, flag, tile) != -1
 
 
 ## For the player: a road from `flag` to `tile`. A free tile gets a new flag.
@@ -690,6 +676,8 @@ func _consumer_for(type: int, from_flag: int) -> int:
 		var key: float = d - (10000.0 if b.get("first", false) else 0.0)
 		if b["state"] == State.ACTIVE:
 			key += 2000.0
+			if b["type"] == "stove":  # the fire must not go out, but a second stalk can wait for the saw
+				key += -500.0 if b["stock"][type] == 0 else 500.0
 		elif TYPES[b["type"]]["output"] == -1:
 			key += 1000.0
 		elif b["type"] in PLANK_CHAIN and not _stands(b["type"]):
