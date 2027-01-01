@@ -105,9 +105,8 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-func _draw() -> void:
-	brush.canvas = self
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+## What lies behind the board.
+func paint_ground() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("141a44"))
 	if backdrop != "":
 		var tex := Brush.pic(backdrop)
@@ -115,6 +114,12 @@ func _draw() -> void:
 		var s := tex.get_size() * k
 		draw_texture_rect(tex, Rect2((size - s) / 2.0, s), false)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.04, 0.14, 0.19))
+
+
+func _draw() -> void:
+	brush.canvas = self
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	paint_ground()
 	brush.begin(self, to_board(), time)
 	paint()
 	for s in _sparks:

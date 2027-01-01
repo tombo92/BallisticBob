@@ -129,6 +129,9 @@ func test_every_building_of_a_level_can_be_researched() -> void:
 		var lv := Level.load_level(n + 1)
 		for type: String in lv.allowed:
 			var entry := Puzzles.for_type(type)
+			if not Workpieces.for_type(type).is_empty():
+				check(entry.is_empty() and not type in Puzzles.locked(lv, []), "%s is built at its site" % type)
+				continue
 			if type in Puzzles.FREE:
 				check(entry.is_empty() and not type in Puzzles.locked(lv, []), "%s needs none" % type)
 				continue
@@ -137,14 +140,12 @@ func test_every_building_of_a_level_can_be_researched() -> void:
 
 
 func test_a_building_waits_for_its_puzzle() -> void:
-	var lv := Level.load_level(1)
+	check(Puzzles.locked(Level.load_level(1), []).is_empty(), "nothing is locked in level 1")
+	var lv := Level.load_level(2)
 	lv.locked = Puzzles.locked(lv, [])
-	check(lv.order_problem("well") == "needs research", "the pump is locked")
-	lv.locked = Puzzles.locked(lv, ["well"])
-	check(lv.order_problem("well") == "", "and free after its puzzle")
-	var second := Level.load_level(2)
-	check(not "woodcutter" in Puzzles.locked(second, []), "what stands already is known")
-	check("outpost" in Puzzles.locked(second, []), "the watch post is new")
+	check(lv.order_problem("mine") == "needs research", "the mine is locked")
+	lv.locked = Puzzles.locked(lv, ["mine"])
+	check(lv.order_problem("mine") == "", "and free after its puzzle")
 
 
 func test_research_is_saved_and_the_drone_builds_faster() -> void:
@@ -162,8 +163,7 @@ func test_research_is_saved_and_the_drone_builds_faster() -> void:
 
 func test_a_hint_costs_planks_and_never_the_level() -> void:
 	var lv := Level.load_level(1)
-	var screen := PuzzleScreen.new(1, [], lv)
-	screen.only("pipes")
+	var screen := PuzzleScreen.new("pipes", [], lv)
 	tree.root.add_child(screen)
 	await tree.process_frame
 	var stock: Dictionary = lv.eco.capsule()["stock"]
@@ -179,7 +179,7 @@ func test_a_hint_costs_planks_and_never_the_level() -> void:
 
 func test_every_puzzle_draws_in_the_workshop() -> void:
 	var researched := []
-	var screen := PuzzleScreen.new(Level.COUNT, researched)
+	var screen := PuzzleScreen.new("trees", researched)
 	tree.root.add_child(screen)
 	await tree.process_frame
 	for entry in Puzzles.ALL:
@@ -192,8 +192,6 @@ func test_every_puzzle_draws_in_the_workshop() -> void:
 		await tree.process_frame
 		screen.puzzle.release(Vector2(300, 200))
 		await tree.process_frame
-	screen.show_list()
-	await tree.process_frame
 	screen.queue_free()
 	await tree.process_frame
 
@@ -205,22 +203,21 @@ func test_the_build_menu_leads_to_the_puzzle_and_back() -> void:
 	main.starts_with_film = false
 	tree.root.add_child(main)
 	await tree.process_frame
-	main.start_level(1)
+	main.start_level(2)
 	await tree.process_frame
 	var ui: GameUI = main.ui
 	ui.cards.close()
 	var lv: Level = main.current_level
-	ui.on_tile(lv.eco.buildings[lv.eco.capsule_id]["tile"] + 3)
 	ui.on_tile(_free_tile(lv))
-	ui.panel.pick("well")
+	ui.panel.pick("barracks")
 	await tree.process_frame
 	var build: Button = ui.panel.part("build")
-	check(build.text == "Solve puzzle" and not build.disabled, "the pump asks for its puzzle")
+	check(build.text == "Solve puzzle" and not build.disabled, "the barracks ask for their puzzle")
 	build.pressed.emit()
 	await tree.process_frame
 	var screen: PuzzleScreen = main.workshop
-	check(screen != null and screen.info["id"] == "pipes" and not main.view.can_process(),
-			"the pipes open, the level waits")
+	check(screen != null and screen.info["id"] == "light" and not main.view.can_process(),
+			"the mirrors open, the level waits")
 	while screen.puzzle.hint():
 		pass
 	for i in 200:
@@ -228,7 +225,7 @@ func test_the_build_menu_leads_to_the_puzzle_and_back() -> void:
 		if screen.puzzle.done:
 			break
 	check(screen.puzzle.done, "solved")
-	check("well" in main.progress.researched and not "well" in lv.locked, "the pump is researched")
+	check("barracks" in main.progress.researched and not "barracks" in lv.locked, "the barracks are researched")
 	screen.close()
 	await tree.process_frame
 	check(main.workshop == null and main.view.can_process(), "back in the level")

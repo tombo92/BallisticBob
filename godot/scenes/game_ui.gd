@@ -9,6 +9,7 @@ signal leave_requested
 signal level_requested(number: int)
 signal puzzle_wanted(id: String)
 signal sound_toggled
+signal work_wanted(id: int)  ## the machine of this building site is to be put together
 
 const WARN_BEFORE := 20.0  ## seconds before a landing that the red ring shows
 const NARROW := 1100.0  ## below this width (phones) the side cards give way to the planet
@@ -105,6 +106,7 @@ func _ready() -> void:
 	panel = _make_panel(guide)
 	panel.message.connect(notify)
 	panel.road_wanted.connect(_start_road)
+	panel.work_wanted.connect(func(id: int) -> void: work_wanted.emit(id))
 	panel.research_wanted.connect(func(id: String) -> void: puzzle_wanted.emit(id))
 	view.hand.drawn.connect(_on_drawn)
 	root.add_child(panel)
@@ -791,6 +793,12 @@ func on_tile(tile: int, point := Vector3.ZERO) -> void:
 		unit_panel.open(who)
 		return
 	Sfx.play("open")
+	var thing := level.eco.sites.thing_at(point) if point != Vector3.ZERO else tile
+	var site := level.eco.building_at(thing) if thing != -1 else {}
+	if SidePanel.is_riddle(level.eco, site):
+		panel.close()
+		work_wanted.emit(site["id"])
+		return
 	panel.open(tile, point)
 	# The planet makes room for the panel first, then a house that is still in the
 	# hand comes to the middle, so there is ground around it to move it on.

@@ -5,6 +5,7 @@ extends RefCounted
 
 const PRACTICE := 0.2  ## how much faster each building of a kind goes up than the one before
 const MASTERY := 5  ## buildings of a kind after which nobody gets faster any more
+const HOLD := 0.8  ## how far a house gets while nobody knows its machine
 
 
 ## Somebody who knows the job works in `b`, or it needs nobody.

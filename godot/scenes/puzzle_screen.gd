@@ -1,8 +1,8 @@
 class_name PuzzleScreen
 extends CanvasLayer
-## The puzzle workshop: all puzzles to choose from, and one of them to play
-## with its task beside it. Opened from the menu, or from the build menu for
-## the one puzzle a building needs.
+## The puzzle workshop: one puzzle to play with its task beside it. Opened from
+## the build menu for a building of the later levels, from a house for the next
+## age, and from the map of what the village knows.
 
 signal solved(id: String)
 signal closed
@@ -13,10 +13,8 @@ const CHEER_AFTER := 1.1  ## the solved puzzle is looked at before the card cove
 var puzzle: Puzzle  ## the one being played, null in the list
 var info := {}
 
-var _unlocked := 1  ## highest level the player has reached
 var _researched: Array = []
-var _level: Level  ## the running level, whose store pays for hints; null from the menu
-var _single := false  ## opened for one puzzle: closing leaves the workshop
+var _level: Level  ## the running level, whose store pays for hints; null from the map
 var _root: Control
 var _status: Label
 var _hint: Button
@@ -26,29 +24,20 @@ var _pick := 0
 var _stage := 1
 
 
-func _init(unlocked: int, researched: Array, level: Level = null) -> void:
+## `id` is a puzzle ("trees") or one with the rule of a later age ("trees:2").
+func _init(id: String, researched: Array, level: Level = null) -> void:
 	layer = 10
-	_unlocked = unlocked
 	_researched = researched
 	_level = level
 	_pick = randi()
+	_stage = int(id.get_slice(":", 1)) if ":" in id else 1
+	info = Puzzles.by_id(id.get_slice(":", 0))
 
 
 func _ready() -> void:
 	_root = UiKit.layer_root()
 	add_child(_root)
-	if info.is_empty():
-		show_list()
-	else:
-		play(info["id"])
-
-
-## Opens straight into the puzzle `id` ("trees" or "trees:2") and leaves when
-## it is closed.
-func only(id: String) -> void:
-	_single = true
-	_stage = int(id.get_slice(":", 1)) if ":" in id else 1
-	info = Puzzles.by_id(id.get_slice(":", 0))
+	play(info["id"])
 
 
 func _clear() -> void:
@@ -63,68 +52,12 @@ func _clear() -> void:
 	_root.add_child(back)
 
 
-func show_list() -> void:
-	_clear()
-	info = {}
-	var box := UiKit.column(12)
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_KEEP_SIZE, 18)
-	var head := UiKit.row(12)
-	var title := UiKit.label(Lang.t("Puzzle Workshop"), 30, Palette.TEXT, 650)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
-	var x := UiKit.icon_button("close", 56.0)
-	x.name = "Close"
-	x.pressed.connect(close)
-	head.add_child(x)
-	box.add_child(head)
-	var grid := GridContainer.new()
-	grid.columns = 5
-	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
-	for entry in Puzzles.ALL:
-		grid.add_child(_tile(entry))
-	box.add_child(grid)
-	_root.add_child(box)
-
-
-func _tile(entry: Dictionary) -> Button:
-	var open: bool = entry["level"] <= _unlocked
-	var done: bool = entry["unlocks"].all(func(t: String) -> bool: return t in _researched)
-	var b := UiKit.button("")
-	b.name = entry["id"]
-	b.disabled = not open
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var v := UiKit.column(2)
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_KEEP_SIZE, 6)
-	v.offset_bottom = -10
-	var pic := TextureRect.new()
-	pic.texture = Brush.pic(entry["icon"])
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pic.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pic.modulate = Color.WHITE if open else Color(0.45, 0.45, 0.55)
-	v.add_child(pic)
-	var note := Lang.t("Opens with level %d") % entry["level"]
-	if open:
-		note = Lang.t("Researched") if done else Lang.t(entry["topic"])
-	var tint := Palette.GOOD if done and open else Palette.TEXT_DIM
-	for line: Array in [[entry["name"], 19, Palette.TEXT, 600], [note, 14, tint, 450]]:
-		var l := UiKit.label(line[0], line[1], line[2], line[3])
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.clip_text = true
-		v.add_child(l)
-	b.add_child(v)
-	b.pressed.connect(play.bind(entry["id"]))
-	return b
-
-
 ## What the puzzle researches, by name.
 static func reward_text(entry: Dictionary) -> String:
 	if "drone" in entry["unlocks"]:
 		return Lang.t("All building sites 25 % faster")
+	if entry["unlocks"].is_empty():
+		return Lang.t("Just for fun")
 	return ", ".join(entry["unlocks"].map(func(t: String) -> String: return Lang.t(Names.BUILDINGS[t])))
 
 
@@ -179,7 +112,7 @@ func play(id: String) -> void:
 	keys.add_child(again)
 	var x := UiKit.icon_button("close")
 	x.name = "Back"
-	x.pressed.connect(close if _single else show_list)
+	x.pressed.connect(close)
 	keys.add_child(x)
 	v.add_child(keys)
 	card.add_child(v)
@@ -216,7 +149,9 @@ func _on_solved() -> void:
 		if not t in _researched:
 			_researched.append(t)
 	solved.emit(info["id"])
-	_banner.text = Lang.t("Researched: %s") % (reward_text(info) if _stage == 1 else Lang.t("Stage %d of 4") % _stage)
+	_banner.text = reward_text(info) if _stage == 1 else Lang.t("Stage %d of 4") % _stage
+	if not learned.is_empty():
+		_banner.text = Lang.t("Researched: %s") % _banner.text
 	_banner.visible = true
 	UiKit.arrive(_banner)
 	Sfx.play("win")
@@ -239,9 +174,9 @@ func _celebrate() -> void:
 		var l := UiKit.label(line[0], line[1], line[2], 650)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
-	var on := UiKit.button(Lang.t("Back to the village") if _level != null else Lang.t("All puzzles"), true, 280.0)
+	var on := UiKit.button(Lang.t("Back to the village") if _level != null else Lang.t("Go on"), true, 280.0)
 	on.name = "Onward"
-	on.pressed.connect(close if _single else show_list)
+	on.pressed.connect(close)
 	v.add_child(on)
 	card.add_child(v)
 	sheet.add_child(card)

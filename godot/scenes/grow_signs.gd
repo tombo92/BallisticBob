@@ -4,8 +4,8 @@ extends RefCounted
 ## and gain, and the buttons that put a house or a ware first.
 
 
-static func state_key(b: Dictionary) -> String:
-	return "%d %d %s %s" % [b["state"], Upgrades.stage(b), Upgrades.is_ordered(b), Upgrades.is_growing(b)]
+static func state_key(b: Dictionary, riddle := false) -> String:
+	return "%d %s %d %s %s" % [b["state"], riddle, Upgrades.stage(b), Upgrades.is_ordered(b), Upgrades.is_growing(b)]
 
 
 static func stage_text(b: Dictionary) -> String:

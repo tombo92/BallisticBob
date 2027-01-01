@@ -26,7 +26,7 @@ godot/
             power.gd    the reactor and where its power goes
             combat.gd   Rauscher waves, their walk, watch posts shooting
             conquest.gd the other planet: towers, shells, ships, landings
-  puzzles/  the minigames that research a building (see "Puzzles" below)
+  puzzles/  the machines and minigames that teach a building (see "Puzzles" below)
   levels/   level_<n>.json: planet, start stock and buildings, allowed
             buildings, goal, wave timetable
   game/     level.gd (loads a level, runs Economy, Combat
@@ -80,14 +80,31 @@ godot/
 
 ## Puzzles
 
-A building can be built once its puzzle was solved; `Progress.researched`
-keeps that for every level. `puzzles/puzzles.gd` lists the thirteen puzzles,
-what each researches and from which level it opens. `Level.locked` holds what
-still waits in the running level. A kind (`puzzles/kinds/`) only knows board
-units and draws with `brush.gd`; `puzzle.gd` fits it to the screen and
-`scenes/puzzle_screen.gd` is the list and the frame around it. A hint costs
-planks from the store and is refused if the level could not be finished
-without them.
+What the village knows is kept for every level in `Progress.researched`, by
+building type. There are two ways to learn:
+
+**Machines at the building site** (level 1: pump, sawmill, quarry, watch post;
+`puzzles/workpieces.gd`, `puzzles/works/`). Nothing is locked in the build
+menu. The house is placed and grows to `Craft.HOLD`; then its machine is
+missing (`Economy.unknown`, set by `Level.research`). A tap on the site opens
+`scenes/work_screen.gd`: the camera dives down (`scenes/close_up.gd`), the clock
+waits, and parts are dragged into place beside the real house. A `Workpiece`
+has one gesture, answers at once, cannot be lost and gives free help, step by step up to the solution. It has to
+be solved: until then the house stays a building site. What the
+glimmers have always done (house, cutter, racks, lodge) is in `Puzzles.FREE`.
+
+**Puzzles of the workshop** for the buildings of later levels and for the ages
+(`Puzzles.AGES`). `puzzles/puzzles.gd` lists the thirteen, what each researches
+and from which level it opens. `Level.locked` holds what still waits in the
+running level. A kind (`puzzles/kinds/`) only knows board units and draws with
+`brush.gd`; `puzzle.gd` fits it to the screen and `scenes/puzzle_screen.gd` is
+the frame around it. A hint costs planks from the store and is refused if the
+level could not be finished without them.
+
+`scenes/knowledge_map.gd` draws all of it as the threads of a mushroom under the
+village, one layer of earth for each age; `scenes/map_screen.gd` is the frame
+with the card. It opens from the menu, where everything learned can be played
+again, and after a machine was finished.
 
 The tasks are not searched for on the phone: `tools/puzzles/make_bank.js`
 writes `puzzles/bank.json`, each task proven solvable by the rules in
