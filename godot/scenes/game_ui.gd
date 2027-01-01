@@ -674,9 +674,9 @@ func _update_layout() -> void:
 	toast.position.x = (_system.get_viewport_rect().size.x - aside - toast.size.x) / 2.0 - toast.get_parent().offset_left
 	toast.position.y = 112.0 if _second_row.visible else 76.0
 	# Beside what is to be done next, not on it, where there is room for both.
-	var beside := _next_step.get_global_rect().end.x + 10.0 - (toast.get_parent() as Control).global_position.x
-	if _next_step.is_visible_in_tree() and beside + toast.size.x <= _system.get_viewport_rect().size.x - aside - 12.0:
-		toast.position.x = maxf(toast.position.x, beside)
+	var free_from := _next_step.get_global_rect().end.x + 10.0 - (toast.get_parent() as Control).global_position.x
+	if _next_step.is_visible_in_tree() and free_from + toast.size.x <= _system.get_viewport_rect().size.x - aside - 12.0:
+		toast.position.x = maxf(toast.position.x, free_from)
 	if captain_bar != null:
 		var beside := panel.visible or unit_panel.visible or camp_panel.visible
 		captain_bar.show_state(level.result == "" and road_from == -1 and not cards.is_open() and not (narrow and beside))
