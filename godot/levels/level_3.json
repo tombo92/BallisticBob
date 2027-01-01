@@ -38,6 +38,7 @@
 		"mine",
 		"smelter",
 		"woodcutter",
+		"grower",
 		"dryer",
 		"quarry",
 		"sawmill",
@@ -107,7 +108,7 @@
 		"id": "trader",
 		"built": "shipyard"
 	},
-	"people": 9,
+	"people": 10,
 	"crew": {"carrier": 30, "builder": 4, "cleaner": 1},
 	"warriors": 18,
 	"cap": 120,

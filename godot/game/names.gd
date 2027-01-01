@@ -12,6 +12,7 @@ const INK_KINDS := {"shield": "Cap bearers", "thrower": "Ink throwers", "hopper"
 const BUILDINGS := {
 	"capsule": "Bob's Ship",
 	"woodcutter": "Mushroom Cutter",
+	"grower": "Mushroom Gardener",
 	"dryer": "Drying Racks",
 	"sawmill": "Sawmill",
 	"quarry": "Quarry",
@@ -36,7 +37,7 @@ const BUILDINGS := {
 
 ## The filters of the build menu. Every house one can build is in exactly one.
 const BUILD_GROUPS := [
-	{"id": "mushrooms", "icon": "log", "name": "Mushrooms", "types": ["woodcutter", "dryer", "sawmill"]},
+	{"id": "mushrooms", "icon": "log", "name": "Mushrooms", "types": ["woodcutter", "grower", "dryer", "sawmill"]},
 	{"id": "food", "icon": "food", "name": "Food", "types": ["well", "hunter", "farm"]},
 	{"id": "materials", "icon": "ore", "name": "Materials",
 		"types": ["quarry", "mine", "smelter", "pit", "enricher", "reactor"]},
@@ -48,6 +49,7 @@ const BUILD_GROUPS := [
 const BUILDING_INFO := {
 	"capsule": "Bob's home and store. If it falls, the level is lost.",
 	"woodcutter": "Fells giant mushrooms at the forest's edge",
+	"grower": "Plants new giant mushrooms in a bed you choose",
 	"dryer": "Dries fresh mushrooms into hard stalks",
 	"sawmill": "Saws dried stalks into planks",
 	"quarry": "Breaks stone from the rocks",
