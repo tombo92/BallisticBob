@@ -91,6 +91,13 @@ static func add_vein(planet: Planet, home: int, far: int) -> int:
 	return -1
 
 
+## A few rocks together on the meadow around `near`, for a mine.
+static func add_rocks(planet: Planet, near: int) -> void:
+	for t in planet.tiles_within(near, 1):
+		if planet.is_buildable(t):
+			planet.terrain[t] = Planet.Terrain.ROCK
+
+
 ## Hot water comes up on the meadow nearest to `near` with room for a house beside it.
 static func add_spring(planet: Planet, near: int) -> int:
 	for t in planet.tiles_within(near, 4):

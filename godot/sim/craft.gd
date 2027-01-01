@@ -9,7 +9,7 @@ const MASTERY := 5  ## buildings of a kind after which nobody gets faster any mo
 
 ## Somebody who knows the job works in `b`, or it needs nobody.
 static func is_manned(eco: Economy, b: Dictionary) -> bool:
-	if eco.frost != null and not eco.frost.warm(b["tile"]):
+	if eco.frost != null and b["type"] != "outpost" and not eco.frost.warm(b["tile"]):
 		return false  # too cold to work
 	if eco.garrison != null and b["type"] == "outpost":
 		return Garrison.inside(b) > 0

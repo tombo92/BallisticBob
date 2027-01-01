@@ -41,6 +41,11 @@ func show_state(delta: float, eye: Vector3, turn: Basis) -> void:
 			_freed[s["tile"]] = true
 			if _view.eco.time > 1.0:
 				_break_free(s["tile"])
+	for camp: Dictionary in _view.eco.frost.army.camps if _view.eco.frost.army != null else []:
+		if not camp["razed"]:
+			_breathe(camp, eye)
+		elif camp.has("post") and _view.eco.buildings[camp["post"]]["state"] == Economy.State.ACTIVE:
+			_turned(camp["tile"], delta, eye)
 	for t in _springs:
 		if randf() < delta * 2.2:
 			_view.settlement.effects.smoke(_foot(t), STEAM, 0.02)
@@ -69,6 +74,32 @@ func _sleep(s: Dictionary, eye: Vector3) -> void:
 		_folk.put(pose, "gardener", s["tile"] + i, -0.5, -0.5)
 	var beat := 0.6 + 0.3 * sin(_clock * 2.0 + s["tile"])
 	_crowd.halo(foot + up * 0.07, Warmth.ICE, 0.05, beat, eye)
+
+
+## Cold that circles in towards a tower and up into its eye.
+func _breathe(camp: Dictionary, eye: Vector3) -> void:
+	var up := _view.planet.centers[camp["tile"]]
+	var foot := _foot(camp["tile"])
+	var side := Flora.tangent(up)
+	var size := 1.5 if camp.get("last", false) else 1.0
+	for i in 9:
+		var k := fposmod(_clock * 0.16 + i / 9.0, 1.0)
+		var out := side.rotated(up, i * 2.4 + k * 5.0) * lerpf(0.3, 0.02, k)
+		var high := 0.02 + k * k * 0.22
+		_crowd.halo(foot + (out + up * high) * size, Warmth.ICE, 0.03 * size, sin(k * PI) * 0.8, eye)
+	_crowd.halo(foot + up * 0.23 * size, Warmth.ICE, 0.12 * size, 0.7 + 0.2 * sin(_clock * 1.7 + camp["id"]), eye)
+
+
+## A tower that has been turned round glows warm.
+func _turned(tile: int, delta: float, eye: Vector3) -> void:
+	var up := _view.planet.centers[tile]
+	var foot := _foot(tile)
+	for i in 4:
+		var k := fposmod(_clock * 0.25 + i / 4.0, 1.0)
+		var out := Flora.tangent(up).rotated(up, i * 1.9 + k) * lerpf(0.05, 0.24, k)
+		_crowd.halo(foot + out + up * 0.03, GLOW, 0.05, (1.0 - k) * 0.8, eye)
+	if randf() < delta * 2.0:
+		_view.settlement.effects.smoke(foot + up * 0.2, STEAM, 0.02)
 
 
 func _break_free(tile: int) -> void:

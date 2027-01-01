@@ -38,29 +38,40 @@ func open(id: int) -> void:
 	_card.offset_bottom = -SidePanel.MARGIN
 	var box := UiKit.column(3 if UiKit.small else 6)
 	_card.add_child(box)
-	UiKit.heading(box, "tower", Lang.t("Fizzer camp"), close)
+	var last: bool = army.camps[id].get("last", false)
+	UiKit.heading(box, "keep" if last else "tower", title(army.camps[id]), close)
+	var size := 14 if UiKit.small else 16
 	var guards := PackedStringArray()
 	for kind: String in Army.GUARDS:
 		var n: int = army.camps[id]["guards"].filter(func(g: Dictionary) -> bool: return g["kind"] == kind).size()
 		if n > 0:
 			guards.append("%s %d" % [Lang.t(Names.KINDS[kind]), n])
-	var told := UiKit.paragraph(Lang.t("Guards: %s") % ", ".join(guards), SidePanel.INNER, 16, Palette.TEXT)
+	var told := UiKit.paragraph(Lang.t("Guards: %s") % ", ".join(guards), SidePanel.INNER, size, Palette.TEXT)
 	box.add_child(told)
 	var chief: Array = army.camps[id]["guards"].filter(func(g: Dictionary) -> bool: return g.get("chief", false))
 	if not chief.is_empty():
 		var weak: String = Army.weakness(chief[0]["kind"])
 		box.add_child(UiKit.paragraph(Lang.t("Their chieftain's weakness: %s") % Lang.t(Names.KINDS[weak]),
-				SidePanel.INNER, 16, Warfront.TINT[weak]))
+				SidePanel.INNER, size, Warfront.TINT[weak]))
 	for kind: String in Army.KINDS:
 		box.add_child(_row(kind))
 	if army.eco.garrison != null and army.guards_near(id) > 0:
 		box.add_child(_row("guard"))
+	if army.captain != null and army.captain.is_home() and not UiKit.small:
+		box.add_child(UiKit.paragraph(Lang.t("The captain goes along: storm or hold, as you say."), SidePanel.INNER, 15,
+				Palette.ACCENT))
 	_go = UiKit.action("", "wave", _send, true)
 	box.add_child(_go)
 	add_child(_card)
 	visible = true
 	_refresh()
 	UiKit.arrive(_card, 0, 0.96)
+
+
+static func title(one: Dictionary) -> String:
+	if one.get("last", false):
+		return Lang.t("Cold machine")
+	return Lang.t("Cold tower") if one.has("cold") else Lang.t("Fizzer camp")
 
 
 func close() -> void:
@@ -120,6 +131,10 @@ func _refresh() -> void:
 		wanted[kind] = mini(wanted[kind], _ready_of(kind))
 		total += wanted[kind]
 		_counts[kind].text = "%d/%d" % [wanted[kind], _ready_of(kind)]
+	if army.send_problem(camp) == "towers first":
+		_go.disabled = true
+		_go.text = Lang.t("Take the three towers first")
+		return
 	_go.disabled = total == 0
 	_go.text = Lang.t("Send %d warriors") % total if total > 0 else Lang.t("No warriors ready")
 

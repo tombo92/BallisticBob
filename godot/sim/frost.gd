@@ -5,18 +5,22 @@ extends RefCounted
 ## there, and one that gets cold rests until it is warm again. Water is frozen
 ## and anybody can walk over it. Where it gets warm it thaws: pumps find water,
 ## and a river stops the Fizzers. Some Glimmers sit in the ice and join the
-## village once it melts.
+## village once it melts. Cold towers of the Fizzers freeze the ground around
+## them until they are taken; then they warm it.
 ##
 ## Same rules as Economy: fixed tick, no randomness.
 
 const HOME := 3  ## tiles the ship warms around itself
-const REACH := {"stove": 2, "heatwell": 3}
+const REACH := {"stove": 3, "heatwell": 4}
 const BURN := 50.0  ## seconds one dried stalk burns
+const TURNED := 4  ## tiles a cold tower warms once it has been taken and turned round
 const CHILL := 33.0  ## seconds until the ground round a cold stove freezes again
 
 var sleepers: Array[Dictionary] = []  ## {tile, count, freed} Glimmers in the ice
+var army: Army  ## whose cold towers keep the ground around them frozen, or null
 var _eco: Economy
 var _warm := {}  ## tile -> true
+var _cursed := {}  ## tile -> true, round the cold towers that stand
 var _sources: Array = []  ## [tile, reach] of all that `_warm` was counted with
 
 
@@ -38,10 +42,22 @@ func tiles() -> Dictionary:
 	return _warm
 
 
-## Whether a `type` can go up on `tile`: what heats may stand in the cold, as
+## Whether a cold tower freezes `tile`, whatever burns beside it.
+func cursed(tile: int) -> bool:
+	return _cursed.has(tile)
+
+
+## Share of the moon that is warm, in percent.
+func share() -> int:
+	return floori(100.0 * _warm.size() / _eco.planet.tile_count())
+
+
+## Whether a `type` can go up on `tile`: warriors bring their own brazier, and what heats may stand in the cold, as
 ## long as it is right beside the warm ground.
 func takes(type: String, tile: int) -> bool:
-	return warm(tile) or (REACH.has(type) and Array(_eco.planet.neighbours[tile]).any(warm))
+	if type == "outpost":
+		return not cursed(tile)
+	return warm(tile) or (not cursed(tile) and REACH.has(type) and Array(_eco.planet.neighbours[tile]).any(warm))
 
 
 ## Whether `b` gives warmth now. A stove holds it for a while without fuel.
@@ -100,13 +116,24 @@ func _spread() -> void:
 	for b in _eco.buildings:
 		if heats(b):
 			now.append([b["tile"], REACH[b["type"]]])
-	if now == _sources:
+	var cold := []
+	for camp: Dictionary in army.camps if army != null else []:
+		if not camp["razed"]:
+			cold.append([camp["tile"], camp.get("cold", 0)])
+		elif camp.has("post") and _eco.buildings[camp["post"]]["state"] == Economy.State.ACTIVE:
+			now.append([camp["tile"], TURNED])
+	if [now, cold] == _sources:
 		return
-	_sources = now
+	_sources = [now, cold]
+	_cursed = {}
+	for source: Array in cold:
+		for t in _eco.planet.tiles_within(source[0], source[1]):
+			_cursed[t] = true
 	_warm = {}
 	for source: Array in now:
 		for t in _eco.planet.tiles_within(source[0], source[1]):
-			_warm[t] = true
+			if not _cursed.has(t):
+				_warm[t] = true
 	freeze()
 	_eco.thaws += 1
 	_eco.sites.touch()

@@ -127,8 +127,8 @@ func settle(type: String, wish: Vector3) -> Dictionary:
 ## The place on `tile` nearest to `wish` where a house has room, or ZERO.
 func fit(tile: int, wish: Vector3) -> Vector3:
 	var middle := _eco.planet.centers[tile]
-	if _eco.planet.is_open_river(tile):
-		return middle  # only a bridge goes there, and it spans the whole tile
+	if _eco.planet.is_open_river(tile) or _eco.planet.terrain[tile] == Planet.Terrain.SPRING:
+		return middle  # only a bridge or a heat well goes there, and it takes the whole tile
 	var others := _obstacles(tile)
 	for start: Vector3 in [_in_cell(wish, middle), middle]:
 		var at := start

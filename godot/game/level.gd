@@ -105,6 +105,8 @@ static func from_data(data: Dictionary) -> Level:
 		DemoLevel.add_vein(lv.eco.planet, home, int(data["vein"]))
 	if data.has("landscape"):
 		Landscape.apply(lv.eco.planet, home, data["landscape"])
+	for at: Array in data.get("rocks", []):
+		DemoLevel.add_rocks(lv.eco.planet, Landscape.place(lv.eco.planet, home, at))
 	if data.has("frost"):
 		for at: Array in data["frost"].get("springs", []):
 			DemoLevel.add_spring(lv.eco.planet, Landscape.place(lv.eco.planet, home, at))
@@ -149,6 +151,11 @@ static func from_data(data: Dictionary) -> Level:
 		lv.conquest = Conquest.new(lv.eco, lv.combat, data["foe"])
 	if data.has("camps"):
 		lv.army = Army.new(lv.eco, lv.combat, data["camps"])
+		if data.get("captain", false):
+			lv.army.captain = Captain.new(lv.eco)
+		if lv.eco.frost != null:
+			lv.eco.frost.army = lv.army
+			lv.eco.frost.tick()
 	if data.has("finds"):
 		lv.finds = Finds.new(lv.eco, data["finds"])
 	lv.power = Power.new(lv.eco, lv.conquest)
@@ -181,12 +188,16 @@ func _open_chapter(i: int) -> void:
 	var now: Dictionary = chapters[i]
 	for w: Dictionary in now.get("waves", []):
 		combat.waves.append({"at": eco.time + float(w["at"]), "count": int(w["count"]) + combat.grudge,
-			"heavy": int(w.get("heavy", 0))})
+			"heavy": int(w.get("heavy", 0)), "towers": bool(w.get("towers", false))})
 	# Calling waves early would skip most of a long level, but the last chapter
 	# is the player's: whoever is strong enough need not wait for the clock.
 	combat.calls = i == chapters.size() - 1
 	var gift: Dictionary = now.get("gift", {})
 	for key: String in gift:
+		if key == "warriors":
+			for _i in int(gift[key]):
+				eco.garrison.enlist(0)
+			continue
 		eco.capsule()["stock"][WARE_KEYS[key]] += int(gift[key])
 	if conquest != null:
 		# Towers fall only as far as the story has come.

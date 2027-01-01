@@ -81,7 +81,7 @@ func tick() -> void:
 
 ## The landing place is poisoned as long as Fizzers are there or still to come.
 func _land() -> void:
-	if _busy_landing():
+	if _busy_landing() and _foul.get(_combat.landing_tile, LANDING) < 0:  # a camp poisons its own ground
 		_poison(_combat.landing_tile, LANDING)
 
 
@@ -91,7 +91,9 @@ func _busy_landing() -> bool:
 
 func _poison(center: int, source: int) -> void:
 	_foul[center] = source
-	for t in _eco.planet.tiles_within(center, RADIUS if source >= 0 else LANDING_RADIUS):
+	# Round a cold tower the frost does most of it.
+	var wide := RADIUS if source >= 0 and not _army.camps[source].has("cold") else LANDING_RADIUS
+	for t in _eco.planet.tiles_within(center, wide):
 		_foul[t] = source
 
 

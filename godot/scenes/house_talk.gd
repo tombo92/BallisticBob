@@ -34,20 +34,34 @@ static func warmth(eco: Economy, b: Dictionary) -> String:
 		if left == 0.0:
 			return Lang.t("Cold: it waits for dried stalks")
 		return Lang.t("Out of fuel! The ground freezes in %s") % Names.clock(left)
-	return "" if eco.frost.warm(b["tile"]) else Lang.t("Too cold to work. A stove close by has to burn")
+	if eco.frost.warm(b["tile"]) or b["type"] == "outpost":
+		return ""
+	return Lang.t("Too cold to work. A stove close by has to burn")
 
 
 ## What can be done with ground where nothing can be built.
 static func ground(eco: Economy, tile: int) -> String:
 	var kind := eco.planet.terrain[tile]
-	if eco.frost != null and not eco.frost.asleep_at(tile).is_empty():
-		return Lang.t("%d Glimmers sit in the ice. Bring warmth here and they join you.") % eco.frost.asleep_at(tile)["count"]
-	if eco.planet.frozen.has(tile):
-		return Lang.t("Frozen water. Fizzers walk over it. Where it is warm it thaws and stops them.")
-	if kind == Planet.Terrain.SPRING:
-		return Lang.t("Hot water from the deep. A heat well beside it warms the ground without fuel.")
+	if eco.frost != null:
+		var icy := _icy_ground(eco, tile)
+		if icy != "":
+			return icy
 	if kind == Planet.Terrain.FOREST:
 		return Lang.t("A mushroom cutter nearby clears this in time. Then you can build here.")
 	if kind == Planet.Terrain.ROCK:
 		return Lang.t("A quarry or mine nearby clears this in time. Then you can build here.")
 	return Lang.t("Nothing can be built here. Tap a meadow.")
+
+
+## The same where there is ice.
+static func _icy_ground(eco: Economy, tile: int) -> String:
+	var asleep := eco.frost.asleep_at(tile)
+	if not asleep.is_empty():
+		return Lang.t("%d Glimmers sit in the ice. Bring warmth here and they join you.") % asleep["count"]
+	if eco.planet.frozen.has(tile):
+		return Lang.t("Frozen water. Fizzers walk over it. Where it is warm it thaws and stops them.")
+	if eco.frost.cursed(tile):
+		return Lang.t("A cold tower freezes this ground, and no fire helps. Take the tower and it warms the land.")
+	if eco.planet.terrain[tile] == Planet.Terrain.SPRING:
+		return Lang.t("Hot water from the deep. A heat well on it warms the ground without fuel.")
+	return ""
