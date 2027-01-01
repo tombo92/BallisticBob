@@ -185,3 +185,14 @@ func test_level_two_is_won_with_posts_and_attackers() -> void:
 			break
 	check(lv.result == "won", "won (%s, %s after %s)" % [lv.result, lv.goal_text(), Names.clock(lv.eco.time)])
 	print("        level 2 in %s, %d buildings lost" % [Names.clock(lv.eco.time), lv.eco.fallen])
+
+
+func test_the_camp_panel_names_the_guards() -> void:
+	var lv := Level.load_level(2)
+	var panel := CampPanel.new(lv.army)
+	tree.root.add_child(panel)
+	panel.open(0)
+	var told := panel.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	check("Guards: Shields 2, Throwers 3" in told, "it says who waits there: %s" % [told])
+	panel.queue_free()
+	await tree.process_frame

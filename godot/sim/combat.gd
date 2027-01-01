@@ -42,10 +42,12 @@ var killed := 0
 var weaker := 0  ## Rauscher missing from every wave (forts lost on their own planet)
 var more_reach := 0  ## tiles watch posts reach further, a reward (Level.rewards)
 
+var punch := 1.0  ## how much harder they hit
 var haste := 1.0  ## how much faster watch posts shoot
 var lens := false  ## the capsule shoots like a watch post
 
 var calls := true  ## whether the player may call waves early
+var grudge := 0  ## Rauscher more in every wave that is still to be listed, see anger()
 var friend := false  ## a Rauscher lives in the village and helps (Meetings)
 
 var _friend_waits := 0.0
@@ -99,6 +101,8 @@ func waves_beaten() -> int:
 
 ## Bob made the Baron angry: `more` Rauscher in the next wave, or in all that come.
 func anger(more: int, always: bool) -> void:
+	if always:
+		grudge += more
 	for i in range(next_wave, waves.size() if always else mini(next_wave + 1, waves.size())):
 		waves[i]["count"] += more
 
@@ -311,7 +315,8 @@ func _update_shooters() -> void:
 		if target.is_empty():
 			continue
 		_cooldowns[b["id"]] = spec["cooldown"] * Forge.wait(b) / (haste if _as(b["type"]) == "outpost" else 1.0)
-		_hit(target, eco.sites.spot(b["tile"]), spec["damage"], b["fitting"] != "")
+		_hit(target, eco.sites.spot(b["tile"]),
+				spec["damage"] * (punch if _as(b["type"]) == "outpost" else 1.0), b["fitting"] != "")
 	if friend:
 		_friend_waits -= Economy.TICK
 		var foe := _nearest_enemy(eco.capsule()["tile"], FRIEND_REACH) if _friend_waits <= 0.0 else {}

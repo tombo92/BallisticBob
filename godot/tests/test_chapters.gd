@@ -54,3 +54,48 @@ func test_the_long_levels_can_be_won_and_take_half_an_hour() -> void:
 		print("        level %d, chapters at %s" % [n, ", ".join(player.log)])
 		check(lv.result == "won", "level %d is won (%s, %s)" % [n, lv.result, Chapters.summary(lv)])
 		check(lv.eco.time >= 1800.0, "level %d takes half an hour (%s)" % [n, Names.clock(lv.eco.time)])
+
+
+func test_a_kept_run_remembers_warriors_and_poisoned_ground() -> void:
+	var lv := Level.load_level(2)
+	lv.eco.garrison.home.resize(3)
+	lv.eco.blight.foul(lv.eco.planet.neighbours[lv.eco.capsule()["tile"]][0])
+	var other := Level.load_level(2)
+	check(Snapshot.restore(other, Snapshot.take(lv)), "it is taken up")
+	check(other.eco.garrison.state_hash() == lv.eco.garrison.state_hash(), "nobody came back to life")
+	check(other.eco.blight.state_hash() == lv.eco.blight.state_hash(), "the spots are still there")
+	var old: Dictionary = bytes_to_var(Snapshot.take(lv))
+	old.erase("garrison")
+	old.erase("blight")
+	check(Snapshot.restore(Level.load_level(2), var_to_bytes(old)), "a run from before that still opens")
+
+
+func test_a_friend_costs_something_in_every_chapter() -> void:
+	var plain := Level.load_level(2)
+	var lv := Level.load_level(2)
+	lv.choose("friend")
+	for level: Level in [plain, lv]:
+		level._open_chapter(1)
+	for i in plain.combat.waves.size():
+		check(lv.combat.waves[i]["count"] == plain.combat.waves[i]["count"] + 1, "wave %d has one more" % (i + 1))
+
+
+func test_the_last_chapter_lets_the_player_call_waves() -> void:
+	for n in [2, 3]:
+		var lv := Level.load_level(n)
+		check(lv.combat.call_bonus() == 0, "not while things are explained")
+		lv.combat.waves.clear()
+		lv._open_chapter(lv.chapters.size() - 1)
+		check(lv.combat.call_bonus() > 0, "level %d: at the end whoever is ready may go on" % n)
+
+
+func test_level_three_can_replace_its_warriors() -> void:
+	var lv := Level.load_level(3)
+	check("barracks" in lv.allowed, "a barracks can be built")
+	lv.combat.waves.clear()
+	var id := DemoLevel.place_near(lv.eco, "barracks", lv.eco.capsule()["tile"])
+	Level._finish_now(lv.eco, id)
+	lv.eco.buildings[id]["drill"] = "guard"
+	var before: int = lv.eco.garrison.home.size()
+	lv.advance(Army.DRILL + 20.0)
+	check(lv.eco.garrison.home.size() > before, "and drills")

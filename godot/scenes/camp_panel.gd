@@ -39,7 +39,7 @@ func open(id: int) -> void:
 	_card.add_child(box)
 	UiKit.heading(box, "tower", Lang.t("Fizzer camp"), close)
 	var guards := PackedStringArray()
-	for kind: String in Army.KINDS:
+	for kind: String in Army.GUARDS:
 		var n: int = army.camps[id]["guards"].filter(func(g: Dictionary) -> bool: return g["kind"] == kind).size()
 		if n > 0:
 			guards.append("%s %d" % [Lang.t(Names.KINDS[kind]), n])

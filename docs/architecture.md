@@ -180,6 +180,8 @@ deterministic (`test_combat_is_deterministic`).
 - **Shooting.** A finished watch post with a trained guard hits the nearest Rauscher within
   3 tiles every 1.2 s; the capsule does the same, weaker (2 tiles, 2 s). A
   Rauscher takes 3 hits.
+- **Shelter.** Warriors who hold a post take less the stronger it is (`Garrison.shelter`):
+  stage, steel coat, thick walls and the force field all count.
 - **Falling.** At 0 hit points a building is destroyed: its tile is free
   again and wares on their way go to the capsule. If the capsule falls the
   level is lost.
@@ -351,8 +353,8 @@ can be paused (`b["paused"]`) and upgraded once in one of two directions
 ## Chapters and kept runs
 
 Levels 2 and 3 are told in five chapters (`chapters` in the level file); what
-is still open is worked out by `game/chapters.gd`, and waves cannot be called
-early there. Such a run is kept every few seconds and when the page is left
+is still open is worked out by `game/chapters.gd`, and waves can be called
+early only in the last one. Such a run is kept every few seconds and when the page is left
 (`game/snapshot.gd`: all script variables of the simulation, onto a freshly
 loaded level; a changed level file drops the save). "Restart" forgets it.
 Fighting tests run on single fights in `tests/fixtures/`;

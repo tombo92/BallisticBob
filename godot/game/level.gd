@@ -147,8 +147,6 @@ static func from_data(data: Dictionary) -> Level:
 	lv.chapters = data.get("chapters", [])
 	if not lv.chapters.is_empty():
 		lv.goal = {"type": "chapters"}
-		# Calling waves early would skip most of a long level.
-		lv.combat.calls = false
 		lv._open_chapter(0)
 	if lv.army != null or not lv.combat.waves.is_empty():
 		lv.eco.blight = Blight.new(lv.eco, lv.combat, lv.army)
@@ -174,8 +172,11 @@ func _open_chapter(i: int) -> void:
 	chapter = i
 	var now: Dictionary = chapters[i]
 	for w: Dictionary in now.get("waves", []):
-		combat.waves.append({"at": eco.time + float(w["at"]), "count": int(w["count"]),
+		combat.waves.append({"at": eco.time + float(w["at"]), "count": int(w["count"]) + combat.grudge,
 			"heavy": int(w.get("heavy", 0))})
+	# Calling waves early would skip most of a long level, but the last chapter
+	# is the player's: whoever is strong enough need not wait for the clock.
+	combat.calls = i == chapters.size() - 1
 	var gift: Dictionary = now.get("gift", {})
 	for key: String in gift:
 		eco.capsule()["stock"][WARE_KEYS[key]] += int(gift[key])

@@ -34,7 +34,7 @@ func show_state(delta: float, eye: Vector3) -> void:
 			break
 	var up: Vector3 = middle.slerp(_view.planet.centers[open], 0.95).normalized()
 	var foot: Vector3 = up * (_view.ground.height_at(up, _view.nearest_tile(up)) + LIFT)
-	var feast := people.rest_until > 0.0 and _view.eco.time < people.rest_until - People.REST + DANCE
+	var feast := people.rest_until > 0.0 and _view.eco.time < people.rest_until - people.rest + DANCE
 	_crowd.begin()
 	var size := 1.9 if feast else 1.0
 	var ring := Flora.stand(up, foot.length() - LIFT * 0.3, Flora.tangent(up), Settlement.U)

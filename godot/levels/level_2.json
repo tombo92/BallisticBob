@@ -85,16 +85,16 @@
 			"text": "Now it is your village. Survive ten attacks, find all six ruins and drive the Fizzers out of three camps. How you do it is up to you.",
 			"goal": {"camps": 3, "finds": 6},
 			"waves": [
-				{"at": 90, "count": 10, "heavy": 3},
-				{"at": 170, "count": 10, "heavy": 3},
-				{"at": 250, "count": 11, "heavy": 4},
-				{"at": 320, "count": 11, "heavy": 4},
-				{"at": 400, "count": 11, "heavy": 4},
-				{"at": 480, "count": 12, "heavy": 4},
-				{"at": 570, "count": 12, "heavy": 4},
-				{"at": 680, "count": 12, "heavy": 5},
-				{"at": 820, "count": 13, "heavy": 5},
-				{"at": 1015, "count": 14, "heavy": 5}
+				{"at": 90, "count": 12, "heavy": 5},
+				{"at": 170, "count": 12, "heavy": 5},
+				{"at": 250, "count": 13, "heavy": 6},
+				{"at": 320, "count": 13, "heavy": 6},
+				{"at": 400, "count": 13, "heavy": 6},
+				{"at": 480, "count": 14, "heavy": 6},
+				{"at": 570, "count": 14, "heavy": 6},
+				{"at": 680, "count": 14, "heavy": 7},
+				{"at": 820, "count": 15, "heavy": 7},
+				{"at": 1015, "count": 16, "heavy": 7}
 			]
 		}
 	],

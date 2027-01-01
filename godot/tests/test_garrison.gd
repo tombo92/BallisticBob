@@ -62,3 +62,22 @@ func test_a_site_under_attack_falls_at_once() -> void:
 	lv.combat.waves.clear()
 	var id := DemoLevel.place_near(lv.eco, "outpost", lv.eco.capsule()["tile"])
 	check(lv.eco.damage(id, 0.1), "one blow is enough for what is not built yet")
+
+
+func test_strong_walls_shelter_the_warriors() -> void:
+	var lv := skirmish()
+	lv.combat.waves.clear()
+	lv.eco.garrison = Garrison.new(lv.eco, 2)
+	var post := _post(lv)
+	var plain := lv.eco.garrison.shelter(post)
+	post["fitting"] = "plate"
+	near(lv.eco.garrison.shelter(post), plain / 2.0, 0.001, "a steel coat halves the blows")
+	post["fitting"] = "twin"
+	check(lv.eco.garrison.shelter(post) > plain, "a twin barrel lets more through")
+	post["fitting"] = ""
+	post["stage"] = 4
+	near(lv.eco.garrison.shelter(post), plain / 2.0, 0.001, "so does the last stage")
+	post["stage"] = 1
+	lv.eco.softness = 0.5
+	lv.eco.screen = 0.5
+	near(lv.eco.garrison.shelter(post), plain / 4.0, 0.001, "thick walls and the force field add up")

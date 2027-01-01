@@ -71,7 +71,8 @@ static func restore(level: Level, bytes: PackedByteArray) -> bool:
 		_put(level, key, data["level"][key])
 	var parts := _parts(level)
 	for name: String in parts:
-		for key: String in data[name]:
+		# A run kept by an older version may lack a part: it starts fresh then.
+		for key: String in data.get(name, {}):
 			_put(parts[name], key, data[name][key])
 	# What is only worked out from the rest is worked out again.
 	for tile: int in level.eco.bridged:
@@ -101,6 +102,10 @@ static func _parts(level: Level) -> Dictionary:
 		out["finds"] = level.finds
 	if level.eco.border != null:
 		out["border"] = level.eco.border
+	if level.eco.garrison != null:
+		out["garrison"] = level.eco.garrison
+	if level.eco.blight != null:
+		out["blight"] = level.eco.blight
 	return out
 
 

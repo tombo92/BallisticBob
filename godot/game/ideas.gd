@@ -48,18 +48,18 @@ const ALL := {
 	},
 	"crew": {
 		"level": 3, "way": "craft", "name": "Bigger Ships",
-		"text": "Every ship carries four Glimmers instead of three.",
-		"but": "Full ships take twice as long to fly.",
+		"text": "Ships carry four Glimmers, not three. Feasts bring one more.",
+		"but": "Ships fly twice as long, feasts are rarer.",
 	},
 	"helmet": {
 		"level": 3, "way": "guard", "name": "Hard Helmets",
-		"text": "Landed Glimmers are twice as tough.",
-		"but": "Too heavy to run: they walk a third slower.",
+		"text": "Landed Glimmers are twice as tough, guards a quarter.",
+		"but": "Too heavy to run: a third slower.",
 	},
 	"comet": {
 		"level": 3, "way": "star", "name": "Comet Shells",
-		"text": "Every shell breaks two shields instead of one.",
-		"but": "Cannons take a third longer to load.",
+		"text": "Shells break two shields, watch posts hit half as hard again.",
+		"but": "Both take a third longer to load.",
 	},
 }
 const MARKET_TIME := 20.0
@@ -93,6 +93,17 @@ static func apply(id: String, lv: Level) -> void:
 		"lens":
 			lv.combat.lens = true
 			lv.eco.work_speed *= 0.9
+		"crew":
+			lv.eco.people.guests += 1
+			lv.eco.people.rest *= 4.0 / 3.0
+		"helmet":
+			if lv.eco.garrison != null:
+				lv.eco.garrison.toughness *= 1.25
+			if lv.army != null:
+				lv.army.walk_speed *= 2.0 / 3.0
+		"comet":
+			lv.combat.punch *= 1.5
+			lv.combat.haste *= 0.75
 	if lv.conquest != null:
 		match id:
 			"crew":
