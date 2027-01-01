@@ -43,6 +43,10 @@ const PAGES := [
 	{"id": "house", "level": 1, "title": "Mushroom House",
 		"text": "A hollow giant mushroom keeps Glimmers warm. More come only to a feast at Bob's fire, and only " \
 				+ "while there is a roof for them. In hunger some move on."},
+	{"id": "lab", "level": 1, "title": "Practice and masterpiece",
+		"text": "Nobody learns a craft from a book alone. Every ware that is made is practice. Once there is enough " \
+				+ "of it, the researchers' hut dares a masterpiece: several machines that drive each other. It " \
+				+ "opens a new age, and every house may grow."},
 	{"id": "farm", "level": 2, "title": "Garden",
 		"text": "Plants make their food from light, water and air. So the garden wants open meadow, the pump " \
 				+ "close by and no dust on its leaves."},

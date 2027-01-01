@@ -95,8 +95,17 @@ has one gesture, answers at once, cannot be lost and gives free help, step by st
 be solved: until then the house stays a building site. What the
 glimmers have always done (house, cutter, racks, lodge) is in `Puzzles.FREE`.
 
-**Puzzles of the workshop** for the buildings of later levels and for the ages
-(`Puzzles.AGES`). `puzzles/puzzles.gd` lists the thirteen, what each researches
+**Ages** (`sim/practice.gd`, `puzzles/works/masterpiece.gd`). Every ware the
+village makes is practice (`produced` of its workshops, per level). With enough
+of it the researchers' hut (`lab`) opens a masterpiece: pipes, gears and mirrors
+in one machine, on the same screen as the workpieces. It opens the age for every
+house in every level. `Economy.next_age` is the age the hut works on, 0 where
+the level has nothing for it (`Practice.WANTS`) or nobody asks (tests, demo).
+The keys in `Progress.researched` are still those of the old puzzles
+(`Puzzles.AGES`), so old saves keep their ages.
+
+**Puzzles of the workshop** for the buildings of later levels.
+`puzzles/puzzles.gd` lists the thirteen, what each researches
 and from which level it opens. `Level.locked` holds what still waits in the
 running level. A kind (`puzzles/kinds/`) only knows board units and draws with
 `brush.gd`; `puzzle.gd` fits it to the screen and `scenes/puzzle_screen.gd` is

@@ -22,7 +22,7 @@
 	"stock": {"plank": 26, "stone": 22, "water": 12, "food": 12, "dried": 6},
 	"start": ["stove", "woodcutter"],
 	"allowed": [
-		"stove", "heatwell", "house", "outpost", "barracks", "wall", "bridge", "mine", "smelter",
+		"stove", "heatwell", "house", "lab", "outpost", "barracks", "wall", "bridge", "mine", "smelter",
 		"woodcutter", "dryer", "quarry", "sawmill", "well", "hunter", "farm"
 	],
 	"par": 1700,
