@@ -65,10 +65,15 @@ rules come from the ai-toolchain (`skills/game-art`, design checks of the
   paths, next to glass domes, solar wings, antennas and rockets.
 - The ground is one soft surface; biomes flow into each other. The tile grid
   is never drawn, reachable tiles show as discs instead.
-- In level 1 the Glimmer live as they always did: a sprout on the head, a skirt of
-  leaves, beads in the colour of their job. Whoever has learned a job wears
-  goggles and a tool belt. From level 2 on they wear space suits, and the colour
-  of trim and helmet tells the job.
+- The Glimmer are a mushroom folk (`world/glimmer.gd`): a broad flat cap, under it
+  a face in the shadow with two warm lights, a pleated robe. Calm and grown up,
+  never cute: no big eyes, no cheeks, no hopping. They walk with even steps.
+- In level 1 the cap has grown and the robe is brown; whoever has learned a job
+  carries a tool bag and a lamp. From level 2 on cap and suit are made of metal.
+- The band round the cap, belt and cuffs tell the job. Only warriors have the
+  whole top of the cap in their colour, so they stand out from far above.
+- Bright cloth and a little light of their own (`Glimmer.LIT`): one often looks at
+  them against the sun, and dark clothes drown in a village.
 - Bob looks as in his own game (PhysicsGame, `bob_3d.gd`): huge cream head, tiny
   body, arms and legs. Crown and cape come with level 2. He lifts his face
   towards the player, who looks down on him.

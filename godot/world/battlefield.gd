@@ -329,8 +329,8 @@ func _glimmer(t: Dictionary, row: int, part: float) -> void:
 	var frame := Flora.stand(up, at.length() + 0.002, _faces[own], Settlement.FOLK * 1.1)
 	var step := _clock * 12.0 + own * 2.0
 	if not t["fighting"]:
-		var pose := Transform3D(Basis(Vector3.BACK, sin(step) * 0.09) * Basis(Vector3.RIGHT, 0.14),
-			Vector3(0, absf(sin(step)) * 0.05, 0))
+		var pose := Transform3D(Basis(Vector3.BACK, sin(step) * 0.05) * Basis(Vector3.RIGHT, 0.14),
+			Vector3(0, absf(cos(step)) * 0.02, 0))
 		_folk.put(frame * pose, "soldier", own, -0.75 * sin(step), -1.35, step)
 		return
 	var beat := fposmod(_clock / BLOW + own * 0.37, 1.0)

@@ -23,6 +23,7 @@ const SUITES := [
 	"res://tests/test_chapters.gd",
 	"res://tests/test_secrets.gd",
 	"res://tests/test_quirks.gd",
+	"res://tests/test_folk.gd",
 	"res://tests/test_upgrades.gd",
 	"res://tests/test_ideas.gd",
 	"res://tests/test_level.gd",

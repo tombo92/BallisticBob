@@ -1,9 +1,9 @@
 class_name Folk
 extends RefCounted
-## The glimmers, in their space suits or as Bob first met them (`native`). Body, arms and boots are
-## separate meshes, so everybody swings the arms while walking, holds a ware
-## over the head or brings a hammer down. The coloured parts of the suit tell
-## the job.
+## The glimmers, in their space suits or as Bob first met them (`native`). Body, arms and legs are
+## separate meshes (world/glimmer.gd), so everybody swings the arms while
+## walking, holds a ware over the head or brings a hammer down. The band round
+## the cap, belt and cuffs tell the job.
 
 const JOBS := {
 	"carrier": Color(0.3, 0.5, 0.9),
@@ -31,10 +31,9 @@ const JOBS := {
 }
 const HANG := -0.15
 const CARRY := -3.0  ## arm angle with a ware over the head
-const KINDS := ["suit", "suit_trim", "face", "arm", "glove", "boot", "hammer", "native", "native_trim", "gear",
-		"paw", "foot"]
 ## Too small to be missed in the shadow.
-const SMALL := ["suit_trim", "face", "glove", "boot", "hammer", "native_trim", "gear", "paw", "foot"]
+const SMALL := ["suit_trim", "face", "glove", "boot", "native_trim", "gear", "paw", "foot"]
+const STRIDE := 0.5  ## how far a leg swings to the front
 const WARE_AT := Vector3(0, 0.45, 0)  ## where a carried ware lies
 
 var clock := 0.0
@@ -46,8 +45,9 @@ var _crowd: Crowd
 
 func _init(crowd: Crowd) -> void:
 	_crowd = crowd
-	for name in KINDS:
-		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true, name not in SMALL)
+	for name: String in Glimmer.KINDS:
+		crowd.add_kind(name, Glimmer.mesh(name), Materials.shaded("solid"), true, name not in SMALL)
+	crowd.add_kind("hammer", Creatures.mesh("hammer"), Materials.shaded("solid"), true, false)
 	for name: String in Garde.KINDS:
 		crowd.add_kind(name, Garde.mesh(name), Materials.shaded("solid"), true, false)
 
@@ -60,7 +60,7 @@ func put(at: Transform3D, job: String, own: float, left := HANG, right := HANG, 
 	_crowd.put("native_trim" if native else "suit_trim", at, tint)
 	if native and skilled:
 		_crowd.put("gear", at)
-	_crowd.put("face", at * blink(own, 0.33))
+	_crowd.put("face", at * blink(own, Glimmer.EYES))
 	var held: Array = Garde.ARMS.get(job, [])
 	if not held.is_empty():
 		_crowd.put("garde%d" % clampi(age, 1, 4), at)
@@ -68,12 +68,10 @@ func put(at: Transform3D, job: String, own: float, left := HANG, right := HANG, 
 	for side in [-1.0, 1.0]:
 		var arm := _arm(at, side, left if side < 0.0 else right)
 		_crowd.put("paw" if native else "arm", arm)
-		if not native:
-			_crowd.put("glove", arm, tint)
+		_crowd.put("glove", arm, tint)
 		_hold(arm, held, side, tint)
-		var swing: float = sin(step) * side
-		var boot := Vector3(side * 0.06, maxf(0.0, cos(step) * side) * 0.035 * float(step != 0.0), swing * 0.055)
-		_crowd.put("foot" if native else "boot", at * Transform3D(Basis.IDENTITY, boot))
+		var stride := Basis(Vector3.RIGHT, -sin(step) * side * STRIDE)
+		_crowd.put("foot" if native else "boot", at * Transform3D(stride, Vector3(side * Glimmer.HIP.x, Glimmer.HIP.y, 0)))
 
 
 ## What a warrior has in the hand on `side`.
@@ -102,8 +100,10 @@ static func hammer_arm(blow: float) -> float:
 
 
 static func _arm(at: Transform3D, side: float, angle: float) -> Transform3D:
-	var turn := Basis(Vector3.RIGHT, angle) * Basis(Vector3.BACK, side * 0.32)
-	return at * Transform3D(turn, Vector3(side * 0.095, 0.2, 0.0))
+	# Arms that go up spread, past the brim of the cap.
+	var spread := 0.2 + 0.55 * smoothstep(1.6, 2.8, -angle)
+	var turn := Basis(Vector3.RIGHT, angle) * Basis(Vector3.BACK, side * spread)
+	return at * Transform3D(turn, Vector3(side * Glimmer.SHOULDER.x, Glimmer.SHOULDER.y, 0.0))
 
 
 ## Squeezes the eyes shut for a moment every few seconds; `high` is where the

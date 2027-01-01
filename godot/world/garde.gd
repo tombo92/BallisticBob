@@ -41,34 +41,36 @@ static func mesh(name: String) -> ArrayMesh:
 	return s.done()
 
 
-## Leather, then plates, then a metal helmet, then one that runs on power.
+## Leather, then plates, then steel with a point on the cap, then armour that
+## runs on power.
 static func _armour(s: Sculpt, age: int) -> void:
 	var plate: Color = [Paint.WOOD, Paint.WOOD_PALE, Paint.METAL, Color(0.9, 0.93, 1.0)][age - 1]
-	var wide := 0.04 + 0.008 * age
+	var wide := 0.032 + 0.004 * age
 	for side in [-1.0, 1.0]:
-		s.use(plate).ball(Vector3(side * 0.125, 0.225, 0), Vector3(wide, wide * 0.7, wide), Vector3(0, 0, -side * 0.45), 10)
-		if age >= 3:
-			s.use(Paint.GOLD).ball(Vector3(side * 0.15, 0.25, 0), Vector3.ONE * 0.016, Vector3.ZERO, 6)
+		s.use(plate).ball(Vector3(side * 0.09, 0.275, 0), Vector3(wide, wide * 0.7, wide), Vector3(0, 0, -side * 0.5), 10)
+		s.ball(Vector3(side * 0.103, 0.253, 0), Vector3(wide, wide * 0.6, wide) * 0.9, Vector3(0, 0, -side * 0.7), 10)
 	if age >= 2:
-		s.use(plate).box(Vector3(0, 0.165, 0.105), Vector3(0.12, 0.095, 0.035), Vector3(-0.2, 0, 0), 0.02)
-	s.use(plate).ball(Vector3(0, 0.395, -0.015), Vector3(0.133, 0.07, 0.13), Vector3.ZERO, 14)
-	if age >= 3:
-		for side in [-1.0, 1.0]:
-			s.use(Paint.METAL_DARK).box(Vector3(side * 0.12, 0.3, 0.035), Vector3(0.028, 0.085, 0.07), Vector3.ZERO, 0.012)
-		s.use(plate).box(Vector3(0, 0.398, 0.105), Vector3(0.16, 0.026, 0.045), Vector3(0.25, 0, 0), 0.01)
+		s.use(plate).box(Vector3(0, 0.235, 0.07), Vector3(0.1, 0.085, 0.03), Vector3(-0.1, 0, 0), 0.014)
+	s.inside(Glimmer.LEAN)
+	if age < 3:  # a studded rim
+		s.use(plate.darkened(0.15)).beads(0.362, 0.153, 10, 0.014)
+	else:
+		s.use(plate).rod(Vector3(0, 0.44, 0), Vector3(0, 0.53, 0), 0.02, 0.002, 8)
 	if age == 4:
-		s.use(Color(0.55, 0.95, 1.0), 1.0).box(Vector3(0, 0.372, 0.122), Vector3(0.14, 0.016, 0.02), Vector3.ZERO, 0.006)
+		s.use(Color(0.55, 0.95, 1.0), 1.0).lathe(Vector3.ZERO, [Vector2(0.15, 0.349), Vector2(0.161, 0.358),
+				Vector2(0.157, 0.367)], 16)
+	s.inside(Transform3D.IDENTITY)
+	if age == 4:
 		for side in [-1.0, 1.0]:
-			s.rod(Vector3(side * 0.05, 0.2, -0.17), Vector3(side * 0.05, 0.33, -0.19), 0.02, 0.014, 6)
+			s.rod(Vector3(side * 0.035, 0.16, -0.12), Vector3(side * 0.035, 0.25, -0.12), 0.014, 0.01, 6)
 
 
-## The crest on the helmet, in the colour of the troop.
+## The top of the cap in the colour of the troop: workers only have the band.
 static func _trim(s: Sculpt) -> void:
-	for i in 6:
-		var a := -0.9 + i * 0.36
-		var at := Vector3(0, 0.355 + cos(a) * 0.115, sin(a) * 0.12 - 0.02)
-		s.use(Color.WHITE, 0.45).ball(at, Vector3(0.018, 0.032, 0.028), Vector3(a, 0, 0), 8)
-	s.use(Color.WHITE, 0.9).ball(Vector3(0, 0.17, 0.128), Vector3(0.026, 0.026, 0.012), Vector3.ZERO, 8)
+	s.inside(Glimmer.LEAN)
+	Glimmer.dyed(s).lathe(Vector3.ZERO, [Vector2(0.094, 0.43), Vector2(0.07, 0.444), Vector2(0.03, 0.454),
+			Vector2(0.0, 0.456)], 16)
+	s.inside(Transform3D.IDENTITY)
 
 
 ## A shot that is `k` of its way (0..1) from `from` to `to`, as the age throws

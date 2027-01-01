@@ -265,11 +265,16 @@ static func _war(p: Pen, name: String) -> void:
 			]), Palette.METAL)
 			p.solid(Pen.oval(Vector2(0, -0.16), Vector2(0.17, 0.17)), Palette.WINDOW)
 		"glimmer":
-			p.solid(Pen.oval(Vector2(0, 0.55), Vector2(0.5, 0.4)), Palette.ROOF)
-			p.solid(Pen.oval(Vector2(0, -0.2), Vector2(0.66, 0.64)), Palette.METAL)
-			p.solid(Pen.oval(Vector2(0, -0.14), Vector2(0.47, 0.44)), Palette.GLIMMER)
-			for x in [-0.17, 0.17]:
-				p.dot(Vector2(x, -0.14), 0.09, Palette.INK)
+			p.solid(PackedVector2Array([
+				Vector2(-0.24, 0.3), Vector2(0.24, 0.3), Vector2(0.5, 0.9), Vector2(-0.5, 0.9),
+			]), Palette.WOOD)
+			p.solid(Pen.oval(Vector2(0, 0.14), Vector2(0.38, 0.36)), Palette.INK)
+			for x in [-0.15, 0.15]:
+				p.dot(Vector2(x, 0.16), 0.085, Palette.GLIMMER)
+			p.solid(PackedVector2Array([
+				Vector2(-0.9, -0.04), Vector2(-0.78, -0.36), Vector2(-0.48, -0.66), Vector2(0, -0.8), Vector2(0.48, -0.66),
+				Vector2(0.78, -0.36), Vector2(0.9, -0.04), Vector2(0, 0.04),
+			]), Palette.ROOF)
 
 
 static func _guide(p: Pen, name: String) -> void:

@@ -216,12 +216,12 @@ func _pupil(frame: Transform3D, i: int, clock: float, runs: bool) -> void:
 	var folk := _all.folk
 	if runs:
 		var step := clock * 16.0 + i
-		folk.put(frame * Transform3D(Basis(Vector3.RIGHT, 0.2), Vector3(0, absf(sin(step)) * 0.07, 0)), JOBS[i], i,
-			sin(step), -sin(step), step)
+		folk.put(frame * Transform3D(Basis(Vector3.RIGHT, 0.2), Vector3(0, absf(cos(step)) * 0.02, 0)), JOBS[i], i,
+			-sin(step) * 0.8, sin(step) * 0.8, step)
 		return
 	if _aha > 0.0:
 		var pop := smoothstep(0.0, 0.25, AHA - _aha) * smoothstep(0.0, 0.3, _aha)
-		var jump := absf(sin(clock * 8.0 + i)) * 0.16
+		var jump := absf(sin(clock * 8.0 + i)) * 0.06
 		folk.put(frame * Transform3D(Basis.IDENTITY, Vector3(0, jump, 0)), JOBS[i], i, -2.7, -2.7)
 		var over := frame * Transform3D(Basis.from_scale(Vector3.ONE * maxf(pop, 0.01) * 1.5), Vector3(0, 0.72 + jump, 0))
 		_all.crowd.put("bulb", over)

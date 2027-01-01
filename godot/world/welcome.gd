@@ -49,10 +49,11 @@ func _pose(frame: Transform3D, i: int, clock: float, running: bool) -> void:
 	if running:
 		var step := clock * 17.0 + i * 2.0
 		var lean := Basis(Vector3.BACK, sin(step) * 0.1) * Basis(Vector3.RIGHT, 0.22)
-		_folk.put(frame * Transform3D(lean, Vector3(0, absf(sin(step)) * 0.09, 0)), JOBS[i], i, sin(step), -sin(step), step)
+		_folk.put(frame * Transform3D(lean, Vector3(0, absf(cos(step)) * 0.025, 0)), JOBS[i], i, -sin(step) * 0.8,
+				sin(step) * 0.8, step)
 		return
 	var glad := fposmod(clock + i * 1.3, 4.0) < 1.5
-	var jump := absf(sin(clock * 7.0 + i)) * 0.16 * float(glad)
+	var jump := absf(sin(clock * 7.0 + i)) * 0.05 * float(glad)
 	var wave := -2.8 + sin(clock * 13.0 + i) * 0.4 if glad else Folk.HANG
 	var breath := 1.0 + sin(clock * 2.6 + i) * 0.03
 	_folk.put(frame * Transform3D(Basis.from_scale(Vector3(1.0 / breath, breath, 1.0)), Vector3(0, jump, 0)),

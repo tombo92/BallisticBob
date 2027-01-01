@@ -4,6 +4,7 @@ extends RefCounted
 ## simple shapes, all in board units. `base` maps the board onto the screen.
 
 const ART := "res://assets/puzzles/%s.png"
+const CAP := 125.0  ## how wide the cap is in the pictures of tools/puzzles/mascots.gd
 const INK := Color("14102a")
 const NONE := Color(0, 0, 0, 0)
 
@@ -147,9 +148,11 @@ func meadow(r: Rect2) -> void:
 	box(r, 18, Color(0.24, 0.42, 0.2, 0.85), Color(0.6, 0.82, 0.42, 0.55), 3)
 
 
-## A glimmer that watches and cheers when the puzzle is solved.
+## A glimmer that watches and cheers when the puzzle is solved. `width` is
+## that of its cap; arms and shields may reach beyond it.
 func mascot(job: String, at: Vector2, width: float, cheering: bool) -> void:
 	var hop := absf(sin(now * 7.0)) * 16.0 if cheering else sin(now * 2.2) * 1.5
 	shade(at, width * 0.38, width * 0.12)
 	var up := cheering and sin(now * 7.0) > -0.4
-	spr(job + ("_up" if up else ""), at + Vector2(0, 4.0 - hop), width, {"bottom": true})
+	var id := job + ("_up" if up else "")
+	spr(id, at + Vector2(0, 4.0 - hop), width * pic(id).get_width() / CAP, {"bottom": true})
