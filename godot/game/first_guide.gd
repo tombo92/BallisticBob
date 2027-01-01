@@ -41,7 +41,7 @@ const PLACES := {
 }
 ## The machine that is still missing at a building site.
 const WORKS := {
-	"well": "A pump needs pipes! Tap the building site and let's put them together. Or let the Glimmers tinker alone.",
+	"well": "A pump needs pipes! Tap the building site and let's put them together.",
 	"sawmill": "The saw doesn't turn yet. Tap the building site, we need gears!",
 	"quarry": "How do we lift such heavy rocks? Tap the building site and help with the crane.",
 	"outpost": "The beacon is still dark. Tap the building site and turn the mirrors.",

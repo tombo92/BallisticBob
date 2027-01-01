@@ -815,10 +815,9 @@ static func seconds_left(eco: Economy, b: Dictionary) -> float:
 	if b["state"] == Economy.State.CONSTRUCTION:
 		var built: float = b["progress"]
 		pace = eco.build_speed * eco.vigor
-		if built <= 0.0 or pace <= 0.0:
+		if built <= 0.0 or pace <= 0.0 or is_riddle(eco, b):
 			return -1.0
-		var trying: float = Craft.TINKER - b.get("tinker", 0.0) if is_riddle(eco, b) else 0.0
-		return (1.0 - built) * spec["build_time"] / pace + trying / eco.vigor
+		return (1.0 - built) * spec["build_time"] / pace
 	pace *= eco.work_speed * eco.current * Upgrades.work(b) / b.get("walk", 1.0)
 	if spec["output"] == -1 or b["timer"] <= 0.0 or b.get("paused", false) or Upgrades.is_growing(b) \
 			or pace <= 0.0:
@@ -931,7 +930,7 @@ static func _site_text(eco: Economy, b: Dictionary) -> String:
 	if not missing.is_empty():
 		return Lang.t("Waiting for ") + Lang.t(" and ").join(missing)
 	if b["builder_here"] and is_riddle(eco, b) and b["progress"] >= Craft.HOLD:
-		return Lang.t("Only the machine is missing. The Glimmers are trying things out.")
+		return Lang.t("Only the machine is missing. The Glimmers wait for you.")
 	if b["builder_here"]:
 		return Lang.t("Being built")
 	if Upkeep.builder_coming(eco, b):

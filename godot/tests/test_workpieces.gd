@@ -1,6 +1,6 @@
 extends TestCase
-## The machines of level 1: they can be put together, the glimmers find out
-## alone if nobody helps, and what was learned stays.
+## The machines of level 1: they can be put together, no house is
+## finished without them, and what was learned stays.
 
 const TYPES := ["well", "sawmill", "quarry", "outpost"]
 
@@ -114,21 +114,13 @@ func _place(lv: Level, type: String) -> Dictionary:
 	return lv.eco.buildings[-1]
 
 
-func test_the_glimmers_find_out_alone() -> void:
+func test_the_house_waits_for_its_machine() -> void:
 	var lv := _village([])
 	var b := _place(lv, "well")
 	check(SidePanel.is_riddle(lv.eco, b), "the machine is missing")
-	for i in 1200:
-		if b["progress"] >= Craft.HOLD:
-			break
-		lv.tick()
+	lv.advance(400.0)
 	near(b["progress"], Craft.HOLD, 0.001, "the house waits for it")
-	lv.advance(Craft.TINKER / 2.0)
-	near(b["progress"], Craft.HOLD, 0.001, "still")
-	check(lv.eco.taught.is_empty() and SidePanel.seconds_left(lv.eco, b) > 0.0, "they try, and it will end")
-	lv.advance(Craft.TINKER)
-	check(b["state"] == Economy.State.ACTIVE, "then it stands")
-	check(lv.eco.taught == ["well"] and not lv.eco.unknown.has("well"), "and they know how")
+	check(b["state"] == Economy.State.CONSTRUCTION and not lv.is_stuck(), "however long, and the level is not lost")
 
 
 func test_help_finishes_it_at_once_and_it_stays() -> void:
@@ -140,7 +132,7 @@ func test_help_finishes_it_at_once_and_it_stays() -> void:
 		lv.tick()
 	lv.research = ["well"]
 	lv.advance(10.0)
-	check(b["state"] == Economy.State.ACTIVE and lv.eco.taught.is_empty(), "the house is finished")
+	check(b["state"] == Economy.State.ACTIVE, "the house is finished")
 	check(Workpieces.unknown(Level.load_level(2), ["well", "sawmill", "quarry", "outpost"]).is_empty(),
 			"level 2 asks for none of it again")
 	check(not Workpieces.unknown(Level.load_level(2), []).has("well"), "what stands from the start is known")

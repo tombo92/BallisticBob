@@ -33,7 +33,7 @@ func show_state(eco: Economy) -> void:
 		var site: bool = b["state"] == Economy.State.CONSTRUCTION
 		var share: float = b["progress"] if site else b["timer"] / maxf(spec["cycle"], 1.0)
 		if riddle:
-			share = 1.0 - b.get("tinker", 0.0) / Craft.TINKER
+			share = 1.0
 		if growing:
 			share = 1.0 - b["upgrade_left"] / Upgrades.takes(Upgrades.stage(b) + 1)
 		elif drilling:

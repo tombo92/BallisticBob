@@ -850,10 +850,9 @@
 	"Build it again": "Nochmal bauen",
 	"Play: %s": "Spielen: %s",
 	"Just for fun": "Nur zum Spaß",
-	"They worked it out alone: %s": "Allein herausgefunden: %s",
 	"Work it out together": "Zusammen herausfinden",
-	"Only the machine is missing. The Glimmers are trying things out.": "Nur die Maschine fehlt noch. Die Glimmer probieren herum.",
-	"A pump needs pipes! Tap the building site and let's put them together. Or let the Glimmers tinker alone.": "Eine Pumpe braucht Rohre! Tipp auf den Bauplatz, wir stecken sie zusammen. Oder lass die Glimmer allein tüfteln.",
+	"Only the machine is missing. The Glimmers wait for you.": "Nur die Maschine fehlt noch. Die Glimmer warten auf dich.",
+	"A pump needs pipes! Tap the building site and let's put them together.": "Eine Pumpe braucht Rohre! Tipp auf den Bauplatz, wir stecken sie zusammen.",
 	"The saw doesn't turn yet. Tap the building site, we need gears!": "Die Säge dreht sich noch nicht. Tipp auf den Bauplatz, wir brauchen Zahnräder!",
 	"How do we lift such heavy rocks? Tap the building site and help with the crane.": "Wie heben wir so schwere Felsen? Tipp auf den Bauplatz und hilf beim Kran.",
 	"The beacon is still dark. Tap the building site and turn the mirrors.": "Das Leuchtfeuer ist noch dunkel. Tipp auf den Bauplatz und dreh die Spiegel."

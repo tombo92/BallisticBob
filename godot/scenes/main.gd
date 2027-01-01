@@ -362,7 +362,6 @@ func _show_ui(greet: bool) -> void:
 	game_ui.sound_toggled.connect(toggle_sound)
 	game_ui.puzzle_wanted.connect(open_puzzle)
 	game_ui.work_wanted.connect(open_work)
-	game_ui.found_out.connect(_learn)
 	ui = game_ui
 	add_child(ui)
 

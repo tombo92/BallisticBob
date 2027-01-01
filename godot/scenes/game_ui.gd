@@ -10,7 +10,6 @@ signal level_requested(number: int)
 signal puzzle_wanted(id: String)
 signal sound_toggled
 signal work_wanted(id: int)  ## the machine of this building site is to be put together
-signal found_out(type: String)  ## the glimmers did it without help
 
 const WARN_BEFORE := 20.0  ## seconds before a landing that the red ring shows
 const NARROW := 1100.0  ## below this width (phones) the side cards give way to the planet
@@ -750,11 +749,6 @@ func _update_events() -> void:
 			Sfx.play("no")
 			notify(Lang.t("%s has run out! Everyone works at half speed") % Lang.t(Names.WARES[level.needs.missing[0]]),
 				Names.WARE_ICONS[level.needs.missing[0]], 4.0)
-	while not level.eco.taught.is_empty():
-		var type: String = level.eco.taught.pop_front()
-		Sfx.play("bonus")
-		notify(Lang.t("They worked it out alone: %s") % Lang.t(Names.BUILDINGS[type]), "glimmer", 4.0)
-		found_out.emit(type)
 	for b in level.eco.buildings:
 		if level.natives and b["skill"] >= 1.0 and not _taught.has(b["type"]):
 			_taught[b["type"]] = true

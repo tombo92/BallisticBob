@@ -89,9 +89,8 @@ menu. The house is placed and grows to `Craft.HOLD`; then its machine is
 missing (`Economy.unknown`, set by `Level.research`). A tap on the site opens
 `scenes/work_screen.gd`: the camera dives down (`scenes/close_up.gd`), the clock
 waits, and parts are dragged into place beside the real house. A `Workpiece`
-has one gesture, answers at once, cannot be lost and gives free help. Nobody
-has to play it: after `Craft.TINKER` the glimmers find out alone and the
-type lands in `Economy.taught`, which `GameUI` reads and saves. What the
+has one gesture, answers at once, cannot be lost and gives free help, step by step up to the solution. It has to
+be solved: until then the house stays a building site. What the
 glimmers have always done (house, cutter, racks, lodge) is in `Puzzles.FREE`.
 
 **Puzzles of the workshop** for the buildings of later levels and for the ages

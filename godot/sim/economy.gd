@@ -136,7 +136,6 @@ var vigor := 1.0  ## speed of everybody, lower while water or food is missing (s
 var reserve := {}  ## ware -> what the store should hold before workshops get any
 var people: People  ## who works where; null in tests that need no workers
 var unknown := {}  ## building type -> true: its machine is a riddle so far, see puzzles/workpieces.gd
-var taught: Array = []  ## types the glimmers worked out alone, until the game has read them
 var known := {}  ## building type -> how often one was finished; Bob shows the first
 var softness := 1.0  ## share of a hit that a building feels
 var market_every := 0.0  ## seconds between gifts of one plank and one stone, 0: never
@@ -550,8 +549,7 @@ func _update_buildings() -> void:
 		if b["state"] == State.CONSTRUCTION:
 			if b["builder_here"] and _materials_complete(b):
 				if unknown.has(b["type"]) and b["progress"] >= Craft.HOLD:
-					Craft.tinker(self, b, TICK * vigor)
-					continue
+					continue  # until the player has put it together
 				b["progress"] = minf(Craft.HOLD if unknown.has(b["type"]) else 1.0, b["progress"]
 						+ TICK * build_speed * vigor * Craft.practice(self, b["type"]) / spec["build_time"])
 				if b["progress"] >= 1.0:

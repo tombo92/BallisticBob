@@ -2,8 +2,8 @@ class_name Workpieces
 extends RefCounted
 ## The machines of level 1. Nothing is locked in the build menu: the house is
 ## placed, and at its building site the machine is still missing. Whoever taps
-## the site puts it together with the glimmers (scenes/work_screen.gd); left
-## alone they find out by themselves (Craft.TINKER). What was learned stays
+## the site puts it together with the glimmers (scenes/work_screen.gd); until
+## then the house is not finished (Craft.HOLD). What was learned stays
 ## for every level (Progress.researched, by building type).
 
 const ALL: Array[Dictionary] = [
