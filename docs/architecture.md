@@ -449,7 +449,9 @@ own button in the menu (`scenes/open_world_tile.gd`) once level 1 is won. No goa
 (`Economy.PACE` turns it into village time). `Endless.wave(n)` says what wave `n`
 brings: two Fizzers more each time, more armour from wave 3, and from wave 7 on
 each one stands and hits 12 % harder (`might`), so every run ends. A sensible test
-player falls in wave 13 to 16, after about an hour; who builds nothing in wave 4.
+player with barracks falls about wave 12, one who never drills a warrior in wave
+4; who builds nothing in wave 4 as well. The Fizzers scout here too, but the first
+`Endless.CARELESS` waves take the best guarded of the sides instead of the weakest.
 All rewards and ideas of the levels count. A run is kept like a long level.
 
 The last wave that landed is the score: `Progress.best_wave` on the device, and

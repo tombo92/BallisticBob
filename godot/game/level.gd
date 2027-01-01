@@ -163,7 +163,6 @@ static func from_data(data: Dictionary) -> Level:
 	lv.combat = Combat.new(lv.eco, data.get("waves", []))
 	if data.has("endless"):
 		lv.endless = Endless.new(lv.combat, data["endless"])
-		lv.combat.scouting = true
 	if data.has("foe"):
 		lv.conquest = Conquest.new(lv.eco, lv.combat, data["foe"])
 	if data.has("camps"):

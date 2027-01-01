@@ -69,6 +69,8 @@ func test_scouts_avoid_the_guarded_side() -> void:
 	check(Scouts._risk(lv.combat, first) > 3.0, "that side is guarded now")
 	var next := Scouts.choose(lv.combat, [])
 	check(next != first and Scouts._risk(lv.combat, next) < 3.0, "so they come from another one")
+	lv.combat.careless = lv.combat.next_wave + 1
+	check(Scouts._risk(lv.combat, Scouts.choose(lv.combat, [])) > 3.0, "unless they have not learned to look yet")
 
 
 func test_everybody_lands_on_the_side_that_leads_to_the_village() -> void:

@@ -15,6 +15,7 @@ const ARMOUR_STEP := 0.06  ## their share grows by this with every wave
 const ARMOUR_MOST := 0.6
 const MIGHT_FROM := 6  ## from the wave after this one they also stand and hit harder
 const MIGHT := 1.12  ## by this factor with every wave, so nobody holds out for ever
+const CARELESS := 5  ## the first waves that run into the best guarded side instead of the weakest
 const SPREAD := 3  ## tiles round the landing place they come down on
 
 var calm := 0.0  ## seconds on the clock until the first wave
@@ -26,6 +27,8 @@ var _combat: Combat
 
 func _init(combat: Combat, data: Dictionary) -> void:
 	_combat = combat
+	_combat.scouting = true
+	_combat.careless = CARELESS
 	calm = float(data["calm"])
 	every = float(data["every"])
 	tick()

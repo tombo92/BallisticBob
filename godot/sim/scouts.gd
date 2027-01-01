@@ -3,7 +3,8 @@ extends RefCounted
 ## Where the next wave lands, once the Fizzers have learned to look first: the
 ## places round the village are compared, and the one whose way meets the fewest
 ## warriors is taken. The last places are left out, so that no two waves in a
-## row come from the same side.
+## row come from the same side. The first Combat.careless waves have not learned
+## it yet and run into the best guarded side.
 ##
 ## Same rules as Economy: fixed tick, no randomness.
 
@@ -26,6 +27,8 @@ static func choose(combat: Combat, last: Array) -> int:
 	var least := INF
 	for t: int in places if fresh.is_empty() else fresh:
 		var risk := _risk(combat, t)
+		if combat.next_wave < combat.careless:
+			risk = -risk  # straight at the warriors
 		if risk < least - 1e-6:
 			least = risk
 			best = t
