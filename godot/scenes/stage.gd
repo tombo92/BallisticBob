@@ -12,6 +12,7 @@ const PATIENCE := 1.5  ## seconds after which a slow device gets its verdict ear
 const CRAWL := 1.0 / 22.0  ## a mean frame time above this steps down twice
 const SHARPNESS := [1.0, 0.86, 0.74, 0.6]
 const GRASS := [1.0, 0.6, 0.4, 0.25]  ## how much of it grows
+const CLOUD := [12, 9, 7, 6]  ## steps through the clouds over unknown land
 const ENOUGH := 1.7e6  ## pixels; a phone has three million, too small to tell apart
 const NEARLY := 0.96
 const LEAST := 0.7  ## a big screen is never drawn coarser than that for ENOUGH
@@ -133,6 +134,7 @@ func _step_down(mean: float) -> void:
 func _apply() -> void:
 	Materials.draw_contours(quality < 2)
 	Materials.draw_bumps(quality < 2)
+	Fog.steps = CLOUD[quality]
 	if _flora != null:
 		_flora.thin(GRASS[quality])
 	_sharpen()

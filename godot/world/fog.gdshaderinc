@@ -18,3 +18,11 @@ float amount_at(vec3 dir) {
 float puff(vec3 p) {
 	return textureLod(clouds, p, 0.0).r;
 }
+
+// The most there is at a corner of the mesh and as far as the next corners.
+float most_around(vec3 up) {
+	vec3 side = normalize(cross(up, abs(up.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))) * 0.05;
+	vec3 along = cross(up, side);
+	return max(amount_at(up), max(max(amount_at(up + side), amount_at(up - side)),
+			max(amount_at(up + along), amount_at(up - along))));
+}

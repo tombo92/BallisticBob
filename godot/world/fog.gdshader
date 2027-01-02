@@ -9,8 +9,7 @@ uniform vec3 pale = vec3(0.80, 0.78, 0.96);
 const float HIGH = 0.25; // top of the highest clouds over the ground
 const float FLOOR = 1.05; // below it nothing can be seen through the clouds
 const float FAR = 0.45; // longest way through them
-const float WIDER = 0.05; // how far a corner of the hull looks round for clouds
-const int STEPS = 12;
+uniform int steps = 12; // fewer on a slow device, see Stage
 const float DENSE = 30.0;
 const vec3 GLOW = vec3(0.05, 0.13, 0.17);
 const vec3 SUN = vec3(0.443, 0.695, 0.567); // as in stage.gd
@@ -25,11 +24,7 @@ float closed(float amount) {
 void vertex() {
 	vec3 up = normalize(VERTEX);
 	// Wide enough for all that happens between two corners of the mesh.
-	vec3 side = normalize(cross(up, abs(up.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))) * WIDER;
-	vec3 along = cross(up, side);
-	float most = max(amount_at(up), max(max(amount_at(up + side), amount_at(up - side)),
-			max(amount_at(up + along), amount_at(up - along))));
-	float shut = closed(most);
+	float shut = closed(most_around(up));
 	VERTEX = shut > 0.0 ? up * mix(length(VERTEX), 1.0 + HIGH, shut) : up * 0.9; // flat: under the ground
 	at = VERTEX;
 	mat4 back = inverse(MODEL_MATRIX);
@@ -46,11 +41,11 @@ void fragment() {
 	float deep_in = b * b - c + FLOOR * FLOOR;
 	bool lands = b < 0.0 && deep_in > 0.0;
 	float way = min(FAR, lands ? max(0.0, -b - sqrt(deep_in)) : max(0.02, -2.0 * b));
-	float pace = way / float(STEPS);
+	float pace = way / float(steps);
 	float grain = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 	vec3 light = vec3(0.0);
 	float left = 1.0;
-	for (int i = 0; i < STEPS; i++) {
+	for (int i = 0; i < steps; i++) {
 		vec3 p = at + ray * pace * (float(i) + grain);
 		float far = length(p);
 		vec3 up = p / far;

@@ -14,7 +14,9 @@ const FAR := 0.5  ## at most, where somebody has been
 const ROLL := 0.8  ## how fast it comes and goes, per second
 const CLOUDS := 64  ## dots of the block of cloud each way, see tools/textures/clouds.py
 
+static var steps := 12  ## through the clouds; fewer on a slow device, see Stage
 static var _block: ImageTexture3D
+static var _weighed := {}  ## frequency -> [_near, _share]
 
 var _view: Globe
 var _looks: Array[ShaderMaterial] = []  ## the veil and the clouds
@@ -23,6 +25,7 @@ var _near := PackedInt32Array()  ## seven tiles around each dot of the picture
 var _share := PackedFloat32Array()  ## and how much each of them counts there
 var _bytes := PackedByteArray()  ## two for each dot: how thick it was, and is
 var _picture: ImageTexture
+var _steps := 12
 var _turned := 1.0  ## how much of the change is done
 
 
@@ -66,13 +69,13 @@ static func thickness(planet: Planet, held: Dictionary, open: Dictionary, sight:
 func cover(amounts: PackedFloat32Array) -> void:
 	if amounts == _goal:
 		return
-	_goal = amounts
+	_goal = amounts.duplicate()
 	var first := mesh == null
 	if first:
 		_build()
 		visible = true
 	for dot in SIDE * SIDE:
-		_bytes[dot * 2] = roundi(lerpf(_bytes[dot * 2], _bytes[dot * 2 + 1], _turned))
+		_bytes[dot * 2] = roundi(lerpf(_bytes[dot * 2], _bytes[dot * 2 + 1], _eased()))
 		var sum := 0.0
 		for k in range(dot * 7, dot * 7 + 7):
 			sum += amounts[_near[k]] * _share[k]
@@ -82,13 +85,28 @@ func cover(amounts: PackedFloat32Array) -> void:
 
 
 func _process(delta: float) -> void:
+	if _steps != steps:
+		_steps = steps
+		_looks[1].set_shader_parameter("steps", steps)
 	if _turned < 1.0:
 		_turn(minf(1.0, _turned + delta * ROLL))
 
 
 func _turn(share: float) -> void:
 	_turned = share
-	_set_look("turned", smoothstep(0.0, 1.0, share))
+	_set_look("turned", _eased())
+
+
+## How much of the change can be seen.
+func _eased() -> float:
+	return smoothstep(0.0, 1.0, _turned)
+
+
+## The fog that can be seen in direction `dir`, 0..1, at the nearest dot.
+func shown(dir: Vector3) -> float:
+	var p := to_square(dir).round()
+	var dot := int(p.y) * SIDE + int(p.x)
+	return lerpf(_bytes[dot * 2], _bytes[dot * 2 + 1], _eased()) / 255.0
 
 
 func _set_look(key: String, value: Variant) -> void:
@@ -102,13 +120,22 @@ func tint(mist: Color) -> void:
 
 
 ## Direction that a dot of the picture stands for; the whole sphere unfolded as
-## an octahedron. The shader goes the other way.
+## an octahedron.
 static func from_square(x: int, y: int) -> Vector3:
 	var p := Vector2(x, y) / (SIDE - 1.0) * 2.0 - Vector2.ONE
 	var z := 1.0 - absf(p.x) - absf(p.y)
 	if z < 0.0:
 		p = Vector2((1.0 - absf(p.y)) * (-1.0 if p.x < 0.0 else 1.0), (1.0 - absf(p.x)) * (-1.0 if p.y < 0.0 else 1.0))
 	return Vector3(p.x, p.y, z).normalized()
+
+
+## The other way, as amount_at() in fog.gdshaderinc does it.
+static func to_square(dir: Vector3) -> Vector2:
+	var d := dir / (absf(dir.x) + absf(dir.y) + absf(dir.z))
+	var p := Vector2(d.x, d.y)
+	if d.z < 0.0:
+		p = Vector2((1.0 - absf(d.y)) * (-1.0 if d.x < 0.0 else 1.0), (1.0 - absf(d.x)) * (-1.0 if d.y < 0.0 else 1.0))
+	return (p + Vector2.ONE) * 0.5 * (SIDE - 1.0)
 
 
 ## The block of cloud, the same for all planets.
@@ -131,9 +158,13 @@ static func block() -> ImageTexture3D:
 func _build() -> void:
 	var planet := _view.planet
 	_bytes.resize(SIDE * SIDE * 2)
-	for y in SIDE:
-		for x in SIDE:
-			_weigh(from_square(x, y))
+	if not _weighed.has(planet.frequency):
+		for y in SIDE:
+			for x in SIDE:
+				_weigh(from_square(x, y))
+		_weighed[planet.frequency] = [_near, _share]
+	_near = _weighed[planet.frequency][0]
+	_share = _weighed[planet.frequency][1]
 	_picture = ImageTexture.create_from_image(Image.create_from_data(SIDE, SIDE, false, Image.FORMAT_RG8, _bytes))
 	_set_look("thickness", _picture)
 	_set_look("clouds", block())

@@ -8,6 +8,9 @@ varying vec3 at;
 
 void vertex() {
 	at = VERTEX;
+	if (most_around(normalize(at)) < 0.004) {
+		VERTEX *= 0.9; // under the ground, where it costs no picture point
+	}
 }
 
 void fragment() {

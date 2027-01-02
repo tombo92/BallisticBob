@@ -114,21 +114,28 @@ func test_the_picture_of_the_fog_covers_the_whole_planet() -> void:
 	var fog := Fog.new(view)
 	var thick := Fog.thickness(lv.eco.planet, lv.eco.border.tiles(), {}, lv.eco.sight)
 	fog.cover(thick)
-	var wrong := 0
-	for y in Fog.SIDE:
-		for x in Fog.SIDE:
-			var dir := Fog.from_square(x, y)
-			var t := view.nearest_tile(dir)
-			# In the middle of a tile the picture says what the tile says.
-			if lv.eco.planet.centers[t].angle_to(dir) < 0.02:
-				wrong += int(absf(fog._bytes[(y * Fog.SIDE + x) * 2 + 1] / 255.0 - thick[t]) > 0.15)
-	check(wrong == 0, "%d places are wrong" % wrong)
 	check(fog._turned == 1.0, "the first fog is there at once")
-	lv.eco.sight.lift_all()
-	fog.cover(Fog.thickness(lv.eco.planet, lv.eco.border.tiles(), {}, lv.eco.sight))
-	check(fog._turned == 0.0, "then it rolls away")
+	for t in thick.size():
+		var dir := lv.eco.planet.centers[t]
+		var p := Fog.to_square(dir)
+		check(Fog.from_square(roundi(p.x), roundi(p.y)).angle_to(dir) < 0.08, "tile %d is where it belongs" % t)
+		var alone := not Array(lv.eco.planet.neighbours[t]).any(func(n: int) -> bool: return thick[n] != thick[t])
+		if alone:
+			check(absf(fog.shown(dir) - thick[t]) < 0.01, "tile %d is as thick as it should be" % t)
+	# The fog lifts, and in the middle of that it changes once more.
+	var clear := PackedFloat32Array()
+	clear.resize(thick.size())
+	var far := lv.eco.planet.centers[_far(lv)]
+	fog.cover(clear)
+	check(fog.shown(far) > 0.99, "it does not vanish at once")
+	fog._process(1.0)
+	var before := fog.shown(far)
+	check(before > 0.02 and before < 0.5, "it rolls away (%.2f)" % before)
+	clear[0] = 0.5
+	fog.cover(clear)
+	check(absf(fog.shown(far) - before) < 0.01, "and does not jump back")
 	fog._process(10.0)
-	check(fog._turned == 1.0, "and is gone")
+	check(fog.shown(far) < 0.01, "until it is gone")
 	fog.free()
 	view.queue_free()
 	await tree.process_frame
