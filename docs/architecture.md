@@ -73,7 +73,10 @@ godot/
             with the economy), village.gd (gardens and solar fields),
             sky_planet.gd (a planet seen in the sky) with foe_planet.gd and
             home_planet.gd; battlefield.gd (towers, shells, ships, soldiers),
-            arsenal.gd (cannons and ships at home), foundry.gd and industry.gd
+            warfront.gd (camps and squads), bouts.gd (warriors at the walls and on
+            the way), fizzers.gd and raiders.gd (who attacks), moves.gd (the blows and
+            parries of all of them), cast.gd (who is who from picture to picture),
+            fallen.gd (how the beaten fall and melt); arsenal.gd (cannons and ships at home), foundry.gd and industry.gd
             (metal, uranium, reactor: models and movement), effects.gd, style.gd (how a
             village looks that follows a way) and ways.gd (how it builds),
             welcome.gd, friend.gd; for the film rocket.gd, blast.gd (fire,
@@ -82,7 +85,7 @@ godot/
   films/    the opening film as a video, made by tools/film/make.sh; not in the pack
   page/     the page around the game: loading picture, start script (boot.js)
   tools/    export_web.sh, shot_level.gd, icon_sheet.gd, folk_sheet.gd,
-            model_sheet.gd, prank_sheet.gd and wildlife_sheet.gd (screenshots)
+            model_sheet.gd, prank_sheet.gd, fight_sheet.gd and wildlife_sheet.gd (screenshots)
 ```
 
 ## Puzzles

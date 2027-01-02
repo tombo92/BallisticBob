@@ -10,7 +10,7 @@ const KEEP := 0.115
 const DOME := {false: 0.2, true: 0.31}  ## radius of the shield, for tower and keep
 const ANGRY := Color(1.0, 0.36, 0.46)
 const STAY := 9.0  ## seconds a ship waits on the ground before it flies home
-const BLOW := 0.7  ## seconds between two blows in a fight
+const LINE := 3  ## glimmers who fight man to man, the others shoot
 
 var effects := Effects.new()
 var _view: FoeView
@@ -27,7 +27,8 @@ var _flying := {}  ## ship id -> its pad, to notice the landing
 var _next_firework := 0.0
 var _newest := -1  ## the last shell whose blast was shown
 var _faces := {}  ## glimmer id -> the direction it looks
-var _seen := {}  ## glimmer id -> where it was last
+var _cast := Cast.new()
+var _fallen := Fallen.new(effects)
 
 
 func _init(view: FoeView) -> void:
@@ -52,7 +53,8 @@ func _init(view: FoeView) -> void:
 
 
 func _look(f: Dictionary) -> Dictionary:
-	return {"own": f["own"], "shield": f["shield"], "guards": f["guards"].size(), "flash": 0.0, "raise": float(f["own"])}
+	return {"own": f["own"], "shield": f["shield"], "guards": f["guards"].size(), "flash": 0.0, "raise": float(f["own"]),
+		"places": {}}
 
 
 ## After the player was away: what happened meanwhile is not shown again.
@@ -61,7 +63,8 @@ func catch_up() -> void:
 		_state[f["id"]] = _look(f)
 	_flying.clear()
 	_landed.clear()
-	_seen.clear()
+	_cast = Cast.new()
+	_fallen.clear()
 
 
 func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
@@ -72,6 +75,7 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 	_eye = eye
 	_screen = screen
 	_crowd.begin()
+	_cast.begin()
 	for f in _war.forts:
 		_fort(f)
 	for shell in _war.shells:
@@ -79,6 +83,7 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 	_ships(part)
 	_troops(part)
 	_celebrate()
+	_fallen.show(_crowd, _folk, delta, eye)
 	_crowd.finish()
 	effects.update(delta)
 
@@ -118,9 +123,9 @@ func _fort(f: Dictionary) -> void:
 		look["flash"] = 1.0
 		if f["shield"] <= 0.0:
 			_shatter(up, DOME[f["keep"]])
-	if f["guards"].size() < look["guards"]:
-		look["guards"] = f["guards"].size()
-		_guard_falls(f, foot)
+	while look["guards"] > f["guards"].size():
+		_guard_falls(look)
+	look["guards"] = f["guards"].size()
 	if f["own"] and not look["own"]:
 		look["own"] = true
 		_captured(foot, up)
@@ -136,7 +141,7 @@ func _fort(f: Dictionary) -> void:
 	if look["raise"] > 0.0:
 		_flag(f, foot, up, look["raise"])
 	else:
-		_guards(f, foot, up)
+		_guards(f, up)
 	_bars(f, foot, up)
 
 
@@ -169,28 +174,46 @@ func _guard_spot(up: Vector3, front: Vector3, i: int) -> Vector3:
 	return (up + ahead.rotated(up, turn) * 0.105).normalized()
 
 
-func _guards(f: Dictionary, _foot: Vector3, up: Vector3) -> void:
+func _fighters(f: Dictionary) -> int:
+	return _war.troops.filter(func(t: Dictionary) -> bool: return t["fort"] == f["id"] and t["fighting"]).size()
+
+
+## The first of them falls first. So each is known by how many stand behind him.
+func _guards(f: Dictionary, up: Vector3) -> void:
 	var front := _front(f)
-	var fight := _war.troops.any(func(t: Dictionary) -> bool: return t["fort"] == f["id"] and t["fighting"])
-	for i in f["guards"].size():
-		var spot := _guard_spot(up, front, i)
-		var hop := absf(sin(_clock * (7.0 if fight else 2.6) + i * 1.7))
-		var push := 0.35 * maxf(0.0, sin(_clock * TAU / BLOW + i)) if fight else 0.0
+	var foes := mini(_fighters(f), LINE)
+	var count: int = f["guards"].size()
+	var places: Dictionary = _state[f["id"]]["places"]
+	for i in count:
+		var mind: Dictionary = places.get_or_add(count - 1 - i,
+				{"up": Vector3.ZERO, "goal": Vector3.ZERO, "off": Vector3.ZERO})
+		var spot := Cast.glide(mind, _guard_spot(up, front, i), _delta)
 		var at := _ground(spot)
 		var frame := Flora.stand(spot, at.length() + 0.002, front - spot, U * 0.92)
-		var pose := Transform3D(Basis(Vector3.RIGHT, push * 0.6), Vector3(0, hop * 0.08, push))
-		TarFoe.put(_crowd, frame * pose, _clock, i * 1.9 + f["id"], _folk.blink(i * 1.9, 0.25))
-		if i == 0 and f["guards"][0] < Conquest.GUARD_HP:
-			_crowd.bar(at + spot * 0.095, f["guards"][0] / Conquest.GUARD_HP, 0.05, _screen, Palette.HURT)
+		mind["frame"] = frame
+		var own: float = i * 1.9 + f["id"]
+		var blink := _folk.blink(i * 1.9, 0.25)
+		var id: int = f["id"] * 7 + i
+		if i < foes and not Cast.runs(mind):
+			var now := Moves.turn(_clock, id)
+			TarFoe.act(_crowd, frame, _clock, own, blink, Moves.fight(now, id, false, Moves.TAR, "stagger"))
+			if not now["ours"]:
+				var reach := func(p: PackedFloat32Array) -> Vector3: return TarFoe.fist(frame, p)
+				Moves.trail(_crowd, now, Moves.pick(Moves.TAR, now["n"], id), reach, Paint.EYE, 0.026, _eye)
+		elif foes > 0:
+			TarFoe.act(_crowd, frame, _clock, own, blink, Moves.wait(_clock * 1.4, own))
+		else:
+			var hop := absf(sin(_clock * 2.6 + i * 1.7)) * 0.08
+			TarFoe.put(_crowd, frame * Transform3D(Basis.IDENTITY, Vector3(0, hop, 0)), _clock, own, blink)
+		_crowd.health(at + spot * 0.095, f["guards"][i] / Conquest.GUARD_HP, _screen, Palette.HURT)
 
 
-func _guard_falls(f: Dictionary, foot: Vector3) -> void:
-	var up := foot.normalized()
-	var heart := _ground(_guard_spot(up, _front(f), 0)) * 1.03
-	effects.flash(heart, Color(0.75, 0.55, 1.0), 0.26, 0.3)
-	effects.dust(heart, Settlement.GLOOM, 8, 0.03, 0.1)
-	effects.burst("chip", heart, Paint.RAUSCHER, 9, 0.01, 0.3, 0.9)
-	Sfx.play("fall", 200)
+func _guard_falls(look: Dictionary) -> void:
+	look["guards"] -= 1
+	var mind: Dictionary = look["places"].get(look["guards"], {})
+	look["places"].erase(look["guards"])
+	if mind.has("frame"):
+		_fallen.tar(mind["frame"], look["guards"])
 
 
 func _shatter(up: Vector3, wide: float) -> void:
@@ -291,26 +314,55 @@ func _ships(part: float) -> void:
 
 
 func _troops(part: float) -> void:
-	var here := {}
 	var places := {}  ## fort id -> glimmers that already have a place in front of it
+	var fights := {}  ## fort id -> those of them who fight
 	for t in _war.troops:
 		var row: int = places.get(t["fort"], 0)
 		places[t["fort"]] = row + 1
 		if t["pos"] < 0.0:
 			continue
-		here[t["id"]] = true
-		_glimmer(t, row, part)
-	for id in _seen.keys():
-		if here.has(id):
-			continue
-		var at: Vector3 = _seen[id]
-		_seen.erase(id)
-		_faces.erase(id)
-		var inside := _war.forts.any(func(f: Dictionary) -> bool:
-			return f["own"] and _view.planet.centers[f["tile"]].distance_to(at) < 0.25)
-		if not inside:
-			effects.flash(at * 1.03, Paint.GLIMMER, 0.2, 0.4)
-			effects.dust(at, Settlement.DUST, 6, 0.02, 0.08)
+		var turn: int = fights.get(t["fort"], 0)
+		if t["fighting"]:
+			fights[t["fort"]] = turn + 1
+		var f := _war.forts[t["fort"]]
+		if t["fighting"] and turn < mini(LINE, f["guards"].size()):
+			_duel(t, f, turn)
+		else:
+			_glimmer(t, row, part)
+	for mind in _cast.fallen():
+		_fallen.folk(mind["frame"], "soldier", mind["one"]["id"])
+
+
+func _bar(t: Dictionary, foot: Vector3) -> void:
+	_crowd.health(foot * 1.075, t["hp"] / _war.troop_hp, _screen, Palette.HEALTHY)
+
+
+## Man to man with guard `i` of the fort.
+func _duel(t: Dictionary, f: Dictionary, i: int) -> void:
+	var fort := _view.planet.centers[f["tile"]]
+	var way := _war.troop_dir(t)
+	var foe := _guard_spot(fort, _front(f), i)
+	var mind := _cast.of("troops", t)
+	var out := (way - foe).slide(foe).normalized()
+	var up := Cast.glide(mind, (foe + out * Bouts.AHEAD).normalized(), _delta)
+	var frame := Flora.stand(up, _ground(up).length() + 0.002, (foe - up).slide(up), Settlement.FOLK * 1.1)
+	mind["frame"] = frame
+	_bar(t, frame.origin)
+	if Cast.runs(mind):
+		_folk.put(frame, "soldier", t["id"], -0.9, -2.6, _clock * 16.0)
+		return
+	var id: int = f["id"] * 7 + i
+	var now := Moves.turn(_clock, id)
+	var ways := Moves.INK  # all that a blade does without a shield
+	_folk.act(frame, "soldier", t["id"], Moves.fight(now, id, true, ways, "stagger"))
+	if now["ours"]:
+		var tip := func(p: PackedFloat32Array) -> Vector3: return Folk.tip(frame, p)
+		Moves.trail(_crowd, now, Moves.pick(ways, now["n"], id), tip, Bouts.STEEL, 0.02, _eye)
+	if Moves.lands(now, _delta):
+		var at := _ground(foe.slerp(up, 0.4 if now["ours"] else 0.8)) + up * 0.035
+		effects.flash(at, Warfront.STAR if now["ours"] else Palette.HURT, 0.12, 0.16)
+		effects.burst("spark", at, Warfront.STAR if now["ours"] else Palette.HURT, 6, 0.02, 0.28, 0.3)
+		Sfx.play("bite", 180)
 
 
 func _glimmer(t: Dictionary, row: int, part: float) -> void:
@@ -321,28 +373,29 @@ func _glimmer(t: Dictionary, row: int, part: float) -> void:
 	ahead = (ahead - way * ahead.dot(way)).normalized()
 	# They march in a loose bunch and stand in rows when they fight.
 	var side := way.cross(ahead) * ((row % 4) - 1.5) * 0.045
-	var up := (way + side - ahead * (row / 4) * 0.055).normalized()
+	var mind := _cast.of("troops", t)
+	var up := Cast.glide(mind, (way + side - ahead * (row / 4) * 0.055).normalized(), _delta)
 	var at := _ground(up)
-	_seen[own] = at
 	var now: Vector3 = _faces.get(own, ahead)
 	_faces[own] = now.lerp(ahead, 1.0 - exp(-_delta * 9.0)).normalized()
 	var frame := Flora.stand(up, at.length() + 0.002, _faces[own], Settlement.FOLK * 1.1)
+	mind["frame"] = frame
+	_bar(t, frame.origin)
 	var step := _clock * 12.0 + own * 2.0
 	if not t["fighting"]:
 		var pose := Transform3D(Basis(Vector3.BACK, sin(step) * 0.05) * Basis(Vector3.RIGHT, 0.14),
 			Vector3(0, absf(cos(step)) * 0.02, 0))
 		_folk.put(frame * pose, "soldier", own, -0.75 * sin(step), -1.35, step)
 		return
-	var beat := fposmod(_clock / BLOW + own * 0.37, 1.0)
-	var kick := maxf(0.0, 1.0 - beat * 5.0)
-	_folk.put(frame * Transform3D(Basis(Vector3.RIGHT, 0.1 - kick * 0.25), Vector3.ZERO), "soldier", own, -1.4, -1.5)
-	var hand := frame * Vector3(0.0, 0.24, 0.24)
+	var beat := fposmod(_clock / Moves.BEAT + own * 0.37, 1.0)
+	_folk.act(frame, "soldier", own, Moves.pose("hurl", beat))
+	var hand := frame * Vector3(0.05, 0.3, 0.3)
 	var goal := _ground(_guard_spot(fort, way, 0)) * 1.025
-	if beat < 0.3:
-		Garde.shot(_crowd, hand, goal, beat / 0.3, _folk.age, Paint.CRYSTAL, _eye)
-	elif beat - _delta / BLOW < 0.3:
+	var fly := (beat - Moves.HIT) / 0.3
+	if fly < 0.0 or fly > 1.0:
+		return
+	Garde.shot(_crowd, hand, goal, fly, _folk.age, Paint.CRYSTAL, _eye)
+	if fly + _delta / Moves.BEAT / 0.3 > 1.0:
 		effects.flash(goal, Paint.CRYSTAL, 0.1, 0.2)
 		effects.burst("spark", goal, Paint.CRYSTAL, 3, 0.018, 0.18, 0.35)
 		Sfx.play("shot", 160)
-	if t["hp"] < Conquest.TROOP_HP:
-		_crowd.bar(at + up * 0.075, t["hp"] / Conquest.TROOP_HP, 0.045, _screen, Palette.HEALTHY)

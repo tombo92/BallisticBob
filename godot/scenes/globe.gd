@@ -44,6 +44,7 @@ var backdrop: Backdrop:  ## the sky behind it
 var camera_place: Transform3D:  ## where the player's camera stands
 	get: return _camera.transform
 var side_shift := 0.0  ## interface pixels the planet moves left, to make room for a panel
+var _nearest := 0  ## what nearest_tile() found last
 var _stage: Stage
 var _pivot := Node3D.new()
 var _camera := Camera3D.new()
@@ -408,13 +409,19 @@ func tile_screen_pos(tile: int) -> Vector2:
 
 func nearest_tile(local: Vector3) -> int:
 	var d := local.normalized()
-	var best := -1
-	var best_dot := -2.0
-	for t in planet.tile_count():
-		var dot := planet.centers[t].dot(d)
-		if dot > best_dot:
-			best_dot = dot
-			best = t
+	# From the last answer downhill to the next one: whoever asks asks for
+	# somebody close by again and again, and there are hundreds of tiles.
+	var best := _nearest if _nearest < planet.tile_count() else 0
+	var best_dot := planet.centers[best].dot(d)
+	var from := -1
+	while from != best:
+		from = best
+		for t in planet.neighbours[from]:
+			var dot := planet.centers[t].dot(d)
+			if dot > best_dot:
+				best_dot = dot
+				best = t
+	_nearest = best
 	return best
 
 

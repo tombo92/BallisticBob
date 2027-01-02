@@ -28,6 +28,7 @@ var flora: Flora
 var timers: Timers
 var sim_part := 0.0  ## how far the next step of the simulation is, 0..1
 var _sim_time := 0.0
+var _away := false  ## the player was on the other planet
 var _sides: Array[Plane] = []
 var _road_nodes: Array[MeshInstance3D] = []  ## one per road of the simulation, null once it is gone
 
@@ -100,7 +101,14 @@ func _process(delta: float) -> void:
 				eco.tick()
 	sim_part = clampf(_sim_time / Economy.TICK, 0.0, 1.0)
 	if not active:
+		_away = true
 		return  # the settlement works on while the player is on the other planet
+	if _away:
+		_away = false
+		if settlement.fizzers != null:
+			settlement.fizzers.catch_up()
+		if warfront != null:
+			warfront.catch_up()
 	_move(delta)
 	_draw_roads(true)
 	var turn := _pivot.basis.inverse()
@@ -109,7 +117,7 @@ func _process(delta: float) -> void:
 	flora.look_from(turn * eye.position, _sides)
 	if scouting != null:
 		flora.hide_unknown(eco.sight)
-		scouting.show_state(delta, sim_part, turn * eye.position)
+		scouting.show_state(delta, sim_part, turn * eye.position, turn * eye.basis)
 	settlement.show_state(delta, sim_part, turn * eye.position, turn * eye.basis)
 	timers.show_state(eco)
 	timers.visible = film_camera == null

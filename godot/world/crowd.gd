@@ -67,6 +67,12 @@ func bar(at: Vector3, share: float, wide: float, screen: Basis, color: Color) ->
 	put("bar", Transform3D(fill, at + lift * 1.1 - screen.x * wide * (1.0 - share) / 2.0), color)
 
 
+## The strength that is left to a fighter, nothing while he is unhurt.
+func health(at: Vector3, share: float, screen: Basis, color: Color, wide := 0.05) -> void:
+	if share < 0.995:
+		bar(at, clampf(share, 0.0, 1.0), wide, screen, color)
+
+
 func begin() -> void:
 	for kind in _kinds:
 		_kinds[kind]["list"].clear()

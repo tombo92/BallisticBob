@@ -57,34 +57,72 @@ func _init(crowd: Crowd) -> void:
 ## Draws one glimmer standing in `at`. `left` and `right` are arm angles (0
 ## hangs down, -PI/2 points ahead, -PI up), `step` runs the feet (0 stands).
 func put(at: Transform3D, job: String, own: float, left := HANG, right := HANG, step := 0.0) -> void:
-	var tint: Color = JOBS[job]
-	_crowd.put("native" if native else "suit", at)
+	_body(at, job, blink(own, Glimmer.EYES), 1.0)
+	for side in [-1.0, 1.0]:
+		var arm := _arm(at, side, left if side < 0.0 else right)
+		_sleeve(arm, job)
+		_hold(arm, job, side)
+		var stride := Basis(Vector3.RIGHT, -sin(step) * side * STRIDE)
+		_shoe(at * Transform3D(stride, Vector3(side * Glimmer.HIP.x, Glimmer.HIP.y, 0)))
+
+
+## Draws one who fights: a pose of Moves. `glare` lights him up when he is hit.
+func act(at: Transform3D, job: String, own: float, pose: PackedFloat32Array, glare := 1.0, asleep := false) -> void:
+	var body := at * Moves.body(pose)
+	var eyes := Transform3D(Basis.from_scale(Vector3(1.0, 0.1, 1.0)), Vector3(0, Glimmer.EYES * 0.9, 0))
+	_body(body, job, eyes if asleep else blink(own, Glimmer.EYES), glare)
+	for side in [-1.0, 1.0]:
+		var arm := body * Moves.arm(pose, side, Vector3(side * Glimmer.SHOULDER.x, Glimmer.SHOULDER.y, 0.0))
+		_sleeve(arm, job)
+		_hold(arm * Moves.grip(_grip_of(job, side, pose)), job, side)
+		_shoe(at * Moves.foot(pose, side))
+
+
+## Where the point of the sword is in a pose, see Moves.trail().
+static func tip(at: Transform3D, pose: PackedFloat32Array) -> Vector3:
+	var arm := Moves.arm(pose, 1.0, Vector3(Glimmer.SHOULDER.x, Glimmer.SHOULDER.y, 0.0))
+	return at * Moves.body(pose) * arm * Moves.grip(pose[Moves.P.GRIP]) * Vector3(0, -0.14, 0.24)
+
+
+## A shield always faces ahead, whatever the arm does.
+static func _grip_of(job: String, side: float, pose: PackedFloat32Array) -> float:
+	if side > 0.0:
+		return pose[Moves.P.GRIP]
+	return -pose[Moves.P.LEFT] if "shield" in Garde.ARMS.get(job, []) else 0.0
+
+
+func _body(at: Transform3D, job: String, eyes: Transform3D, glare: float) -> void:
+	var lit := Color(glare, glare, glare)
+	var tint: Color = JOBS[job] * lit
+	_crowd.put("native" if native else "suit", at, lit)
 	_crowd.put("native_trim" if native else "suit_trim", at, tint)
 	if native and skilled:
 		_crowd.put("gear", at)
-	_crowd.put("face", at * blink(own, Glimmer.EYES))
-	var held: Array = Garde.ARMS.get(job, [])
-	if not held.is_empty():
-		_crowd.put("garde%d" % clampi(age, 1, 4), at)
+	_crowd.put("face", at * eyes)
+	if Garde.ARMS.has(job):
+		_crowd.put("garde%d" % clampi(age, 1, 4), at, lit)
 		_crowd.put("garde_trim", at, tint)
-		if "bow" in held:
+		if "bow" in Garde.ARMS[job]:
 			_crowd.put("quiver", at)
-	for side in [-1.0, 1.0]:
-		var arm := _arm(at, side, left if side < 0.0 else right)
-		_crowd.put("paw" if native else "arm", arm)
-		_crowd.put("glove", arm, tint)
-		_hold(arm, held, side, tint)
-		var stride := Basis(Vector3.RIGHT, -sin(step) * side * STRIDE)
-		_crowd.put("foot" if native else "boot", at * Transform3D(stride, Vector3(side * Glimmer.HIP.x, Glimmer.HIP.y, 0)))
+
+
+func _sleeve(arm: Transform3D, job: String) -> void:
+	_crowd.put("paw" if native else "arm", arm)
+	_crowd.put("glove", arm, JOBS[job])
+
+
+func _shoe(at: Transform3D) -> void:
+	_crowd.put("foot" if native else "boot", at)
 
 
 ## What a warrior has in the hand on `side`.
-func _hold(arm: Transform3D, held: Array, side: float, tint: Color) -> void:
+func _hold(arm: Transform3D, job: String, side: float) -> void:
+	var held: Array = Garde.ARMS.get(job, [])
 	var blade := "blade_power" if age >= 4 else "blade"
 	if side < 0.0:
 		if "shield" in held:
 			_crowd.put("shield", arm)
-			_crowd.put("shield_rim", arm, tint)
+			_crowd.put("shield_rim", arm, JOBS[job])
 		elif "bow" in held:
 			_crowd.put("bow", arm)
 		elif "blade_left" in held:
