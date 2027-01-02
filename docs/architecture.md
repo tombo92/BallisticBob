@@ -63,6 +63,7 @@ godot/
             materials.gd, grain.gd and grain/*.png (surfaces, written by
             tools/textures/make.py); ground.gd, plants.gd, flora.gd,
             plant_field.gd (only the plants in sight), roads.gd, warm_up.gd;
+            wildlife.gd and herd.gd (the animals of the woods);
             lakes.gd (the water); houses.gd, farmstead.gd, creatures.gd, crowd.gd (many figures in one draw),
             folk.gd (natives, suits, arms, tools), bob.gd (Bob and his body),
             idlers.gd (who has no work: free Glimmers, builders, cleaners and
@@ -85,7 +86,8 @@ godot/
   films/    the opening film as a video, made by tools/film/make.sh; not in the pack
   page/     the page around the game: loading picture, start script (boot.js)
   tools/    export_web.sh, shot_level.gd, icon_sheet.gd, folk_sheet.gd,
-            model_sheet.gd, prank_sheet.gd, fight_sheet.gd and wildlife_sheet.gd (screenshots)
+            model_sheet.gd, prank_sheet.gd, fight_sheet.gd, wildlife_sheet.gd and
+            herd_sheet.gd (screenshots)
 ```
 
 ## Puzzles
@@ -542,6 +544,21 @@ of equal areas around the ship. A tap turns the planet there; on fog it offers a
 patrol (`UnitPanel`, kind "fog"). `scenes/fog_news.gd` tells what was found.
 
 A test that is about fighting calls `lv.eco.sight.lift_all()` first.
+
+## The animals of the woods
+
+The simulation knows one animal per tile of wood (`sim/land.gd`) and nothing of its
+ways. `world/herd.gd` makes them up in the view, for looks only: an animal walks
+round the stalks (`SHAPES`), grazes, nibbles at a mushroom of its tile or drinks at
+a shore at most two tiles away that is neither frozen, poisoned nor built on. One a
+hunter is after sets out for nowhere new. `wildlife.gd` draws them; the height of the
+mouth (`mouth`) says how low each kind bends, spreads its legs or sinks.
+
+What an animal touches leans aside: `Herd` calls `Flora.nudge()` in every picture
+while it does, and `Flora` swings the plant like a spring (`SWING`, `CALM`) until it
+stands as before. Further away than `Herd.NEAR_EYE` nothing sways. Whoever adds a plant
+that is not to be walked through lists it in `Herd.SHAPES`. Pictures:
+`tools/herd_sheet.gd`.
 
 ## The shadow in the river
 

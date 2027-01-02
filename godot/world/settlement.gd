@@ -38,6 +38,7 @@ var _view: PlanetView
 var folk: Folk
 var teacher: Teacher
 var _welcome: Welcome  ## the first glimmers who come to look, null in later levels
+var herd: Herd  ## the animals of the woods
 var idlers: Idlers  ## those without work, null where nobody is counted
 var industry: Industry
 var _arsenal: Arsenal  ## cannons and ships at work, null without a war
@@ -65,6 +66,7 @@ func _init(view: PlanetView) -> void:
 	folk = Folk.new(crowd)
 	folk.native = view.level != null and view.level.natives
 	teacher = Teacher.new(self, view)
+	herd = Herd.new(view)
 	for name in ["pod", "flag"] + Wildlife.PIECES + WARES:
 		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true)
 	TarFoe.add_kinds(crowd)
