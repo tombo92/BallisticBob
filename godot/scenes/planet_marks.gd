@@ -23,7 +23,7 @@ var _path_tiles := PackedInt32Array()
 var _ghost: Node3D
 var _ghost_type := ""
 var _chosen_at := Vector3.ZERO  ## where on its tile the chosen spot is, ZERO: where its house stands
-var _fog: Fog
+var fog: Fog
 var _tar: Veil
 var _dusk: Veil
 var _border_tiles := {}
@@ -53,8 +53,8 @@ func _init(globe: Globe) -> void:
 	red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	red.albedo_color = Palette.EYE
 	_path = _dots(dot, red)
-	_fog = Fog.new(view)
-	add_child(_fog)
+	fog = Fog.new(view)
+	add_child(fog)
 	_tar = _veil("tar", 0.012, 0)
 	_dusk = _veil("inkland", 0.02, 0)
 
@@ -187,12 +187,12 @@ func show_border(held: Dictionary, theirs := {}, sight: Sight = null) -> void:
 	_border_tiles = held
 	_sight_seen = seen
 	_dusk.cover(theirs)
-	_fog.cover(Fog.thickness(view.planet, held, theirs, sight))
+	fog.cover(Fog.thickness(view.planet, held, theirs, sight))
 
 
 ## The colour of the unknown, after that of the sky behind it.
 func tint_fog(mist: Color) -> void:
-	_fog.tint(mist)
+	fog.tint(mist)
 
 
 ## The Fizzers' tar lies on `tiles` (tile -> true).

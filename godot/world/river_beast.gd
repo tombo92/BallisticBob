@@ -81,7 +81,7 @@ static func find_way(eco: Economy, eye: Vector3, sides: Array[Plane], rng: Rando
 	var clear_ones := []  # at the border or inside it, where the mist is thin
 	var misty := []
 	for t: int in eco.planet.river:
-		if _is_open(eco, t) and _is_in_view(eco.planet.centers[t], eye, sides):
+		if _is_open(eco, t) and is_in_view(eco.planet.centers[t], eye, sides):
 			(clear_ones if _is_near_home(eco, t) else misty).append(t)
 	var way := _way_through(eco, clear_ones, rng)
 	return way if not way.is_empty() else _way_through(eco, misty, rng)
@@ -118,7 +118,7 @@ static func _is_open(eco: Economy, tile: int) -> bool:
 	return eco.planet.is_open_river(tile) and Sight.clear(eco, tile)
 
 
-static func _is_in_view(at: Vector3, eye: Vector3, sides: Array[Plane]) -> bool:
+static func is_in_view(at: Vector3, eye: Vector3, sides: Array[Plane]) -> bool:
 	return (eye - at).normalized().dot(at) > FACING \
 			and sides.all(func(side: Plane) -> bool: return side.distance_to(at) < -INSIDE)
 
