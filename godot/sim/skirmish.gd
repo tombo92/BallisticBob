@@ -17,7 +17,8 @@ const FEWEST := {"carrier": 6, "builder": 1}  ## the last ones always get away
 const REMEMBER := 8  ## casualties kept for the view
 
 var slain := 0  ## Glimmers who fell on the way
-var casualties: Array[Dictionary] = []  ## the last of them: {id, dir}
+var casualties: Array[Dictionary] = []  ## the last of them: {id, dir, kind, from}; `from` is
+## where the foe stood, `kind` what he was, "" in a squad (the view sees it there)
 
 var _eco: Economy
 var _combat: Combat
@@ -85,7 +86,7 @@ func _meet_warrior(w: Dictionary) -> void:
 	_combat._wound(foe, Garrison.STRIKE * Garrison.RANKS[man["rank"]] * Economy.TICK)
 	if man["hp"] <= 0.0:
 		_eco.garrison.walkers.erase(w)
-		_mourn(dir)
+		_mourn(dir, "guard", foe)
 
 
 func _meet_squad(squad: Dictionary) -> void:
@@ -101,7 +102,7 @@ func _meet_squad(squad: Dictionary) -> void:
 	_combat._wound(foe, mini(units.size(), SQUAD_FRONT) * BLOW * Economy.TICK)
 	if units[0]["hp"] <= 0.0:
 		units.remove_at(0)
-		_mourn(dir)
+		_mourn(dir, "", foe)
 		if units.is_empty():
 			_army._disband(squad, true)
 
@@ -118,7 +119,7 @@ func _meet_patrol(p: Dictionary) -> void:
 	_combat._wound(foe, Garrison.STRIKE * Garrison.RANKS[man["rank"]] * Economy.TICK)
 	if man["hp"] <= 0.0:
 		_eco.patrols.fall(p)
-		_mourn(dir)
+		_mourn(dir, man.get("kind", "guard"), foe)
 
 
 func _meet_workers() -> void:
@@ -161,7 +162,7 @@ func _caught(who: String, dir: Vector3, role: String, still: Dictionary) -> bool
 		people.hand_over(1)  # somebody free steps in
 	else:
 		people.crew[role] -= 1
-	_mourn(dir)
+	_mourn(dir, role, foe)
 	return true
 
 
@@ -180,9 +181,10 @@ func _drop_load(p: Dictionary) -> void:
 	p["ware"] = -1
 
 
-func _mourn(dir: Vector3) -> void:
+func _mourn(dir: Vector3, kind := "", foe := {}) -> void:
 	slain += 1
-	casualties.append({"id": slain, "dir": dir})
+	casualties.append({"id": slain, "dir": dir, "kind": kind,
+		"from": dir if foe.is_empty() else _combat.enemy_dir(foe)})
 	if casualties.size() > REMEMBER:
 		casualties.pop_front()
 

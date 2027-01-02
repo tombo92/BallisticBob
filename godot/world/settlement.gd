@@ -1,6 +1,6 @@
 class_name Settlement
 extends Node3D
-## Bob's people, their houses and the Rauscher, moved every frame. It only
+## Bob's people and their houses, moved every frame. It only
 ## reads the simulation. The simulation steps ten times a second; remember()
 ## keeps the state before a step, and everybody is drawn between the two, so
 ## they walk smoothly at any frame rate.
@@ -10,7 +10,6 @@ const FOOTPRINT := 0.55  ## how far a house reaches from its middle, in model un
 const FOLK := 0.72 * U  ## size of a glimmer
 const BOB := 0.85 * U
 const RUBBLE_TIME := 25.0
-const HEAVY := 1.4  ## size of a Rauscher in armour
 const BOLT_TIME := 0.2  ## seconds a shot flies
 const PUSH := -1.15  ## arms stretched to the handles of a cart
 const WARES := ["log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel", "dried"]
@@ -43,16 +42,15 @@ var idlers: Idlers  ## those without work, null where nobody is counted
 var industry: Industry
 var _arsenal: Arsenal  ## cannons and ships at work, null without a war
 var _eco: Economy
-var _was := {}  ## carrier, builder and enemy positions before the last step
+var _was := {}  ## carrier and builder positions before the last step
 var _faces := {}  ## walker -> the direction it looks, turned softly
 var _part := 0.0  ## how far between two steps
 var _clock := 0.0
 var _delta := 0.0
 var _eye := Vector3.ZERO  ## the camera, seen from the planet
 var _screen := Basis.IDENTITY  ## its axes, for bars that face the player
-var _rauscher := {}  ## enemy id -> {phase, at, hurt, hp}
+var fizzers: Fizzers  ## the Rauscher, null behind the menu
 var _bolts: Array[Dictionary] = []  ## {shot, landed}: which shots have been seen
-var _wrecks: Array[Dictionary] = []  ## landed pods, {at: Transform3D, age}
 var cheer := 0.0
 var _next_firework := 0.0
 var _absent := false  ## nobody works in the building that is being drawn
@@ -70,6 +68,8 @@ func _init(view: PlanetView) -> void:
 	for name in ["pod", "flag"] + Wildlife.PIECES + WARES:
 		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true)
 	TarFoe.add_kinds(crowd)
+	if view.level != null:
+		fizzers = Fizzers.new(self, view)
 	for name in ["flame", "bolt"]:
 		crowd.add_kind(name, Creatures.mesh(name), Materials.shaded("solid"), true, false)
 	for type in Economy.TYPES:
@@ -132,6 +132,11 @@ func restyle(way: String, party := true) -> void:
 			effects.dust(look["home"].origin, DUST, 8, 0.03, 0.12)
 
 
+## Seconds since the village was first drawn.
+func clock() -> float:
+	return _clock
+
+
 ## Where the player looks from, in the planet's frame.
 func eye() -> Vector3:
 	return _eye
@@ -178,9 +183,8 @@ func remember() -> void:
 		_was["c%d" % p["id"]] = [p["leg"], p["pos"]]
 	for w in _eco.builders:
 		_was["w%d" % w["building"]] = w["pos"]
-	if _view.level != null:
-		for e in _view.level.combat.enemies:
-			_was["e%d" % e["id"]] = _view.level.combat.enemy_dir(e)
+	if fizzers != null:
+		fizzers.remember()
 
 
 ## Draws the settlement; `part` (0..1) is how far the next step is away.
@@ -216,7 +220,7 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 		_builder_on_the_way(w)
 	Wildlife.roam(self)
 	if _view.level != null:
-		_enemies()
+		fizzers.show(_clock, delta, part, eye, screen)
 		_friend.draw(_clock, _delta, effects)
 		var shots: Array[Dictionary] = _view.level.combat.shots
 		_bolts = _bolts.filter(func(known: Dictionary) -> bool:
@@ -824,146 +828,9 @@ func _celebrate() -> void:
 		effects.firework((up + side).normalized() * randf_range(1.25, 1.5))
 
 
-# --- Rauscher ---------------------------------------------------------------------------
-
-
-func _enemies() -> void:
-	var combat := _view.level.combat
-	var here := {}
-	var crowded := {}  ## "house:tile" -> Fizzers who stand there already
-	for e in combat.enemies:
-		if e.has("ink"):
-			continue  # Raiders
-		here[e["id"]] = true
-		var now := combat.enemy_dir(e)
-		var before: Vector3 = _was.get("e%d" % e["id"], now)
-		var up := before.lerp(now, _part).normalized()
-		if e["phase"] == Combat.Phase.ATTACKING and e["target"] >= 0 and _rauscher.has(e["id"]):
-			var key := Vector2i(e["target"], e["tile"])
-			var place: int = crowded.get(key, 0)
-			crowded[key] = place + 1
-			var goal := Bouts.stand_by(_eco.sites.spot(_eco.buildings[e["target"]]["tile"]), up, place, e.get("duel", 0) >= 0)
-			var was: Vector3 = (_rauscher[e["id"]]["at"] as Vector3).normalized()
-			up = was.slerp(goal, 1.0 - exp(-5.0 * _delta)).normalized()
-		var at := up * _view.ground.height_at(up, _view.nearest_tile(up))
-		if not _rauscher.has(e["id"]):
-			_rauscher[e["id"]] = {"phase": e["phase"], "at": at, "hp": e["hp"], "hurt": 0.0, "out": 0.0, "dying": 0.0}
-			if e["phase"] == Combat.Phase.LANDING:
-				_view.launch()
-		var mind: Dictionary = _rauscher[e["id"]]
-		mind["at"] = at
-		if e["hp"] < mind["hp"]:
-			mind["hp"] = e["hp"]
-			mind["hurt"] = 0.35 + BOLT_TIME
-		mind["hurt"] = maxf(0.0, mind["hurt"] - _delta)
-		if e["phase"] == Combat.Phase.LANDING:
-			_falling(e, at, up)
-			continue
-		if mind["phase"] == Combat.Phase.LANDING:
-			_touchdown(at, up)
-		mind["phase"] = e["phase"]
-		mind["out"] = minf(1.0, mind["out"] + _delta * 1.8)
-		if _view.knows(e["tile"]):
-			_stomp(e, mind, at, up, now - before)
-	for id in _rauscher.keys():
-		if here.has(id):
-			continue
-		# The simulation takes it away when the shot is fired; it stays until
-		# the bolt arrives.
-		var mind: Dictionary = _rauscher[id]
-		mind["dying"] += _delta
-		if mind["dying"] < BOLT_TIME and mind.has("pose"):
-			TarFoe.put(crowd, mind["pose"], _clock, id, Transform3D.IDENTITY)
-			if mind.has("armour"):
-				crowd.put("armour", mind["pose"])
-		else:
-			_burst(mind["at"])
-			_rauscher.erase(id)
-	for wreck in _wrecks.duplicate():
-		wreck["age"] += _delta
-		var sink := clampf(wreck["age"] - 4.0, 0.0, 1.0)
-		crowd.put("pod", wreck["at"] * Transform3D(Basis(Vector3.RIGHT, 0.3), Vector3(0, -0.15 - sink * 1.4, 0)))
-		if sink >= 1.0:
-			_wrecks.erase(wreck)
-
-
 ## Where Fizzer `id` is drawn, as a unit vector, or ZERO if it is not.
 func foe_at(id: int) -> Vector3:
-	return (_rauscher[id]["at"] as Vector3).normalized() if _rauscher.has(id) else Vector3.ZERO
-
-
-func _falling(e: Dictionary, at: Vector3, up: Vector3) -> void:
-	var left := clampf((e["timer"] - _part * Economy.TICK) / Combat.LANDING_TIME, 0.0, 1.0)
-	var frame := Flora.stand(up, at.length() + left * left * 1.1, Flora.tangent(up).rotated(up, _clock * 1.5), U)
-	crowd.put("pod", frame * Transform3D(Basis(Vector3.BACK, sin(_clock * 3.0) * 0.08), Vector3.ZERO))
-	var burn := 0.8 + 0.25 * sin(_clock * 45.0) + 0.6 * left
-	crowd.put("flame", frame * Transform3D(Basis.from_scale(Vector3(1.0, burn, 1.0)), Vector3(0, 0.02, 0)))
-	_halo(frame * Vector3(0, -0.2, 0), Color(1.0, 0.55, 0.25), 0.2, 0.9)
-	if randf() < _delta * 22.0:
-		effects.add("puff", frame.origin + up * 0.06, up * 0.03, GLOOM, 0.02, 0.055, 1.1)
-
-
-func _touchdown(at: Vector3, up: Vector3) -> void:
-	Sfx.play("pod", 120)
-	effects.dust(at, DUST, 14, 0.045, 0.2)
-	effects.flash(at + up * 0.03, Color(1.0, 0.7, 0.4), 0.45, 0.35)
-	effects.burst("chip", at, Color(0.55, 0.45, 0.4), 9, 0.011, 0.34, 1.0)
-	_view.shake(0.012)
-	_wrecks.append({"at": Flora.stand(up, at.length(), Flora.tangent(up).rotated(up, at.x * 20.0), U), "age": 0.0})
-
-
-func _stomp(e: Dictionary, mind: Dictionary, at: Vector3, up: Vector3, moved: Vector3) -> void:
-	var own: float = e["id"]
-	var ahead := moved
-	if e["phase"] == Combat.Phase.ATTACKING and e["target"] >= 0:
-		ahead = _eco.sites.spot(_eco.buildings[e["target"]]["tile"]) - up
-	if ahead.length_squared() < 1e-9:
-		ahead = _faces.get("e%d" % e["id"], _eye - at)
-	var face := face("e%d" % e["id"], up, ahead)
-	var frame := Flora.stand(up, at.length() + 0.002, face, U * (0.4 + 0.6 * smoothstep(0.0, 1.0, mind["out"])))
-	var beat := _clock * 7.5 + own * 1.9
-	var hop := absf(sin(beat))
-	var flat := 1.0 - 0.22 * pow(1.0 - hop, 3.0)
-	var push := 0.0
-	var lean := 0.12
-	if (e["phase"] == Combat.Phase.ATTACKING and e.get("duel", 0) >= 0) or e.has("held"):
-		# Draws back, then throws itself against the wall.
-		var k := fposmod(_clock * 1.4 + own * 0.3, 1.0)
-		push = -0.16 * smoothstep(0.0, 0.55, k) + 0.5 * smoothstep(0.55, 0.68, k) - 0.34 * smoothstep(0.72, 1.0, k)
-		lean = push * 0.7
-		hop = 0.2 * smoothstep(0.5, 0.62, k) * (1.0 - smoothstep(0.62, 0.75, k))
-		flat = 1.0
-		if k > 0.66 and k - _delta * 1.4 <= 0.66:
-			hear("bite")
-			effects.burst("spark", frame * Vector3(0, 0.3, 0.7), Color(1.0, 0.6, 0.35), 5, 0.02, 0.2, 0.35)
-	elif hop < 0.12 and randf() < 0.25:
-		hear("stomp", 260)
-		effects.dust(at, DUST, 2, 0.013, 0.05)
-	var pose := Transform3D(Basis(Vector3.BACK, sin(beat) * 0.1) * Basis(Vector3.RIGHT, lean)
-		* Basis.from_scale(Vector3(2.0 - flat, flat, 2.0 - flat)), Vector3(0, hop * 0.14, push))
-	var glare := 1.0
-	if mind["hurt"] < 0.35:
-		glare += mind["hurt"] * 6.0
-	if e["heavy"]:
-		pose = pose * Transform3D(Basis.from_scale(Vector3.ONE * HEAVY), Vector3.ZERO)
-		mind["armour"] = true
-		crowd.put("armour", frame * pose, Color(glare, glare, glare))
-	mind["pose"] = frame * pose
-	TarFoe.put(crowd, frame * pose, _clock, own, folk.blink(own * 1.9, 0.25), Color(glare, glare, glare))
-	_halo(frame * pose * Vector3(0, 0.25, 0.2), Paint.EYE, 0.055, 0.55 + 0.2 * sin(_clock * 5.0 + own))
-	var whole: float = Combat.ENEMY_HP * (Combat.HEAVY["hp"] if e["heavy"] else 1.0)
-	if e["hp"] < whole:
-		_bar(frame * Vector3(0, 1.1 if e["heavy"] else 0.85, 0), e["hp"] / whole, 0.05)
-
-
-func _burst(at: Vector3) -> void:
-	Sfx.play("zap", 60)
-	var up := at.normalized()
-	var heart := at + up * 0.03
-	effects.flash(heart, Color(0.75, 0.55, 1.0), 0.26, 0.3)
-	effects.dust(heart, GLOOM, 8, 0.03, 0.1)
-	effects.burst("chip", heart, Paint.RAUSCHER, 9, 0.01, 0.3, 0.9)
-	effects.burst("spark", heart, Paint.EYE, 6, 0.03, 0.24, 0.5)
+	return fizzers.at(id) if fizzers != null else Vector3.ZERO
 
 
 ## A bolt of light from the crystal to its target, with a tail.

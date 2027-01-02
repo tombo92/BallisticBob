@@ -144,7 +144,7 @@ func test_menu_starts_a_level_and_taps_open_the_build_menu() -> void:
 	for _i in 20:
 		await tree.process_frame
 	check(main.view.marks._path.multimesh.instance_count > 0, "the attack path is shown")
-	check(main.view.settlement._rauscher.size() == main.current_level.combat.enemies.size(), "every Rauscher is shown")
+	check(main.view.settlement.fizzers.count() == main.current_level.combat.enemies.size(), "every Rauscher is shown")
 	main.queue_free()
 	await tree.process_frame
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_view_progress.json"))

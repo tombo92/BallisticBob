@@ -45,6 +45,22 @@ static func put(crowd: Crowd, at: Transform3D, kind: String, blink: Transform3D,
 		crowd.put("ink_foot", at * Transform3D(stride, Vector3(side * Glimmer.HIP.x, Glimmer.HIP.y, 0)))
 
 
+## One who fights, in a pose of Moves.
+static func act(crowd: Crowd, at: Transform3D, kind: String, blink: Transform3D, pose: PackedFloat32Array,
+		tint := Color.WHITE) -> void:
+	var body := at * Moves.body(pose)
+	crowd.put("inkcap", body, tint)
+	crowd.put("ink_eyes", body * blink)
+	if kind == "shield":
+		crowd.put("ink_plate", body, tint)
+	for side: float in [-1.0, 1.0]:
+		var arm := body * Moves.arm(pose, side, Vector3(side * Glimmer.SHOULDER.x, Glimmer.SHOULDER.y, 0.0))
+		crowd.put("ink_arm", arm)
+		if side > 0.0 and kind != "shield":
+			crowd.put("ink_ball" if kind == "thrower" else "ink_hook", arm * Moves.grip(pose[Moves.P.GRIP]))
+		crowd.put("ink_foot", at * Moves.foot(pose, side))
+
+
 static func mesh(name: String) -> ArrayMesh:
 	var s := Sculpt.new()
 	s.plain = Grain.Kind.CLOTH

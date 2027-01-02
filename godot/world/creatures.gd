@@ -55,6 +55,10 @@ static func mesh(name: String) -> ArrayMesh:
 			s.use(Paint.METAL_DARK).box(Vector3(0, 0, 0.2), Vector3(0.06, 0.13, 0.06), Vector3.ZERO, 0.015)
 		"rauscher":
 			_rauscher(s)
+		"rauscher_bare":
+			_rauscher(s, false)
+		"tar_arm":
+			_tar_arm(s)
 		"friend":
 			s.coat = {Paint.RAUSCHER: Color(0.4, 0.74, 0.95), Paint.RAUSCHER_DARK: Color(0.24, 0.5, 0.8)}
 			_rauscher(s)
@@ -323,7 +327,7 @@ static func _stilter(s: Sculpt) -> void:
 
 ## A lump of bubbling tar with one big eye and too many teeth: soft, glossy and
 ## dripping. TarFoe makes it wobble and boil.
-static func _rauscher(s: Sculpt) -> void:
+static func _rauscher(s: Sculpt, arms := true) -> void:
 	var tar: Color = Paint.RAUSCHER
 	var skin: Color = Paint.RAUSCHER_DARK
 	# A broad foot that has sagged, the belly and a lolling tip.
@@ -345,7 +349,7 @@ static func _rauscher(s: Sculpt) -> void:
 		s.use(BLISTER, 0.85).ball(at, Vector3.ONE * (0.026 + 0.008 * (i % 2)), Vector3.ZERO, 8)
 	s.use(BLISTER, 0.85).ball(Vector3(-0.07, 0.5, -0.035), Vector3.ONE * 0.022, Vector3.ZERO, 8)
 	# Stubby arms that drip.
-	for side in [-1.0, 1.0]:
+	for side: float in [-1.0, 1.0] if arms else []:
 		var hand := Vector3(side * 0.27, 0.12, 0.07)
 		s.use(tar, 0.05).rod(Vector3(side * 0.16, 0.21, 0.02), hand, 0.05, 0.035, 8)
 		s.ball(hand, Vector3.ONE * 0.048, Vector3.ZERO, 10)
@@ -360,6 +364,17 @@ static func _rauscher(s: Sculpt) -> void:
 	for i in 4:
 		var x := -0.055 + i * 0.037
 		s.use(Paint.STEM).rod(Vector3(x, 0.145, 0.205), Vector3(x, 0.1, 0.212), 0.015, 0.002, 5)
+
+
+## An arm of tar that hangs from the origin, with a heavy fist and claws.
+static func _tar_arm(s: Sculpt) -> void:
+	s.use(Paint.RAUSCHER, 0.1).rod(Vector3.ZERO, Vector3(0, -0.2, 0), 0.06, 0.04, 8)
+	s.ball(Vector3.ZERO, Vector3.ONE * 0.06, Vector3.ZERO, 8)
+	s.use(Paint.RAUSCHER_DARK, 0.15).ball(Vector3(0, -0.25, 0), Vector3(0.072, 0.07, 0.072), Vector3.ZERO, 10)
+	s.use(BLISTER, 0.85).ball(Vector3(0.03, -0.12, -0.04), Vector3.ONE * 0.022, Vector3.ZERO, 6)
+	for i in 3:
+		var x := (i - 1) * 0.04
+		s.use(Paint.STEM).rod(Vector3(x, -0.29, 0.03), Vector3(x * 1.3, -0.36, 0.07), 0.017, 0.003, 5)
 
 
 static func _tar_puddle(s: Sculpt) -> void:

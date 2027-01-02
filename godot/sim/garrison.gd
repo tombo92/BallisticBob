@@ -27,6 +27,9 @@ var toughness := 1.0  ## how much more a warrior at the walls stands, as a facto
 var home: Array = []  ## warriors at the ship, each {hp, rank}
 var walkers: Array[Dictionary] = []  ## on their way: {id, man, path, pos, before, to, back, helps}
 
+var slain := 0  ## who fell at the walls
+var casualties: Array[Dictionary] = []  ## the last of them, for the view: {id, foe}
+
 var _eco: Economy
 var _next_id := 0
 var _next_out := 0.0  ## when the next one may leave the ship
@@ -220,8 +223,13 @@ func defend(b: Dictionary, enemy: Dictionary, dps: float) -> bool:
 	var man: Dictionary = men[-1 - turn] if turn < own else aid[turn - own]["man"]
 	enemy["duel"] = man["rank"]
 	man["hp"] -= dps * shelter(b) * Economy.TICK
+	enemy["rival"] = clampf(man["hp"] / (HP * RANKS[man["rank"]]), 0.0, 1.0)
 	enemy["hp"] -= STRIKE * RANKS[man["rank"]] * Economy.TICK
 	if man["hp"] <= 0.0:
+		slain += 1
+		casualties.append({"id": slain, "foe": enemy.get("id", -1)})
+		if casualties.size() > Skirmish.REMEMBER:
+			casualties.pop_front()
 		if turn < own:
 			men.remove_at(men.size() - 1 - turn)
 		else:

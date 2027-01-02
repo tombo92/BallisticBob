@@ -105,7 +105,7 @@ func _process(delta: float) -> void:
 	flora.look_from(turn * eye.position, _sides)
 	if scouting != null:
 		flora.hide_unknown(eco.sight)
-		scouting.show_state(delta, sim_part, turn * eye.position)
+		scouting.show_state(delta, sim_part, turn * eye.position, turn * eye.basis)
 	settlement.show_state(delta, sim_part, turn * eye.position, turn * eye.basis)
 	timers.show_state(eco)
 	timers.visible = film_camera == null
