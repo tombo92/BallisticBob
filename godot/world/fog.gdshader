@@ -66,6 +66,9 @@ float flyers_on(vec3 ray, float b, float c, vec3 wind) {
 			most = max(most, flyer_shape(vec2(dot(off, flyer_way[i].xyz), dot(off, side)) / size, flyer_way[i].w));
 		}
 	}
+	if (most <= 0.0) {
+		return 0.0;
+	}
 	// The heads of the clouds pass in front, the same ones as below.
 	float heads = smoothstep(0.38, 0.68, puff(p * 1.15 + wind));
 	return most * (0.8 - 0.62 * heads) * smoothstep(0.75, 0.95, closed(amount_at(normalize(p)))) * flyers_seen;

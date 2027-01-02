@@ -65,7 +65,8 @@ static func find_way(view: PlanetView, eye: Vector3, sides: Array[Plane], rng: R
 	var middles := []
 	for t in planet.tile_count():
 		var at := planet.centers[t]
-		if _faces(at, eye) > FACING and RiverBeast.is_in_view(at, eye, sides) and _is_closed(view, t):
+		var inside := func(side: Plane) -> bool: return side.distance_to(at * HIGH) < -RiverBeast.INSIDE
+		if _faces(at, eye) > FACING and sides.all(inside) and _is_closed(view, t):
 			middles.append(t)
 	if middles.is_empty():
 		return {}

@@ -18,7 +18,7 @@ func test_they_fly_only_where_the_clouds_are_closed() -> void:
 			for i in 21:
 				var at: Vector3 = way["from"].rotated(way["axis"], lasts * CloudFlyers.SPEED * i / 20.0)
 				check(not view.knows(view.nearest_tile(at)), "level %d: nobody knows the land below" % level)
-				check((eye - at).dot(at) > 0.0, "on the side one looks at")
+				check((eye - at).normalized().dot(at) > CloudFlyers.RIM - 0.01, "where one can see it")
 		view.queue_free()
 
 
@@ -28,6 +28,9 @@ func test_they_stay_away_where_all_is_known_or_out_of_the_picture() -> void:
 	var rng := RandomNumberGenerator.new()
 	var beside: Array[Plane] = [Plane(eye.normalized(), 0.0)]
 	check(CloudFlyers.find_way(view, eye, beside, rng).is_empty(), "not beside the picture")
+	for t in view.planet.tile_count():
+		if Array(view.planet.neighbours[t]).any(view.knows):
+			check(not CloudFlyers._is_closed(view, t), "not where the clouds fray")
 	view.eco.sight.lift_all()
 	check(CloudFlyers.find_way(view, eye, [], rng).is_empty(), "not without clouds")
 	view.queue_free()
@@ -54,6 +57,32 @@ func test_they_come_seldom_and_stay_short() -> void:
 	check(not flyers.is_out() and _in_the_clouds(view) == 0.0, "nothing is left of them")
 	flyers.show_state(CloudFlyers.AGAIN.x - 1.0, eye, [])
 	check(not flyers.is_out(), "they take their time")
+	view.queue_free()
+
+
+func test_the_clouds_are_told_where_they_are() -> void:
+	var view := _view(2)
+	var eye := _over_the_clouds(view)
+	var flyers := view.flyers
+	while not flyers.is_out():
+		flyers._wait = 0.0
+		flyers.show_state(0.1, eye, [])
+	flyers._count = 2
+	flyers.show_state(1.5, eye, [])
+	var clouds := view.marks.fog._looks[1]
+	var before: PackedVector4Array = clouds.get_shader_parameter("flyer")
+	var heads: PackedVector4Array = clouds.get_shader_parameter("flyer_way")
+	flyers.show_state(0.2, eye, [])
+	var after: PackedVector4Array = clouds.get_shader_parameter("flyer")
+	check(before[0].w > before[1].w and before[1].w > 0.0, "an old one and a young one")
+	check(before[2].w == 0.0, "and no third")
+	for i in 2:
+		var from := Vector3(before[i].x, before[i].y, before[i].z)
+		var to := Vector3(after[i].x, after[i].y, after[i].z)
+		var head := Vector3(heads[i].x, heads[i].y, heads[i].z)
+		near(from.length(), CloudFlyers.HIGH, 0.001, "at their height")
+		check(not view.knows(view.nearest_tile(from)), "over unknown land")
+		check((to - from).normalized().dot(head) > 0.9, "they fly the way they head")
 	view.queue_free()
 
 
