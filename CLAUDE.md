@@ -23,4 +23,18 @@ Godot 4.8 Spiel (Aufbau und Eroberung auf kleinen Planeten), als Web-Build über
 - Browser (echter Build, echte CSP): `python3 tests/web/smoke.py` (läuft in der CI auch für PRs)
 
 ## AI-Toolchain
-Agents und Skills liegen im Submodul `.ai-toolchain` (Symlinks in `.claude/`). Ablauf: `/feature <Aufgabe>`, Spiele zusätzlich `game-designer`, `game-content`, `game-art`, `playtest`.
+Agents und Skills liegen im Submodul `.ai-toolchain` (Symlinks in `.claude/`). Beim Start einer Sitzung ist es oft leer, dann sind Agents und Skills nicht geladen. Das ist kein Hindernis: `git submodule update --init .ai-toolchain`, danach die Dateien direkt lesen.
+
+**Gezielt nutzen (Entscheidung von Tom, 2027-01-02):** Vor der Arbeit nur die Zeilen lesen, die zur Aufgabe passen, Pfade unter `.ai-toolchain/skills/`. Im PR unter „Geprüft“ in einem Satz nennen, welche Anleitung gelesen wurde und was sie geändert hat.
+
+| Aufgabe | Vorher lesen |
+| --- | --- |
+| Neues oder umgebautes Level, Balance | `game-content/SKILL.md`, `game-content/level-tests.md` (Punkte 2 bis 4 und 9a) |
+| Figuren, Gebäude, Gelände, Effekte, Oberfläche | `game-art/SKILL.md`, `game-art/godot.md` |
+| Spiel oder Level prüfen und bewerten | `playtest/SKILL.md`, `playtest/rating.md` (besonders 14 bis 20, 27 und 29) |
+| Bedienung, HUD, Karten am Handy | `game-content/design-checks.md`, Abschnitte „Feedback“ und „Querformat“ |
+| Entwürfe, die Tom vorab sehen soll | `design-sheet/SKILL.md` |
+| Musik, Töne, Ladezeit | `game-content/SKILL.md` (Punkte 6 bis 9) |
+
+- Viele Beispiele stammen aus PhysicsGame (Stick, Schub, 2D). Den Gedanken übernehmen, nicht die Zahl. Regeln dieses Repos, `docs/art-style.md` und Toms Vorgaben gehen vor.
+- Kleine Fehlerbehebungen und Textänderungen brauchen keine Anleitung. Der volle Ablauf `/feature` läuft nur, wenn Tom ihn verlangt.
