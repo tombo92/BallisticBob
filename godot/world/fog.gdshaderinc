@@ -19,10 +19,16 @@ float puff(vec3 p) {
 	return textureLod(clouds, p, 0.0).r;
 }
 
-// The most there is at a corner of the mesh and as far as the next corners.
-float most_around(vec3 up) {
-	vec3 side = normalize(cross(up, abs(up.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))) * 0.05;
+// The most there is at `up` and `far` around it. Between two corners of the mesh
+// lies no more than 0.05.
+float most_around(vec3 up, float far) {
+	vec3 side = normalize(cross(up, abs(up.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))) * far;
 	vec3 along = cross(up, side);
 	return max(amount_at(up), max(max(amount_at(up + side), amount_at(up - side)),
 			max(amount_at(up + along), amount_at(up - along))));
+}
+
+// How far the clouds have closed there.
+float closed(float amount) {
+	return smoothstep(0.56, 0.92, amount);
 }

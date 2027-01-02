@@ -2,7 +2,8 @@ class_name Fog
 extends MeshInstance3D
 ## The fog over the planet, see Sight: none inside the border, a veil over what
 ## somebody has seen (mist.gdshader), thicker the further away it is, and a sea of
-## cloud over all that is unknown (fog.gdshader). It rolls away slowly.
+## cloud over all that is unknown (fog.gdshader), out of which only the highest
+## summits rise (peak.gdshader). It rolls away slowly.
 
 const STEPS := 3  ## how finely each triangle of the ground is cut
 const SIDE := 48  ## dots of the picture that says how thick it is, each way
@@ -19,7 +20,7 @@ static var _block: ImageTexture3D
 static var _weighed := {}  ## frequency -> [_near, _share]
 
 var _view: Globe
-var _looks: Array[ShaderMaterial] = []  ## the veil and the clouds
+var _looks: Array[ShaderMaterial] = []  ## the veil, the clouds and the summits
 var _goal := PackedFloat32Array()
 var _near := PackedInt32Array()  ## seven tiles around each dot of the picture
 var _share := PackedFloat32Array()  ## and how much each of them counts there
@@ -32,7 +33,8 @@ var _turned := 1.0  ## how much of the change is done
 func _init(view: Globe) -> void:
 	_view = view
 	# Over tar and smoke, under the marks; the clouds over the veil.
-	for look in [[preload("res://world/mist.gdshader"), 1], [preload("res://world/fog.gdshader"), 2]]:
+	for look in [[preload("res://world/mist.gdshader"), 1], [preload("res://world/fog.gdshader"), 2],
+			[preload("res://world/peak.gdshader"), 3]]:
 		var material := ShaderMaterial.new()
 		material.shader = look[0]
 		material.render_priority = look[1]
@@ -168,6 +170,7 @@ func _build() -> void:
 	_picture = ImageTexture.create_from_image(Image.create_from_data(SIDE, SIDE, false, Image.FORMAT_RG8, _bytes))
 	_set_look("thickness", _picture)
 	_set_look("clouds", block())
+	_raise_summits()
 	var points := PackedVector3Array()
 	var order := PackedInt32Array()
 	for first in range(0, planet.triangles.size(), 3):
@@ -184,6 +187,20 @@ func _build() -> void:
 	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh = made
 	custom_aabb = AABB(Vector3.ONE * -1.4, Vector3.ONE * 2.8)
+
+
+## The same mountains once more, see peak.gdshader.
+func _raise_summits() -> void:
+	var names: Array = Materials.GRAINED["solid"]
+	_looks[2].set_shader_parameter("grain", Grain.layers(names))
+	_looks[2].set_shader_parameter("bumps", Grain.layers(names, true))
+	for child in _view.ground.get_children():
+		if child is Mountains:
+			var summits := MeshInstance3D.new()
+			summits.mesh = (child as Mountains).mesh
+			summits.material_override = _looks[2]
+			summits.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(summits)
 
 
 ## The tile below `dir` and those around it, the closer the more.

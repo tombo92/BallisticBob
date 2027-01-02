@@ -521,7 +521,10 @@ thick the fog is stands in a small picture of the unfolded sphere
 nothing is rebuilt when it rolls away. Over known land `mist.gdshader` lays a thin
 veil. Over unknown land `fog.gdshader` lifts the mesh as a hull and sends each ray
 through the layer in twelve steps (fewer on a slow device, `Stage.CLOUD`), through a block of cloud
-(`world/grain/clouds.png`, made by `tools/textures/clouds.py`). What it hides is not drawn at all
+(`world/grain/clouds.png`, made by `tools/textures/clouds.py`). Tom (2027-01-02):
+high summits may stand out of the clouds, so `peak.gdshader` draws the mountains
+once more on top, only what is higher than the clouds (`solid.gdshaderinc` is their
+common look). What it hides is not drawn at all
 (`PlanetView.knows`, `Flora.hide_unknown`), only ruins, sleepers and landing rings
 glimmer through.
 

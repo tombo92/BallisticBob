@@ -17,14 +17,10 @@ varying vec3 at;
 varying vec3 eye;
 varying vec3 sun;
 
-float closed(float amount) {
-	return smoothstep(0.56, 0.92, amount);
-}
-
 void vertex() {
 	vec3 up = normalize(VERTEX);
 	// Wide enough for all that happens between two corners of the mesh.
-	float shut = closed(most_around(up));
+	float shut = closed(most_around(up, 0.05));
 	VERTEX = shut > 0.0 ? up * mix(length(VERTEX), 1.0 + HIGH, shut) : up * 0.9; // flat: under the ground
 	at = VERTEX;
 	mat4 back = inverse(MODEL_MATRIX);
