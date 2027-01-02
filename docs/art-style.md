@@ -117,6 +117,9 @@ rules come from the ai-toolchain (`skills/game-art`, design checks of the
   - What is still too high for Safari's bars is shrunk (`PhoneUI._shrink`), but
     `test_phone.gd` allows that only down to 0.84 at 812×356 design pixels, an
     iPhone 15 Pro in Safari.
+  - In the menu the levels are narrower, the time stands without "Best time", and
+    the leaderboard lies below the open world. `test_phone.gd` measures that
+    nothing overlaps, in both languages.
 - Smallest supported screen: 667×375 points. `test_cards_and_panel_fit_a_phone`
   opens every card and panel at that size, the build menu of tablets at 500
   points, the lowest window that gets it.
