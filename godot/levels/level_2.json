@@ -7,7 +7,8 @@
 	"landscape": {
 		"theme": "alpine",
 		"clear": 5,
-		"rivers": [[[1.47, 0.53], [1.18, 1.41], [0.27, 1.54], [-0.63, 1.73], [-1.2, 1.01], [-1.81, 0.32], [-1.47, -0.53]]],
+		"rivers": [[[1.47, 0.53], [1.18, 1.41], [0.27, 1.54], [-0.63, 1.73], [-1.2, 1.01], [-1.81, 0.32], [-1.47, -0.53]],
+			[[-0.87, 0.05, 0.49], [-0.99, 0.12, 0.01], [-0.83, 0.45, -0.32], [-0.45, 0.83, -0.32], [-0.12, 0.99, 0.01], [-0.05, 0.87, 0.49]]],
 		"ranges": [[[-1.06, -0.75], [-0.84, -1.0], [-0.55, -1.18], [-0.23, -1.28]], [[0.44, -1.22], [0.78, -1.04], [1.04, -0.78], [1.22, -0.44]]]
 	},
 	"stock": {"plank": 24, "stone": 20, "water": 8, "food": 8},
@@ -22,6 +23,7 @@
 		"mine",
 		"smelter",
 		"woodcutter",
+		"grower",
 		"dryer",
 		"quarry",
 		"sawmill",
@@ -39,12 +41,13 @@
 	"guide": "waves",
 	"council": {"waves": 1},
 	"meeting": {"id": "deserter", "waves": 2},
-	"people": 6,
-	"crew": {"carrier": 30, "builder": 4, "cleaner": 1},
+	"people": 19,
+	"crew": {"carrier": 18, "builder": 4, "cleaner": 1},
 	"warriors": 18,
-	"cap": 120,
+	"cap": 160,
 	"after": {"smelter": ["mine"], "farm": ["hunter"]},
 	"border": 6,
+	"raids": 240,
 	"camps": [
 		{
 			"far": 8,
@@ -53,13 +56,13 @@
 		},
 		{
 			"far": 10,
-			"guards": ["shield", "shield", "hopper", "hopper", "thrower", "shield", "thrower"],
+			"guards": ["shield", "hopper", "hopper", "thrower", "shield", "thrower"],
 			"loot": {"metal": 4, "plank": 6}
 		},
 		{
-			"far": 12,
-			"guards": ["hopper", "shield", "thrower", "hopper", "shield", "shield", "thrower"],
-			"loot": {"metal": 8, "stone": 10}
+			"at": [-0.71, 0.71, 0.05],
+			"guards": ["hopper", "shield", "thrower", "hopper", "shield", "thrower"],
+			"loot": {"metal": 12, "plank": 12, "stone": 12}
 		}
 	],
 	"chapters": [
@@ -71,31 +74,33 @@
 		},
 		{
 			"title": "Armour",
-			"text": "Some Fizzers wear armour now: melt metal and put a store aside. The animals grow scarce, so plant a garden near the pump. And search the ruins of the old village.",
-			"goal": {"buildings": {"mine": 1, "smelter": 1, "farm": 1}, "store": {"metal": 8}, "finds": 2},
+			"text": "Some Fizzers wear armour now: melt metal and put a store aside. They look for your weakest side before they land, and camps send raiders to your watch posts. The woods thin out: let a gardener plant new mushrooms, and lay out a garden. And search the ruins of the old village.",
+			"scouts": true,
+			"raid": {"count": 3, "heavy": 1},
+			"gift": {"warriors": 6, "metal": 4},
+			"goal": {"buildings": {"grower": 1, "mine": 1, "smelter": 1, "farm": 1}, "store": {"metal": 8}, "finds": 2},
 			"waves": [
-				{"at": 90, "count": 5},
-				{"at": 180, "count": 6, "heavy": 1},
-				{"at": 260, "count": 7, "heavy": 2},
-				{"at": 350, "count": 7, "heavy": 2},
-				{"at": 430, "count": 8, "heavy": 2}
+				{"at": 90, "count": 4},
+				{"at": 180, "count": 5, "heavy": 1},
+				{"at": 260, "count": 6, "heavy": 1},
+				{"at": 350, "count": 6, "heavy": 2},
+				{"at": 430, "count": 7, "heavy": 2}
 			]
 		},
 		{
 			"title": "Push back the tribe",
-			"text": "Now it is your village. Survive ten attacks, find all six ruins and drive the Fizzers out of three camps. How you do it is up to you.",
+			"text": "Now it is your village. Survive seven attacks, find all six ruins and drive the Fizzers out of three camps. One lies on an island in the river: only a bridge leads there, and once it stands it leads both ways.",
+			"raid": {"count": 3, "heavy": 1},
+			"gift": {"warriors": 6},
 			"goal": {"camps": 3, "finds": 6},
 			"waves": [
-				{"at": 90, "count": 12, "heavy": 5},
-				{"at": 170, "count": 12, "heavy": 5},
-				{"at": 250, "count": 13, "heavy": 6},
-				{"at": 320, "count": 13, "heavy": 6},
-				{"at": 400, "count": 13, "heavy": 6},
-				{"at": 480, "count": 14, "heavy": 6},
-				{"at": 570, "count": 14, "heavy": 6},
-				{"at": 680, "count": 14, "heavy": 7},
-				{"at": 820, "count": 15, "heavy": 7},
-				{"at": 1015, "count": 16, "heavy": 7}
+				{"at": 80, "count": 7, "heavy": 2},
+				{"at": 150, "count": 7, "heavy": 2},
+				{"at": 220, "count": 8, "heavy": 2},
+				{"at": 290, "count": 8, "heavy": 3},
+				{"at": 360, "count": 9, "heavy": 3},
+				{"at": 430, "count": 10, "heavy": 4},
+				{"at": 510, "count": 12, "heavy": 4}
 			]
 		}
 	],

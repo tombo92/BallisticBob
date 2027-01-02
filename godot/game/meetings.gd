@@ -54,6 +54,22 @@ const ALL := {
 			},
 		},
 	},
+	"envoy": {
+		"title": "An Envoy of the Inkcaps",
+		"text": "A tall cap drips at your door. Its owner wants to know what you will do with the woods.",
+		"answers": {
+			"listen": {
+				"icon": "heart", "name": "We plant with you",
+				"text": "Their anger cools at once.",
+				"but": "They take your word for it: felling angers them half as much again.",
+			},
+			"refuse": {
+				"icon": "shield", "name": "We take what we need",
+				"text": "Four swordfighters join you at once.",
+				"but": "Their anger flares up at once.",
+			},
+		},
+	},
 }
 const LASTING := ["friend"]  ## answers that go on in later levels
 
@@ -81,6 +97,11 @@ static func apply(answer: String, lv: Level) -> void:
 		"hearth":
 			lv.combat.crystal = true
 			lv.eco.frost.home -= 1
+		"listen":
+			lv.eco.ink.answer(true)
+		"refuse":
+			lv.eco.ink.answer(false)
+			lv.army.pool["sword"] += 4
 		"trade":
 			lv.eco.capsule()["stock"][Economy.Ware.METAL] += 10
 			lv.combat.anger(3, false)

@@ -17,7 +17,7 @@ const PAGES := [
 		"text": "Everybody drinks and eats from the store. A body works on stored energy and water, so when one " \
 				+ "runs out, all work only half as fast. Secure both before you grow."},
 	{"id": "roads", "level": 1, "title": "Roads and carriers",
-		"text": "Each stretch between two flags has one carrier. Short ways mean less waiting. Ground that is " \
+		"text": "A carrier brings goods all the way, one at a time. One can do it all, more are quicker. Ground that is " \
 				+ "walked often turns from meadow to track to cobbles to a firm road."},
 	{"id": "ship", "level": 1, "title": "Bob's ship",
 		"text": "First the hull, so no rain gets in. Then the legs, so it stands. Last the engine: electricity " \
@@ -26,8 +26,12 @@ const PAGES := [
 		"text": "Draws drinking water from the lake. A pump cannot suck water much higher than ten metres, so it " \
 				+ "stands close to the shore. More lake in reach, more water."},
 	{"id": "woodcutter", "level": 1, "title": "Mushroom cutter",
-		"text": "Fells giant mushrooms one by one. They grow back after a while. More mushrooms around, more of " \
-				+ "them. If food runs out, the fresh ones in the store are eaten."},
+		"text": "Fells giant mushrooms one by one. On their own they take very long to grow back. More mushrooms around, " \
+				+ "more of them. If food runs out, the fresh ones in the store are eaten."},
+	{"id": "grower", "level": 1, "title": "Mushroom gardener",
+		"text": "A giant mushroom grows from threads under the ground. The gardener brings them to a bed you lay " \
+				+ "out, and a minute or two later new woods stand there, animals and all. Without a bed of yours he " \
+				+ "only mends what was felled near a cutter."},
 	{"id": "dryer", "level": 1, "title": "Drying racks",
 		"text": "Fresh mushrooms are mostly water. Sun and wind take it out, and what is left is as tough as " \
 				+ "wood: the timber of this world."},
@@ -51,19 +55,24 @@ const PAGES := [
 		"text": "Plants make their food from light, water and air. So the garden wants open meadow, the pump " \
 				+ "close by and no dust on its leaves."},
 	{"id": "fizzers", "level": 2, "title": "The Fizzers",
-		"text": "Baron Entropy's Fizzers turn order into noise. They land behind the planet and head for " \
-				+ "your watch posts and the ship. Red dots show their way."},
+		"text": "Baron Entropy's Fizzers turn order into noise. They look for your weakest side, land there and " \
+				+ "head for your watch posts and the ship. Red dots show their way. Warriors stop them on the road, but " \
+				+ "carriers and builders they meet may fall."},
 	{"id": "outpost", "level": 1, "title": "Watch post and border",
 		"text": "Only land inside your border may be built on. A watch post with a guard widens it, and it shoots at " \
 				+ "Fizzers that pass. Warriors walk there by themselves, and posts close by " \
 				+ "help. If it falls, its land and houses are lost."},
+	{"id": "fog", "level": 1, "title": "Fog, patrols and the map",
+		"text": "Nobody knows what lies in the fog. Land near your border is clear, so every watch post shows more of " \
+				+ "the planet. Or tap the fog and send a patrol: one warrior looks round and comes home by himself, if " \
+				+ "nobody catches him. The map keeps whatever somebody has seen."},
 	{"id": "bridge", "level": 2, "title": "Rivers and bridges",
 		"text": "A river stops everyone, Fizzers too. Build a bridge to open the far bank, and guard it: " \
-				+ "all of them have to cross there. Mountains let nobody over, only their passes do."},
+				+ "whoever lives there comes over it as well. Mountains let nobody over, only their passes do."},
 	{"id": "army", "level": 2, "title": "Warriors",
 		"text": "A barracks drills attackers. Swordfighters beat throwers. Archers beat hoppers and shoot along from " \
 				+ "behind, but shields stop their arrows. Tap a camp to send them, and its tower " \
-				+ "is yours. On rocks and in the woods they lie in wait."},
+				+ "is yours. On rocks and in the woods they lie in wait. Camps raid posts with few warriors."},
 	{"id": "mine", "level": 2, "title": "Ore and metal",
 		"text": "A mine digs ore from the rock. In the smelter heat and carbon take the oxygen out of it, and " \
 				+ "metal is left. Mine and smelter belong together."},
@@ -81,6 +90,14 @@ const PAGES := [
 		"text": "No fire burns beside a cold tower. Take it, and it warms four tiles around. The captain goes along with " \
 				+ "one squad. Storm: fast and hard, but they take more blows and then need to rest. Hold: they stand " \
 				+ "behind their shields, recover on the way and wait for the others."},
+	{"id": "inkcaps", "level": 5, "title": "The Inkcaps",
+		"text": "The caps of real ink mushrooms melt into black ink, and people used to write with it. The Inkcaps hold " \
+				+ "the woods holy. Felling angers them, planting calms them. Wary ones rob roads that no post " \
+				+ "watches, angry ones storm your posts and keep them."},
+	{"id": "pact", "level": 5, "title": "War or peace",
+		"text": "A pact wants five gifts, new mushrooms and calm. Then their posts shoot at Fizzers, and " \
+				+ "their land is open to you. In a war every post you take is yours, land and all, but every squad " \
+				+ "makes them angrier."},
 ]
 ## Buildings and steps that share a page.
 const SAME := {
@@ -105,8 +122,4 @@ static func page_for(level: Level, next: Dictionary) -> String:
 			return "ship"
 		"wait":
 			return "ship" if level.ship != null else "roads"
-		"waves":
-			return "fizzers"
-		"conquer":
-			return "conquest"
-	return "story"
+	return {"waves": "fizzers", "scout": "fog", "ink": "pact", "conquer": "conquest"}.get(next.get("kind", ""), "story")

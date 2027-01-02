@@ -23,6 +23,24 @@ static func lesson(b: Dictionary) -> String:
 	return Lang.t("A Glimmer is learning this job: ") + Lang.t(People.JOBS[b["type"]])
 
 
+## That there is nothing left to fetch around `b`, or "".
+static func used_up(eco: Economy, b: Dictionary) -> String:
+	if b["type"] == "hunter" and Land.game_near(eco, b) == -1:
+		return Lang.t("No animals left: hunted out, or the woods are felled")
+	if b["type"] in ["quarry", "mine"] and Land.next_to_clear(eco, b) == -1:
+		return Lang.t("No rock left nearby: work has stopped. Tear it down and build where there is more")
+	if b["type"] == "woodcutter" and Land.next_to_clear(eco, b) == -1:
+		return Lang.t("No mushrooms left nearby. A gardener can plant new ones")
+	return ""
+
+
+## The notice when `b` has run out of things to fetch.
+static func stopped(level: Level, b: Dictionary) -> String:
+	if b["type"] == "woodcutter" and "grower" in level.allowed:
+		return Lang.t("A cutter has no mushrooms left. A gardener can plant new ones")
+	return Lang.t("%s: nothing left nearby, work has stopped") % Lang.t(Names.BUILDINGS[b["type"]])
+
+
 ## Whether the house is too cold, and how long a stove still keeps the frost away; or "".
 static func warmth(eco: Economy, b: Dictionary) -> String:
 	if eco.frost == null or b["state"] != Economy.State.ACTIVE:
@@ -34,7 +52,7 @@ static func warmth(eco: Economy, b: Dictionary) -> String:
 		if left == 0.0:
 			return Lang.t("Cold: it waits for dried stalks")
 		return Lang.t("Out of fuel! The ground freezes in %s") % Names.clock(left)
-	if eco.frost.warm(b["tile"]) or b["type"] == "outpost":
+	if eco.frost.warm(b["tile"]) or b["type"] in ["outpost", "grower"]:
 		return ""
 	return Lang.t("Too cold to work. A stove close by has to burn")
 
@@ -83,4 +101,4 @@ static func rate(t: String) -> String:
 	if spec["output"] == -1:
 		return ""
 	var out := "%s %d/min" % [Lang.t(Names.WARES[spec["output"]]), roundi(60.0 / spec["cycle"])]
-	return out if spec["input"] == -1 else "%s → %s" % [Lang.t(Names.WARES[spec["input"]]), out]
+	return out if spec["input"] == -1 else "%s › %s" % [Lang.t(Names.WARES[spec["input"]]), out]

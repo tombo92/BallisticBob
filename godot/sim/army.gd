@@ -63,6 +63,8 @@ var squads: Array[Dictionary] = []  ## {id, camp, path, pos, before, units, figh
 var posts: Array[Dictionary] = []  ## {id, tile, kind, hp, reload}: warriors lying in wait
 
 var captain: Captain  ## null where there is none
+var fords: Fords  ## where bridges lead to camps behind a river
+var goal_camps := 0  ## camps the level began with, without the towers the Fizzers take later
 var _next_id := 0
 var _far := -1  ## where Fizzers land that come from no tower
 
@@ -71,24 +73,30 @@ func _init(economy: Economy, home_combat: Combat, data: Array) -> void:
 	eco = economy
 	combat = home_combat
 	_far = combat.landing_tile
+	fords = Fords.new(eco)
 	for spec: Dictionary in data:
-		var guards := []
-		for kind: String in spec["guards"]:
-			guards.append({"kind": kind, "hp": HP})
-		# The last to stand is their chieftain.
-		guards[-1]["hp"] = HP * CHIEF_HP
-		guards[-1]["chief"] = true
-		var tile := _site(int(spec.get("far", 9))) if not spec.has("at") else _near(spec["at"])
-		var loot := {}
-		for key: String in spec.get("loot", {}):
-			loot[Level.WARE_KEYS[key]] = int(spec["loot"][key])
-		camps.append({"id": camps.size(), "tile": tile, "guards": guards, "loot": loot, "razed": false,
-			"hit_at": -INF, "reload": 0.0, "shot_at": -INF, "shot_to": Vector3.ZERO})
-		if spec.has("cold"):
-			camps[-1]["cold"] = int(spec["cold"])
-		if spec.get("last", false):
-			camps[-1]["last"] = true
-		eco._occupied[tile] = "camp"
+		add_camp(spec, _site(int(spec.get("far", 9))) if not spec.has("at") else _near(spec["at"]))
+
+
+## A camp as a level file describes it, on `tile`.
+func add_camp(spec: Dictionary, tile: int) -> void:
+	var guards := []
+	for kind: String in spec["guards"]:
+		guards.append({"kind": kind, "hp": HP})
+	# The last to stand is their chieftain.
+	guards[-1]["hp"] = HP * CHIEF_HP
+	guards[-1]["chief"] = true
+	var loot := {}
+	for key: String in spec.get("loot", {}):
+		loot[Level.WARE_KEYS[key]] = int(spec["loot"][key])
+	var camp := {"id": camps.size(), "tile": tile, "guards": guards, "loot": loot, "razed": false,
+		"hit_at": -INF, "reload": 0.0, "shot_at": -INF, "shot_to": Vector3.ZERO}
+	for mark: String in ["cold", "last", "ink"]:
+		if spec.has(mark):
+			camp[mark] = spec[mark]
+	camps.append(camp)
+	goal_camps += 1
+	eco._occupied[tile] = "camp"
 
 
 ## A free tile about `far` steps from the ship, as far from other camps as possible.
@@ -128,21 +136,37 @@ func _near(at: Array) -> int:
 func send_problem(camp: int) -> String:
 	if camps[camp]["razed"]:
 		return "already yours"
+	if camps[camp].has("ink") and eco.ink.peace:
+		return "friends"
 	if camps[camp].get("last", false) and camps_left() > 1:
 		return "towers first"
-	return ""
+	if fords.to(camps[camp]["tile"]) != -1:
+		return "needs bridge"
+	return "" if Sight.clear(eco, camps[camp]["tile"]) else "not found"
 
 
-## The next camp to attack, or an empty dictionary.
+## The next camp to attack, or an empty dictionary. One that still hides in the
+## fog comes after those that are known, one behind a river after both, and lost
+## towers count for no goal.
 func next_camp() -> Dictionary:
+	var cut := {}
+	var hidden := {}
 	for camp in camps:
-		if send_problem(camp["id"]) == "":
+		if camp.get("stolen", false):
+			continue
+		var problem := send_problem(camp["id"])
+		if problem == "":
 			return camp
-	return {}
+		if problem == "needs bridge" and cut.is_empty():
+			cut = camp
+		elif problem == "not found" and hidden.is_empty():
+			hidden = camp
+	return cut if hidden.is_empty() else hidden
 
 
+## Camps of the level that still stand; lost watch posts are not among them.
 func camps_left() -> int:
-	return camps.filter(func(c: Dictionary) -> bool: return not c["razed"]).size()
+	return camps.filter(func(c: Dictionary) -> bool: return not c["razed"] and not c.get("stolen", false)).size()
 
 
 ## The camp on `tile` or next to it, or -1.
@@ -169,7 +193,7 @@ func count() -> int:
 
 
 ## Watch posts close to `camp` that can spare somebody; one always stays.
-func posts_near(camp: int) -> Array:
+func _posts_near(camp: int) -> Array:
 	var near := eco.planet.tiles_within(camps[camp]["tile"], NEAR)
 	return eco.buildings.filter(func(b: Dictionary) -> bool:
 		return b["type"] == "outpost" and b["state"] == Economy.State.ACTIVE and Garrison.inside(b) > 1 \
@@ -178,13 +202,13 @@ func posts_near(camp: int) -> Array:
 
 ## Guards who could go along to `camp`.
 func guards_near(camp: int) -> int:
-	return posts_near(camp).reduce(func(n: int, b: Dictionary) -> int: return n + Garrison.inside(b) - 1, 0)
+	return _posts_near(camp).reduce(func(n: int, b: Dictionary) -> int: return n + Garrison.inside(b) - 1, 0)
 
 
 ## Up to `count` guards set out from the posts close by, each post its own squad.
 func _send_guards(camp: int, count: int) -> int:
 	var gone := 0
-	for b: Dictionary in posts_near(camp):
+	for b: Dictionary in _posts_near(camp):
 		var units := []
 		while gone < count and Garrison.inside(b) > 1:
 			var man: Dictionary = b["men"].pop_back()
@@ -196,6 +220,8 @@ func _send_guards(camp: int, count: int) -> int:
 
 
 func _set_out(camp: int, from: int, units: Array) -> void:
+	if camps[camp].has("ink"):
+		eco.ink.attacked()
 	squads.append({"id": _next_id, "camp": camp, "path": eco.planet.way(from, camps[camp]["tile"]),
 		"pos": 0.0, "before": 0.0, "units": units, "fighting": false})
 	_next_id += 1
@@ -318,7 +344,10 @@ func _choose_gate() -> void:
 		return
 	var standing := camps.filter(func(c: Dictionary) -> bool: return not c["razed"])
 	var from_tower: bool = combat.waves[combat.next_wave].get("towers", false) and not standing.is_empty()
-	combat.landing_tile = standing[combat.next_wave % standing.size()]["tile"] if from_tower else _far
+	if from_tower:
+		combat.landing_tile = standing[combat.next_wave % standing.size()]["tile"]
+	elif not combat.scouting:
+		combat.landing_tile = _far
 
 
 ## A posted warrior shoots the nearest Fizzer in reach. In the woods nobody
@@ -412,6 +441,8 @@ func _graduate(b: Dictionary) -> void:
 func _march(squad: Dictionary) -> void:
 	var camp: Dictionary = camps[squad["camp"]]
 	squad["before"] = squad["pos"]
+	if squad.get("foe", -1) != -1:
+		return  # somebody is in the way, see Skirmish
 	if camp["razed"]:
 		_go_home(squad)
 		return
@@ -481,8 +512,9 @@ func _raze(camp: Dictionary, squad: Dictionary) -> void:
 	eco._occupied.erase(camp["tile"])
 	for w: int in camp["loot"]:
 		eco.capsule()["stock"][w] += camp["loot"][w]
-	combat.weaker += 1
-	if eco.people != null:
+	var stolen: bool = camp.get("stolen", false)
+	combat.weaker += int(not stolen and not camp.has("ink"))
+	if eco.people != null and not stolen and not camp.has("ink"):
 		eco.people.free += FREED  # they were here all along, beyond what the woods hold
 	if eco.garrison != null and _move_in(camp, squad):
 		return

@@ -59,9 +59,7 @@ static func idle(eco: Economy) -> Dictionary:
 	if Crew.manned(eco):
 		for role in ["builder", "cleaner"]:
 			out[role] = maxi(0, Crew.limit(eco, role) - Crew.busy(eco, role))
-		var carrying := eco.porters.size()
-		for road in eco.roads:
-			carrying += int(not road["gone"] and road["carrier"].get("manned", false))
+		var carrying := eco.porters.filter(func(p: Dictionary) -> bool: return not Porters.is_home(eco, p)).size()
 		out["carrier"] = clampi(Crew.limit(eco, "carrier") - carrying, 0, MOST_CARRIERS)
 	return out
 

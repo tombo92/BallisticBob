@@ -48,6 +48,7 @@ _PLAY_FILES = {
     "conquest.apple-touch-icon.png": "image/png",
     "conquest.boot.js": "application/javascript",
     "conquest.music.js": "application/javascript",
+    "conquest.board.js": "application/javascript",
     "conquest.loading.jpg": "image/jpeg",
     "conquest.audio.worklet.js": "application/javascript",
     "conquest.audio.position.worklet.js": "application/javascript",
@@ -55,7 +56,7 @@ _PLAY_FILES = {
     "film_opening.mp4": "video/mp4",
     "film_opening.webm": "video/webm",
     # Music, fetched by the game after the first tap (godot/scenes/music.gd).
-    **{f"music_{track}.ogg": "audio/ogg" for track in ("opening", "menu", "village", "battle", "foe")},
+    **{f"music_{track}.ogg": "audio/ogg" for track in ("opening", "menu", "village", "battle", "foe", "moon")},
 }
 # Pre-compressed copies written by godot/tools/export_web.sh, best first.
 # conquest.wasm exists only compressed.
@@ -135,13 +136,13 @@ async def conquest_play_asset(filename: str, request: Request):
 def health() -> dict:
     """Hook read by the gateway's arcade hub.
 
-    ``demo``: playable, an early version the arcade marks as a demo
-    (Tom, 2026-12-26; before that ``coming-soon``).
+    ``ok``: the full game. Up to 0.x it was a ``demo`` (Tom, 2027-01-01:
+    with level 5 it leaves the demo).
     """
     missing = _missing_assets()
     return {
         "ok": not missing,
-        "status": "demo" if not missing else "error",
+        "status": "ok" if not missing else "error",
         "detail": None if not missing else f"missing assets: {', '.join(missing)}",
     }
 
@@ -150,4 +151,4 @@ def health() -> dict:
 async def conquest_health():
     """Reports whether the module's own assets are present."""
     missing = _missing_assets()
-    return {"ok": not missing, "version": _version(), "status": "demo" if not missing else "error", "missing": missing}
+    return {"ok": not missing, "version": _version(), "status": "ok" if not missing else "error", "missing": missing}

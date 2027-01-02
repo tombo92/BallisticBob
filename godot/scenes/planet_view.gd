@@ -14,6 +14,7 @@ var eco: Economy
 var campfire: Campfire  ## null behind the menu
 var ruins: Ruins  ## null in levels without ruins
 var winter: Winter  ## snow and ice, null where it is warm
+var scouting: Scouting  ## patrols, null where nothing is hidden
 var warfront: Warfront  ## Fizzer camps, squads and cleaners, null where there are none
 var level: Level  ## set with show_level(); without it the view runs the M0 demo
 var menu_way := ""  ## the look of the village in the menu, see world/style.gd
@@ -60,6 +61,10 @@ func _ready() -> void:
 	if level != null and (level.army != null or level.eco.blight != null):
 		warfront = Warfront.new(self)
 		add_to_planet(warfront)
+	marks.tint_fog(look["mist"])
+	if eco.sight != null:
+		scouting = Scouting.new(self)
+		add_to_planet(scouting)
 	if level != null and eco.frost != null:
 		winter = Winter.new(self)
 		add_to_planet(winter)
@@ -98,6 +103,9 @@ func _process(delta: float) -> void:
 	var eye := _camera if film_camera == null else film_camera
 	_sides = _sides_of(eye)
 	flora.look_from(turn * eye.position, _sides)
+	if scouting != null:
+		flora.hide_unknown(eco.sight)
+		scouting.show_state(delta, sim_part, turn * eye.position)
 	settlement.show_state(delta, sim_part, turn * eye.position, turn * eye.basis)
 	timers.show_state(eco)
 	timers.visible = film_camera == null
@@ -117,7 +125,9 @@ func _draw_roads(roll_out: bool) -> void:
 		var road := eco.roads[i]
 		var level := Roadworks.level_of(road)
 		if i == _road_nodes.size():
-			_road_nodes.append(null if road["gone"] else roads.add(road["path"], roll_out, 0.0, -1.0, level))
+			# Two halves of a road that was there already just lie where it lay.
+			var rolls: bool = roll_out and not road.get("split", false)
+			_road_nodes.append(null if road["gone"] else roads.add(road["path"], rolls, 0.0, -1.0, level))
 		elif road["gone"] and _road_nodes[i] != null:
 			_road_nodes[i].queue_free()
 			_road_nodes[i] = null
@@ -127,6 +137,11 @@ func _draw_roads(roll_out: bool) -> void:
 
 func _spot_of(tile: int) -> Vector3:
 	return eco.sites.spot(tile)
+
+
+## Whether anybody has seen `tile` yet: what stands or walks in the thick fog is not drawn.
+func knows(tile: int) -> bool:
+	return eco.sight == null or eco.sight.knows(tile)
 
 
 ## Whether Bob's ship stands between the player and `tile`.

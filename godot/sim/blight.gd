@@ -29,7 +29,7 @@ func _init(eco: Economy, combat: Combat, army: Army) -> void:
 	_combat = combat
 	_army = army
 	if _army != null:
-		for camp in _army.camps:
+		for camp in _army.camps.filter(func(c: Dictionary) -> bool: return not c.has("ink")):
 			_poison(camp["tile"], camp["id"])
 	_land()
 
@@ -47,6 +47,12 @@ func tiles() -> Dictionary:
 func foul(center: int) -> void:
 	_poison(center, FALLEN)
 	_spots[center] = 0.0
+
+
+## The ground round a tower that the Fizzers hold now as camp `id`.
+func claim(center: int, id: int) -> void:
+	_spots.erase(center)
+	_poison(center, id)
 
 
 ## Spots left so long that a nest has grown in them: each adds a Fizzer to
@@ -86,7 +92,7 @@ func _land() -> void:
 
 
 func _busy_landing() -> bool:
-	return not _combat.enemies.is_empty() or _combat.time_to_next_wave() >= 0.0
+	return _combat._wave_here() or _combat.time_to_next_wave() >= 0.0
 
 
 func _poison(center: int, source: int) -> void:
@@ -95,6 +101,9 @@ func _poison(center: int, source: int) -> void:
 	var wide := RADIUS if source >= 0 and not _army.camps[source].has("cold") else LANDING_RADIUS
 	for t in _eco.planet.tiles_within(center, wide):
 		_foul[t] = source
+	# Right at the ship Bob sees to it that nothing takes hold: all roads start there.
+	for t in _eco.planet.tiles_within(_eco.capsule()["tile"], 1):
+		_foul.erase(t)
 
 
 func _next() -> int:
@@ -116,7 +125,8 @@ func _safe(tile: int) -> bool:
 		return false
 	var source: int = _foul[tile]
 	if source == LANDING:
-		if _busy_landing():
+		# A place they have left for another one is cleaned at once.
+		if _busy_landing() and tile in _eco.planet.tiles_within(_combat.landing_tile, LANDING_RADIUS):
 			return false
 	elif source != FALLEN and not _army.camps[source]["razed"]:
 		return false

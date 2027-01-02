@@ -13,7 +13,8 @@ signal went_on  ## the card is gone and the level runs
 const WIDTH := 600.0
 const WIDTH_SMALL := 740.0  ## low and wide on a phone
 
-var level: Level
+var level: Level  ## null in the menu
+var progress: Progress
 var _wide := WIDTH_SMALL if UiKit.small else WIDTH
 
 
@@ -181,7 +182,7 @@ func show_chapter() -> void:
 
 func show_pause() -> void:
 	var v := _card("Pause")
-	_text(v, level.goal_text())
+	_text(v, level.goal_text() if level.endless == null else level.endless.summary())
 	if level.chapters.is_empty():
 		_briefing(v)
 	else:
@@ -218,7 +219,7 @@ func show_notes(page: String, next: String) -> void:
 	row.add_child(scroll)
 	var body := UiKit.paragraph("", _wide - 290.0, 17, Palette.TEXT)
 	var chosen: Button = null
-	for entry: Dictionary in Notes.pages(level.number):
+	for entry: Dictionary in Notes.pages(level.number if level.endless == null else Level.COUNT):
 		var b := UiKit.button(Lang.t(entry["title"]), entry["id"] == page)
 		b.name = entry["id"]
 		b.add_theme_font_size_override("font_size", 16)
@@ -245,14 +246,38 @@ func show_stuck() -> void:
 	_buttons(v, [[Lang.t("Keep watching"), close], [Lang.t("Again"), _restart]])
 
 
+## The leaderboard of the open world, from the menu.
+func show_board() -> void:
+	var v := _card(Lang.t("Leaderboard: Open World"))
+	if progress.best_wave > 0:
+		_text(v, Lang.t("Your best: wave %d") % progress.best_wave)
+	v.add_child(ScoreBoard.new(progress))
+	_buttons(v, [[Lang.t("Close"), close]])
+
+
+## The end of every run in the open world: how far it came, and who came further.
+func _show_run() -> void:
+	var wave := level.endless.reached()
+	var v := _card(Lang.t("You reached wave %d") % wave)
+	var lasted := Lang.t("Bob's ship has fallen after %s.") % Names.clock(level.eco.time)
+	var best := Lang.t("New best!") if wave > level.endless.record else Lang.t("Your best: wave %d") % level.endless.record
+	_text(v, "%s %s" % [lasted, best])
+	if progress != null:
+		v.add_child(ScoreBoard.new(progress, wave))
+	_buttons(v, [[Lang.t("Menu"), _leave], [Lang.t("Again"), _restart]])
+
+
 func show_result() -> void:
+	if level.endless != null:
+		_show_run()
+		return
 	var won := level.result == "won"
 	var v := _card(Lang.t("%s complete!") % Lang.t(level.title) if won else Lang.t("Bob's ship has fallen"))
 	if won:
 		_stars(v)
-		if level.ship != null:
-			_text(v, Lang.t("Bob's ship stands again, and the Glimmers know how to build. It's a beginning!"))
-		elif not level.reward.is_empty():
+		if Endings.text(level) != "":
+			_text(v, Endings.text(level))
+		if not level.reward.is_empty():
 			_text(v, level.reward["text"])
 		elif level.way() != "":
 			var way: Dictionary = Ideas.WAYS[level.way()]

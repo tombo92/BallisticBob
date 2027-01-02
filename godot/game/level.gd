@@ -4,7 +4,8 @@ extends RefCounted
 ## start stock and buildings, which buildings the player may place, the goal
 ## and the wave timetable. Owns the Economy and Combat that run it.
 
-const COUNT := 4
+const COUNT := 5
+const OPEN := 0  ## the number of the open world (sim/endless.gd), which is no level of the story
 const RAID_WARNING := 9.0  ## seconds from the last building to the Rauscher of a build level
 const WARE_KEYS := {"log": Economy.Ware.LOG, "plank": Economy.Ware.PLANK, "stone": Economy.Ware.STONE,
 		"water": Economy.Ware.WATER, "food": Economy.Ware.FOOD, "metal": Economy.Ware.METAL,
@@ -20,12 +21,15 @@ var goal: Dictionary = {}
 var after: Dictionary = {}  ## type -> types that have to be placed before it
 var eco: Economy
 var combat: Combat
+var endless: Endless  ## the waves of the open world, null in a level
 var power: Power
 var needs: Needs
 var ship: Shipwright  ## Bob's ship as a goal, null where it already stands
 var natives := false  ## the glimmers here have never seen a machine, see world/folk.gd
 var finds: Finds  ## ruins to be recovered, null where there are none
 var army: Army  ## warriors and Fizzer camps on this planet, null where there are none
+var raids: Raids  ## parties the camps send out, null where they stay at home
+var skirmish: Skirmish  ## Glimmers and Fizzers who meet on the way
 var conquest: Conquest  ## the war on the other planet, null where there is none
 var guide := ""  ## which guide leads through the level: "", "first", "waves" or "conquest"
 var reward := {}  ## {id, text}: what winning gives in every level from then on
@@ -59,7 +63,7 @@ var chapter := 0
 
 
 static func path_for(n: int) -> String:
-	return "res://levels/level_%d.json" % n
+	return "res://game/open_world.json" if n == OPEN else "res://levels/level_%d.json" % n
 
 
 ## `perks` are the ids of rewards the player has won and of research of
@@ -74,6 +78,8 @@ static func load_level(n: int, perks: Array = [], file := "") -> Level:
 	var lv := from_data(json.data)
 	if "reach" in perks:
 		lv.combat.more_reach = 1
+	if "ink" in perks:
+		lv.combat.punch *= 1.2
 	if "folk" in perks:
 		lv.eco.people.free += 2  # from the moon, beyond what the woods hold
 	if "drone" in perks:
@@ -157,18 +163,26 @@ static func from_data(data: Dictionary) -> Level:
 		for type in Economy.TYPES:
 			lv.eco.known[type] = 1
 	lv.combat = Combat.new(lv.eco, data.get("waves", []))
+	if data.has("endless"):
+		lv.endless = Endless.new(lv.combat, data["endless"])
 	if data.has("foe"):
 		lv.conquest = Conquest.new(lv.eco, lv.combat, data["foe"])
 	if data.has("camps"):
 		lv.army = Army.new(lv.eco, lv.combat, data["camps"])
+		lv.eco.army = lv.army
 		lv.engines = data.get("engines", [])
 		if data.get("captain", false):
 			lv.army.captain = Captain.new(lv.eco)
+		if lv.army.camps.any(func(c: Dictionary) -> bool: return c.has("ink")):
+			lv.eco.ink = Inkfolk.new(lv.eco, lv.army, lv.combat)
+		if data.has("raids"):
+			lv.raids = Raids.new(lv.army, lv.combat, float(data["raids"]))
 		if lv.eco.frost != null:
 			lv.eco.frost.army = lv.army
 			lv.eco.frost.tick()
 	if data.has("finds"):
 		lv.finds = Finds.new(lv.eco, data["finds"])
+	lv.skirmish = Skirmish.new(lv.combat, lv.army)
 	lv.power = Power.new(lv.eco, lv.conquest)
 	lv.chapters = data.get("chapters", [])
 	if not lv.chapters.is_empty():
@@ -176,6 +190,10 @@ static func from_data(data: Dictionary) -> Level:
 		lv._open_chapter(0)
 	if lv.army != null or not lv.combat.waves.is_empty():
 		lv.eco.blight = Blight.new(lv.eco, lv.combat, lv.army)
+	if lv.eco.border != null:
+		lv.eco.sight = Sight.new(lv.eco)
+		lv.eco.patrols = Patrols.new(lv.eco)
+		lv.eco.sight.tick()
 	return lv
 
 
@@ -203,6 +221,9 @@ func _open_chapter(i: int) -> void:
 	# Calling waves early would skip most of a long level, but the last chapter
 	# is the player's: whoever is strong enough need not wait for the clock.
 	combat.calls = i == chapters.size() - 1
+	combat.scouting = now.get("scouts", combat.scouting)
+	if raids != null and now.has("raid"):
+		raids.grow(int(now["raid"]["count"]), int(now["raid"].get("heavy", 0)))
 	var gift: Dictionary = now.get("gift", {})
 	for key: String in gift:
 		if key == "warriors":
@@ -278,15 +299,26 @@ func tick() -> void:
 	if ship != null:
 		ship.allowed = ship.done > 0 or _built_enough()
 		ship.tick()
+	if endless != null:
+		endless.tick()
 	combat.tick()
+	skirmish.tick()
+	if raids != null:
+		raids.tick()
 	if finds != null:
 		finds.tick()
 	if army != null:
 		army.tick()
+	if eco.ink != null:
+		eco.ink.tick()
 	if eco.garrison != null:
 		eco.garrison.tick()
 	if eco.blight != null:
 		eco.blight.tick()
+	if eco.sight != null:
+		eco.patrols.tick()
+		eco.sight.tick()
+	eco.pathways.tick()
 	if conquest != null:
 		conquest.tick()
 	_check_result()
@@ -435,6 +467,8 @@ func order_problem(type: String) -> String:
 
 ## Goal progress as [done, total].
 func progress() -> Array[int]:
+	if endless != null:
+		return [combat.waves_beaten(), endless.reached()]
 	if goal["type"] == "chapters":
 		return [chapters.size() if result == "won" else chapter, chapters.size()]
 	if goal["type"] == "conquer":
@@ -442,8 +476,8 @@ func progress() -> Array[int]:
 	if goal["type"] == "ship":
 		return [ship.done, ship.steps.size()]
 	if goal["type"] != "build":
-		var razed := 0 if army == null else army.camps.size() - army.camps_left()
-		var all := 0 if army == null else army.camps.size()
+		var razed := 0 if army == null else army.goal_camps - army.camps_left()
+		var all := 0 if army == null else army.goal_camps
 		return [combat.waves_beaten() + razed, combat.waves.size() + all]
 	var done := 0
 	var total := 0

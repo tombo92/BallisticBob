@@ -11,11 +11,11 @@ extends RefCounted
 const NAMES := [
 	"log", "plank", "stone", "water", "food", "ore", "metal", "uranium", "fuel", "dried",
 	"mine", "smelter", "pit", "enricher", "reactor", "power", "field", "plate", "twin",
-	"capsule", "woodcutter", "dryer", "sawmill", "quarry", "well", "hunter", "farm", "outpost", "barracks",
+	"capsule", "woodcutter", "grower", "dryer", "sawmill", "quarry", "well", "hunter", "farm", "outpost", "barracks",
 			"house", "wall", "cannon", "shipyard", "bridge", "stove", "heatwell", "lab",
 	"tower", "keep", "shield", "foe", "ship", "glimmer",
 	"bob", "hand", "film", "home", "chart", "pause", "play", "close", "star", "wave", "path", "tap", "flag", "road",
-	"clock", "hammer", "trash", "sound", "mute", "lock", "check", "retry", "heart", "book",
+	"clock", "hammer", "trash", "sound", "mute", "lock", "check", "retry", "heart", "book", "map",
 ]
 const SMALL := 12.0
 
@@ -27,7 +27,7 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, r: float, tint := Col
 	match name:
 		"log", "dried", "plank", "stone", "water", "food":
 			_ware(pen, name)
-		"well", "farm", "hunter":
+		"well", "farm", "hunter", "grower":
 			_garden(pen, name)
 		_ when name in IconTech.NAMES:
 			IconTech.draw(pen, name)
@@ -101,6 +101,13 @@ static func _garden(p: Pen, name: String) -> void:
 			p.line([Vector2(-0.1, -0.55), Vector2(-0.85, -0.8)], 0.15, Palette.WOOD)
 			p.line([Vector2(-0.05, -0.35), Vector2(0.55, -0.35), Vector2(0.55, -0.1)], 0.17, Palette.METAL)
 			p.solid(_drop(Vector2(0.56, 0.35), 0.26), Palette.WARES[3])
+		"grower":
+			p.solid(Pen.capsule(Vector2(-0.62, 0.68), Vector2(0.62, 0.68), 0.2), Palette.WOOD)
+			for row: Array in [[-0.52, 0.3, 1], [0.5, 0.42, 2], [0.0, 0.7, 0]]:
+				var top: float = 0.5 - row[1] * 1.15
+				p.solid(Pen.capsule(Vector2(row[0], 0.5), Vector2(row[0], top), 0.16 * (0.5 + row[1])), Palette.MUSHROOM_STEM)
+				p.solid(Pen.dome(Vector2(row[0], top + 0.1), 0.62 * (0.25 + row[1]), 0.6 * (0.2 + row[1])),
+						Palette.MUSHROOM_CAPS[row[2]])
 		"hunter":
 			p.solid(PackedVector2Array([
 				Vector2(-0.8, 0.82), Vector2(-0.15, -0.55), Vector2(0.5, 0.82),
@@ -362,6 +369,15 @@ static func _sign(p: Pen, name: String) -> void:
 			for side in [-1.0, 1.0]:
 				p.line([Vector2(0, -0.4), Vector2(0.75 * side, -0.6), Vector2(0.75 * side, 0.45), Vector2(0, 0.65),
 						Vector2(0, -0.4)], 0.16, p.tint)
+		"map":
+			# A sheet with two folds, and a cross where one wants to go.
+			for i in 3:
+				var x := -0.84 + 0.56 * i
+				var up := 0.2 if i % 2 == 0 else 0.0
+				p.line([Vector2(x, -0.72 + up), Vector2(x + 0.56, -0.52 - up), Vector2(x + 0.56, 0.72 - up),
+						Vector2(x, 0.52 + up), Vector2(x, -0.72 + up)], 0.13, p.tint)
+			p.line([Vector2(0.4, -0.18), Vector2(0.72, 0.18)], 0.15, p.tint)
+			p.line([Vector2(0.72, -0.18), Vector2(0.4, 0.18)], 0.15, p.tint)
 		"pause":
 			p.line([Vector2(-0.32, -0.55), Vector2(-0.32, 0.55)], 0.32, p.tint)
 			p.line([Vector2(0.32, -0.55), Vector2(0.32, 0.55)], 0.32, p.tint)

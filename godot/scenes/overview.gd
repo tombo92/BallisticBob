@@ -134,7 +134,8 @@ func _army() -> Control:
 	var top := _tiles()
 	top.add_child(_stat("tower", "%d / %d" % [manned.size(), posts.size()], Lang.t("Watch posts with a guard")))
 	if army != null:
-		top.add_child(_stat("foe", str(army.camps_left()), Lang.t("Fizzer camps left")))
+		top.add_child(_stat("foe", str(army.camps_left()),
+				Lang.t("Fizzer camps left") if _level.eco.ink == null else Lang.t("Posts of the Inkcaps")))
 	v.add_child(top)
 	if army == null:
 		v.add_child(_note(Lang.t("No warriors yet: they come when the Fizzers have camps")))

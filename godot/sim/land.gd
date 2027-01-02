@@ -3,9 +3,10 @@ extends RefCounted
 ## Where one may build and walk. Water, mushroom forest, rock and ice stay
 ## free of houses and roads. Cutters, quarries and mines work their way into
 ## what is around them: after every few loads a tile is cleared and open.
-## Mushrooms grow back after a while if nobody has built there; rock and ore
-## never do. Animals graze in the mushroom woods: each one that is hunted is
-## gone, and only after a long while another moves in.
+## Mushrooms grow back by themselves if nobody has built there, but so slowly
+## that a village wants gardeners (sim/grove.gd); rock and ore never do.
+## Animals graze in the mushroom woods: each one that is hunted is gone, and
+## only after a long while another moves in.
 
 ## The animals of the mushroom woods. They differ in looks and ways only: each
 ## one is hunted alike and feeds as many.
@@ -14,13 +15,14 @@ enum Game { SKITTERLING, DRIFTER, STILTER }
 const CLEARS := {
 	"woodcutter": Planet.Terrain.FOREST, "quarry": Planet.Terrain.ROCK, "mine": Planet.Terrain.ROCK,
 }
-const LOADS := 3  ## wares a workshop brings out of one tile before it is cleared
-const REGROW := 180.0  ## seconds until mushrooms stand again
+const LOADS := 8  ## mushrooms a cutter brings out of one tile before it is cleared
+const REGROW := 1200.0  ## seconds until mushrooms stand again without a gardener
 const REACH := 2  ## tiles around the workshop
 const NEAR := 0.8  ## a load from next door comes quicker than one from further out
 const FAR := 1.2  ## a load from two tiles away
-const FURTHER := 3  ## tiles beyond the reach that hunters and stonemasons walk, once nothing is nearer
+const FURTHER := 3  ## tiles beyond the reach that workshops go, once nothing is nearer
 const STONE_LOADS := 9  ## stones out of one tile of rock, which never comes back
+const ORE_LOADS := 18  ## ore out of one tile: a mine goes deep
 const GAME_EVERY := 2  ## one tile of mushroom wood in this many has an animal
 const MEALS := 2  ## food out of one animal, whatever its kind
 const BREED := 90.0  ## seconds until an animal moves in where one was hunted
@@ -62,13 +64,15 @@ static func work(eco: Economy, b: Dictionary) -> void:
 	if not CLEARS.has(b["type"]):
 		return
 	var tile := next_to_clear(eco, b)
-	var loads := STONE_LOADS if b["type"] == "quarry" else LOADS
+	var loads: int = {"quarry": STONE_LOADS, "mine": ORE_LOADS}.get(b["type"], LOADS)
 	if tile != -1 and b["type"] != "woodcutter" and is_rich(eco, tile):
 		loads *= 2
 	if b["produced"] % loads != 0:
 		return
 	if tile != -1:
 		eco.cleared[tile] = eco.time
+		if eco.ink != null and b["type"] == "woodcutter":
+			eco.ink.felled()
 		eco.sites.changes += 1
 
 
@@ -82,14 +86,31 @@ static func grow_back(eco: Economy) -> void:
 		if eco.planet.terrain[t] != Planet.Terrain.FOREST or eco.time - eco.cleared[t] < wait:
 			continue
 		# A house or a road on it, or a wall close by, keeps it short.
-		if eco.tile_use(t) == "" and not eco.sites.crowds(eco.planet.centers[t], Sites.SHORE_ROOM):
+		if eco.tile_use(t) == "" and not is_crowded(eco, t):
 			eco.cleared.erase(t)
 			eco.sites.changes += 1
 
 
+## Whether a house, a flag or a road stands too near for giant mushrooms on `tile`.
+static func is_crowded(eco: Economy, tile: int) -> bool:
+	for n in eco.planet.neighbours[tile]:
+		if eco.tile_use(n) != "" and eco.sites.spot(n).distance_to(eco.planet.centers[tile]) < Sites.SHORE_ROOM:
+			return true
+	return false
+
+
 ## The nearest tile that `b` has left to clear, or -1.
 static func next_to_clear(eco: Economy, b: Dictionary) -> int:
-	return _nearest(eco, b, CLEARS[b["type"]], REACH + (FURTHER if b["type"] == "quarry" else 0))
+	return _nearest(eco, b, CLEARS[b["type"]], REACH + FURTHER)
+
+
+## Whether there is nothing left for `b` to fetch: no animal for the hunter, no mushroom for the cutter, no rock for
+## stonemason and miner. The hunter remembers which one it goes after.
+static func used_up(eco: Economy, b: Dictionary) -> bool:
+	if b["type"] == "hunter":
+		b["prey"] = game_near(eco, b)
+		return b["prey"] == -1
+	return CLEARS.has(b["type"]) and next_to_clear(eco, b) == -1
 
 
 ## Whether an animal grazes on `tile`.

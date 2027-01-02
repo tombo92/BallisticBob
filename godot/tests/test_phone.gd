@@ -88,6 +88,17 @@ func _nothing_sticks_out(n: int) -> void:
 	check(not stock.intersects(system), "level %d: stock %s, buttons %s" % [n, stock, system])
 	_ui._toggle_crew()
 	await _check_inside("crew %d" % n)
+	if _ui._muster != null:
+		_ui._toggle_muster()
+		check(not _ui._crew.visible, "one list at a time")
+		await _check_inside("warriors %d" % n)
+	if _ui._map != null:
+		_ui._toggle_map()
+		await _check_inside("map %d" % n)
+		_ui._go_to(lv.eco.sight.rim_towards(lv.eco.planet.tile_count() - 1))
+		await _check_inside("fog %d" % n)
+		_ui.unit_panel.close()
+		lv.eco.sight.lift_all()
 	_ui._open_build()
 	await _check_inside("sheet %d" % n)
 	if BuildFilter.needed(lv.allowed):
@@ -100,7 +111,7 @@ func _nothing_sticks_out(n: int) -> void:
 		await _check_inside("bar %d %s" % [n, type])
 	_ui.on_tile(lv.eco.capsule()["tile"])
 	await _check_inside("ship %d" % n)
-	for type: String in ["sawmill", "outpost", "barracks", "reactor"]:
+	for type: String in ["sawmill", "outpost", "barracks", "reactor", "grower"]:
 		var id := DemoLevel.place_near(lv.eco, type, lv.eco.capsule()["tile"]) if type in lv.allowed else -1
 		if id == -1:
 			continue
@@ -119,6 +130,9 @@ func _nothing_sticks_out(n: int) -> void:
 		check(lv.army.guards_near(0) == 1, "a guard is close")
 		_ui.on_tile(lv.army.camps[0]["tile"])
 		await _check_inside("camp %d" % n)
+		if lv.eco.ink != null:
+			_ui.camp_panel._turn_to("fight")
+			await _check_inside("fight %d" % n)
 		_ui.camp_panel.close()
 	_ui.panel.close()
 	if _ui.captain_bar != null:

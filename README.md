@@ -28,7 +28,11 @@ English; a button in the menu switches to German.
 - **Glimmer are a resource:** every building needs a free one who learns its job.
   New ones come when there is enough water and food. If something is missing,
   everybody works at half speed until it is there, but no level is lost by it.
-- **Level 2, Grey Sparks:** four waves of Fizzers, the last ones in armour. A
+- **Woods run out:** felled mushrooms take very long to grow back. A mushroom
+  gardener plants new ones in a bed you lay out with two taps, and the animals
+  return with the woods.
+- **Level 2, Grey Sparks:** three chapters in about 40 minutes: 15 waves of
+  Fizzers, later ones in armour, and three camps to drive them out of. A
   mine and a smelter make metal, and with metal a watch post gets a steel coat
   (holds twice as much, shoots slower) or a twin barrel (twice as fast, breaks
   sooner); only such posts pierce armour. Red dots show the way
@@ -47,6 +51,12 @@ English; a button in the menu switches to German.
   thawed river stops the Fizzers. Then three cold towers and the cold machine
   have to be taken, with a captain who storms or holds. The reward: two more
   free Glimmers in every level.
+- **Level 5, The Ink Forest:** the Inkcaps live here too, and the mushroom
+  woods are holy to them. Felling angers them, planting calms them. Wary ones
+  rob roads, angry ones storm watch posts and keep them. The player ends it
+  either way: by taking their Great Hall, or with gifts, new woods and a pact.
+  The reward: watch posts hit a fifth harder in every level.
+- Level 6, The Mycelium, is announced in the menu as coming soon.
 - **Decisions:** once per level the Glimmer hold a council and you follow one of
   three ideas: craft, guard or star. Each has an advantage and a price, works in
   all later levels and changes how the village builds. A Fizzer who gives up, a trader and a Crystallite ask for more.
@@ -54,7 +64,7 @@ English; a button in the menu switches to German.
 - Text scales up on phones (`UiKit.scale_for`), and turning the planet
   works like grabbing a globe, so it never spins away.
 - Earlier (M0): a planet of 492 tiles you turn with a finger or the mouse;
-  flags, roads, one carrier per road, builders, the first production chain;
+  flags, roads, carriers, builders, the first production chain;
   a deterministic, headless-tested simulation (`godot/sim/`).
 
 Design and plan: the concept document (Claude Docs, shared in the project).

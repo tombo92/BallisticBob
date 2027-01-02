@@ -9,6 +9,7 @@ const WHY := {
 	"hunter": "Animals live where giant mushrooms stand. Fell them all and the hunt is over.",
 	"farm": "Food grows here as long as there is water.",
 	"woodcutter": "It fells giant mushrooms at the forest's edge.",
+	"grower": "Felled woods take very long to come back. He plants new mushrooms where you want them.",
 	"quarry": "It breaks stone from the rocks.",
 	"dryer": "Fresh mushrooms are soft. Dried ones can be sawn.",
 	"sawmill": "It turns dried stalks into new planks.",
@@ -84,16 +85,17 @@ func suggest(type: String) -> int:
 	if type == "outpost" and eco.border != null:
 		_cache_tile = _frontier()
 		return _cache_tile
-	var start: int = eco.capsule()["tile"]
+	var start := _start_for(type)
 	var seen := {start: true}
 	var queue := [start]
 	var head := 0
 	var best := -INF
 	var tried := 0
+	var kept := _kept_free(type)
 	while head < queue.size():
 		var t: int = queue[head]
 		head += 1
-		if eco.site_problem(type, t) == "" and Upkeep.way_length(eco, eco.flag_for(type,
+		if not kept.has(t) and eco.site_problem(type, t) == "" and Upkeep.way_length(eco, eco.flag_for(type,
 				t)) in range(DemoLevel.DETOUR + 1):
 			# The first ones are the nearest; good neighbours are worth a few steps.
 			var worth := eco.sites.worth(type, eco.planet.centers[t]) - FURTHER * tried
@@ -112,6 +114,36 @@ func suggest(type: String) -> int:
 	return _cache_tile
 
 
+## The uranium and the tiles round it: nothing else is advised there while the
+## level still wants its mine, for there may be no second vein.
+func _kept_free(type: String) -> Dictionary:
+	var out := {}
+	if type != "pit" and "pit" in level.allowed and level.count_placed("pit") == 0:
+		var ground := level.eco.planet.terrain
+		for t in ground.size():
+			if ground[t] == Planet.Terrain.VEIN:
+				for n in level.eco.planet.tiles_within(t, Economy.TYPES["pit"]["reach"]):
+					out[n] = true
+	return out
+
+
+## Where the search for a place begins: at the ship, for a gardener at the
+## cutter that runs out of mushrooms first.
+func _start_for(type: String) -> int:
+	var best: int = level.eco.capsule()["tile"]
+	var least := INF
+	for b in level.eco.buildings if type == "grower" else []:
+		if b["type"] != "woodcutter" or b["state"] == Economy.State.DESTROYED:
+			continue
+		var wood := 0
+		for t in level.eco.planet.tiles_within(b["tile"], Land.REACH + Land.FURTHER):
+			wood += int(level.eco.planet.terrain[t] == Planet.Terrain.FOREST and not level.eco.cleared.has(t))
+		if wood < least:
+			least = wood
+			best = b["tile"]
+	return best
+
+
 ## Where a watch post wins the most new land, not too far from the village.
 func _frontier() -> int:
 	var eco := level.eco
@@ -121,8 +153,9 @@ func _frontier() -> int:
 	var most := -INF
 	var sorted := held.keys()
 	sorted.sort()
+	var kept := _kept_free("outpost")
 	for t: int in sorted:
-		if eco.site_problem("outpost", t) != "":
+		if kept.has(t) or eco.site_problem("outpost", t) != "":
 			continue
 		var gain := -eco.planet.centers[t].distance_to(home)
 		for n in eco.planet.tiles_within(t, Territory.POST_RADIUS):

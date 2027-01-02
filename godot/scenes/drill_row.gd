@@ -40,16 +40,21 @@ func _process(_delta: float) -> void:
 	_tell()
 
 
-## Who is in the drill and for how long still, and how many wait at home.
+## Who is in the drill at `b` and for how long still, or "".
+static func training_text(level: Level, b: Dictionary) -> String:
+	var kind: String = b.get("training", "")
+	if kind == "":
+		return ""
+	var left: float = (Army.DRILL - b["drilled"]) / level.eco.vigor / level.army.drill_speed / Economy.PACE
+	return Lang.t("In training: %s, %d s") % [_title(kind), ceili(left)]
+
+
+## That, or what the next one waits for, and how many are at home.
 func _tell() -> void:
 	var eco := _level.eco
-	var kind: String = _barracks.get("training", "")
 	var chosen_kind: String = _barracks.get("drill", "")
-	var text := ""
-	if kind != "":
-		var left: float = (Army.DRILL - _barracks["drilled"]) / eco.vigor / _level.army.drill_speed / Economy.PACE
-		text = Lang.t("In training: %s, %d s") % [_title(kind), ceili(left)]
-	elif chosen_kind != "":
+	var text := training_text(_level, _barracks)
+	if text == "" and chosen_kind != "":
 		var price: Dictionary = Garrison.COST.get(chosen_kind, Army.COST)
 		if not price.keys().all(func(w: int) -> bool: return eco.stored(w) >= price[w]):
 			text = Lang.t("Waiting for wares")

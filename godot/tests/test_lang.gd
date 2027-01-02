@@ -4,7 +4,8 @@ extends TestCase
 
 const SOURCES := ["res://game", "res://scenes", "res://sim", "res://world", "res://puzzles", "res://puzzles/kinds",
 	"res://puzzles/works"]
-var shown := [Names, Ideas, Meetings, People, Tutorial, FirstGuide, Opening, Level, Puzzles, Workpieces,
+var shown := [Names, Ideas, Meetings, InkPanel, Endings, People,
+	Tutorial, FirstGuide, Opening, Level, Puzzles, Workpieces,
 	KnowledgeMap, Notes, Upgrades, Overview, BuildFilter]
 const NOT_SHOWN := ["icon", "way", "id", "KINDS", "BANK", "unlocks", "backdrop"]  ## keys whose texts are ids
 
@@ -36,6 +37,7 @@ func _all_texts() -> Dictionary:
 	for file in DirAccess.get_files_at("res://levels"):
 		var json: JSON = load("res://levels".path_join(file))
 		_texts(json.data, out)
+	_texts((load(Level.path_for(Level.OPEN)) as JSON).data, out)
 	var call := RegEx.create_from_string("Lang\\.t\\(\"((?:[^\"\\\\]|\\\\.)*)\"")
 	for folder: String in SOURCES:
 		for file in DirAccess.get_files_at(folder):
@@ -103,3 +105,24 @@ func test_the_menu_switches() -> void:
 	main.queue_free()
 	DirAccess.remove_absolute("user://test_language.json")
 	await tree.process_frame
+
+
+func test_the_font_has_every_letter() -> void:
+	var font: FontFile = load("res://assets/fonts/Fredoka.ttf")
+	var words := _words()
+	var texts := words.keys() + words.values()
+	# What is put together in the code is not in the word list.
+	var quoted := RegEx.create_from_string("\"((?:[^\"\\\\]|\\\\.)*)\"")
+	for folder: String in SOURCES:
+		for file in DirAccess.get_files_at(folder):
+			if file.ends_with(".gd"):
+				for line in FileAccess.get_file_as_string(folder.path_join(file)).split("\n"):
+					if not line.strip_edges().begins_with("#"):
+						for found in quoted.search_all(line):
+							texts.append(found.get_string(1))
+	var missing := {}
+	for text: String in texts:
+		for i in text.length():
+			if text.unicode_at(i) > 126 and not font.has_char(text.unicode_at(i)):
+				missing[text[i]] = text
+	check(missing.is_empty(), "no boxes instead of letters: %s" % missing)

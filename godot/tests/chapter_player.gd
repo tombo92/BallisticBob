@@ -6,6 +6,7 @@ extends RefCounted
 const EVERY := 5  ## seconds between two new buildings
 
 var level: Level
+var peaceful := false  ## how it deals with the Inkcaps
 var log := PackedStringArray()  ## when each chapter ended
 var _guide: Tutorial
 var _posts: WaveGuide
@@ -32,8 +33,9 @@ func play(limit := 3600) -> void:
 
 func _decide() -> void:
 	if level.decision() != "":
+		var answers := Meetings.answers(level.meeting["id"])
 		level.choose(Ideas.offers(level.number)[0] if level.decision() == "council"
-				else Meetings.ALL[level.meeting["id"]]["answers"].keys()[0])
+				else answers[int(level.eco.ink != null and not peaceful)])
 	for b in level.eco.buildings:
 		if b["state"] != Economy.State.ACTIVE:
 			continue
@@ -43,21 +45,25 @@ func _decide() -> void:
 		elif b["type"] == "outpost":
 			# What metal is left over makes better warriors.
 			if level.eco.garrison != null:
-				level.eco.garrison.set_promoting(b, level.eco.stored(Economy.Ware.METAL) >= Forge.COST + 4)
-			if level.eco.stored(Economy.Ware.METAL) >= Forge.COST + 3 and b["fitting"] == "":
+				level.eco.garrison.set_promoting(b, not _saving() and level.eco.stored(Economy.Ware.METAL) >= Forge.COST + 4)
+			if level.eco.stored(Economy.Ware.METAL) >= Forge.COST + 3 and b["fitting"] == "" and not _saving():
 				Forge.fit(level.eco, b, "twin" if b["id"] % 2 == 0 else "plate")
 		elif b["type"] == "barracks":
 			_drill(b)
 	var people := level.eco.people
 	if people.free < 4 and level.eco.stored(Economy.Ware.FOOD) >= 6 and level.eco.stored(Economy.Ware.WATER) >= 4:
 		people.feast()
+	if people.free == 0 and people.cap == 0 and people.crew.get("carrier", 0) > 12 or Objective._short_of_hands(level.eco):
+		Crew.assign(level.eco, "carrier", -1)  # nobody else is left, or there is no bed for them
 	if _second % EVERY == 0:
 		_build()
 	if _second % 40 == 0:
 		_defend()
 	if _second % 30 == 0 and level.finds != null:
 		_explore()
-	if level.army != null:
+	if level.eco.ink != null and peaceful:
+		_befriend()
+	elif level.army != null:
 		_attack()
 	if level.conquest != null:
 		_war()
@@ -85,7 +91,7 @@ func _foes_near(tile: int) -> bool:
 
 ## A post near the next ruin, so that the border reaches it.
 func _explore() -> void:
-	if level.chapter == 0 or level.count_placed("outpost") >= 18:
+	if level.chapter == 0 or level.count_placed("outpost") >= 24:
 		return
 	for spot in level.finds.spots:
 		if not spot["found"]:
@@ -101,7 +107,10 @@ func people_full() -> bool:
 		# Warm ground is short: the houses for those out of the ice come before it is all taken.
 		return people.count() >= people.room() and level.count_placed("house") < 7 \
 				and level.count_placed("house") == level.count_active("house")
-	return people.free < crew and people.count() >= people.room() and level.count_placed("house") < 8 \
+	if level.eco.ink != null:  # every warrior leaves his bed as soon as he is drilled
+		return people.free < 2 and people.count() >= people.room() - 2 and level.count_placed("house") < 10 \
+				and level.count_placed("house") == level.count_active("house")
+	return people.free < crew and people.count() >= people.room() - 1 and level.count_placed("house") < 8 \
 			and level.count_placed("house") == level.count_active("house") \
 			and (crew > 1 or level.eco.buildings.any(People.needs_somebody) or _recruiting())
 
@@ -111,13 +120,18 @@ func _recruiting() -> bool:
 	return level.eco.garrison != null and level.count_active("barracks") > 0
 
 
-func _dry(b: Dictionary) -> bool:
-	return b["type"] == "quarry" and b["state"] == Economy.State.ACTIVE and Land.next_to_clear(level.eco, b) == -1
+func _dry(b: Dictionary, type := "quarry") -> bool:
+	return b["type"] == type and b["state"] == Economy.State.ACTIVE and Land.next_to_clear(level.eco, b) == -1
 
 
 ## What the chapter asks for first, then what keeps the village alive.
 func _build() -> void:
-	var wanted := {"woodcutter": 2, "dryer": 2, "quarry": 2, "sawmill": 2, "hunter": 1, "farm": 3, "well": 3}
+	var next := Objective.of(level, _guide) if level.conquest != null else {}
+	if "Tear something down" in next.get("text", "") and level.eco.tile_use(next["tile"]) == "building":
+		Upkeep.demolish(level.eco, level.eco.building_at(next["tile"]))
+		return
+	var wanted := {"woodcutter": 2, "dryer": 2, "quarry": 2, "sawmill": 2, "hunter": 1, "farm": 3, "well": 3,
+		"grower": 1 + int(level.eco.buildings.any(_dry.bind("woodcutter")))}
 	if level.chapter > 0:
 		wanted["mine"] = 1
 		wanted["smelter"] = 1
@@ -130,6 +144,8 @@ func _build() -> void:
 		if level.chapter > 0:  # every fire eats stalks that would make planks
 			wanted.merge({"woodcutter": 3, "dryer": 2 + level.chapter}, true)
 		wanted["heatwell"] = 1 if level.chapter < 2 else 3
+	if level.eco.ink != null:
+		wanted["grower"] = 2 + int(peaceful) if level.chapter > 0 else 1
 	# Watch posts first, as the guide says.
 	var most := 13 if level.eco.frost == null else 3 + 2 * level.chapter + int(_shut_out()) + _further()
 	wanted["outpost"] = mini(2 + int(level.eco.time / 110.0), most)
@@ -150,10 +166,10 @@ func _build() -> void:
 		order.insert(1 + asked.size(), "house")
 	for type: String in order:
 		var need := maxi(int(asked.get(type, 0)), int(wanted.get(type, 0)))
-		# A quarry that has nothing left to break does not count: build another.
+		# A quarry or a mine that has nothing left to break does not count: build another.
 		var have: int = level.count_placed(type)
-		if type == "quarry":
-			have -= level.eco.buildings.filter(_dry).size()
+		if type in ["quarry", "mine"]:
+			have -= level.eco.buildings.filter(_dry.bind(type)).size()
 		if have < need and asked.has(type) and _guide is FrostGuide and _enough(Economy.TYPES["stove"]["cost"]):
 			if _guide.suggest(type) == -1 and _make_room(_guide, type):
 				return
@@ -216,8 +232,16 @@ func _fires() -> int:
 	return placed + int(all_burn and placed < most and (placed < 3 or not _shut_out()))
 
 
+## The attacks are over and the chapter still wants metal: it all goes into the store.
+func _saving() -> bool:
+	return level.combat.waves_done() and level.chapters[level.chapter]["goal"].get("store", {}).has("metal")
+
+
 func _drill(b: Dictionary) -> void:
 	var garrison := level.eco.garrison
+	if _saving() and garrison != null and not garrison.home.is_empty():
+		b["drill"] = ""
+		return
 	if garrison != null and garrison.home.size() < 3 \
 			and (b["id"] % 2 == 0 or level.chapter < 2 or level.eco.frost != null):
 		b["drill"] = "guard"
@@ -233,20 +257,73 @@ func _drill(b: Dictionary) -> void:
 		b["drill"] = "sword"
 
 
+## A tower the Fizzers have taken first, then the camps.
 func _camp() -> Dictionary:
 	if level.army == null:
 		return {}
+	for camp in level.army.camps:
+		if camp.get("stolen", false) and level.army.send_problem(camp["id"]) == "":
+			return camp
 	return level.army.next_camp()
+
+
+## A bridge to the camp behind the river, and before it a post that holds the bank.
+func _cross(tile: int) -> void:
+	if level.count_placed("bridge") > level.eco.bridged.size():
+		return
+	if level.eco.build_with_road("bridge", tile) == "outside border" and level.count_placed("outpost") < 20:
+		DemoLevel.place_near(level.eco, "outpost", tile)
 
 
 func _attack() -> void:
 	var camp := _camp()
+	if not camp.is_empty() and level.army.fords.to(camp["tile"]) != -1:
+		if _second % 20 == 0:
+			_cross(level.army.fords.to(camp["tile"]))
+		return
+	if not camp.is_empty() and not _look_for(camp):
+		return
 	var captain := level.army.captain
 	if captain != null and captain.order == "" and level.army.squads.any(func(s: Dictionary) -> bool:
 			return s["id"] == captain.squad and s["fighting"]):
 		captain.command("storm")
 	if not camp.is_empty() and level.army.squads.is_empty() and level.army.at_home() >= camp["guards"].size() + 3:
 		level.army.send(camp["id"], level.army.pool.duplicate())
+
+
+## Whether `camp` is known; until then patrols go and look for it.
+func _look_for(camp: Dictionary) -> bool:
+	if Sight.clear(level.eco, camp["tile"]):
+		return true
+	if level.eco.patrols.out.is_empty():
+		level.eco.patrols.send(level.eco.sight.rim_towards(camp["tile"]))
+	return false
+
+
+## Gifts as soon as they take one and the village can spare it, then the pact.
+func _befriend() -> void:
+	var ink := level.eco.ink
+	if level.chapter < 2 or level.eco.stored(Economy.Ware.PLANK) < 14 and ink.gifts < Inkfolk.GIFTS:
+		return
+	if not _look_for(ink.hall()):
+		return
+	if ink.gifts < Inkfolk.GIFTS and level.eco.stored(Economy.Ware.FOOD) >= 8:
+		ink.give()
+	ink.make_pact()
+	var idle := Grove.idler(level.eco)
+	if idle.is_empty() or ink.open_points().is_empty():
+		return
+	# A new bed where the most can be planted.
+	var best := -1
+	var most := 0
+	for t in level.eco.planet.tiles_within(idle["tile"], Grove.RANGE):
+		var open := Array(level.eco.planet.tiles_within(t, idle["bed_size"])).filter(func(n: int) -> bool:
+			return Grove.can_plant(level.eco, n)).size()
+		if open > most:
+			most = open
+			best = t
+	if best != -1:
+		Grove.move_bed(level.eco, idle, best)
 
 
 func _war() -> void:

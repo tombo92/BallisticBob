@@ -23,9 +23,11 @@ var _path_tiles := PackedInt32Array()
 var _ghost: Node3D
 var _ghost_type := ""
 var _chosen_at := Vector3.ZERO  ## where on its tile the chosen spot is, ZERO: where its house stands
-var _mist: Veil
+var _fog: Fog
 var _tar: Veil
+var _dusk: Veil
 var _border_tiles := {}
+var _sight_seen := -1  ## Sight.changes when the fog was last laid
 var _ripples: Array[Dictionary] = []  ## {node, age, tile}
 var _plane := PlaneMesh.new()
 var _clock := 0.0
@@ -51,8 +53,13 @@ func _init(globe: Globe) -> void:
 	red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	red.albedo_color = Palette.EYE
 	_path = _dots(dot, red)
-	_mist = _veil("mist", 0.035, 0)
-	_tar = _veil("tar", 0.012, 1)
+	_fog = Fog.new(view)
+	_fog.material_override = ShaderMaterial.new()
+	_fog.material_override.shader = preload("res://world/fog.gdshader")
+	_fog.material_override.render_priority = 1  # over tar and smoke, under the marks
+	add_child(_fog)
+	_tar = _veil("tar", 0.012, 0)
+	_dusk = _veil("inkland", 0.02, 0)
 
 
 func _process(delta: float) -> void:
@@ -135,6 +142,7 @@ func _make_hint() -> void:
 static func _glow(color: Color, values := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://world/ring.gdshader")
+	m.render_priority = 2  # seen through the fog
 	m.set_shader_parameter("tint", color)
 	for key in values:
 		m.set_shader_parameter(key, values[key])
@@ -173,16 +181,21 @@ func mark_area(tiles: PackedInt32Array) -> void:
 		mm.set_instance_transform(i, xf)
 
 
-## Mist lies over everything that is not in `held` (tile -> true).
-func show_border(held: Dictionary) -> void:
-	if is_same(held, _border_tiles):
+## Fog lies over everything that is not in `held` (tile -> true), thick where
+## `sight` knows nothing, and dusk over the land of the Inkcaps.
+func show_border(held: Dictionary, theirs := {}, sight: Sight = null) -> void:
+	var seen := sight.changes if sight != null else 0
+	if is_same(held, _border_tiles) and seen == _sight_seen:
 		return
 	_border_tiles = held
-	var beyond := {}
-	for t in view.planet.tile_count():
-		if not held.has(t):
-			beyond[t] = true
-	_mist.cover(beyond)
+	_sight_seen = seen
+	_dusk.cover(theirs)
+	_fog.cover(Fog.thickness(view.planet, held, theirs, sight))
+
+
+## The colour of the unknown, after that of the sky behind it.
+func tint_fog(mist: Color) -> void:
+	_fog.tint(mist)
 
 
 ## The Fizzers' tar lies on `tiles` (tile -> true).
@@ -196,6 +209,14 @@ func _veil(look: String, lift: float, order: int) -> Veil:
 	var veil := Veil.new(view, material, lift)
 	add_child(veil)
 	return veil
+
+
+## The part of a way that somebody can see: what comes out of the fog, to its end.
+static func out_of_fog(way: PackedInt32Array, sight: Sight) -> PackedInt32Array:
+	var from := way.size()
+	while from > 0 and (sight == null or sight.knows(way[from - 1])):
+		from -= 1
+	return way.slice(from)
 
 
 ## Shows the way of the next wave as dots that run along it (empty hides it).

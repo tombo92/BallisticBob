@@ -7,7 +7,8 @@ extends RefCounted
 ## it falls; the houses in between fall with the land that a post holds. Where
 ## no warriors are about (no Garrison) the nearest building will do. Buildings
 ## block the way, roads and flags do not, so a Kraterwall makes them go round,
-## or stop to break it where there is no other way. Watch posts (and, weakly, the
+## or stop to break it where there is no other way. Parties out of a camp
+## ("raid", see Raids) go for one post; they belong to no wave. Watch posts (and, weakly, the
 ## landing capsule) shoot the nearest Rauscher within reach.
 ##
 ## Same rules as Economy: fixed tick, no randomness, ordered iteration.
@@ -20,6 +21,7 @@ const ENEMY_HP := 3.0
 const ENEMY_DPS := 1.0  ## damage per second to a building
 const HEAVY := {"speed": 0.7, "hp": 2.0, "dps": 2.0}  ## how an armoured Rauscher differs, as factors
 const DENT := 0.3  ## what a shot without metal does to armour, as a factor
+const SPREAD := 2  ## tiles round the landing place they come down on, unless the wave says otherwise
 const SHOT_LIFE := 0.35
 const PRIZES := ["outpost", "capsule"]  ## what they are after
 const FRIEND_REACH := 4
@@ -36,7 +38,7 @@ const SHOOTERS := {
 }
 
 var eco: Economy
-var waves: Array = []  ## {at, count}, sorted by time
+var waves: Array = []  ## {at, count, heavy}, sorted by time; see also _land()
 var next_wave := 0
 var landing_tile := -1
 var enemies: Array[Dictionary] = []  ## {id, tile, next, step, hp, phase, timer, target}
@@ -56,6 +58,14 @@ var grudge := 0  ## Rauscher more in every wave that is still to be listed, see 
 var friend := false  ## a Rauscher lives in the village and helps (Meetings)
 var crystal := false  ## a Crystallite sits by the ship and helps, on this planet only
 
+var scouting := false  ## they look for the weakest side before every wave, see Scouts
+var careless := 0  ## so many waves still land where most warriors stand, before they learn to look
+var seized: Array = []  ## tiles of watch posts that a party has just taken, for Raids
+
+var _scouted := -1  ## the wave that the landing place was chosen for
+var _places: Array = []  ## where they landed before
+var _standing := {}  ## tile -> type of every house, when the steps were counted
+var _goal_steps := {}  ## building id -> steps to it from everywhere, see _steps_to()
 var _friend_waits := 0.0
 var _crystal_waits := 0.0
 var _next_enemy := 0
@@ -77,25 +87,26 @@ func _init(economy: Economy, wave_list: Array = []) -> void:
 func far_tile() -> int:
 	if eco.capsule_id < 0:
 		return 0
-	var start: int = eco.capsule()["tile"]
-	var dist := {start: 0}
-	var queue := [start]
-	var head := 0
-	var best := start
-	while head < queue.size():
-		var t: int = queue[head]
-		head += 1
+	var best: int = eco.capsule()["tile"]
+	var dist := eco.planet.steps_from(best)
+	for t: int in dist:
 		if dist[t] > dist[best] or (dist[t] == dist[best] and t < best):
 			best = t
-		for n in eco.planet.neighbours[t]:
-			if not dist.has(n) and eco.planet.is_walkable(n):
-				dist[n] = dist[t] + 1
-				queue.append(n)
 	return best
 
 
 func waves_done() -> bool:
-	return next_wave >= waves.size() and enemies.is_empty()
+	return next_wave >= waves.size() and not _wave_here()
+
+
+## Fizzers on the planet; Inkcaps on a raid do not count.
+func fizzers() -> int:
+	return enemies.reduce(func(n: int, e: Dictionary) -> int: return n + int(not e.has("ink")), 0)
+
+
+## Whether Fizzers of a wave are about; a party out of a camp is none.
+func _wave_here() -> bool:
+	return enemies.any(func(e: Dictionary) -> bool: return not e.has("raid") and not e.has("ink"))
 
 
 ## How many of wave `i` wear armour. They are part of its size.
@@ -105,7 +116,7 @@ func heavies(i: int) -> int:
 
 ## Waves that landed and were stopped completely.
 func waves_beaten() -> int:
-	return next_wave if enemies.is_empty() else next_wave - 1
+	return next_wave - int(_wave_here())
 
 
 ## Bob made the Baron angry: `more` Rauscher in the next wave, or in all that come.
@@ -150,9 +161,9 @@ func call_next_wave() -> int:
 
 
 ## The way the next wave would take right now: tiles from the landing site to
-## the first building it reaches.
-func attack_path() -> PackedInt32Array:
-	return _walk_path(landing_tile)
+## the first building it reaches. Or the way `from` another tile.
+func attack_path(from := landing_tile) -> PackedInt32Array:
+	return _walk_path(from)
 
 
 ## Tiles a building of `type` on `tile` can shoot at, or warm (empty for all others).
@@ -182,8 +193,9 @@ func wave_size(i: int) -> int:
 func tick() -> void:
 	if eco.lost:
 		return
+	_scout()
 	while next_wave < waves.size() and eco.time >= waves[next_wave]["at"] - 1e-6:
-		_land(wave_size(next_wave), heavies(next_wave))
+		_land(wave_size(next_wave), heavies(next_wave), waves[next_wave])
 		next_wave += 1
 	_update_enemies()
 	_update_shooters()
@@ -199,8 +211,25 @@ func advance(seconds: float) -> void:
 		tick()
 
 
-func _land(count: int, heavy: int) -> void:
-	var spots := eco.planet.tiles_within(landing_tile, 2)
+## Once the wave before is beaten, or at the last moment, they choose where the
+## next one lands. So the red dots show its way while there is time to get ready.
+func _scout() -> void:
+	if not scouting or next_wave >= waves.size() or _scouted == next_wave:
+		return
+	if _wave_here() and eco.time < waves[next_wave]["at"] - 1e-6:
+		return
+	_scouted = next_wave
+	_places.append(landing_tile)
+	landing_tile = Scouts.choose(self, _places)
+
+
+## `wave` may say how far they spread and how much harder than usual they are ("might").
+func _land(count: int, heavy: int, wave := {}) -> void:
+	var might: float = wave.get("might", 1.0)
+	# All on one side of the water, or some could never reach the village.
+	var shore := eco.planet.steps_from(landing_tile)
+	var spots := Array(eco.planet.tiles_within(landing_tile, wave.get("spread", SPREAD))).filter(func(t: int) -> bool:
+		return shore.has(t))
 	var placed := 0
 	for t in spots:
 		if placed >= count:
@@ -209,8 +238,8 @@ func _land(count: int, heavy: int) -> void:
 			continue
 		var big := placed < heavy
 		enemies.append({
-			"id": _next_enemy, "tile": t, "next": -1, "step": 0.0, "hp": ENEMY_HP * (HEAVY["hp"] if big else 1.0),
-			"heavy": big,
+			"id": _next_enemy, "tile": t, "next": -1, "step": 0.0, "hp": ENEMY_HP * might * (HEAVY["hp"] if big else 1.0),
+			"heavy": big, "might": might,
 			"phase": Phase.LANDING, "timer": LANDING_TIME + placed * 0.4, "target": -1,
 		})
 		_next_enemy += 1
@@ -231,7 +260,7 @@ func _update_enemies() -> void:
 					e["phase"] = Phase.WALKING
 			Phase.ATTACKING:
 				var target: Dictionary = eco.buildings[e["target"]]
-				if target["state"] == Economy.State.DESTROYED:
+				if target["state"] == Economy.State.DESTROYED or e.get("done", false):
 					e["phase"] = Phase.WALKING
 					e["target"] = -1
 				else:
@@ -242,23 +271,44 @@ func _update_enemies() -> void:
 
 ## Warriors step in front of a post or the ship; otherwise the walls take it.
 func _strike_at(e: Dictionary, target: Dictionary) -> void:
-	var dps: float = ENEMY_DPS * (HEAVY["dps"] if e["heavy"] else 1.0)
+	if e.get("ink", "") == "thrower" and not e.has("thrown") and target["type"] == "outpost":
+		e["thrown"] = true
+		target["blind"] = Inkfolk.BLIND
+	var dps: float = ENEMY_DPS * (HEAVY["dps"] if e["heavy"] else 1.0) * e.get("might", 1.0)
+	var was_post: bool = target["type"] == "outpost" and target["state"] == Economy.State.ACTIVE
 	if eco.garrison == null or not eco.garrison.defend(target, e, dps):
 		eco.damage(target["id"], dps * Economy.TICK)
 	elif e["hp"] <= 0.0:
-		enemies.erase(e)
-		killed += 1
+		_fell(e)
+	if was_post and e.has("raid") and target["state"] == Economy.State.DESTROYED:
+		seized.append(target["tile"])
+
+
+## Blows from somebody who met it on the way, see Skirmish.
+func _wound(e: Dictionary, amount: float) -> void:
+	e["hp"] -= amount
+	if e["hp"] <= 0.0:
+		_fell(e)
 
 
 func _walk(e: Dictionary) -> void:
-	if e["next"] == -1:
+	if e.has("held"):
+		return  # somebody stands in its way, see Skirmish
+	if e["next"] == -1 and Inkfolk.strays(e):
+		e["next"] = eco.ink.prowl(e)
+		if e["next"] == -1:
+			return
+	elif e["next"] == -1:
 		_count_steps()
+		var goal := _goal_of(e)
 		var adjacent := _adjacent_building(e["tile"], PRIZES if _steps.has(e["tile"]) else [])
+		if goal != -1:
+			adjacent = goal if _steps_to(goal)[e["tile"]] == 0 else -1
 		if adjacent != -1:
 			e["phase"] = Phase.ATTACKING
 			e["target"] = adjacent
 			return
-		e["next"] = _first_step(e["tile"])
+		e["next"] = _first_step(e["tile"]) if goal == -1 else _down(_steps_to(goal), e["tile"])[1]
 		if e["next"] == -1:
 			return  # nowhere to go: nothing left standing
 	if eco.building_at(e["next"]).size() > 0:
@@ -289,7 +339,8 @@ func _adjacent_building(tile: int, types: Array = []) -> int:
 func _count_steps() -> void:
 	if eco.garrison == null:
 		return
-	var standing := {}
+	_standing = {}
+	var standing := _standing
 	var opened := 0
 	for b in eco.buildings:
 		if b["state"] != Economy.State.DESTROYED:
@@ -299,31 +350,53 @@ func _count_steps() -> void:
 	if now == _steps_for:
 		return
 	_steps_for = now
-	_steps = {}
+	_goal_steps = {}
+	_steps = _spread(standing.keys().filter(func(t: int) -> bool: return standing[t] in PRIZES))
+
+
+## Free tile -> steps from there to the nearest of the houses on `goals`.
+func _spread(goals: Array) -> Dictionary:
+	var out := {}
 	var queue: Array[int] = []
-	for tile: int in standing:
-		if standing[tile] in PRIZES:
-			for n in eco.planet.neighbours[tile]:
-				if not _steps.has(n) and not standing.has(n) and eco.planet.is_walkable(n):
-					_steps[n] = 0
-					queue.append(n)
+	for tile: int in goals:
+		for n in eco.planet.neighbours[tile]:
+			if not out.has(n) and not _standing.has(n) and eco.planet.is_walkable(n):
+				out[n] = 0
+				queue.append(n)
 	var head := 0
 	while head < queue.size():
 		var t := queue[head]
 		head += 1
 		for n in eco.planet.neighbours[t]:
-			if not _steps.has(n) and not standing.has(n) and eco.planet.is_walkable(n):
-				_steps[n] = _steps[t] + 1
+			if not out.has(n) and not _standing.has(n) and eco.planet.is_walkable(n):
+				out[n] = out[t] + 1
 				queue.append(n)
+	return out
 
 
-## The walk from `from` down those steps.
-func _way_to_prize(from: int) -> PackedInt32Array:
+## Free tile -> steps from there to building `id`; only where there are warriors.
+func _steps_to(id: int) -> Dictionary:
+	_count_steps()
+	if not _goal_steps.has(id):
+		_goal_steps[id] = _spread([eco.buildings[id]["tile"]])
+	return _goal_steps[id]
+
+
+## The post a raider is after, or -1 once it is gone or out of reach.
+func _goal_of(e: Dictionary) -> int:
+	var goal: int = e.get("goal", -1)
+	if goal == -1 or eco.buildings[goal]["state"] == Economy.State.DESTROYED or not _steps_to(goal).has(e["tile"]):
+		return -1
+	return goal
+
+
+## The walk from `from` down `steps`.
+func _down(steps: Dictionary, from: int) -> PackedInt32Array:
 	var path := PackedInt32Array([from])
-	while _steps[path[-1]] > 0:
+	while steps[path[-1]] > 0:
 		var best := -1
 		for n in eco.planet.neighbours[path[-1]]:
-			if _steps.has(n) and (best == -1 or _steps[n] < _steps[best] or (_steps[n] == _steps[best] and n < best)):
+			if steps.has(n) and (best == -1 or steps[n] < steps[best] or (steps[n] == steps[best] and n < best)):
 				best = n
 		path.append(best)
 	return path
@@ -339,7 +412,7 @@ func _first_step(from: int) -> int:
 func _walk_path(from: int) -> PackedInt32Array:
 	_count_steps()
 	if _steps.has(from):
-		return _way_to_prize(from)
+		return _down(_steps, from)
 	var prev := {from: -1}
 	var queue := [from]
 	var head := 0
@@ -367,6 +440,9 @@ func _walk_path(from: int) -> PackedInt32Array:
 func _update_shooters() -> void:
 	for b in eco.buildings:
 		if b["state"] != Economy.State.ACTIVE or not SHOOTERS.has(b["type"]) or not Craft.is_manned(eco, b):
+			continue
+		if b.get("blind", 0.0) > 0.0:  # ink over the slits until the guards have wiped it off
+			b["blind"] -= Economy.TICK * clampi(Garrison.inside(b), 1, 3)
 			continue
 		var spec: Dictionary = SHOOTERS[_as(b["type"])]
 		var cd: float = _cooldowns.get(b["id"], 0.0) - Economy.TICK
@@ -405,8 +481,14 @@ func _hit(target: Dictionary, from: Vector3, damage: float, metal := false) -> v
 	shots.append({"from": from, "to": enemy_dir(target), "age": 0.0})
 	target["hp"] -= damage * (DENT if target["heavy"] and not metal else 1.0)
 	if target["hp"] <= 0.0:
-		enemies.erase(target)
-		killed += 1
+		_fell(target)
+
+
+func _fell(e: Dictionary) -> void:
+	enemies.erase(e)
+	killed += 1
+	if e.has("ink"):
+		eco.ink.melt(e)
 
 
 ## Where the friend is on its walk round the capsule, as a unit vector.
@@ -423,6 +505,7 @@ func crystal_dir() -> Vector3:
 	return home.slerp(friend_dir(), 0.75).rotated(home, PI)
 
 
+## The nearest enemy within `reach` that somebody on `tile` can see.
 func _nearest_enemy(tile: int, reach: int) -> Dictionary:
 	var key := "%d:%d" % [tile, reach]
 	if not _reach_cache.has(key):
@@ -435,7 +518,9 @@ func _nearest_enemy(tile: int, reach: int) -> Dictionary:
 	var best_d := INF
 	var here := eco.planet.centers[tile]
 	for e in enemies:
-		if e["phase"] == Phase.LANDING or not area.has(e["tile"]):
+		if e["phase"] == Phase.LANDING or e.get("done", false) and eco.ink.peace or not area.has(e["tile"]):
+			continue
+		if eco.ink != null and not eco.ink.is_seen(e, tile):
 			continue
 		var d := here.distance_to(enemy_dir(e))
 		if d < best_d - 1e-6:

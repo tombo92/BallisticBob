@@ -4,7 +4,8 @@ extends RefCounted
 
 
 ## What the running chapter still asks for, as {kind, key, have, need}. `kind`
-## is "buildings", "finds", "freed", "warm", "camps", "forts", "store" or "waves"; empty once all is done.
+## is "buildings", "finds", "freed", "warm", "camps", "inkwood", "forts",
+## "store" or "waves"; empty once all is done.
 static func tasks(level: Level) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var want: Dictionary = level.chapters[level.chapter]["goal"]
@@ -13,8 +14,10 @@ static func tasks(level: Level) -> Array[Dictionary]:
 		if level.count_active(type) < int(houses[type]):
 			out.append({"kind": "buildings", "key": type, "have": level.count_placed(type), "need": int(houses[type])})
 	var camps := int(want.get("camps", 0))
-	if level.army != null and level.army.camps.size() - level.army.camps_left() < camps:
-		out.append({"kind": "camps", "key": "", "have": level.army.camps.size() - level.army.camps_left(), "need": camps})
+	if level.army != null and level.army.goal_camps - level.army.camps_left() < camps:
+		out.append({"kind": "camps", "key": "", "have": level.army.goal_camps - level.army.camps_left(), "need": camps})
+	if want.has("inkwood") and not level.eco.ink.settled():
+		out.append({"kind": "inkwood", "key": "", "have": 0, "need": 1})
 	var forts := int(want.get("forts", 0))
 	if level.conquest != null and level.conquest.captured() < forts:
 		out.append({"kind": "forts", "key": "", "have": level.conquest.captured(), "need": forts})
@@ -52,6 +55,8 @@ static func summary(level: Level) -> String:
 			"camps":
 				var name := Lang.t("Cold towers %d/%d") if level.eco.frost != null else Lang.t("Fizzer camps %d/%d")
 				parts.append(name % [task["have"], task["need"]])
+			"inkwood":
+				parts.append(Lang.t("Great Hall taken, or a pact made"))
 			"forts":
 				parts.append(Lang.t("Towers %d/%d") % [task["have"], task["need"]])
 			"freed":

@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, depth_draw_never, shadows_disabled, cull_disabled;
-// Light mist that drifts over the land beyond the border.
+// The land of the Inkcaps: a dark dusk that runs in threads over the ground,
+// with a faint green light where it ends.
 varying vec3 at;
 
 void vertex() {
@@ -22,9 +23,12 @@ float noise(vec3 p) {
 }
 
 void fragment() {
-	// Two sheets of cloud that slide past each other.
-	float cloud = noise(at * 7.0 + vec3(TIME * 0.12, 0.0, TIME * 0.07));
-	float wisp = noise(at * 17.0 - vec3(TIME * 0.18, TIME * 0.09, 0.0));
-	ALBEDO = mix(vec3(0.72, 0.70, 0.95), vec3(0.93, 0.92, 1.0), wisp);
-	ALPHA = smoothstep(0.25, 0.85, COLOR.a) * clamp(0.28 + 0.42 * cloud + 0.2 * wisp, 0.0, 0.8);
+	float slow = noise(at * 9.0 + vec3(0.0, TIME * 0.05, 0.0));
+	// Threads: thin lines where the noise passes its middle.
+	float thread = 1.0 - smoothstep(0.0, 0.07, abs(noise(at * 15.0) - 0.5));
+	float a = COLOR.a;
+	float rim = smoothstep(0.3, 0.5, a) * (1.0 - smoothstep(0.5, 0.75, a));
+	vec3 glow = vec3(0.25, 0.95, 0.6);
+	ALBEDO = mix(vec3(0.05, 0.07, 0.14), glow, rim * 0.75 + thread * 0.3 * (0.6 + 0.4 * sin(TIME * 1.3 + at.x * 20.0)));
+	ALPHA = smoothstep(0.3, 0.6, a) * (0.5 + 0.18 * slow + 0.2 * rim);
 }

@@ -24,6 +24,7 @@ var view: PlanetView
 var road_from := -1
 var panel: SidePanel
 var cards: Cards
+var progress: Progress  ## the player's save, for the leaderboard of the open world
 
 var _stock := {}  ## ware -> its pill
 var _people: Dictionary  ## the pill with the glimmers who have no job yet
@@ -55,18 +56,20 @@ var _stored := {}  ## ware -> what the capsule held in the last frame
 var _road_bar: PanelContainer
 var _road_text: Label
 var _seen_waves := 0
-var _seen_freed := -1
-var _seen_out := 0  ## stoves without fuel
+var _frost_news: FrostNews
 var _told := {}  ## ids of buildings that were finished and announced
-var _seen_fallen := 0
 var _told_age := 0  ## the last age the village was ready for
 var _seen_nests := 0
+var _raid_news: RaidNews
 var _stuck_for := 0.0
 var _meeting_wait := 0.0
 var _next_step: Button  ## what to do next; a tap flies there
 var _crew: CrewBox
-var _feast: Button  ## a feast for more Glimmers
-var _gone := 0
+var _muster: MusterBox  ## null without warriors
+var _map: MapBox  ## null where nothing is hidden
+var _fog_news: FogNews
+var _dry := {}  ## ids of workshops that are known to have nothing left to fetch
+var _feast: FeastButton
 var _next := {}  ## the Objective shown there
 var _told_chapter := -1  ## the last chapter whose card was shown
 var _bored := 0.0  ## seconds there has been nothing to do
@@ -77,11 +80,10 @@ var _path_key := ""
 var foe_view: FoeView  ## the other planet, null in levels without a war
 var fort_panel: FortPanel
 var unit_panel: UnitPanel
-var _seen_camps := 0  ## cold towers that stood when last looked
-var _ruins := -1  ## ruins found when last looked
-var _ruins_told: Array[int] = []
+var _find_news: FindNews
 var camp_panel: CampPanel  ## null in levels without camps
 var captain_bar: CaptainBar  ## null where there is no captain
+var _mood: InkMood  ## null where there are no Inkcaps
 var _travel: Button  ## flies to the other planet
 var _home_button: Button
 var _alarm := 0.0  ## seconds the home button stays lit after a hit
@@ -95,6 +97,7 @@ func _init(lv: Level, planet_view: PlanetView) -> void:
 
 
 func _ready() -> void:
+	_find_news = FindNews.new(level)
 	var root := UiKit.layer_root()
 	add_child(root)
 	var guide := _guide_for(level)
@@ -114,7 +117,7 @@ func _ready() -> void:
 	if foe_view != null:
 		_connect_war(root)
 	if level.army != null:
-		camp_panel = CampPanel.new(level.army)
+		camp_panel = CampPanel.new(level.army) if level.eco.ink == null else InkPanel.new(level.army)
 		camp_panel.message.connect(notify)
 		root.add_child(camp_panel)
 		if level.army.captain != null:
@@ -137,6 +140,7 @@ func _ready() -> void:
 	unit_panel.message.connect(notify)
 	root.add_child(unit_panel)
 	cards = Cards.new(level)
+	cards.progress = progress
 	cards.leave_requested.connect(func() -> void: leave_requested.emit())
 	cards.level_requested.connect(func(n: int) -> void: level_requested.emit(n))
 	cards.sound_toggled.connect(func() -> void: sound_toggled.emit())
@@ -150,10 +154,15 @@ func _ready() -> void:
 	for b in level.eco.buildings:
 		if b["state"] == Economy.State.ACTIVE:
 			_told[b["id"]] = true
+		if b.get("dry", false):
+			_dry[b["id"]] = true
 	for w in _stock:
 		_stored[w] = level.eco.stored(w)
 	_seen_waves = level.combat.next_wave
-	_seen_fallen = level.eco.fallen
+	_raid_news = RaidNews.new(level)
+	_frost_news = FrostNews.new(level)
+	if level.eco.sight != null:
+		_fog_news = FogNews.new(level)
 	if level.eco.time > 0.0:
 		# A kept run: nothing is told twice, and it waits for the player.
 		_told_chapter = level.chapter
@@ -180,6 +189,8 @@ static func _guide_for(lv: Level) -> Tutorial:
 			return WarGuide.new(lv)
 		"frost":
 			return FrostGuide.new(lv)
+		"ink":
+			return InkGuide.new(lv)
 	return null
 
 
@@ -190,7 +201,8 @@ func _process(delta: float) -> void:
 	_update_events()
 	_update_next()
 	if level.eco.border != null:
-		view.marks.show_border(level.eco.border.tiles())
+		view.marks.show_border(level.eco.border.tiles(), level.eco.ink.land() if level.eco.ink != null else {},
+				level.eco.sight)
 	view.marks.show_tar(level.eco.blight.tiles() if level.eco.blight != null else {})
 	_update_speed(delta)
 	_update_music()
@@ -314,8 +326,8 @@ func _build_left() -> Control:
 	_power = UiKit.pill("power", "")
 	_power["root"].visible = false
 	row.add_child(_power["root"])
-	_goal = UiKit.pill({"build": "hammer", "ship": "capsule", "conquer": "tower"}.get(level.goal["type"], "wave"),
-			"", Palette.ACCENT)
+	var signs := {"build": "hammer", "ship": "capsule", "conquer": "tower", "chapters": "book"}
+	_goal = UiKit.pill(signs.get(level.goal["type"], "wave"), "", Palette.ACCENT)
 	row.add_child(_goal["root"])
 	_first_row = row
 	_second_row = UiKit.row(6)
@@ -330,33 +342,35 @@ func _build_left() -> Control:
 	_next_step.name = "NextStep"
 	_next_step.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_next_step.pressed.connect(_show_next)
-	_feast = UiKit.button(Lang.t("Feast: 2 food, 2 water"))
-	_feast.name = "Feast"
-	_feast.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_feast.pressed.connect(_hold_feast)
+	_feast = FeastButton.create(level)
+	_feast.news.connect(notify)
 	var line := UiKit.row(8)
 	line.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var book := UiKit.icon_button("book")
-	book.name = "Logbook"
-	book.pressed.connect(_open_notes)
-	line.add_child(book)
-	var overview := UiKit.icon_button("chart")
-	overview.name = "Overview"
-	overview.pressed.connect(_open_overview)
-	line.add_child(overview)
-	var crew := UiKit.icon_button("glimmer")
-	crew.name = "CrewButton"
-	crew.visible = Crew.manned(level.eco)
-	crew.pressed.connect(func() -> void: _crew.visible = not _crew.visible)
-	line.add_child(crew)
+	_lay_sign(line, "book", "Logbook", _open_notes)
+	_lay_sign(line, "chart", "Overview", _open_overview)
+	_lay_sign(line, "glimmer", "CrewButton", _toggle_crew, Crew.manned(level.eco))
+	_lay_sign(line, "shield", "MusterButton", _toggle_muster, not _warriors.is_empty())
+	_lay_sign(line, "map", "MapButton", _toggle_map, level.eco.sight != null)
 	line.add_child(_next_step)
+	if level.eco.ink != null:
+		_mood = InkMood.new(level.eco.ink, _see_hall)
+		_mood.news.connect(notify)
+		line.add_child(_mood)
 	line.add_child(_feast)
 	left.add_child(line)
-	_crew = null
 	if Crew.manned(level.eco):
 		_crew = CrewBox.new(level.eco)
 		_crew.hide()
 		left.add_child(_crew)
+	if not _warriors.is_empty():
+		_muster = MusterBox.new(level)
+		_muster.hide()
+		left.add_child(_muster)
+	if level.eco.sight != null:
+		_map = MapBox.new(level, view)
+		_map.picked.connect(_go_to)
+		_map.hide()
+		left.add_child(_map)
 	_wave_card = UiKit.card(10)
 	_wave_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wave_card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -371,7 +385,7 @@ func _build_left() -> Control:
 	var look := UiKit.icon_button("path")
 	look.pressed.connect(func() -> void:
 		fly_home()
-		view.focus_tile(level.combat.landing_tile))
+		view.focus_tile(Raids.alarm_tile(level.combat)))
 	buttons.add_child(look)
 	_call = UiKit.button("")
 	_call.custom_minimum_size.x = 196
@@ -390,6 +404,53 @@ func _build_left() -> Control:
 	_wave_card.add_child(v)
 	left.add_child(_wave_card)
 	return left
+
+
+func _lay_sign(line: Control, icon: String, title: String, pressed: Callable, shown := true) -> void:
+	var b := UiKit.icon_button(icon)
+	b.name = title
+	b.visible = shown
+	b.pressed.connect(pressed)
+	line.add_child(b)
+
+
+func _toggle_crew() -> void:
+	_fold_out(_crew)
+
+
+func _toggle_muster() -> void:
+	_fold_out(_muster)
+
+
+func _toggle_map() -> void:
+	_fold_out(_map)
+
+
+## Opens or closes one of the lists under the stock; the others close.
+func _fold_out(box: Control) -> void:
+	for other: Control in [_crew, _muster, _map]:
+		if other != null:
+			other.visible = other == box and not other.visible
+
+
+## A tap on the map: the planet turns there, and in the fog one can send a patrol.
+func _go_to(tile: int) -> void:
+	if level.result != "" or cards.is_open():
+		return
+	if foe_view != null and foe_view.active:
+		fly_home()
+	Sfx.play("tap")
+	view.focus_tile(tile)
+	if not view.knows(tile) and road_from == -1:
+		_ask_fog(tile)
+
+
+## The window for a place nobody has seen.
+func _ask_fog(tile: int) -> void:
+	panel.close()
+	if camp_panel != null:
+		camp_panel.close()
+	unit_panel.open({"kind": "fog", "id": tile})
 
 
 func _update_left() -> void:
@@ -416,52 +477,15 @@ func _update_left() -> void:
 	if _crew != null and _crew.visible:
 		_crew.refresh()
 	if not _warriors.is_empty():
-		var ready := level.eco.garrison.home.size() + (level.army.at_home() if level.army != null else 0)
-		_warriors["label"].text = str(ready)
+		_warriors["label"].text = str(Muster.at_home(level))
+	if _muster != null and _muster.visible:
+		_muster.refresh()
+	if _map != null and _map.visible:
+		_map.refresh()
 	_update_power()
-	_goal["label"].text = "%d/%d" % level.progress()
-	_tell_finds()
-	_update_feast()
-
-
-## A ruin of the first village has just come inside the border.
-func _tell_finds() -> void:
-	if level.finds == null or level.finds.found() == _ruins:
-		return
-	for spot: Dictionary in level.finds.spots:
-		if spot["found"] and not spot["tile"] in _ruins_told:
-			_ruins_told.append(spot["tile"])
-			# A run taken up again has told its ruins before.
-			if _ruins >= 0:
-				notify(Lang.t(spot["text"]), "capsule", 7.0)
-				Sfx.play("bonus")
-	_ruins = level.finds.found()
-
-
-func _hold_feast() -> void:
-	var people := level.eco.people
-	match people.feast_problem():
-		"no room":
-			notify(Lang.t("No room: build a mushroom house first."), "glimmer", 4.0)
-		"no food":
-			notify(Lang.t("Not enough in the store for a feast."), "food", 4.0)
-		"":
-			var came := people.feast()
-			if came == 0:
-				notify(Lang.t("The fire burns, but the woods stay quiet."), "glimmer", 4.0)
-			else:
-				Sfx.play("bonus")
-				notify(Lang.t("Glimmers join the feast: %d") % came, "glimmer", 4.0)
-
-
-## The feast button shows once somebody could be wanted.
-func _update_feast() -> void:
-	var people := level.eco.people
-	_feast.visible = level.eco.buildings.size() > 1 and people.free == 0 and level.result == ""
-	_feast.disabled = people.feast_problem() == "resting"
-	if people.gone > _gone:
-		notify(Lang.t("Hungry Glimmers have moved on."), "food", 5.0)
-	_gone = people.gone
+	_goal["label"].text = "%d/%d" % level.progress() if level.endless == null else str(level.endless.reached())
+	_find_news.tell(notify)
+	_feast.refresh()
 
 
 func _update_power() -> void:
@@ -482,8 +506,10 @@ func _update_wave() -> void:
 	var next := combat.time_to_next_wave()
 	var here := combat.enemies.size()
 	_wave_card.visible = next >= 0.0 or here > 0
-	if here > 0:
-		_wave_text.text = Lang.t("%d Fizzers left") % here
+	if here > 0 and combat.fizzers() == 0:
+		_wave_text.text = Lang.t("%d Inkcaps on a raid") % here
+	elif here > 0:
+		_wave_text.text = Lang.t("%d Fizzers left") % combat.fizzers()
 	elif next >= 0.0:
 		_wave_text.text = Lang.t("%d Fizzers in %s") % [combat.wave_size(combat.next_wave), Names.clock(next)]
 		var heavy := combat.heavies(combat.next_wave)
@@ -492,14 +518,16 @@ func _update_wave() -> void:
 	var bonus := combat.call_bonus()
 	_call.visible = bonus > 0 and level.raid() == 0 and not (foe_view != null and foe_view.active)
 	_call_text.text = Lang.t("Call now +%d") % bonus
-	view.mark_warning(combat.landing_tile if here > 0 or (next >= 0.0 and next < WARN_BEFORE) else -1)
-	# The way changes only when buildings come or go.
-	var key := "%d:%d:%s" % [level.eco.buildings.size(), level.eco.fallen, next >= 0.0]
+	view.mark_warning(Raids.alarm_tile(combat) if here > 0 or (next >= 0.0 and next < WARN_BEFORE) else -1)
+	# The way changes only when buildings come or go or the fog gives way.
+	var key := "%d:%d:%s:%d:%d" % [level.eco.buildings.size(), level.eco.fallen, next >= 0.0, combat.landing_tile,
+			level.eco.sight.changes if level.eco.sight != null else 0]
 	for b in level.eco.buildings:
 		key += "x" if b["state"] == Economy.State.DESTROYED else "."
 	if key != _path_key:
 		_path_key = key
-		view.marks.show_path(combat.attack_path() if next >= 0.0 else PackedInt32Array())
+		view.marks.show_path(PlanetMarks.out_of_fog(combat.attack_path(), level.eco.sight) if next >= 0.0
+				else PackedInt32Array())
 
 
 func _call_wave() -> void:
@@ -539,6 +567,9 @@ func _open_overview() -> void:
 func _show_next() -> void:
 	if _next.is_empty() or level.result != "" or cards.is_open():
 		return
+	if _next["kind"] in ["ink", "crew"]:
+		(_see_hall if _next["kind"] == "ink" else _toggle_crew).call()
+		return
 	if _next["kind"] == "conquer":
 		if foe_view != null and not foe_view.active:
 			fly_over()
@@ -548,6 +579,20 @@ func _show_next() -> void:
 	if _next["tile"] != -1:
 		panel.close()
 		view.focus_tile(_next["tile"], level.eco.capsule()["tile"])
+		if _next["kind"] == "scout":
+			_go_to(_next["tile"])
+		elif _next["kind"] == "finds":
+			notify(Lang.t("A ruin lies here. Build watch posts towards it until it is inside your border."), "capsule", 6.0)
+
+
+## The Great Hall of the Inkcaps, with the window to talk to them.
+func _see_hall() -> void:
+	if level.result == "" and not cards.is_open():
+		var hall: int = level.eco.ink.hall()["tile"]
+		if view.knows(hall):
+			on_tile(hall)
+		else:
+			_go_to(level.eco.sight.rim_towards(hall))
 
 
 # --- System buttons (top right) -------------------------------------------------------------
@@ -641,6 +686,11 @@ func _update_layout() -> void:
 	var aside := panel.taken() if panel.visible else 0.0
 	toast.position.x = (_system.get_viewport_rect().size.x - aside - toast.size.x) / 2.0 - toast.get_parent().offset_left
 	toast.position.y = 112.0 if _second_row.visible else 76.0
+	# Beside what is to be done next, not on it, where there is room for both.
+	var beside_it: Control = _mood if _mood != null and _mood.visible else _next_step
+	var free_from := beside_it.get_global_rect().end.x + 10.0 - (toast.get_parent() as Control).global_position.x
+	if beside_it.is_visible_in_tree() and free_from + toast.size.x <= _system.get_viewport_rect().size.x - aside - 12.0:
+		toast.position.x = maxf(toast.position.x, free_from)
 	if captain_bar != null:
 		var beside := panel.visible or unit_panel.visible or camp_panel.visible
 		captain_bar.show_state(level.result == "" and road_from == -1 and not cards.is_open() and not (narrow and beside))
@@ -694,31 +744,10 @@ func _update_music() -> void:
 	var home := "village" if level.eco.frost == null else "moon"
 	if level.result != "":
 		Music.play(home)
-	elif not level.combat.enemies.is_empty():
+	elif level.combat.fizzers() > 0 or level.eco.ink != null and level.eco.ink.storming():
 		Music.play("battle")
 	else:
 		Music.play("foe" if foe_view != null and foe_view.active else home)
-
-
-## Tells when somebody came out of the ice, and when a stove goes out.
-func _update_frost() -> void:
-	var freed := level.eco.frost.freed()
-	if freed > _seen_freed and _seen_freed >= 0:
-		Sfx.play("bonus")
-		notify(Lang.t("The ice breaks: these Glimmers join you"), "glimmer", 4.0)
-	_seen_freed = freed
-	var camps := level.army.camps_left() if level.army != null else 0
-	if camps < _seen_camps:
-		var all_but_one: bool = camps == 1 and level.army.next_camp().get("last", false)
-		notify(Lang.t("The cold machine stands alone now: storm it") if all_but_one
-				else Lang.t("The tower turns round: now it warms the ground"), "tower", 5.0)
-	_seen_camps = camps
-	var out := level.eco.buildings.filter(func(b: Dictionary) -> bool:
-		return b["type"] == "stove" and Frost.heats(b) and b["timer"] <= 0.0).size()
-	if out > _seen_out:
-		Sfx.play("no")
-		notify(Lang.t("A stove has gone out: it needs dried stalks"), "stove", 4.0)
-	_seen_out = out
 
 
 ## Turns what happens in the simulation into notices and sounds.
@@ -729,7 +758,8 @@ func _update_events() -> void:
 		set_speed(0)  # nobody should miss a landing in fast motion
 		_hurried = false
 		Sfx.play("wave")
-		notify(Lang.t("Wave %d of %d is landing") % [_seen_waves, combat.waves.size()], "wave", 4.0)
+		notify(Lang.t("Wave %d is landing") % _seen_waves if level.endless != null
+				else Lang.t("Wave %d of %d is landing") % [_seen_waves, combat.waves.size()], "wave", 4.0)
 	if not combat.shots.is_empty() and combat.shots[-1]["age"] < Economy.TICK * 1.5:
 		Sfx.play("shot", 180)
 	if level.eco.next_age > _told_age and Practice.is_enough(level.eco):
@@ -743,11 +773,10 @@ func _update_events() -> void:
 		notify(Lang.t("A Fizzer nest has grown: clean the spot"), "wave", 4.0)
 	_seen_nests = nests
 	if level.eco.frost != null:
-		_update_frost()
-	if level.eco.fallen > _seen_fallen:
-		_seen_fallen = level.eco.fallen
-		Sfx.play("fall")
-		notify(Lang.t("A building has fallen"), "wave")
+		_frost_news.tell(notify)
+	_raid_news.tell(notify)
+	if _fog_news != null:
+		_fog_news.tell(notify)
 	var hungry := not level.needs.missing.is_empty()
 	if hungry != _hungry:
 		_hungry = hungry
@@ -764,6 +793,9 @@ func _update_events() -> void:
 			_told[b["id"]] = true
 			Sfx.play("done")
 			notify(Lang.t("%s finished") % Lang.t(Names.BUILDINGS[b["type"]]), b["type"])
+		if b.get("dry", false) and b["state"] == Economy.State.ACTIVE and not _dry.has(b["id"]):
+			_dry[b["id"]] = true
+			notify(HouseTalk.stopped(level, b), b["type"], 5.0)
 
 
 # --- Taps and roads ------------------------------------------------------------------------------
@@ -773,6 +805,10 @@ func _update_events() -> void:
 func on_tile(tile: int, point := Vector3.ZERO) -> void:
 	if level.result != "" or cards.is_open():
 		return
+	var bed := BedBox.waiting_in(panel)
+	if bed != null:
+		bed.lay(tile)
+		return
 	if road_from != -1:
 		var goal := level.eco.sites.thing_at(point) if point != Vector3.ZERO else -1
 		_tell_road(level.eco.road_to(road_from, goal if goal != -1 else tile))
@@ -780,7 +816,7 @@ func on_tile(tile: int, point := Vector3.ZERO) -> void:
 	if camp_panel != null:
 		var camp := level.army.camp_at(tile)
 		camp_panel.close()
-		if camp != -1:
+		if camp != -1 and view.knows(level.army.camps[camp]["tile"]):
 			panel.close()
 			Sfx.play("tap")
 			camp_panel.open(camp)
@@ -793,11 +829,19 @@ func on_tile(tile: int, point := Vector3.ZERO) -> void:
 	elif tile == level.eco.capsule()["tile"]:
 		_uncover("capsule")
 	# A house or a flag under the finger counts before whoever walks past it.
-	if not who.is_empty() and (who["kind"] in ["fizzer", "squad"] or level.eco.tile_use(tile) in ["", "road"]):
+	if not who.is_empty() and (who["kind"] in ["fizzer", "squad", "patrol"] or level.eco.tile_use(tile) in ["", "road"]):
 		panel.close()
 		Sfx.play("tap")
 		unit_panel.open(who)
 		return
+	if not view.knows(tile) and panel.type == "":
+		Sfx.play("tap")
+		_ask_fog(tile)
+	else:
+		_open_panel(tile, point)
+
+
+func _open_panel(tile: int, point: Vector3) -> void:
 	Sfx.play("open")
 	var thing := level.eco.sites.thing_at(point) if point != Vector3.ZERO else tile
 	var site := level.eco.building_at(thing) if thing != -1 else {}

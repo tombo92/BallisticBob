@@ -77,7 +77,8 @@ func _hurt() -> int:
 ## attackers' way, the nearest one if several do.
 func best_post() -> int:
 	var eco := level.eco
-	var key := "%d:%d:%d:%d" % [eco.buildings.size(), eco.flags.size(), eco.roads.size(), eco.thaws]
+	var key := "%d:%d:%d:%d:%d" % [eco.buildings.size(), eco.flags.size(), eco.roads.size(), eco.thaws,
+		level.combat.landing_tile]
 	if key == _best_key:
 		return _best
 	_best_key = key
@@ -86,8 +87,9 @@ func best_post() -> int:
 	for t in level.combat.attack_path():
 		way[t] = true
 	var most := 0
+	var kept := _kept_free("outpost")
 	for t in eco.planet.tiles_within(eco.capsule()["tile"], 6):
-		if eco.site_problem("outpost", t) != "":
+		if kept.has(t) or eco.site_problem("outpost", t) != "":
 			continue
 		var hits := 0
 		for near in level.combat.reach_of("outpost", t):
