@@ -37,6 +37,9 @@ const DEBRIS := [
 const WINGS := [Color(1.0, 0.75, 0.35), Color(0.6, 0.8, 1.0), Color(1.0, 0.6, 0.75), Color(1.0, 0.98, 0.85)]
 const STILL := ["jetty", "ice", "crystal", "clod", "scrap", "pipe", "hatch", "ember", "burnt", "lily",
 		"pebble", "glow_rock", "ore_rock"]  ## no wind moves them
+## Grow nowhere, so poison can not make them ill. What is left of the ship is no plant either.
+const LIFELESS := ["jetty", "ice", "crystal", "clod", "scrap", "pipe", "hatch", "ember", "burnt",
+		"pebble", "glow_rock", "ore_rock"]
 ## Have leaves cut out of a picture.
 const LEAFY := ["tuft", "meadow", "fern", "bush"]
 const NO_SHADOW := ["tuft", "meadow", "fern", "flower0", "flower1", "flower2", "lily", "pebble"]
@@ -444,12 +447,16 @@ func _field(kind: String, places: Array) -> PlantField:
 	for place: Transform3D in places:
 		parts.append(_part_at(place.origin.normalized()))
 	var still := kind.begins_with("boulder") or kind in STILL
-	var node := PlantField.new(Plants.mesh(kind), places, parts, PARTS, still)
+	var node := PlantField.new(Plants.mesh(kind), places, parts, PARTS, still, lives(kind))
 	node.material_override = Materials.shaded("leafy" if kind in LEAFY else "plant")
 	if kind in NO_SHADOW:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	return node
+
+
+static func lives(kind: String) -> bool:
+	return not (kind.begins_with("boulder") or kind in LIFELESS)
 
 
 func _add_butterflies() -> void:

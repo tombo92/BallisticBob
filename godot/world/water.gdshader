@@ -7,7 +7,7 @@ uniform vec3 sky = vec3(0.45, 0.6, 1.0);
 uniform vec3 shallow = vec3(0.36, 0.9, 0.82);
 uniform vec3 middle = vec3(0.06, 0.66, 0.72);
 uniform vec3 deep = vec3(0.02, 0.34, 0.54);
-#include "res://world/snow.gdshaderinc"
+#include "res://world/taint.gdshaderinc"
 // The shadow in the river, see world/river_beast.gd: points along its back from
 // nose to tail, how clearly it shows, and how far its back is out of the water.
 uniform vec4 beast[9];
@@ -16,12 +16,14 @@ uniform float beast_rise = 0.0;
 uniform float beast_size = 1.0;
 varying vec3 at;
 varying vec3 up;
+varying float sick;  // poison of the Fizzers in it, 0..1
 
 void vertex() {
 	at = VERTEX;
 	up = normalize(VERTEX);
 	float swell = sin(dot(at, vec3(41.0, 23.0, 37.0)) + TIME * 1.3) + sin(dot(at, vec3(-29.0, 47.0, 31.0)) - TIME * 1.7);
-	VERTEX += up * swell * 0.0006 * (1.0 - (snowy > 0.5 ? snow_at(up) : 0.0));
+	sick = tainted > 0.5 ? taint_at(up) : 0.0;
+	VERTEX += up * swell * 0.0006 * (1.0 - (snowy > 0.5 ? snow_at(up) : 0.0)) * (1.0 - 0.6 * sick);
 }
 
 float hash(vec3 p) {
@@ -122,6 +124,27 @@ void fragment() {
 	ROUGHNESS = foam;
 	float body = max(mix(0.3, 0.94, smoothstep(0.0, 0.6, depth)), 0.94 * dark);
 	ALPHA = clamp(max(body, max(foam, mirror)), 0.0, 1.0) * smoothstep(0.0, 0.02, UV.x);
+	if (sick > 0.01) {
+		// Poisoned: thick and dark, a film of oil on it, scum at the shore and bubbles that burst.
+		float much = smoothstep(0.3, 0.6, sick + 0.3 * (noise(at * 21.0) - 0.5));
+		float flow = noise(at * 15.0 + vec3(TIME * 0.06, 0.0, -TIME * 0.05)) + 0.3 * here;
+		vec3 brew = mix(vec3(0.09, 0.05, 0.14), vec3(0.26, 0.13, 0.36), smoothstep(0.3, 0.9, flow));
+		vec3 film = 0.5 + 0.5 * cos(TAU * (flow * 3.0 + facing + vec3(0.0, 0.33, 0.67)));
+		float oil = smoothstep(0.5, 0.75, noise(at * 11.0 - vec3(0.0, TIME * 0.04, 0.0)));
+		float scum = max(seam, smoothstep(0.62, 0.78, ragged * 0.6 + noise(at * 19.0) * 0.5));
+		vec3 cell = at * 30.0;
+		vec3 id = floor(cell);
+		float age = fract(TIME * (0.2 + 0.3 * hash(id)) + hash(id + 7.0));
+		float d = length(fract(cell) - 0.5);
+		float size = 0.1 + 0.28 * age;
+		float bubble = smoothstep(size - 0.09, size, d) * (1.0 - smoothstep(size, size + 0.04, d)) * (1.0 - age);
+		brew = mix(brew, vec3(0.5, 0.45, 0.4), 0.7 * scum);
+		ALBEDO = mix(ALBEDO, brew + vec3(0.6, 0.4, 0.85) * bubble, much);
+		EMISSION = mix(EMISSION, film * vec3(0.3, 0.2, 0.34) * oil * (1.0 - scum) * 0.6 + above * mirror * 0.2
+				+ vec3(0.4, 0.2, 0.6) * bubble * 0.5, much);
+		ROUGHNESS = mix(ROUGHNESS, 0.35 + 0.65 * scum, much);
+		ALPHA = mix(ALPHA, 0.96 * smoothstep(0.0, 0.03, UV.x), much);
+	}
 	if (snowy > 0.5) {
 		float ice = smoothstep(0.4, 0.55, snow_at(up) + 0.2 * (noise(at * 40.0) - 0.5));
 		float drift = smoothstep(0.5, 0.72, noise(at * 11.0) * 0.6 + noise(at * 31.0) * 0.4);

@@ -14,6 +14,7 @@ var eco: Economy
 var campfire: Campfire  ## null behind the menu
 var ruins: Ruins  ## null in levels without ruins
 var winter: Winter  ## snow and ice, null where it is warm
+var taint: Taint  ## sick plants and water, null where nothing gets poisoned
 var scouting: Scouting  ## patrols, null where nothing is hidden
 var warfront: Warfront  ## Fizzer camps, squads and cleaners, null where there are none
 var beast: RiverBeast  ## what now and then swims in the rivers, null where there are none
@@ -72,6 +73,10 @@ func _ready() -> void:
 		add_to_planet(winter)
 	else:
 		Snow.clear()
+	if eco.blight != null:
+		taint = Taint.new(eco)
+	else:
+		Taint.clear()
 	RiverBeast.clear()
 	if not planet.river.is_empty():
 		beast = RiverBeast.new(self)
@@ -127,6 +132,8 @@ func _process(delta: float) -> void:
 		ruins.show_state(delta, turn * eye.position)
 	if winter != null:
 		winter.show_state(delta, turn * eye.position, turn)
+	if taint != null:
+		taint.show_state(delta, turn)
 	if beast != null and film_camera == null:
 		beast.show_state(0.0 if paused else delta, turn * eye.position, _sides)
 	if warfront != null:
