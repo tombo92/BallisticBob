@@ -141,6 +141,23 @@ func test_the_picture_of_the_fog_covers_the_whole_planet() -> void:
 	await tree.process_frame
 
 
+func test_summits_are_drawn_once_more_above_the_clouds() -> void:
+	var lv := _level(3)
+	var view := PlanetView.new()
+	view.show_level(lv)
+	tree.root.add_child(view)
+	await tree.process_frame
+	var fog := Fog.new(view)
+	fog.cover(Fog.thickness(lv.eco.planet, lv.eco.border.tiles(), {}, lv.eco.sight))
+	check(fog.get_child_count() == 1, "there are summits")
+	var summits := fog.get_child(0) as MeshInstance3D
+	check(summits.mesh.get_surface_count() > 0, "with something to draw")
+	check(summits.material_override.render_priority > fog.material_override.next_pass.render_priority, "over the clouds")
+	fog.free()
+	view.queue_free()
+	await tree.process_frame
+
+
 func test_dots_of_the_way_begin_where_the_fog_ends() -> void:
 	var lv := _level()
 	var way := lv.eco.planet.way(_far(lv), lv.eco.capsule()["tile"])

@@ -64,7 +64,7 @@ func _ring_of(eco: Economy, b: Dictionary) -> Dictionary:
 	disc.mesh = _mesh
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://world/timer.gdshader")
-	material.render_priority = 3
+	material.render_priority = 4
 	disc.material_override = material
 	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.add_child(disc)
@@ -73,8 +73,8 @@ func _ring_of(eco: Economy, b: Dictionary) -> Dictionary:
 	text.pixel_size = WIDE / 110.0
 	text.font_size = 44
 	text.outline_size = 10
-	text.render_priority = 5
-	text.outline_render_priority = 4
+	text.render_priority = 6
+	text.outline_render_priority = 5
 	node.add_child(text)
 	add_child(node)
 	_rings[b["id"]] = {"node": node, "ring": material, "text": text}

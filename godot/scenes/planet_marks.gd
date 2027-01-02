@@ -139,7 +139,7 @@ func _make_hint() -> void:
 static func _glow(color: Color, values := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://world/ring.gdshader")
-	m.render_priority = 3  # seen through the fog
+	m.render_priority = 4  # seen through the fog
 	m.set_shader_parameter("tint", color)
 	for key in values:
 		m.set_shader_parameter(key, values[key])

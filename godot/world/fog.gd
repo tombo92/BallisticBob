@@ -33,12 +33,13 @@ var _turned := 1.0  ## how much of the change is done
 func _init(view: Globe) -> void:
 	_view = view
 	# Over tar and smoke, under the marks; the clouds over the veil.
-	for look in [[preload("res://world/mist.gdshader"), 1], [preload("res://world/fog.gdshader"), 2],
-			[preload("res://world/peak.gdshader"), 3]]:
+	for look in [[preload("res://world/mist.gdshader"), 1], [preload("res://world/fog.gdshader"), 2]]:
 		var material := ShaderMaterial.new()
 		material.shader = look[0]
 		material.render_priority = look[1]
 		_looks.append(material)
+	_looks.append(Materials.shaded("peak"))
+	_looks[2].render_priority = 3
 	_looks[0].next_pass = _looks[1]
 	material_override = _looks[0]
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -191,9 +192,6 @@ func _build() -> void:
 
 ## The same mountains once more, see peak.gdshader.
 func _raise_summits() -> void:
-	var names: Array = Materials.GRAINED["solid"]
-	_looks[2].set_shader_parameter("grain", Grain.layers(names))
-	_looks[2].set_shader_parameter("bumps", Grain.layers(names, true))
 	for child in _view.ground.get_children():
 		if child is Mountains:
 			var summits := MeshInstance3D.new()

@@ -69,7 +69,7 @@ func _init(look: Dictionary, flora: Flora, other: SkyPlanet = null) -> void:
 ## This planet is the one that is shown now.
 func enter(camera: Camera3D) -> void:
 	camera.environment = _environment
-	for name in ["solid", "distant", "plant", "leafy", "ground", "water"]:
+	for name in ["solid", "peak", "distant", "plant", "leafy", "ground", "water"]:
 		Materials.shaded(name).set_shader_parameter("sky", _air)
 	_wait = SETTLE
 	if is_inside_tree():

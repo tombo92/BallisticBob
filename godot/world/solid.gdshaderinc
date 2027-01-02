@@ -19,10 +19,19 @@ void vertex() {
 	shut = closed(most_around(normalize(spot), 0.11));
 	// A hair nearer to the camera than the same rock below the clouds.
 	VERTEX += ((inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz - spot) * 0.0006;
+	if (shut == 0.0) {
+		VERTEX = vec3(0.0); // no clouds near: nothing to draw again
+	}
 #endif
 }
 
 void fragment() {
+#ifdef OUT_OF_CLOUDS
+	ALPHA = above(spot, shut);
+	if (ALPHA < 0.004) {
+		discard;
+	}
+#endif
 	float glow = 1.0 - COLOR.a;
 	vec3 where = vec3(UV, layer);
 	float cover = much * (1.0 - glow);
@@ -39,9 +48,6 @@ void fragment() {
 	ROUGHNESS = mix(0.85, 0.3, metal * much);
 	METALLIC = 0.0;
 	EMISSION = paint * glow * 1.1 + sky * rim * mix(0.1, 0.45, metal) * open + vec3(flash);
-#ifdef OUT_OF_CLOUDS
-	ALPHA = above(spot, shut);
-#endif
 }
 
 void light() {
