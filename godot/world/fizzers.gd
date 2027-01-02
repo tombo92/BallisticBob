@@ -11,7 +11,7 @@ var _all: Settlement
 var _view: PlanetView
 var _crowd: Crowd
 var _effects: Effects
-var _minds := {}  ## enemy id -> {phase, at, hurt, hp, out, dying, face, frame, wears}
+var _minds := {}  ## enemy id -> {one, phase, at, hurt, hp, out, dying, face, frame, wears}
 var _was := {}  ## enemy id -> where it was before the last step
 var _wrecks: Array[Dictionary] = []  ## landed pods, {at: Transform3D, age}
 var _clock := 0.0
@@ -34,6 +34,14 @@ func remember() -> void:
 	_was.clear()
 	for e in _view.level.combat.enemies:
 		_was[e["id"]] = _view.level.combat.enemy_dir(e)
+
+
+## After the player was away: who fell meanwhile does not fall again.
+func catch_up() -> void:
+	_minds.clear()
+	_was.clear()
+	_wrecks.clear()
+	fallen.clear()
 
 
 ## Where number `id` is drawn, as a unit vector, or ZERO if it is not.
@@ -82,7 +90,8 @@ func _one(e: Dictionary, crowded: Dictionary) -> void:
 		up = at(e["id"]).slerp(goal, 1.0 - exp(-5.0 * _delta)).normalized()
 	var spot := up * _view.ground.height_at(up, _view.nearest_tile(up))
 	if not _minds.has(e["id"]):
-		_minds[e["id"]] = {"phase": e["phase"], "at": spot, "hp": e["hp"], "hurt": 0.0, "out": 0.0, "dying": 0.0}
+		_minds[e["id"]] = {"one": e, "phase": e["phase"], "at": spot, "hp": e["hp"], "hurt": 0.0,
+			"out": 0.0, "dying": 0.0}
 		if e["phase"] == Combat.Phase.LANDING:
 			_view.launch()
 	var mind: Dictionary = _minds[e["id"]]
@@ -110,6 +119,8 @@ func _falls(id: int) -> void:
 	mind["dying"] += _delta
 	if not mind.has("frame"):
 		_minds.erase(id)  # out in the fog, where nobody sees it
+	elif mind["one"]["hp"] > 0.0:
+		_minds.erase(id)  # has moved into a tower
 	elif mind["dying"] >= Settlement.BOLT_TIME:
 		fallen.tar(mind["frame"], id, mind["wears"])
 		_minds.erase(id)

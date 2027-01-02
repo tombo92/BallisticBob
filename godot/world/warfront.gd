@@ -63,6 +63,15 @@ func _init(view: PlanetView) -> void:
 	_bouts.raiders = _raiders
 
 
+## After the player was away: who fell meanwhile does not fall again.
+func catch_up() -> void:
+	_cast = Cast.new()
+	_fallen.clear()
+	_bouts.catch_up()
+	if _raiders != null:
+		_raiders.catch_up()
+
+
 func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 	_clock = _view.settlement.clock()  # one for all, or blow and parry would not meet
 	_delta = delta
@@ -72,6 +81,7 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 	_folk.age = Upgrades.age(_view.eco)
 	_crowd.begin()
 	_cast.begin()
+	_bouts.begin(_clock, delta, eye, screen)
 	if _army != null:
 		for camp in _army.camps:
 			if Sight.clear(_view.eco, camp["tile"]):
@@ -83,7 +93,7 @@ func show_state(delta: float, part: float, eye: Vector3, screen: Basis) -> void:
 			_post(post, eye)
 	if _raiders != null:
 		_raiders.show(part, _clock, delta, screen, eye)
-	_bouts.show(part, _clock, delta, eye, screen)
+	_bouts.show(part)
 	for p in _view.eco.patrols.out if _view.eco.patrols != null else []:
 		_patrol(p, part)
 	var blight := _view.eco.blight

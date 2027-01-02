@@ -207,6 +207,8 @@ func _call_help(b: Dictionary, foes: int) -> void:
 ## on one, the others wait their turn. True if there was anybody to hold it up.
 func defend(b: Dictionary, enemy: Dictionary, dps: float) -> bool:
 	var at_ship: bool = b["id"] == _eco.capsule_id
+	enemy.erase("duel")
+	enemy.erase("rival")
 	if not at_ship and b["type"] != "outpost":
 		return false
 	var men: Array = home if at_ship else b.get("men", [])

@@ -25,6 +25,10 @@ func foe_at(id: int) -> Vector3:
 	return (_seen[id]["at"] as Vector3).normalized() if _seen.has(id) else Vector3.ZERO
 
 
+func catch_up() -> void:
+	_seen.clear()
+
+
 func show(part: float, clock: float, delta: float, screen: Basis, eye: Vector3) -> void:
 	_clock = clock
 	var here := {}
@@ -34,8 +38,8 @@ func show(part: float, clock: float, delta: float, screen: Basis, eye: Vector3) 
 			continue
 		here[e["id"]] = true
 		if not _seen.has(e["id"]):
-			_seen[e["id"]] = {"at": Vector3.ZERO, "hp": e["hp"], "hurt": 0.0, "out": 0.0, "dying": 0.0, "known": true,
-				"kind": e["ink"], "face": Vector3.ZERO, "home": false}
+			_seen[e["id"]] = {"one": e, "at": Vector3.ZERO, "hp": e["hp"], "hurt": 0.0, "out": 0.0, "dying": 0.0,
+				"known": true, "kind": e["ink"], "face": Vector3.ZERO}
 		var mind: Dictionary = _seen[e["id"]]
 		var up := _place(e, mind, crowded, part, delta)
 		mind["hurt"] = 0.35 if e["hp"] < mind["hp"] else maxf(0.0, mind["hurt"] - delta)
@@ -48,13 +52,13 @@ func show(part: float, clock: float, delta: float, screen: Basis, eye: Vector3) 
 			continue
 		var mind: Dictionary = _seen[id]
 		mind["dying"] += delta
-		if mind["dying"] < Settlement.BOLT_TIME and not mind["home"]:
+		var beaten: bool = mind["one"]["hp"] <= 0.0 and mind["known"]
+		if beaten and mind["dying"] < Settlement.BOLT_TIME:
 			Inkcaps.put(_crowd, mind["pose"], mind["kind"], Transform3D.IDENTITY, -2.0, -2.0)
 			continue
-		if not mind["home"]:
-			if mind["known"]:
-				_fallen.ink(mind["frame"], id, mind["kind"])
-		_seen.erase(id)
+		if beaten:
+			_fallen.ink(mind["frame"], id, mind["kind"])
+		_seen.erase(id)  # or he has gone in at his door, or slipped away
 
 
 func _place(e: Dictionary, mind: Dictionary, crowded: Dictionary, part: float, delta: float) -> Vector3:
@@ -93,8 +97,6 @@ func _draw(e: Dictionary, mind: Dictionary, up: Vector3, delta: float, screen: B
 	var frame := Flora.stand(up, (mind["at"] as Vector3).length() + 0.002, (mind["face"] as Vector3).slide(up), size)
 	var step := _clock * 15.0 + own if e["next"] != -1 and not fights else 0.0
 	mind["frame"] = frame
-	# He goes in at his own door and does not melt.
-	mind["home"] = e.get("done", false) and (e["tile"] == e["home"] or _view.planet.are_neighbours(e["tile"], e["home"]))
 	_crowd.health(frame * Vector3(0, 0.85, 0), Fizzers.strength(e), screen, Palette.HURT)
 	var glare: float = 1.0 + mind["hurt"] * 4.0
 	if (fights and e.get("duel", 0) >= 0) or e.has("held"):

@@ -64,10 +64,13 @@ func test_two_who_fight_take_turns() -> void:
 				seen[Moves.pick(Moves.WARRIOR, now["n"], 5)] = true
 	check(blows[true] == 10 and blows[false] == 10, "each strikes once in two beats (%s)" % blows)
 	check(seen.size() == Moves.WARRIOR.size(), "in every way he knows (%s)" % [seen.keys()])
-	var now := Moves.turn(0.4, 5)
-	var ours := Moves.fight(now, 5, true, Moves.WARRIOR)
-	var theirs := Moves.fight(now, 5, false, Moves.TAR, "stagger")
-	check(ours == Moves.pose("block", now["k"]) or theirs == Moves.pose("stagger", now["k"]), "the other one parries")
+	for beat in 2:
+		var now := Moves.turn(beat * Moves.BEAT + 0.4, 5)
+		var k: float = now["k"]
+		var ours := Moves.fight(now, 5, true, ["chop"])
+		var theirs := Moves.fight(now, 5, false, ["slam"], "stagger")
+		check(ours == Moves.pose("chop" if now["ours"] else "block", k), "beat %d: ours" % beat)
+		check(theirs == Moves.pose("stagger" if now["ours"] else "slam", k), "beat %d: theirs" % beat)
 
 
 func test_who_moves_up_glides_and_only_the_dead_fall() -> void:
@@ -163,6 +166,106 @@ func test_who_falls_at_the_walls_is_told_and_shown() -> void:
 	check(view.warfront._fallen.count() == 1, "and it is shown")
 	_draw(view)
 	check(view.warfront._fallen.count() == 1, "once")
+	# Nobody is left at the ship: no warrior is drawn who is not there.
+	foe["target"] = lv.eco.capsule_id
+	garrison.home = [{"hp": 0.1, "rank": 0}]
+	garrison._line.clear()
+	check(garrison.defend(lv.eco.capsule(), foe, 10.0), "the last one")
+	check(not garrison.defend(lv.eco.capsule(), foe, 10.0) and not foe.has("duel"), "has no one after him")
+	view.warfront.catch_up()
+	_draw(view)
+	check(view.warfront._crowd.count("garde_trim") == 0, "and is not drawn any more")
+	view.queue_free()
+
+
+func test_what_happened_before_is_not_shown_again() -> void:
+	var lv := skirmish()
+	lv.skirmish._mourn(Vector3.UP, "guard", {})
+	var view := _view(lv)
+	_draw(view)
+	check(view.warfront._fallen.count() == 0, "a kept run brings none along")
+	lv.skirmish._mourn(Vector3.UP, "guard", {})
+	view.warfront.catch_up()
+	_draw(view)
+	check(view.warfront._fallen.count() == 0, "nor does the way back from the other planet")
+	view.queue_free()
+
+
+func test_both_read_the_same_fight() -> void:
+	var lv := _storm(1, 1)
+	var view := _view(lv)
+	_draw(view, 40)
+	var hits := 0
+	for _i in 60:
+		_draw(view)
+		var now := Moves.turn(view.settlement.clock(), Warfront._fight_of(lv.army.camps[0], 0))
+		var foe: Dictionary = view.warfront._cast.of("camp0", lv.army.camps[0]["guards"][0])
+		var man: Dictionary = view.warfront._cast.of("squad%d" % lv.army.squads[0]["id"], lv.army.squads[0]["units"][0])
+		var ways := [Moves.fight(now, lv.army.camps[0]["id"] * 7, true, Moves.WARRIOR),
+				Moves.fight(now, lv.army.camps[0]["id"] * 7, false, Moves.TAR, "stagger")]
+		var suit: Transform3D = (man["frame"] as Transform3D) * Moves.body(ways[0])
+		var bodies: Array = view.warfront._crowd._kinds["suit"]["list"]
+		hits += int(bodies.any(func(at: Transform3D) -> bool: return at.is_equal_approx(suit)))
+		var arm: Transform3D = view.warfront._crowd._kinds["tar_arm"]["list"][0]
+		var lump: Transform3D = (foe["frame"] as Transform3D) * Moves.body(ways[1])
+		check(arm.origin.distance_to(lump * Vector3(-0.15, 0.24, 0.03)) < 0.004, "the guard answers")
+	check(hits == 60, "in every picture (%d)" % hits)
+	view.queue_free()
+
+
+func test_who_moves_into_a_tower_has_not_fallen() -> void:
+	var lv := Level.load_level(5)
+	lv.eco.sight.lift_all()
+	var view := _view(lv)
+	lv.combat._land(1, 0)
+	lv.combat.enemies[0]["phase"] = Combat.Phase.WALKING
+	lv.eco.ink._raid()
+	for e in lv.combat.enemies:
+		e["phase"] = Combat.Phase.WALKING
+	var bands := lv.combat.enemies.size() - 1
+	check(bands > 0, "a Fizzer and some Inkcaps")
+	_draw(view, 2)
+	var all := lv.combat.enemies.duplicate()
+	lv.combat.enemies.clear()
+	_draw(view, 12)
+	check(view.settlement.fizzers.fallen.count() == 0 and view.warfront._fallen.count() == 0, "alive, only gone")
+	lv.combat.enemies.assign(all)
+	_draw(view, 2)
+	for e in all:
+		lv.combat._wound(e, 99.0)
+	_draw(view, 12)
+	check(view.settlement.fizzers.fallen.count() == 1, "the Fizzer bursts")
+	check(view.warfront._fallen.count() == bands, "the Inkcaps melt")
+	view.queue_free()
+
+
+func test_the_fallen_of_the_other_planet() -> void:
+	var lv := war_level()
+	var view := _view(lv)
+	var war := lv.conquest
+	var there := FoeView.new(view)
+	tree.root.add_child(there)
+	war.forts[0]["shield"] = 0.0
+	war._send(there.planet.neighbours[war.forts[0]["tile"]][0], 0, 0.0)
+	war._send(there.planet.neighbours[war.forts[0]["tile"]][0], 0, 0.0)
+	for t in war.troops:
+		t["fighting"] = true
+	var draw := func() -> void: there.field.show_state(STEP, 1.0, Vector3(0, 0, 3), Basis.IDENTITY)
+	draw.call()
+	var guards: int = war.forts[0]["guards"].size()
+	war._hurt_guard(war.forts[0], 99.0)
+	draw.call()
+	check(war.forts[0]["guards"].size() == guards - 1 and there.field._fallen.count() == 1, "a guard")
+	war.troops[0]["hp"] = 0.0
+	war.troops.remove_at(0)
+	draw.call()
+	check(there.field._fallen.count() == 2, "a soldier")
+	war._capture(war.forts[0])
+	war.forts[0]["guards"].clear()
+	draw.call()
+	check(there.field._fallen._all.filter(func(one: Dictionary) -> bool: return one["kind"] == "folk").size() == 1,
+			"who moves in lives")
+	there.queue_free()
 	view.queue_free()
 
 

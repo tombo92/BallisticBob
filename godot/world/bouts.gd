@@ -38,11 +38,22 @@ func _init(view: PlanetView, crowd: Crowd, folk: Folk, effects: Effects, fallen:
 	_fallen = fallen
 
 
-func show(part: float, clock: float, delta: float, eye: Vector3, screen: Basis) -> void:
+## After the player was away, see Warfront.
+func catch_up() -> void:
+	_mourned = -1
+	_lost = -1
+	_stood.clear()
+
+
+## Call before anybody strikes in this picture.
+func begin(clock: float, delta: float, eye: Vector3, screen: Basis) -> void:
 	_clock = clock
 	_delta = delta
 	_eye = eye
 	_screen = screen
+
+
+func show(part: float) -> void:
 	_mourn(_view.level.skirmish)
 	var garrison := _view.eco.garrison
 	if garrison == null:
