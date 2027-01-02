@@ -8,6 +8,12 @@ uniform vec3 shallow = vec3(0.36, 0.9, 0.82);
 uniform vec3 middle = vec3(0.06, 0.66, 0.72);
 uniform vec3 deep = vec3(0.02, 0.34, 0.54);
 #include "res://world/snow.gdshaderinc"
+// The shadow in the river, see world/river_beast.gd: points along its back from
+// nose to tail, how clearly it shows, and how far its back is out of the water.
+uniform vec4 beast[9];
+uniform float beast_seen = 0.0;
+uniform float beast_rise = 0.0;
+uniform float beast_size = 1.0;
 varying vec3 at;
 varying vec3 up;
 
@@ -39,6 +45,31 @@ float waves(vec3 p) {
 	return 0.62 * noise(p * 34.0 + drift) + 0.38 * noise(p * 78.0 - drift * 1.7);
 }
 
+// How wide it is to each side at `s`, 0 at the nose and 1 at the tip of the
+// tail: a head, a long neck, a body with two pairs of fins, a thin tail.
+float beast_width(float s) {
+	float head = 0.019 * (1.0 - smoothstep(0.0, 0.075, abs(s - 0.06)));
+	float body = 0.036 * smoothstep(0.2, 0.42, s) * (1.0 - smoothstep(0.5, 0.86, s));
+	float fins = 0.036 * (smoothstep(0.34, 0.43, s) * (1.0 - smoothstep(0.43, 0.46, s))
+			+ 0.7 * smoothstep(0.58, 0.66, s) * (1.0 - smoothstep(0.66, 0.69, s)));
+	return 0.009 * (1.0 - 0.7 * s) + head + body + fins;
+}
+
+// x: how far `p` lies outside of it, below 0 inside; y: where along it.
+vec2 beast_near(vec3 p) {
+	vec2 best = vec2(1.0, 0.0);
+	for (int i = 0; i < 8; i++) {
+		vec3 along = beast[i + 1].xyz - beast[i].xyz;
+		float h = clamp(dot(p - beast[i].xyz, along) / max(dot(along, along), 1e-8), 0.0, 1.0);
+		float s = (float(i) + h) / 8.0;
+		float out_by = length(p - beast[i].xyz - along * h) - beast_width(s) * beast_size;
+		if (out_by < best.x) {
+			best = vec2(out_by, s);
+		}
+	}
+	return best;
+}
+
 void fragment() {
 	// Banks and holes: no lake is a flat bowl.
 	float depth = clamp(UV.x * (0.62 + 0.8 * noise(at * 13.0)), 0.0, 1.0);
@@ -67,15 +98,29 @@ void fragment() {
 	float surf = (1.0 - smoothstep(0.012, 0.035, abs(UV.x - line))) * smoothstep(0.42, 0.62, ragged) * roll;
 	float foam = clamp(seam * smoothstep(0.25, 0.5, ragged) + surf * 0.8, 0.0, 1.0);
 
+	float dark = 0.0;
+	if (beast_seen > 0.0) {
+		vec2 shape = beast_near(at + side * slope.x * 0.02 + ahead * slope.y * 0.02);
+		float wet = smoothstep(0.15, 0.45, UV.x) * beast_seen;
+		dark = (1.0 - smoothstep(-0.012, 0.012, shape.x / beast_size)) * wet;
+		paint = mix(paint, vec3(0.0, 0.07, 0.15), 0.95 * dark);
+		net *= 1.0 - dark;
+		// Its back: a wet ridge, and the water that runs off it.
+		float hump = smoothstep(0.35, 0.9, sin(shape.y * 30.0 - 9.0)) * smoothstep(0.28, 0.36, shape.y)
+				* (1.0 - smoothstep(0.7, 0.8, shape.y)) * beast_rise * wet;
+		float ring = 1.0 - smoothstep(0.0, 0.008, abs(shape.x / beast_size + 0.02));
+		foam = max(foam, ring * hump * smoothstep(0.3, 0.55, ragged));
+	}
+
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float mirror = 0.05 + 0.95 * pow(1.0 - facing, 4.0);
+	float mirror = (0.05 + 0.95 * pow(1.0 - facing, 4.0)) * (1.0 - 0.6 * dark);
 	vec3 seen = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 	vec3 above = mix(sky * 0.55, sky * 1.15 + 0.12, smoothstep(0.1, 0.9, noise(seen * 3.0 + 5.0)));
 
 	ALBEDO = mix(paint, vec3(1.0), foam);
 	EMISSION = above * mirror * (1.0 - foam) * 0.55 + vec3(0.75, 1.0, 0.9) * net * 0.26 + paint * 0.1;
 	ROUGHNESS = foam;
-	float body = mix(0.3, 0.94, smoothstep(0.0, 0.6, depth));
+	float body = max(mix(0.3, 0.94, smoothstep(0.0, 0.6, depth)), 0.94 * dark);
 	ALPHA = clamp(max(body, max(foam, mirror)), 0.0, 1.0) * smoothstep(0.0, 0.02, UV.x);
 	if (snowy > 0.5) {
 		float ice = smoothstep(0.4, 0.55, snow_at(up) + 0.2 * (noise(at * 40.0) - 0.5));
