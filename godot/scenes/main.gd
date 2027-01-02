@@ -4,6 +4,7 @@ extends Node
 ## (game/progress.gd) and changes screens through the iris.
 
 const LEVEL_WIDE := 300.0
+const LEVEL_SMALL := 232.0  ## on a phone: two of them leave room for OpenWorldTile
 const BUILDING := 45  ## most pictures the iris waits for a new planet
 
 const SAVE_EVERY := 10.0  ## seconds between two saves of a long level
@@ -289,22 +290,23 @@ func _on_researched(id: String) -> void:
 
 ## A level in the menu: number, title, the stars earned and the best time.
 func _level_button(number: int, primary: bool) -> Button:
-	var b := UiKit.button("", primary, 240.0 if UiKit.small else LEVEL_WIDE)
+	var b := UiKit.button("", primary, LEVEL_SMALL if UiKit.small else LEVEL_WIDE)
 	b.custom_minimum_size.y = 66
 	b.disabled = number > progress.unlocked
 	var ink := Palette.INK if primary else Palette.TEXT
 	if b.disabled:
 		ink = Color(Palette.TEXT_DIM, 0.7)
-	var row := UiKit.row(12)
+	var row := UiKit.row(6 if UiKit.small else 12)
+	row.name = "Row"
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 18
-	row.offset_right = -14
+	row.offset_left = 14 if UiKit.small else 18
+	row.offset_right = -10 if UiKit.small else -14
 	row.offset_bottom = -5
 	row.add_child(_number(number, ink))
 	var v := UiKit.column(-2)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(UiKit.label(_level_title(number), 19 if UiKit.small else 21, ink, 600))
+	v.add_child(UiKit.label(_level_title(number), 17 if UiKit.small else 21, ink, 600))
 	var best: Variant = progress.best.get(str(number))
 	var saved := Snapshot.saved_chapter(number)
 	var below := UiKit.row(3)
@@ -312,9 +314,9 @@ func _level_button(number: int, primary: bool) -> Button:
 	row.add_child(v)
 	var idea: String = progress.ideas.get(str(number), "")
 	if idea != "" and not b.disabled:
-		row.add_child(Icon.new(Ideas.WAYS[Ideas.ALL[idea]["way"]]["icon"], 24.0, ink))
+		row.add_child(Icon.new(Ideas.WAYS[Ideas.ALL[idea]["way"]]["icon"], 20.0 if UiKit.small else 24.0, ink))
 	if b.disabled:
-		row.add_child(Icon.new("lock", 26.0, ink))
+		row.add_child(Icon.new("lock", 20.0 if UiKit.small else 26.0, ink))
 	else:
 		for i in 3:
 			var got := i < int(progress.stars.get(str(number), 0))
@@ -323,9 +325,9 @@ func _level_button(number: int, primary: bool) -> Button:
 			below.add_child(Icon.new("star", 19.0, on if got else off))
 	var note := ""
 	if saved >= 0:
-		note = Lang.t("Saved: chapter %d") % (saved + 1)
+		note = (Lang.t("Chapter %d") if UiKit.small else Lang.t("Saved: chapter %d")) % (saved + 1)
 	elif best != null:
-		note = Lang.t("Best time %s") % Names.clock(best)
+		note = Names.clock(best) if UiKit.small else Lang.t("Best time %s") % Names.clock(best)
 	if note != "":
 		below.add_child(UiKit.label(" " + note, 15, Color(ink, 0.8)))
 	b.add_child(row)
@@ -342,21 +344,22 @@ func _number(number: int, ink: Color) -> Label:
 
 ## The level that is being built next: to be seen, not to be played.
 func _coming_button(number: int, title: String) -> Button:
-	var b := UiKit.button("", false, 240.0 if UiKit.small else LEVEL_WIDE)
+	var b := UiKit.button("", false, LEVEL_SMALL if UiKit.small else LEVEL_WIDE)
 	b.name = "Coming"
 	b.custom_minimum_size.y = 66
 	b.disabled = true
 	var ink := Color(Palette.TEXT_DIM, 0.85)
-	var row := UiKit.row(12)
+	var row := UiKit.row(6 if UiKit.small else 12)
+	row.name = "Row"
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 18
-	row.offset_right = -14
+	row.offset_left = 14 if UiKit.small else 18
+	row.offset_right = -10 if UiKit.small else -14
 	row.offset_bottom = -5
 	row.add_child(_number(number, ink))
 	var v := UiKit.column(-2)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(UiKit.label(title, 19 if UiKit.small else 21, ink, 600))
+	v.add_child(UiKit.label(title, 17 if UiKit.small else 21, ink, 600))
 	v.add_child(UiKit.label(Lang.t("Coming soon"), 15, Palette.ACCENT))
 	row.add_child(v)
 	b.add_child(row)

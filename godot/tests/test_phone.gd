@@ -181,6 +181,63 @@ func _check_cards(lv: Level, n: int) -> void:
 		await _check_inside("%s %d" % [result, n])
 
 
+## In the menu no button lies on another and no words stick out of theirs, at
+## the worst a save can bring: on Tom's phone and on the narrowest screen.
+func test_nothing_overlaps_in_the_menu() -> void:
+	for code: String in Lang.ALL:
+		for screen: Vector2i in [SCREEN, Vector2i(711, 400)]:
+			for state in ["new", "stars", "saved"]:
+				await _check_menu(code, screen, state)
+	Lang.use("en")
+
+
+func _check_menu(code: String, screen: Vector2i, state: String) -> void:
+	_host = SubViewport.new()
+	_host.size = screen
+	tree.root.add_child(_host)
+	var main: Node = preload("res://scenes/main.tscn").instantiate()
+	main.progress = Progress.new()
+	main.progress.path = "user://test_phone_menu.json"
+	main.progress.language = code
+	main.starts_with_film = false
+	if state != "new":
+		main.progress.unlocked = Level.COUNT
+		for n in Level.COUNT:
+			main.progress.best[str(n + 1)] = 5999.0
+			main.progress.stars[str(n + 1)] = 3
+			main.progress.ideas[str(n + 1)] = Ideas.offers(1)[0]
+	if state == "saved":
+		for n: int in range(1, Level.COUNT + 1) + [Level.OPEN]:
+			var run := Level.load_level(n)
+			run.combat.next_wave = 88
+			Snapshot.keep(run)
+	_host.add_child(main)
+	UiKit.small = true
+	main.show_menu()
+	for _i in 4:
+		await tree.process_frame
+		for tween in tree.get_processed_tweens():
+			tween.custom_step(5.0)
+	var what := "%s %s %s" % [code, screen, state]
+	var buttons: Array = main.ui.find_children("*", "Button", true, false)
+	check(buttons.size() == Level.COUNT + 1 + 2 + 4, "%s: all buttons are there" % what)
+	for i in buttons.size():
+		var b: Button = buttons[i]
+		var box := b.get_global_rect()
+		check(Rect2(Vector2.ZERO, screen).encloses(box), "%s: %s %s is inside" % [what, b.name, box])
+		var row := b.get_node_or_null("Row") as Control
+		if row != null:
+			var words := row.get_global_rect()
+			check(box.encloses(words), "%s: the words of %s %s fit %s" % [what, b.name, words, box])
+		for other: Button in buttons.slice(i + 1):
+			check(not box.intersects(other.get_global_rect()), "%s: %s is clear of %s" % [what, b.name, other.name])
+	if state == "saved":
+		check(Snapshot.saved_wave() == 88, "a run is kept")
+	for n: int in range(1, Level.COUNT + 1) + [Level.OPEN]:
+		Snapshot.forget(n)
+	await _shut()
+
+
 ## Next step, then "Build": nothing else has to be tapped.
 func test_the_next_step_is_built_with_two_taps() -> void:
 	var lv := await _open(2)
