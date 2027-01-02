@@ -54,10 +54,76 @@ func test_the_planet_rests_behind_the_pause() -> void:
 	_wait(main, 1.0)
 	check(not main.view.resting, "the card arrives first")
 	_wait(main, Pace.AWAKE)
-	check(pace.still and main.view.resting, "then the planet stands still")
+	check(pace.still, "then the planet stands still")
+	var clock: float = main.view._clock
+	main.view._process(0.1)
+	check(main.view._clock == clock, "and costs nothing")
+	var drawn := 0
+	for _i in 100:
+		pace._process(0.05)
+		drawn += int(pace.draws)
+	check(drawn >= 4 and drawn <= 6, "%d pictures in 5 s keep the screen fresh" % drawn)
 	main.ui.cards.close()
 	_wait(main, 0.1)
-	check(not pace.still and not main.view.resting, "and goes on with the game, touched or not")
+	check(pace.draws and not pace.still, "it goes on with the game, touched or not")
+	main.view._process(0.1)
+	check(main.view._clock > clock, "and the planet with it")
+	main.free()
+
+
+## A chapter begins while the player only looks on.
+func test_a_card_that_comes_by_itself_is_seen_arriving() -> void:
+	var main := _main()
+	var pace := _pace(main)
+	main.ui.cards.close()
+	_wait(main, Pace.AWAKE + 1.0)
+	for show: Callable in [main.ui.cards.show_chapter, main.ui.cards.show_pause]:
+		main.view.paused = true
+		show.call()
+		_wait(main, 0.5)
+		check(not Pace.calm and pace.draws, "the card is drawn while it arrives")
+		_wait(main, Pace.AWAKE)
+		check(pace.still, "and then rests")
+	main.free()
+
+
+func test_film_and_iris_run_in_full() -> void:
+	var main := _main()
+	var pace := _pace(main)
+	main.ui.cards.close()
+	main.iris.visible = true
+	_wait(main, Pace.AWAKE + 1.0)
+	check(not Pace.calm, "the iris")
+	main.iris.visible = false
+	main.play_opening()
+	tree.root.disable_3d = true  # as the video has it
+	for _i in 300:
+		pace._process(1.0 / 60.0)
+	check(not Pace.calm and tree.root.disable_3d, "the film, which decides itself about the world")
+	tree.root.disable_3d = false
+	tree.paused = true
+	for _i in 300:
+		pace._process(1.0 / 60.0)
+	check(pace.still, "but nothing on a phone held upright")
+	tree.paused = false
+	main.free()
+
+
+func test_the_other_planet_rests_too() -> void:
+	var main := _main()
+	main.start_level(3)
+	main.ui.cards.close()
+	main.ui._switch()
+	var foe: FoeView = main.ui.foe_view
+	_wait(main, Pace.AWAKE)
+	check(not Pace.calm, "the flight there runs in full")
+	foe.zoom_to(foe.zoom_goal)
+	foe.settle_shift()
+	main.ui._pause()
+	_wait(main, Pace.AWAKE + 1.0)
+	var clock := foe._clock
+	foe._process(0.1)
+	check(foe.resting and foe._clock == clock, "it stands still behind the pause")
 	main.free()
 
 

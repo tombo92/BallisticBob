@@ -106,7 +106,7 @@ func camera_moved(camera: Camera3D, distance: float) -> void:
 func _process(delta: float) -> void:
 	if fixed or hopeless or _tried:
 		return
-	if Pace.calm:
+	if Pace.calm or get_viewport().disable_3d:
 		_wait = maxf(_wait, WOKEN)
 		return
 	_wait -= delta

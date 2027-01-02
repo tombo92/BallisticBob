@@ -2,7 +2,7 @@ class_name Pace
 extends Node
 ## How many pictures a second the game draws, to spare the battery: as many as
 ## the screen shows while the player touches it or the camera moves, CALM when
-## nobody does. Under the pause card, which dims the planet, almost none, and
+## nobody does. Under a card that stops the clock almost none, and
 ## under a puzzle, which covers it, no planet at all.
 
 const CALM := 30  ## pictures a second
@@ -19,11 +19,13 @@ static var calm := false  ## fewer pictures on purpose; they say nothing about t
 
 var covered := false  ## nothing of the planet can be seen
 var still := false  ## it can, but it stands still
+var draws := true  ## this picture is drawn
 
 var _main: Node
 var _left := AWAKE  ## seconds of full pace
 var _beat := 0.0
 var _last := 0  ## usec of the picture before
+var _card := 0  ## the one that lay over the planet last
 
 
 func _init(main: Node) -> void:
@@ -55,13 +57,13 @@ func wake() -> void:
 
 func _process(delta: float) -> void:
 	var globe := _globe()
-	if _main.film != null or _main.iris.visible or (globe != null and globe.moving and not _main.is_covered()):
+	if _stirs(globe):
 		wake()
 	_left = maxf(0.0, _left - delta)
 	calm = _left <= 0.0
 	_rest(globe)
 	_beat = _beat + delta if still else 0.0
-	var draws := not still or _beat >= BEAT
+	draws = not still or _beat >= BEAT
 	if draws:
 		_beat = 0.0
 	var now := Time.get_ticks_usec()
@@ -79,17 +81,27 @@ static func pictures(slow: bool, gap: float) -> int:
 	return CALM if share > EARLY and share < LATE else AHEAD
 
 
-## Stops what the player does not see move. The opening film sees to itself.
+## Whether something moves that has to run smoothly. A phone held upright stops
+## it all half way, see Sideways.
+func _stirs(globe: Globe) -> bool:
+	var card: Node = _main.pause_card()
+	var id := card.get_instance_id() if card != null else 0
+	var fresh := id != _card and id != 0  # a card may come by itself, and arrives in motion
+	_card = id
+	if get_tree().paused:
+		return false
+	return fresh or _main.film != null or _main.iris.visible \
+			or (globe != null and globe.moving and not _main.is_covered())
+
+
+## Stops what the player does not see move. The opening film switches the world by
+## itself, so this only touches it when a puzzle or the map comes or goes.
 func _rest(globe: Globe) -> void:
-	if _main.film != null:
-		covered = false
-		still = false
-		return
 	var hides: bool = _main.is_covered()
 	if hides != covered:
 		covered = hides
 		get_viewport().disable_3d = covered
-	still = calm and not covered and _main.is_paused()
+	still = calm and not covered and (get_tree().paused or _main.pause_card() != null)
 	if globe != null:
 		globe.resting = covered or still
 

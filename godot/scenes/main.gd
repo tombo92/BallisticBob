@@ -269,12 +269,12 @@ func is_covered() -> bool:
 	return workshop != null or map != null
 
 
-## A card lies over the dimmed planet, and its clock stands.
-func is_paused() -> bool:
-	if get_tree().paused:
-		return true
-	return current_level != null and current_level.result == "" and ui is GameUI \
-			and view.paused and (ui as GameUI).cards.is_open()
+## The card that lies over the dimmed planet while its clock stands, or null.
+func pause_card() -> Node:
+	if current_level == null or current_level.result != "" or not ui is GameUI or not view.paused:
+		return null
+	var cards := (ui as GameUI).cards
+	return cards.get_child(0) if cards.is_open() else null
 
 
 func _add_workshop(screen: PuzzleScreen) -> void:

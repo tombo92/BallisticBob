@@ -31,6 +31,11 @@ func _init(unlocked: int, researched: Array, from_menu: bool, fresh := "") -> vo
 func _ready() -> void:
 	_root = UiKit.layer_root()
 	add_child(_root)
+	var back := ColorRect.new()  # beside the notch, where the map does not reach
+	back.color = Color("2a160e")
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	SafeRoot.bleed(back)
+	_root.add_child(back)
 	map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	map.picked.connect(show_type)
 	_root.add_child(map)
