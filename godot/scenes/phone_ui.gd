@@ -225,8 +225,11 @@ func _open_build() -> void:
 	(panel as PhonePanel).offer(at if at != Vector3.ZERO else level.eco.sites.spot(level.eco.capsule()["tile"]))
 
 
-## The next step puts the house it asks for into the hand.
+## The next step puts the house it asks for into the hand, or opens the menu to choose one.
 func _show_next() -> void:
+	if _next.get("kind", "") == "build" and _next["type"] == "" and not (foe_view != null and foe_view.active):
+		_open_build()
+		return
 	if _next.get("kind", "") != "build" or not _next["type"] in level.allowed \
 			or level.result != "" or cards.is_open():
 		super()

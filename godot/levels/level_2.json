@@ -45,7 +45,7 @@
 	"crew": {"carrier": 18, "builder": 4, "cleaner": 1},
 	"warriors": 18,
 	"cap": 160,
-	"after": {"smelter": ["mine"], "farm": ["hunter"]},
+	"after": {"smelter": ["mine"]},
 	"border": 6,
 	"raids": 240,
 	"camps": [
@@ -68,8 +68,8 @@
 	"chapters": [
 		{
 			"title": "First sparks",
-			"text": "Small groups come first. Watch posts next to the red dots are enough, if two can shoot at once. Build a hunting lodge by the mushroom woods, so that nobody goes hungry.",
-			"goal": {"buildings": {"hunter": 1}},
+			"text": "Small groups come first. Watch posts next to the red dots are enough, if two can shoot at once. And choose how to fill the bowls: with a hunting lodge or a garden.",
+			"goal": {"either": ["hunter", "farm"]},
 			"waves": [{"at": 120, "count": 2}, {"at": 200, "count": 3}, {"at": 290, "count": 4}]
 		},
 		{

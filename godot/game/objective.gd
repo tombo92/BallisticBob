@@ -48,8 +48,8 @@ static func _chapter(level: Level, guide: Tutorial) -> Dictionary:
 	var task := tasks[0]
 	var key: String = task["key"]
 	match task["kind"]:
-		"buildings":
-			return _chapter_build(level, guide, task)
+		"buildings", "either":
+			return _chapter_build(level, guide, task) if key != "" else _either(level, task["types"])
 		"camps", "freed", "warm", "inkwood":
 			return _out_there(level, guide, task)
 		"forts":
@@ -125,6 +125,23 @@ static func _chapter_build(level: Level, guide: Tutorial, task: Dictionary) -> D
 	if int(task["need"]) > 1:
 		text += " (%d/%d)" % [task["have"], task["need"]]
 	return _out("build", text, _place_for(level, guide, key), key)
+
+
+## Any one of `types` will do, and which is the player's choice: no type is named.
+static func _either(level: Level, types: Array) -> Dictionary:
+	for b in level.eco.buildings:
+		if b["type"] in types and b["state"] == Economy.State.CONSTRUCTION:
+			return _wait_for(b)
+	return _out("build", Lang.t("Build: %s") % Names.either(types), _place_for_any(level, types))
+
+
+## The nearest free tile where each of `types` could stand, or -1.
+static func _place_for_any(level: Level, types: Array) -> int:
+	for r in range(1, 7):
+		for t in level.eco.planet.tiles_within(level.eco.capsule()["tile"], r):
+			if types.all(func(type: String) -> bool: return level.eco.site_problem(type, t) == ""):
+				return t
+	return -1
 
 
 ## What a `type` lives from lies beyond the border, at `far`.

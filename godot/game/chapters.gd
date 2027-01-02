@@ -4,7 +4,7 @@ extends RefCounted
 
 
 ## What the running chapter still asks for, as {kind, key, have, need}. `kind`
-## is "buildings", "finds", "freed", "warm", "camps", "inkwood", "forts",
+## is "buildings", "either", "finds", "freed", "warm", "camps", "inkwood", "forts",
 ## "store" or "waves"; empty once all is done.
 static func tasks(level: Level) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -13,6 +13,10 @@ static func tasks(level: Level) -> Array[Dictionary]:
 	for type: String in houses:
 		if level.count_active(type) < int(houses[type]):
 			out.append({"kind": "buildings", "key": type, "have": level.count_placed(type), "need": int(houses[type])})
+	var either: Array = want.get("either", [])
+	if not either.is_empty() and not either.any(func(type: String) -> bool: return level.count_active(type) > 0):
+		var placed := either.any(func(type: String) -> bool: return level.count_placed(type) > 0)
+		out.append({"kind": "either", "key": "", "have": int(placed), "need": 1, "types": either})
 	var camps := int(want.get("camps", 0))
 	if level.army != null and level.army.goal_camps - level.army.camps_left() < camps:
 		out.append({"kind": "camps", "key": "", "have": level.army.goal_camps - level.army.camps_left(), "need": camps})
@@ -50,6 +54,8 @@ static func summary(level: Level) -> String:
 		match task["kind"]:
 			"buildings":
 				parts.append("%s %d/%d" % [Lang.t(Names.BUILDINGS[key]), task["have"], task["need"]])
+			"either":
+				parts.append("%s %d/%d" % [Names.either(task["types"]), task["have"], task["need"]])
 			"store":
 				parts.append("%s %d/%d" % [Lang.t(Names.WARES[Level.WARE_KEYS[key]]), task["have"], task["need"]])
 			"camps":

@@ -2,7 +2,7 @@ class_name Progress
 extends RefCounted
 ## Local save (decision 001): a small versioned JSON file in user://, no
 ## account and no server. Holds the highest unlocked level, best times, stars
-## sound and language.
+## sound, language and what has been introduced.
 
 const VERSION := 1
 const DEFAULT_PATH := "user://progress.json"
@@ -16,6 +16,7 @@ var language := "en"  ## see game/lang.gd
 var ideas := {}  ## "level number" -> idea chosen there (game/ideas.gd)
 var answers := {}  ## "level number" -> answer given there (game/meetings.gd)
 var researched: Array = []  ## building types (and "drone") whose puzzle was solved
+var seen: Array = []  ## ids of game/novelties.gd that were introduced
 var best_wave := 0  ## the last wave of the best run in the open world
 var sent_wave := 0  ## the best one the arcade has on its leaderboard
 var film := 0  ## which cut of the opening film has been seen to its end, see Opening.CUT
@@ -55,6 +56,9 @@ static func open(file_path := DEFAULT_PATH) -> Progress:
 		p.film = int(data.get("film", 0))
 		p.best_wave = maxi(0, int(data.get("best_wave", 0)))
 		p.sent_wave = maxi(0, int(data.get("sent_wave", 0)))
+		var met = data.get("seen", [])
+		if met is Array:
+			p.seen = met.map(func(t: Variant) -> String: return str(t))
 		var known = data.get("researched", [])
 		if known is Array:
 			p.researched = known.map(func(t: Variant) -> String: return str(t))
@@ -116,5 +120,5 @@ func save() -> void:
 	f.store_string(JSON.stringify({
 		"version": VERSION, "unlocked": unlocked, "best": best, "stars": stars, "sound": sound,
 		"film": film, "language": language, "ideas": ideas, "answers": answers,
-		"researched": researched, "best_wave": best_wave, "sent_wave": sent_wave,
+		"researched": researched, "seen": seen, "best_wave": best_wave, "sent_wave": sent_wave,
 	}))

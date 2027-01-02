@@ -147,6 +147,7 @@ func _ready() -> void:
 	cards.went_on.connect(func() -> void: view.paused = false)
 	cards.chosen.connect(_on_choice)
 	root.add_child(cards)
+	add_child(NoveltyNews.new(self))
 	view.tile_tapped.connect(func(tile: int) -> void: on_tile(tile, view.tap_at))
 	view.sky_tapped.connect(func(at: Vector2) -> void:
 		if view.backdrop.hits_moon(get_viewport().get_camera_3d(), at) and _uncover("moon"):
@@ -223,7 +224,6 @@ func _process(delta: float) -> void:
 		panel.close()
 		_end_road()
 		Sfx.play("bonus")
-		_meeting_wait = 0.0
 		cards.show_meeting()
 	if level.result == "" and level.chapter > _told_chapter and _free_to_talk() and not level.chapters.is_empty():
 		_tell_chapter()
@@ -548,20 +548,21 @@ func _update_next() -> void:
 		UiKit.bump(_next_step, 1.08)
 
 
-func _open_notes() -> void:
+## One of the big cards; the clock waits behind it.
+func _open_card(show_it: Callable) -> void:
 	if level.result != "" or cards.is_open():
 		return
 	panel.close()
 	view.paused = true
-	cards.show_notes(Notes.page_for(level, _next), _next.get("text", ""))
+	show_it.call()
+
+
+func _open_notes() -> void:
+	_open_card(cards.show_notes.bind(Notes.page_for(level, _next), _next.get("text", "")))
 
 
 func _open_overview() -> void:
-	if level.result != "" or cards.is_open():
-		return
-	panel.close()
-	view.paused = true
-	cards.show_overview()
+	_open_card(cards.show_overview)
 
 
 func _show_next() -> void:
@@ -581,6 +582,8 @@ func _show_next() -> void:
 		view.focus_tile(_next["tile"], level.eco.capsule()["tile"])
 		if _next["kind"] == "scout":
 			_go_to(_next["tile"])
+		elif _next["kind"] == "build" and _next["type"] == "":
+			on_tile(_next["tile"])  # the menu, to choose one
 		elif _next["kind"] == "finds":
 			notify(Lang.t("A ruin lies here. Build watch posts towards it until it is inside your border."), "capsule", 6.0)
 
@@ -663,11 +666,7 @@ func _update_speed(delta: float) -> void:
 
 
 func _pause() -> void:
-	if level.result != "" or cards.is_open():
-		return
-	panel.close()
-	view.paused = true
-	cards.show_pause()
+	_open_card(cards.show_pause)
 
 
 ## The planet makes room for the panel, and whatever the panel would cover
