@@ -58,6 +58,7 @@ const SHORE := [-0.0125, -0.003]  ## height of the ground where cane and pebbles
 const SWING := [7.5, 12.5]
 const CALM := 0.24
 const MOST_LEAN := [0.22, 0.45]  ## radians
+const JUST_SEEN := 0.006  ## a smaller change of the lean is not drawn
 const CAP_LEAN := 1.35  ## a bent stalk tilts its cap further than it leans itself
 
 var changes := 0  ## goes up when plants come or go, see standing()
@@ -82,7 +83,7 @@ var _sown := {}  ## meadow tile -> the same plants, kept for the next time
 var _wild := {}  ## sown tiles that were woods already when this was built
 var _known_sown := 0
 var _leaving: Array = []  ## [kind, index, transform, age] plants that shrink away
-var _bent := {}  ## "kind index" -> {plant, lean, speed, push} while it sways
+var _bent := {}  ## "kind index" -> {plant, lean, speed, push, shown} while it sways
 var _sky := Node3D.new()
 var _extras: Array[Node3D] = []
 
@@ -297,7 +298,8 @@ func nudge(plant: Array, push: Vector3) -> void:
 	if not _bent.has(key):
 		if push.is_zero_approx():
 			return
-		_bent[key] = {"plant": plant, "lean": Vector3.ZERO, "speed": Vector3.ZERO, "push": Vector3.ZERO}
+		_bent[key] = {"plant": plant, "lean": Vector3.ZERO, "speed": Vector3.ZERO, "push": Vector3.ZERO,
+			"shown": Vector3.ZERO}
 	_bent[key]["push"] += push
 
 
@@ -317,7 +319,10 @@ func _swing(delta: float) -> void:
 			b["speed"] += ((push - b["lean"]) * pull * pull - b["speed"] * 2.0 * CALM * pull) * step
 			b["lean"] += b["speed"] * step
 		var still: bool = push == Vector3.ZERO and b["lean"].length() < 0.003 and b["speed"].length() < 0.02
-		(_fields[plant[0]] as PlantField).move(plant[1], plant[2] if still else leaning(plant[2], b["lean"]))
+		# One that is held aside costs nothing: a field that changes is sent to the graphics chip anew.
+		if still or (b["lean"] as Vector3).distance_to(b["shown"]) > JUST_SEEN:
+			b["shown"] = b["lean"]
+			(_fields[plant[0]] as PlantField).move(plant[1], plant[2] if still else leaning(plant[2], b["lean"]))
 		if still:
 			_bent.erase(key)
 

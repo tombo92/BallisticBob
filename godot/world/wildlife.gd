@@ -42,6 +42,8 @@ static func roam(village: Settlement) -> void:
 		if eco.planet.centers[t].angle_to(village.eye()) > horizon:
 			continue
 		var mind := village.herd.mind(t, village.clock(), village.eye())
+		if not village._view.knows(village._view.nearest_tile(mind["at"])):
+			continue  # it cuts a corner through the fog
 		var pose := village.home_at(mind["at"], mind["face"])
 		draw(village, pose * _size(t), t, mind["pace"], 0.0, false, mind["mouth"])
 		_crumbs(village, mind, pose)
@@ -181,11 +183,14 @@ static func hunt(village: Settlement, b: Dictionary, at: Transform3D, busy: bool
 	var look: Dictionary = village.looks[b["id"]]
 	if done < THROW:
 		var mind := village.herd.mind(tile, village.clock(), village.eye(), true)
-		look["prey"] = {"at": mind["at"], "face": mind["face"], "pace": mind["pace"], "mouth": mind["mouth"]}
+		look["prey"] = {"at": mind["at"], "face": mind["face"], "pace": mind["pace"], "mouth": mind["mouth"],
+			"tile": tile}
 	# As it was when the spear left the hand: so it falls.
 	var middle := eco.planet.centers[tile]
 	var still := {"at": middle, "face": Flora.tangent(middle), "pace": 0.0, "mouth": -1.0}
 	var prey: Dictionary = look.get("prey", still)
+	if prey.get("tile", tile) != tile:
+		prey = still  # the one before: this hunt began while nobody looked
 	var spot: Vector3 = prey["at"]
 	var stand := from.slerp(spot, 0.72)
 	var up := from.slerp(stand, clampf(done / OUT, 0.0, 1.0))

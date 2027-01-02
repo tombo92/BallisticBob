@@ -65,19 +65,119 @@ func test_one_that_is_stalked_stays() -> void:
 	view.free()
 
 
+func test_nobody_treads_on_the_spot() -> void:
+	var view := _view(2)
+	var herd := view.settlement.herd
+	var from := {}  # tile -> [clock, place, goal] when it last got on
+	var longest := 0.0
+	var tiles := _animals(view)
+	for i in 30 * 90:
+		for t: int in tiles:
+			var m := herd.mind(t, i * STEP, NEAR)
+			if not from.has(t) or m["does"] != Herd.Does.WALK or m["pace"] < 0.3 or m["goal"] != from[t][2] \
+					or (m["at"] as Vector3).distance_to(from[t][1]) > 0.006:
+				from[t] = [i * STEP, m["at"], m["goal"]]
+			longest = maxf(longest, i * STEP - from[t][0])
+	check(longest < 3.0, "who can not get past gives up soon (%f s)" % longest)
+	view.free()
+
+
+func test_they_drink_only_from_open_water_they_can_be_seen_at() -> void:
+	var view := _view(2)
+	var eco := view.eco
+	var herd := view.settlement.herd
+	var wet := range(eco.planet.tile_count()).filter(func(t: int) -> bool: return Herd.is_water(eco, t))
+	for i in range(0, wet.size(), 2):
+		eco.planet.frozen[wet[i]] = true
+	var found := 0
+	for t: int in _animals(view):
+		var m := herd.mind(t, 0.0, NEAR)
+		if herd._seek_water(m):
+			found += 1
+			check(Herd.is_water(eco, _first_wet(view, m)), "no ice before its mouth")
+	check(found > 0, "some find water all the same")
+	eco.sight = Sight.new(eco)
+	for t: int in _animals(view):
+		if not view.knows(t):
+			check(not herd._seek_water(herd.mind(t, 0.0, NEAR)), "nobody drinks in the fog")
+	view.free()
+
+
+## The tile of the first water between the home of an animal and what it looks at.
+func _first_wet(view: PlanetView, m: Dictionary) -> int:
+	var from: Vector3 = view.planet.centers[m["tile"]]
+	var wide := from.angle_to(m["look"])
+	for i in 60:
+		var dir := from.slerp(m["look"], minf(0.008 + i * 0.006, wide) / wide)
+		if view.ground.bed_at(dir, view.nearest_tile(dir)) < Lakes.LEVEL + Herd.WET:
+			return view.nearest_tile(dir)
+	return 0
+
+
+func test_nobody_walks_into_the_fog() -> void:
+	var view := PlanetView.new()
+	view.show_level(Level.load_level(5))
+	tree.root.add_child(view)
+	# What the player knows after a while: some of it ends in the middle of a wood.
+	var tiles := _animals(view).filter(view.knows)
+	check(not tiles.is_empty(), "some live in the clear")
+	var lost := 0
+	for i in 30 * 60:
+		for t: int in tiles:
+			lost += int(not view.knows(view.nearest_tile(view.settlement.herd.mind(t, i * STEP, NEAR)["at"])))
+	var share := lost / (tiles.size() * 30.0 * 60.0)
+	check(share < 0.01, "but for a corner they stay where they are seen (%f)" % share)
+	view.free()
+
+
 func test_an_animal_in_the_way_bends_a_mushroom() -> void:
 	var view := _view(1)
 	var tile: int = _animals(view)[0]
 	var plant := _mushroom(view, tile)
-	var m := view.settlement.herd.mind(tile, 0.0, NEAR)
 	var foot := Herd._foot(plant)
 	var side := Flora.tangent(foot)
-	m.merge({"at": (foot + side * 0.012).normalized(), "near": [plant], "plant": [], "pace": 0.0}, true)
-	view.settlement.herd._push_aside(m)
+	var herd := view.settlement.herd
+	herd.mind(tile, 0.0, foot * 2.0).merge({"at": (foot + side * 0.012).normalized(), "pace": 0.0, "left": 9.0}, true)
+	herd.mind(tile, STEP, foot * 9.0)
+	herd.mind(tile, 2 * STEP, -foot * 2.0)
+	check(view.flora._bent.is_empty(), "not where nobody can see it")
+	herd.mind(tile, 3 * STEP, foot * 2.0)
 	view.flora._swing(0.05)
-	var key := Flora._name(plant)
-	check(view.flora._bent.has(key), "it is pushed")
-	check((view.flora._bent[key]["lean"] as Vector3).dot(side) < 0.0, "away from the animal")
+	var bent: Dictionary = view.flora._bent.get(Flora._name(plant), {})
+	check(not bent.is_empty() and (bent["lean"] as Vector3).dot(side) < 0.0, "it leans away from the animal")
+	view.free()
+
+
+func test_a_mushroom_held_aside_is_not_sent_anew() -> void:
+	var view := _view(1)
+	var flora := view.flora
+	var plant := _mushroom(view, _animals(view)[0])
+	var field: PlantField = flora._fields[plant[0]]
+	field.show_parts(PackedInt32Array(range(Flora.PARTS)))
+	field.refresh()
+	for i in 60 * 5:
+		flora.nudge(plant, Flora.tangent(Herd._foot(plant)) * 0.2)
+		flora._swing(1.0 / 60.0)
+		if i == 5:
+			check(field._stale, "it moves at first")
+			field.refresh()
+	field.refresh()
+	flora.nudge(plant, Flora.tangent(Herd._foot(plant)) * 0.2)
+	flora._swing(1.0 / 60.0)
+	check(not field._stale, "then it is held still")
+	view.free()
+
+
+func test_a_mushroom_that_is_gone_is_nibbled_no_more() -> void:
+	var view := _view(1)
+	var tile: int = _animals(view)[0]
+	var m := view.settlement.herd.mind(tile, 0.0, NEAR)
+	m.merge({"plant": _mushroom(view, tile), "does": Herd.Does.NIBBLE, "left": 9.0}, true)
+	view.settlement.herd.mind(tile, STEP, NEAR)
+	check(m["does"] == Herd.Does.NIBBLE, "it eats")
+	view.flora.clear(tile)
+	view.settlement.herd.mind(tile, 2 * STEP, NEAR)
+	check(m["does"] != Herd.Does.NIBBLE, "and looks for something else")
 	view.free()
 
 
@@ -110,11 +210,15 @@ func test_a_pushed_mushroom_swings_back_and_stands_as_before() -> void:
 func test_a_slow_picture_throws_nothing_about() -> void:
 	var view := _view(1)
 	var plant := _mushroom(view, _animals(view)[0])
+	var most := 0.0
+	var lean := Vector3.ZERO
 	for _i in 40:
 		view.flora.nudge(plant, Flora.tangent(Herd._foot(plant)) * 9.0)
 		view.flora._swing(0.5)
-		var lean: Vector3 = view.flora._bent[Flora._name(plant)]["lean"]
-		check(lean.length() < 1.0, "it never lies flat (%f)" % lean.length())
+		lean = view.flora._bent[Flora._name(plant)]["lean"]
+		most = maxf(most, lean.length())
+	check(most < Flora.MOST_LEAN[1] * 1.7, "it never lies flat (%f)" % most)
+	check(absf(lean.length() - Flora.MOST_LEAN[1]) < 0.05, "and comes to rest at the slant it is pushed to")
 	view.free()
 
 

@@ -35,6 +35,8 @@ const ROOM := 0.4  ## of the gap between two tiles: how far from the middle of i
 const FAR_WATER := 0.27  ## it walks no further to drink
 const WET := -0.002  ## where the ground is that far under the water an animal can drink
 const LOST := 25.0  ## seconds after which it gives up a way
+const PATIENCE := 0.7  ## seconds it tries to get past a stalk before it stays and eats there
+const GRASS := [0.03, 0.27, 0.04]  ## height of the mouth that grazes, by Land.Game
 const NEAR_EYE := 2.6  ## from further away nobody sees a mushroom sway
 
 var _view: PlanetView
@@ -57,9 +59,13 @@ func mind(tile: int, clock: float, eye: Vector3, stalked := false) -> Dictionary
 	if delta > 0.0:
 		m["clock"] = clock
 		_live(m, delta, stalked)
-		if _view.settlement.landed and eye.length() < NEAR_EYE:
+		if _view.settlement.landed and eye.length() < NEAR_EYE and _is_in_picture(m["at"], eye):
 			_push_aside(m)
 	return m
+
+
+func _is_in_picture(at: Vector3, eye: Vector3) -> bool:
+	return at.dot(eye) > 0.9 and _view.sides().all(func(side: Plane) -> bool: return side.distance_to(at) < AROUND)
 
 
 ## Forgets the animals that are gone. Whoever moves in later starts afresh.
@@ -75,7 +81,7 @@ func _born(tile: int, clock: float) -> Dictionary:
 	var m := {
 		"tile": tile, "kind": kind, "clock": clock, "at": up, "face": Flora.tangent(up).rotated(up, tile), "pace": 0.0,
 		"mouth": REST[kind], "low": REST[kind], "does": Does.GRAZE, "next": Does.GRAZE, "left": 0.0,
-		"goal": up, "look": Vector3.ZERO, "plant": [], "near": [], "near_at": Vector3.ZERO, "near_of": -1,
+		"goal": up, "look": Vector3.ZERO, "plant": [], "held_up": 0.0, "near": [], "near_at": Vector3.ZERO, "near_of": -1,
 	}
 	m["at"] = _free_spot(m)
 	m["goal"] = m["at"]
@@ -108,7 +114,7 @@ func _choose(m: Dictionary) -> void:
 	m["plant"] = []
 	m["look"] = Vector3.ZERO
 	m["next"] = Does.GRAZE
-	m["low"] = [0.03, 0.27, 0.04][m["kind"]]
+	m["low"] = GRASS[m["kind"]]
 	if m["does"] != Does.DRINK and _rng.randf() < THIRST and _seek_water(m):
 		m["next"] = Does.DRINK
 	elif _rng.randf() < HUNGER and _seek_mushroom(m):
@@ -117,6 +123,7 @@ func _choose(m: Dictionary) -> void:
 		m["goal"] = _free_spot(m)
 	m["does"] = Does.WALK
 	m["left"] = LOST
+	m["held_up"] = 0.0
 
 
 ## A place on its own tile where no stalk is in the way, and under the open sky if there is one.
@@ -183,13 +190,14 @@ func _seek_water(m: Dictionary) -> bool:
 		while step < minf(wide, best):
 			var dir := from.slerp(to, step / wide)
 			var t := _view.nearest_tile(dir)
-			if eco.tile_use(t) != "" or eco.planet.terrain[t] == Planet.Terrain.PEAK:
+			if eco.tile_use(t) != "" or eco.planet.terrain[t] == Planet.Terrain.PEAK or not _view.knows(t):
 				break
 			if _view.ground.bed_at(dir, t) < Lakes.LEVEL + WET:
 				var kind: int = m["kind"]
 				var back: float = [0.13, -0.03, Wildlife.reach(0.03) - 0.02][kind] * Wildlife.SIZE[kind] * Settlement.U
 				var spot := from.slerp(to, maxf(0.0, step - back) / wide)
-				if _is_free(m, spot):
+				# The first water on the way may be another tile than the one it looked for.
+				if is_water(eco, t) and _is_free(m, spot):
 					best = step
 					m["goal"] = spot
 					m["look"] = to
@@ -210,7 +218,7 @@ static func is_water(eco: Economy, tile: int) -> bool:
 
 func _is_free(m: Dictionary, spot: Vector3, open := false) -> bool:
 	var tile := _view.nearest_tile(spot)
-	if _view.eco.tile_use(tile) != "":
+	if _view.eco.tile_use(tile) != "" or not _view.knows(tile):
 		return false
 	for t in _view.planet.tiles_within(tile, 1):
 		for plant: Array in _view.flora.standing(t):
@@ -227,13 +235,9 @@ func _walk(m: Dictionary, delta: float) -> void:
 	var at: Vector3 = m["at"]
 	var way: Vector3 = (m["goal"] - at).slide(at)
 	var far := way.length()
-	if far < 0.003 or m["left"] <= 0.0:
+	if far < 0.003 or m["left"] <= 0.0 or m["held_up"] > PATIENCE:
 		if far >= 0.003:
-			# It never got there: then it eats where it is.
-			m["next"] = Does.GRAZE
-			m["look"] = Vector3.ZERO
-			m["plant"] = []
-			m["low"] = [0.03, 0.27, 0.04][m["kind"]]
+			_graze_here(m)
 		m["does"] = m["next"]
 		var lasts: Vector2 = LASTS[m["does"]]
 		m["left"] = _rng.randf_range(lasts.x, lasts.y)
@@ -257,6 +261,7 @@ func _walk(m: Dictionary, delta: float) -> void:
 	var straight := maxf(0.0, (m["face"] as Vector3).dot(want.normalized()))
 	m["pace"] = move_toward(m["pace"], straight * clampf(far / 0.015, 0.3, 1.0), delta * 2.5)
 	var step: float = minf(SPEED[m["kind"]] * m["pace"] * delta, far)
+	var before := at
 	at = (at + m["face"] * step).normalized()
 	for plant: Array in m["near"]:
 		var gap := (at - _foot(plant)).slide(at)
@@ -264,6 +269,17 @@ func _walk(m: Dictionary, delta: float) -> void:
 		if gap.length() < keep and gap.length() > 0.0001:
 			at = (at + gap.normalized() * (keep - gap.length())).normalized()
 	m["at"] = at
+	# Where stalks stand too close it does not tread on the spot for long.
+	var got_on := (at - before).dot(way) / maxf(step, 0.000001)
+	m["held_up"] = m["held_up"] + delta if got_on < 0.25 and straight > 0.5 else maxf(0.0, m["held_up"] - delta)
+
+
+## It does not get where it wanted to, or that is gone: then it eats where it is.
+func _graze_here(m: Dictionary) -> void:
+	m["next"] = Does.GRAZE
+	m["look"] = Vector3.ZERO
+	m["plant"] = []
+	m["low"] = GRASS[m["kind"]]
 
 
 func _turn(m: Dictionary, to: Vector3, share: float) -> void:
@@ -281,6 +297,10 @@ func _look_near(m: Dictionary) -> void:
 	var at: Vector3 = m["at"]
 	if m["near_of"] == _view.flora.changes and at.distance_to(m["near_at"]) < STRIDE:
 		return
+	if m["near_of"] != _view.flora.changes and not m["plant"].is_empty() \
+			and not _view.flora.standing(m["tile"]).any(func(p: Array) -> bool: return is_same(p, m["plant"])):
+		_graze_here(m)
+		m["left"] = m["left"] if m["does"] == Does.WALK else 0.0
 	m["near_of"] = _view.flora.changes
 	m["near_at"] = at
 	m["near"] = []
