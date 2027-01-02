@@ -33,8 +33,13 @@ var marks: PlanetMarks  ## reach, attack path, ghost building, tap ripples
 var active := true:
 	set = set_active
 var auto_spin := true
+var resting := false  ## nobody sees it move, see Pace
 var held: bool:  ## the player has a finger on the planet
 	get: return _dragging
+var moving: bool:  ## the camera is on its way, or the planet still rolls
+	get: return _dragging or _leaving >= 0.0 or _focus_time >= 0.0 or _shake > 0.0 \
+			or absf(_zoom - _zoom_goal) > 0.01 or absf(_shift_now - side_shift) > 1.0 \
+			or _spin.length_squared() > 1e-3
 var turn_now: Quaternion:
 	get: return _pivot.basis.get_rotation_quaternion()
 var zoom_goal: float:

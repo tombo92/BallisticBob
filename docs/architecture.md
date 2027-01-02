@@ -368,6 +368,12 @@ the quality down in steps (a little sharpness and grass first, shadows last) whe
 a device is too slow. If the last step does not help either, the full picture
 comes back: a phone that saves power never draws more than 30 a second.
 
+`Pace` spares the battery. It draws as many pictures as the screen shows while the
+player touches it, the camera moves or the film runs, and 30 a second from 3 s
+after the last touch (`Engine.max_fps`). `Stage` does not measure meanwhile. Under a
+card that stops the clock one picture a second is drawn, and under a puzzle or the
+map of what the village knows the 3D world is off.
+
 What keeps the picture from stopping:
 
 - `PlantField` sorts the plants by 96 parts of the planet; only those in front of

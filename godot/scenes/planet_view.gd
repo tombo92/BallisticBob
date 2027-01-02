@@ -97,6 +97,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if resting:
+		return
 	_clock += delta
 	if not paused:
 		_sim_time += minf(delta, 0.25) * Economy.PACE * SPEEDS[speed_index]
