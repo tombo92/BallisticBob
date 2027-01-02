@@ -66,6 +66,8 @@ static func ground(eco: Economy, tile: int) -> String:
 			return icy
 	if kind == Planet.Terrain.FOREST:
 		return Lang.t("A mushroom cutter nearby clears this in time. Then you can build here.")
+	if eco.planet.ore.has(tile):
+		return Lang.t("Rock full of ore. An ore mine close by digs it, and it never runs out.")
 	if kind == Planet.Terrain.ROCK:
 		return Lang.t("A quarry or mine nearby clears this in time. Then you can build here.")
 	return Lang.t("Nothing can be built here. Tap a meadow.")

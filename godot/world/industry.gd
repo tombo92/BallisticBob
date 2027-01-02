@@ -6,6 +6,7 @@ extends RefCounted
 
 const PULSE := 1.1  ## seconds a pulse of power flies from the reactor to a house
 const FIELD := 0.5  ## radius of the force field over the village
+const OVER_FOG := 1.2  ## so high uranium shines where thick fog lies, see world/fog.gdshader
 const KINDS := ["mail", "twin", "armour"]
 
 var _all: Settlement
@@ -183,7 +184,9 @@ func _send_power(b: Dictionary, from: Vector3) -> void:
 ## over the village while a reactor feeds it.
 func show_light(delta: float, clock: float) -> void:
 	for t in _veins:
-		_all._halo(_eco.planet.centers[t] * 1.09, Foundry.RAYS, 0.13 + 0.025 * sin(clock * 1.7), 0.55)
+		# Over the fog as well: it is all one knows of a place nobody has been to.
+		var high := 1.09 if Sight.clear(_eco, t) else OVER_FOG
+		_all._halo(_eco.planet.centers[t] * high, Foundry.RAYS, 0.13 + 0.025 * sin(clock * 1.7), 0.55)
 	_field = move_toward(_field, float(_eco.screen < 1.0), delta * 1.2)
 	if _field <= 0.0:
 		return

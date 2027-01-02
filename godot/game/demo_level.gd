@@ -11,6 +11,8 @@ const LAKE := 5  ## steps from the capsule to the middle of the lake
 const START_STOCK := {Economy.Ware.PLANK: 14, Economy.Ware.STONE: 6}
 ## Order matters: each building is linked by road to the nearest flag that
 ## already exists. The capsule is placed separately.
+const PATH_WIDE := 5  ## steps before a post at the ore where the path to it is wide
+const ORE_TILES := 4  ## rocks with ore in a place a level names
 const DETOUR := 7  ## no house where the road to it would be longer
 const BUILD_ORDER := ["woodcutter", "dryer", "quarry", "sawmill", "outpost"]
 
@@ -96,6 +98,27 @@ static func add_rocks(planet: Planet, near: int) -> void:
 	for t in planet.tiles_within(near, 1):
 		if planet.is_buildable(t):
 			planet.terrain[t] = Planet.Terrain.ROCK
+
+
+## Rocks with ore in them behind the camp on `camp`, as seen from `home`. Mines work only
+## at such rocks then.
+static func add_ore(planet: Planet, camp: int, home: int) -> void:
+	var ground := Array(planet.tiles_within(camp, 2)).filter(func(t: int) -> bool:
+		return t != camp and planet.terrain[t] in [Planet.Terrain.MEADOW, Planet.Terrain.ROCK, Planet.Terrain.FOREST])
+	var middle := planet.centers[home]
+	ground.sort_custom(func(a: int, b: int) -> bool:
+		return planet.centers[a].distance_to(middle) > planet.centers[b].distance_to(middle))
+	for t: int in ground.slice(0, ORE_TILES):
+		planet.terrain[t] = Planet.Terrain.ROCK
+		planet.ore[t] = true
+	# The Inkcaps have trodden a path through the woods, and near their post it is so wide
+	# that no single house shuts the ore off.
+	var path := Array(planet.way(home, camp))
+	for t: int in path.slice(-PATH_WIDE):
+		path.append_array(planet.neighbours[t])
+	for t: int in path:
+		if not planet.ore.has(t) and planet.terrain[t] in [Planet.Terrain.FOREST, Planet.Terrain.ROCK]:
+			planet.terrain[t] = Planet.Terrain.MEADOW
 
 
 ## Hot water comes up on the meadow nearest to `near` with room for a house beside it.

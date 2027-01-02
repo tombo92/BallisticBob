@@ -12,8 +12,8 @@ static func of(level: Level, guide: Tutorial) -> Dictionary:
 	if level.result != "" or level.endless != null:
 		return {}  # in the open world nobody says what to do
 	if level.goal["type"] == "chapters":
-		return _chapter(level, guide) if not _short_of_hands(level.eco) \
-				else _out("crew", Lang.t("Nobody is free: give carriers other work"), -1)
+		var urgent := _in_need(level, guide)
+		return _chapter(level, guide) if urgent.is_empty() else urgent
 	var need: Dictionary = level.goal.get("buildings", {})
 	for type: String in need:
 		var placed := level.count_placed(type)
@@ -28,6 +28,16 @@ static func of(level: Level, guide: Tutorial) -> Dictionary:
 		if need.has(b["type"]) and b["state"] == Economy.State.CONSTRUCTION:
 			return _wait_for(b)
 	return _fight(level)
+
+
+## What keeps the village from growing at all, or {}.
+static func _in_need(level: Level, guide: Tutorial) -> Dictionary:
+	if level.chapter > 0 and _is_dry(level):
+		var text := Lang.t("No water, nobody new comes. Build: Water Pump")
+		return _out("build", text, _place_for(level, guide, "well"), "well")
+	if _short_of_hands(level.eco):
+		return _out("crew", Lang.t("Nobody is free: give carriers other work"), -1)
+	return {}
 
 
 ## The first open task of the running chapter.
@@ -60,6 +70,13 @@ static func _short_of_hands(eco: Economy) -> bool:
 	var people := eco.people
 	return Crew.manned(eco) and people.free == 0 and (people.cap == 0 or people.count() >= people.room() - 1) \
 			and eco.buildings.any(_wants_somebody) and eco.porters.filter(Porters.is_idle).size() >= IDLE
+
+
+## The water is gone, and no pump that goods can be fetched from is left.
+static func _is_dry(level: Level) -> bool:
+	return "well" in level.allowed and level.eco.stored(Economy.Ware.WATER) == 0 \
+			and not level.eco.buildings.any(func(b: Dictionary) -> bool:
+				return b["type"] == "well" and b["state"] != Economy.State.DESTROYED and level.eco._on_network(b["flag"]))
 
 
 static func _wants_somebody(b: Dictionary) -> bool:
@@ -99,13 +116,93 @@ static func _chapter_build(level: Level, guide: Tutorial, task: Dictionary) -> D
 		return _out("wait", Lang.t("Wait: %s") % Lang.t(Names.BUILDINGS[key]), -1)
 	if guide is FrostGuide and guide.suggest(key) == -1:
 		return _no_room(guide, key)
-	if guide != null and Economy.TYPES[key].get("needs_terrain", -1) == Planet.Terrain.VEIN and guide.suggest(key) == -1:
-		return _out("wait", Lang.t("No room for: %s. Tear something down") % Lang.t(Names.BUILDINGS[key]),
-				_beside_the_vein(level), "")
+	var far := guide.out_of_reach(key) if guide != null and int(task["have"]) == 0 else -1
+	if far != -1:
+		return _reach(level, guide, key, far)
+	if guide != null and key != "outpost" and key in level.allowed and guide.suggest(key) == -1:
+		return _crowded(level, guide, key)
 	var text := Lang.t("Build: %s") % Lang.t(Names.BUILDINGS[key])
 	if int(task["need"]) > 1:
 		text += " (%d/%d)" % [task["have"], task["need"]]
 	return _out("build", text, _place_for(level, guide, key), key)
+
+
+## What a `type` lives from lies beyond the border, at `far`.
+static func _reach(level: Level, guide: Tutorial, type: String, far: int) -> Dictionary:
+	var ink := level.eco.ink
+	if ink != null and ink.land().has(far):
+		return _their_ore(level, guide, far)
+	if level.eco.border.holds(far) and _shuts_off(level, far) != -1:
+		return _out("wait", Lang.t("No road to: %s. Tear down what blocks it") % Lang.t(Names.BUILDINGS[type]),
+				_shuts_off(level, far))
+	var post := guide.suggest("outpost")
+	if post == -1 and ink != null and ink.course == "war":
+		return _storm(level, guide)
+	if post == -1 or not _coming_post(level).is_empty():
+		return _crowded(level, guide, type)
+	var text := Lang.t("Widen the border towards the ore: Watch Post") if type == "mine" \
+			else Lang.t("Widen the border towards the uranium: Watch Post")
+	return _out("build", text, post, "outpost")
+
+
+## The house that stands in the only way from the ship to `far`, or -1.
+static func _shuts_off(level: Level, far: int) -> int:
+	var eco := level.eco
+	var by_road := -1
+	for t in eco.planet.way(eco.capsule()["tile"], far):
+		if eco.tile_use(t) == "building" and t != eco.capsule()["tile"] and eco.building_at(t)["type"] != "bridge":
+			by_road = t
+	return by_road if Array(eco.planet.tiles_within(far, 2)).all(func(t: int) -> bool:
+		return eco.pathways.cost_to_ship(t) == -1) else -1
+
+
+## The ore belongs to the Inkcaps: won in a war, or opened by gifts.
+static func _their_ore(level: Level, guide: Tutorial, far: int) -> Dictionary:
+	var ink := level.eco.ink
+	var asked := ink.hall() if ink.course == "peace" else _post_over(ink, far)
+	if not asked.is_empty() and not Sight.clear(level.eco, asked["tile"]):
+		return _seek(level, asked)
+	if ink.course == "peace":
+		return _out("ink", Lang.t("Gifts open the way to the ore: %d/%d") % [ink.gifts, Inkfolk.WELCOME], ink.hall()["tile"])
+	if ink.course == "war" and level.army.at_home() == 0 and level.army.squads.is_empty():
+		if level.eco.stored(Economy.Ware.METAL) == 0 and not level.eco.buildings.any(_is_drilling):
+			return _out("ink", Lang.t("No metal left: plant mushrooms, then bring gifts"), ink.hall()["tile"])
+		return _camps(level, guide)
+	return _out("army", Lang.t("Ore lies in their land: take the post or bring gifts") if ink.course == "" \
+			else Lang.t("Take the post at the ore"), asked.get("tile", far))
+
+
+## Whether somebody is being made a warrior in the barracks `b`.
+static func _is_drilling(b: Dictionary) -> bool:
+	return b["type"] == "barracks" and b.get("training", "") != ""
+
+
+static func _post_over(ink: Inkfolk, tile: int) -> Dictionary:
+	for camp: Dictionary in ink.posts():
+		if tile in camp["land"]:
+			return camp
+	return {}
+
+
+static func _coming_post(level: Level) -> Dictionary:
+	for b in level.eco.buildings:
+		if b["type"] == "outpost" and b["state"] == Economy.State.CONSTRUCTION:
+			return b
+	return {}
+
+
+## Nothing is free for a `type` inside the border: more land, or one house less.
+static func _crowded(level: Level, guide: Tutorial, type: String) -> Dictionary:
+	var name := Lang.t(Names.BUILDINGS[type])
+	var coming := _coming_post(level)
+	if not coming.is_empty():
+		return _wait_for(coming)
+	if type == "pit" and _in_the_way(level) != -1:
+		return _out("wait", Lang.t("No room for: %s. Tear something down") % name, _in_the_way(level))
+	var post := guide.suggest("outpost")
+	if post != -1:
+		return _out("build", Lang.t("No room for: %s. Widen the border") % name, post, "outpost")
+	return _out("wait", Lang.t("No room for: %s. Tear something down") % name, -1)
 
 
 ## Warm ground is short on the moon: what makes more of it.
@@ -119,13 +216,13 @@ static func _no_room(guide: FrostGuide, type: String) -> Dictionary:
 	return _out("wait", Lang.t("No room for: %s. Tear something down") % Lang.t(Names.BUILDINGS[type]), -1)
 
 
-## A house of Bob's that stands in the way at the only uranium there is.
-static func _beside_the_vein(level: Level) -> int:
+## A house of Bob's that stands in the way at the only uranium there is, or -1.
+static func _in_the_way(level: Level) -> int:
 	var vein := Array(level.eco.planet.terrain).find(Planet.Terrain.VEIN)
 	for t in level.eco.planet.tiles_within(vein, 2) if vein != -1 else PackedInt32Array():
 		if level.eco.tile_use(t) == "building":
 			return t
-	return vein
+	return -1
 
 
 static func _place_for(level: Level, guide: Tutorial, type: String) -> int:
@@ -268,7 +365,7 @@ static func _nearest_ground(level: Level, type: String) -> int:
 	var best := home
 	var far := INF
 	for t in level.eco.planet.tile_count():
-		if Sites.FED_BY.get(type, -1) != level.eco.planet.terrain[t] or level.eco.cleared.has(t):
+		if not Land.feeds(level.eco, type, t):
 			continue
 		var gap := level.eco.planet.centers[t].distance_to(level.eco.planet.centers[home])
 		if gap < far:

@@ -37,6 +37,7 @@ const GIFT_CALMS := 10.0
 const GIFT_REST := 80.0  ## seconds until they take the next one
 const DEAF := 75.0  ## so angry they take nothing at all
 const GIFTS := 5  ## what a pact asks for
+const WELCOME := 2  ## gifts after which Bob may dig in the land round their ore
 const TREES := 14
 const LAST_WAIT := 60.0  ## seconds from the pact to the next wave of the Baron
 const LAST_EVERY := 75.0  ## and between those after it
@@ -107,14 +108,25 @@ func storming() -> bool:
 
 ## Their land, as tile -> true. With a pact it is open to Bob.
 func land() -> Dictionary:
-	var now := [peace, posts().map(func(c: Dictionary) -> int: return c["id"])].hash()
+	var now := [peace, _digs(), posts().map(func(c: Dictionary) -> int: return c["id"])].hash()
 	if now != _land_of:
 		_land_of = now
 		_land = {}
 		for camp in posts() if not peace else []:
+			if _digs() and _has_ore(camp):
+				continue
 			for t: int in camp["land"]:
 				_land[t] = true
 	return _land
+
+
+## Whether their gifts have earned Bob a mine at their ore, before any pact.
+func _digs() -> bool:
+	return course == "peace" and gifts >= WELCOME
+
+
+func _has_ore(camp: Dictionary) -> bool:
+	return Array(camp["land"]).any(func(t: int) -> bool: return _eco.planet.ore.has(t))
 
 
 ## What a post holds when it is founded: nothing that is Bob's or another post's already.

@@ -4,6 +4,7 @@ extends RefCounted
 ## second: what tests use to see that it can be won and how long that takes.
 
 const EVERY := 5  ## seconds between two new buildings
+const RESERVE := 6  ## metal it keeps for attackers as long as it has no ore
 
 var level: Level
 var peaceful := false  ## how it deals with the Inkcaps
@@ -45,8 +46,10 @@ func _decide() -> void:
 		elif b["type"] == "outpost":
 			# What metal is left over makes better warriors.
 			if level.eco.garrison != null:
-				level.eco.garrison.set_promoting(b, not _saving() and level.eco.stored(Economy.Ware.METAL) >= Forge.COST + 4)
-			if level.eco.stored(Economy.Ware.METAL) >= Forge.COST + 3 and b["fitting"] == "" and not _saving():
+				level.eco.garrison.set_promoting(b, not _saving() and not _thrifty()
+						and level.eco.stored(Economy.Ware.METAL) >= Forge.COST + 4)
+			if level.eco.stored(Economy.Ware.METAL) >= Forge.COST + 3 and b["fitting"] == "" and not _saving() \
+					and not _thrifty():
 				Forge.fit(level.eco, b, "twin" if b["id"] % 2 == 0 else "plate")
 		elif b["type"] == "barracks":
 			_drill(b)
@@ -126,9 +129,18 @@ func _dry(b: Dictionary, type := "quarry") -> bool:
 
 ## What the chapter asks for first, then what keeps the village alive.
 func _build() -> void:
-	var next := Objective.of(level, _guide) if level.conquest != null else {}
-	if "Tear something down" in next.get("text", "") and level.eco.tile_use(next["tile"]) == "building":
+	var next := Objective.of(level, _guide) if level.conquest != null or level.eco.ink != null else {}
+	if "Tear " in next.get("text", "") and level.eco.tile_use(next["tile"]) == "building":
 		Upkeep.demolish(level.eco, level.eco.building_at(next["tile"]))
+		return
+	if level.eco.ink != null and _squeeze():
+		return
+	if Objective._is_dry(level):  # without water nobody new comes
+		var spring := _guide.suggest("well")
+		if spring == -1:
+			_tear_down()
+		elif _enough(Economy.TYPES["well"]["cost"]):
+			level.eco.build_with_road("well", spring)
 		return
 	var wanted := {"woodcutter": 2, "dryer": 2, "quarry": 2, "sawmill": 2, "hunter": 1, "farm": 3, "well": 3,
 		"grower": 1 + int(level.eco.buildings.any(_dry.bind("woodcutter")))}
@@ -149,6 +161,8 @@ func _build() -> void:
 	# Watch posts first, as the guide says.
 	var most := 13 if level.eco.frost == null else 3 + 2 * level.chapter + int(_shut_out()) + _further()
 	wanted["outpost"] = mini(2 + int(level.eco.time / 110.0), most)
+	if _guide.towards() != -1:  # one post after the other, until the border reaches what the chapter needs
+		wanted["outpost"] = level.count_active("outpost") + 1
 	var order: Array = ["outpost"] + asked.keys() + wanted.keys()
 	# Without planks nothing is ever built again: that chain comes first.
 	if level.eco.frost != null:
@@ -181,10 +195,30 @@ func _build() -> void:
 			continue
 		if not _enough(Economy.TYPES[type]["cost"]):
 			continue
-		var tile := _posts.best_post() if type == "outpost" and not _shut_out() and _further() == 0 else _guide.suggest(type)
+		var tile := _posts.best_post() if type == "outpost" and not _shut_out() and _further() == 0 \
+				and _guide.towards() == -1 else _guide.suggest(type)
 		# A site right beside Fizzers is torn down before it stands.
 		if tile != -1 and not _foes_near(tile) and level.eco.build_with_road(type, tile) == "":
 			return
+
+
+## The chapter wants a house that fits nowhere: one that there is enough of goes.
+func _squeeze() -> bool:
+	for type: String in level.chapters[level.chapter]["goal"].get("buildings", {}):
+		if type != "outpost" and level.count_placed(type) == 0 and level.order_problem(type) == "" \
+				and _guide.out_of_reach(type) == -1 and _guide.suggest(type) == -1:
+			return _tear_down()
+	return false
+
+
+func _tear_down() -> bool:
+	for spare: String in ["farm", "quarry", "well", "house"]:
+		if level.count_active(spare) > 1:
+			for b in level.eco.buildings:
+				if b["type"] == spare and b["state"] == Economy.State.ACTIVE:
+					Upkeep.demolish(level.eco, b)
+					return true
+	return false
 
 
 ## What a player does who finds no place for what the chapter asks for: a fire,
@@ -198,13 +232,7 @@ func _make_room(guide: FrostGuide, type: String) -> bool:
 	var post := guide.suggest("outpost")
 	if post != -1 and level.count_placed("outpost") < 12:
 		return level.eco.build_with_road("outpost", post) == ""
-	for spare: String in ["farm", "quarry", "well", "house"]:
-		if level.count_active(spare) > 1:
-			for b in level.eco.buildings:
-				if b["type"] == spare and b["state"] == Economy.State.ACTIVE:
-					Upkeep.demolish(level.eco, b)
-					return true
-	return false
+	return _tear_down()
 
 
 ## More posts on the moon once no stove fits inside the border any more.
@@ -237,9 +265,18 @@ func _saving() -> bool:
 	return level.combat.waves_done() and level.chapters[level.chapter]["goal"].get("store", {}).has("metal")
 
 
+## The level has no ore inside the border yet: metal has to last.
+func _thrifty() -> bool:
+	return _guide.out_of_reach("mine") != -1
+
+
 func _drill(b: Dictionary) -> void:
 	var garrison := level.eco.garrison
 	if _saving() and garrison != null and not garrison.home.is_empty():
+		b["drill"] = ""
+		return
+	var spare: bool = garrison != null and (garrison.home.is_empty() or level.eco.stored(Economy.Ware.METAL) > RESERVE)
+	if _thrifty() and level.chapter < 2 and (garrison.home.size() >= 3 or not spare):
 		b["drill"] = ""
 		return
 	if garrison != null and garrison.home.size() < 3 \
@@ -247,7 +284,7 @@ func _drill(b: Dictionary) -> void:
 		b["drill"] = "guard"
 		return
 	var camp := _camp()
-	if camp.is_empty() or level.chapter < 2:
+	if camp.is_empty() or level.chapter < 2 or peaceful:
 		b["drill"] = ""
 		return
 	# The kind that beats the guard it will meet, by turns.

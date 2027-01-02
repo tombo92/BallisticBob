@@ -90,7 +90,7 @@ static func alarm_tile(combat: Combat) -> int:
 	var here := combat.enemies
 	if here.is_empty() or combat._wave_here():
 		return combat.landing_tile
-	var from: int = here[0]["from"]
+	var from: int = here[0]["home"] if here[0].has("ink") else here[0]["from"]
 	var eco := combat.eco
 	if eco.sight == null or eco.sight.knows(from):
 		return from

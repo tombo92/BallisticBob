@@ -56,6 +56,14 @@ static func mesh(name: String) -> ArrayMesh:
 			s.use(Color(0.42, 0.46, 0.46)).rock(Vector3(0, 0.05, 0), Vector3(0.26, 0.2, 0.22), 23)
 			s.use(Color(0.5, 0.54, 0.5)).rock(Vector3(0.17, 0.03, 0.08), Vector3(0.13, 0.13, 0.12), 9)
 			_shards(s, Foundry.RAYS, 0.9)
+		"ore_rock":
+			s.use(Color(0.5, 0.42, 0.4)).rock(Vector3(0, 0.12, 0), Vector3(0.28, 0.36, 0.25), 19, 12)
+			s.use(Color(0.56, 0.47, 0.44)).rock(Vector3(0.2, 0.04, 0.12), Vector3(0.15, 0.15, 0.14), 7)
+			for i in 7:
+				var out := Vector3(cos(i * 2.4), 0.25 + 0.16 * (i % 4), sin(i * 2.4)).normalized()
+				s.use(Foundry.ORE, 0.25).stone(Vector3(0, 0.12, 0) + out * Vector3(0.25, 0.32, 0.22), Vector3(0.07, 0.06, 0.06), i)
+				s.use(Paint.GOLD, 0.4).ball(Vector3(0, 0.13, 0) + out * Vector3(0.29, 0.36, 0.26), Vector3.ONE * 0.02,
+					Vector3.ZERO, 5)
 		"ice":
 			_shards(s, Color(0.68, 0.9, 1.0), 0.25)
 			s.use(Color(0.8, 0.88, 0.96)).of(Grain.Kind.PLASTER, 0.4).ball(Vector3.ZERO, Vector3(0.26, 0.07, 0.22),

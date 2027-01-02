@@ -27,6 +27,11 @@ func _lead_to_power(war: Conquest) -> Dictionary:
 	}
 	for type in why:
 		if level.count_placed(type) == 0:
+			if type == "pit" and towards() != -1 and level.count_placed("outpost") > level.count_active("outpost"):
+				return _say("", "", -1, false, true)  # first see how far the post that is being built reaches
+			if type == "pit" and towards() != -1:
+				return _say(Lang.t("Uranium glows out in the fog. Put watch posts towards the glow until your border reaches it."),
+					"outpost", suggest("outpost"))
 			return _say(why[type], type, suggest(type))
 	var next := war.next_fort()
 	if level.power.is_on() and war.charge <= 1.0 and next != -1 and war.needs_power(next):

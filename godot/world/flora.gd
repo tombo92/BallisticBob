@@ -26,6 +26,7 @@ const GROWTH := [
 	[[1, ["lily"], 0.6, 1.0, 0.9]],
 	[[5, ["boulder1", "boulder0", "pebble", "crystal"], 0.35, 0.7, 0.9]],
 ]
+const ORE_ROCKS := [[2, ["ore_rock"], 1.2, 1.7, 0.45], [3, ["ore_rock", "boulder1"], 0.5, 0.8, 0.85]]
 ## What lies in the crater of a crash instead, for each ring of tiles round it.
 const DEBRIS := [
 	[],
@@ -35,7 +36,7 @@ const DEBRIS := [
 ]
 const WINGS := [Color(1.0, 0.75, 0.35), Color(0.6, 0.8, 1.0), Color(1.0, 0.6, 0.75), Color(1.0, 0.98, 0.85)]
 const STILL := ["jetty", "ice", "crystal", "clod", "scrap", "pipe", "hatch", "ember", "burnt", "lily",
-		"pebble", "glow_rock"]  ## no wind moves them
+		"pebble", "glow_rock", "ore_rock"]  ## no wind moves them
 ## Have leaves cut out of a picture.
 const LEAFY := ["tuft", "meadow", "fern", "bush"]
 const NO_SHADOW := ["tuft", "meadow", "fern", "flower0", "flower1", "flower2", "lily", "pebble"]
@@ -294,16 +295,21 @@ func thin(share: float) -> void:
 		node.visible = share > 0.5
 
 
+## What grows or lies on `t`; rocks with the only ore of a planet can be told from others.
+func _growth(t: int) -> Array:
+	return ORE_ROCKS if _eco.planet.ore.has(t) else GROWTH[_eco.planet.terrain[t]]
+
+
 func _plant(t: int, spots: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = t * 7919 + _eco.planet.seed_value
 	_standing[t] = []
 	var ring := _ground.ring_of(t)
 	if ring < DEBRIS.size() and (ring < 3 or _eco.planet.terrain[t] == Planet.Terrain.MEADOW):
-		_grow(t, GROWTH[_eco.planet.terrain[t]], spots, rng, -1)
+		_grow(t, _growth(t), spots, rng, -1)
 		_grow(t, DEBRIS[ring], spots, rng, 1)
 	else:
-		_grow(t, GROWTH[_eco.planet.terrain[t]], spots, rng, 0)
+		_grow(t, _growth(t), spots, rng, 0)
 	if _eco.planet.terrain[t] == Planet.Terrain.LAKE or _eco.planet.terrain[t] == Planet.Terrain.FORD:
 		_grow_shore(t, spots, rng)
 

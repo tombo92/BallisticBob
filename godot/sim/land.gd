@@ -64,6 +64,8 @@ static func work(eco: Economy, b: Dictionary) -> void:
 	if not CLEARS.has(b["type"]):
 		return
 	var tile := next_to_clear(eco, b)
+	if tile != -1 and eco.planet.ore.has(tile):
+		return  # the only ore of a planet goes so deep that no mine gets to its end
 	var loads: int = {"quarry": STONE_LOADS, "mine": ORE_LOADS}.get(b["type"], LOADS)
 	if tile != -1 and b["type"] != "woodcutter" and is_rich(eco, tile):
 		loads *= 2
@@ -99,9 +101,17 @@ static func is_crowded(eco: Economy, tile: int) -> bool:
 	return false
 
 
+## Whether `tile` is ground a `type` lives from. Where a level says which rocks have
+## ore, mines need those and quarries leave them alone.
+static func feeds(eco: Economy, type: String, tile: int) -> bool:
+	if Sites.FED_BY.get(type, -1) != eco.planet.terrain[tile] or eco.cleared.has(tile):
+		return false
+	return eco.planet.ore.is_empty() or not type in ["quarry", "mine"] or eco.planet.ore.has(tile) == (type == "mine")
+
+
 ## The nearest tile that `b` has left to clear, or -1.
 static func next_to_clear(eco: Economy, b: Dictionary) -> int:
-	return _nearest(eco, b, CLEARS[b["type"]], REACH + FURTHER)
+	return _nearest(eco, b, REACH + FURTHER)
 
 
 ## Whether there is nothing left for `b` to fetch: no animal for the hunter, no mushroom for the cutter, no rock for
@@ -127,7 +137,7 @@ static func kind_of(tile: int) -> Game:
 
 ## The nearest animal a hunter can reach, as its tile, or -1.
 static func game_near(eco: Economy, b: Dictionary) -> int:
-	return _nearest(eco, b, Planet.Terrain.FOREST, Economy.TYPES["hunter"]["reach"] + FURTHER, true)
+	return _nearest(eco, b, Economy.TYPES["hunter"]["reach"] + FURTHER, true)
 
 
 ## The animal `b` is after: the one it set out for while that still lives.
@@ -136,11 +146,11 @@ static func prey_of(eco: Economy, b: Dictionary) -> int:
 	return prey if prey != -1 and has_game(eco, prey) else game_near(eco, b)
 
 
-static func _nearest(eco: Economy, b: Dictionary, ground: int, reach: int, alive := false) -> int:
+static func _nearest(eco: Economy, b: Dictionary, reach: int, alive := false) -> int:
 	var best := -1
 	var far := INF
 	for t in eco.planet.tiles_within(b["tile"], reach):
-		if eco.planet.terrain[t] != ground or eco.cleared.has(t) or (alive and not has_game(eco, t)):
+		if not feeds(eco, b["type"], t) or (alive and not has_game(eco, t)):
 			continue
 		var gap := eco.planet.centers[t].distance_to(eco.sites.spot(b["tile"]))
 		if gap < far:

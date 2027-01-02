@@ -201,8 +201,8 @@ input, so a run is repeatable (`test_runs_are_deterministic`).
   points, slower) or a twin barrel (`twin`: twice as fast, fewer hit points).
 - **Armour.** `heavy` out of a wave's `count` are slower, stand and hit
   twice as much, and a shot without metal only dents them (`Combat.DENT`).
-- **Uranium** is dug at a `VEIN`, a terrain that only `DemoLevel.add_vein` makes
-  (`vein` in the level). The `enricher` turns it into fuel rods.
+- **Uranium** is dug at a `VEIN`. `vein` in the level is either how many tiles from
+  the ship it lies (`DemoLevel.add_vein`) or its place as `[right, ahead, up]`. The `enricher` turns it into fuel rods.
 - **Power** runs after `Economy`. A rod burns for 40 s, and the reactor's `use`
   says where the power goes: `works` (`Economy.current`), `cannons`
   (`Conquest.charge`) or `field` (`Economy.screen`). A reactor that is shot down
@@ -440,6 +440,16 @@ loaded level; a changed level file drops the save). "Restart" forgets it.
 Fighting tests run on single fights in `tests/fixtures/`;
 `tests/chapter_player.gd` plays the real levels and checks they can be won and
 take at least 30 minutes.
+
+## Ground beyond the border
+
+Levels 3 and 5 put what they need outside the first border, so the player has to
+make do until the land grows. `Planet.ore` names the only rocks with ore (empty:
+every rock has some); a camp with `"ore": true` gets them behind its post, they
+never run out, and quarries leave them alone. In the land of the Inkcaps they open
+with the post, after `Inkfolk.WELCOME` gifts or with the pact.
+`Tutorial.out_of_reach` finds out whether the village gets there, `towards` where
+the next watch post should lead, and `Objective` puts it into words.
 
 ## The Inkcaps (level 5)
 

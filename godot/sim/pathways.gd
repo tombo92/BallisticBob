@@ -73,7 +73,7 @@ func _new_step(t: int, n: int, from: int) -> int:
 		if not _can_join(n):
 			return 0
 		c += JOIN
-	elif use == "building" or (use == "" and not Roadworks.is_free(_eco, n)):
+	elif use == "building" or use == "camp" or (use == "" and not Roadworks.is_free(_eco, n)):
 		return 0
 	if t != from and _eco.tile_use(t) == "road":
 		if not _can_join(t):
