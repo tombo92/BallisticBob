@@ -540,8 +540,15 @@ and while it is away one comparison is all it costs. Level 1 has lakes but no ri
 `world/fog.gd` with `fog.gdshader` is the fog beyond the border, see "Fog,
 patrols and the map". `world/veil.gd` lays a layer over tiles that fades into
 the rest: tar (`tar.gdshader`) round Fizzer camps and
-the landing site. `world/timers.gd` hangs a dial with the seconds left above
+the landing site. Tar leaves lakes and rivers out. `world/timers.gd` hangs a dial with the seconds left above
 every house that is being built or is making something.
+
+`world/taint.gd` makes all that lives on poisoned ground look ill: mushrooms and
+plants turn grey, hang their heads and get glowing boils, water turns into a dark
+brew with oil and scum, and no butterflies or fish are about. Like the snow
+(`world/snow.gd`) it is a small picture of the whole planet (`world/tile_picture.gd`)
+that the shaders look up, so nothing is built anew when the poison spreads or is
+cleaned. It is for looks only and not part of the simulation or of a saved game.
 
 ## Pilzkette
 

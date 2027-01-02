@@ -6,7 +6,7 @@ extends MultiMeshInstance3D
 ## more than all it shows.
 
 const ROOM := 48  ## plants the field grows by when it is full
-const FLOATS := 20  ## per plant: 12 for the place, 4 for the colour, 4 for the wind
+const FLOATS := 20  ## per plant: 12 for the place, 4 for the colour, 4 for wind and poison
 
 var _parts: Array[PackedFloat32Array] = []  ## part of the planet -> its plants
 var _part_of := PackedInt32Array()  ## plant -> part
@@ -17,7 +17,8 @@ var _stale := true
 
 
 ## `parts` says for each of the `places` which of the `count` parts it is in.
-func _init(mesh: Mesh, places: Array, parts: PackedInt32Array, count: int, still: bool) -> void:
+func _init(mesh: Mesh, places: Array, parts: PackedInt32Array, count: int, still: bool,
+		lives := true) -> void:
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true  # without it the shader reads black beside custom data
@@ -40,7 +41,7 @@ func _init(mesh: Mesh, places: Array, parts: PackedInt32Array, count: int, still
 		_slot_of[i] = list.size() / FLOATS
 		list.append_array(_floats(places[i]))
 		list.append_array([1.0, 1.0, 1.0, 1.0,
-			fposmod(i * 0.618, 1.0), fposmod(i * 0.414, 1.0), 0.0 if still else 1.0, 1.0])
+			fposmod(i * 0.618, 1.0), fposmod(i * 0.414, 1.0), 0.0 if still else 1.0, float(lives)])
 		_parts[parts[i]] = list
 	for part in count:
 		_shown.append(part)

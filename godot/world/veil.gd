@@ -8,6 +8,7 @@ const STEPS := 3  ## how finely each triangle of the ground is cut
 var _view: Globe
 var _over := {}
 var _lift := 0.0
+var _frozen := 0  ## frozen lakes when it was laid: it lies on their ice
 
 
 func _init(view: Globe, material: Material, lift: float) -> void:
@@ -19,8 +20,10 @@ func _init(view: Globe, material: Material, lift: float) -> void:
 
 ## Lies over `tiles` (tile -> true) from now on.
 func cover(tiles: Dictionary) -> void:
-	if tiles.hash() == _over.hash() and tiles.size() == _over.size():
+	var frozen := _view.planet.frozen.size()
+	if tiles.hash() == _over.hash() and tiles.size() == _over.size() and frozen == _frozen:
 		return
+	_frozen = frozen
 	_over = tiles.duplicate()
 	var planet := _view.planet
 	var points := PackedVector3Array()
@@ -52,16 +55,19 @@ func _cut(ids: Array, points: PackedVector3Array, fade: PackedColorArray) -> voi
 
 
 ## The point `at` steps from the first corner of the triangle towards the others.
+## Its colour: how much of it is lake or river (r) and how much is covered (a).
 func _point(ids: Array, at: Vector2i, points: PackedVector3Array, fade: PackedColorArray) -> void:
 	var share := Vector3(STEPS - at.x - at.y, at.x, at.y) / float(STEPS)
 	var dir := Vector3.ZERO
 	var amount := 0.0
+	var wet := 0.0
 	var near := 0
 	for k in 3:
 		dir += _view.planet.centers[ids[k]] * share[k]
 		amount += share[k] * float(_over.has(ids[k]))
+		wet += share[k] * float(_view.planet.terrain[ids[k]] in [Planet.Terrain.LAKE, Planet.Terrain.FORD])
 		if share[k] > share[near]:
 			near = k
 	dir = dir.normalized()
 	points.append(dir * (_view.ground.height_at(dir, ids[near]) + _lift))
-	fade.append(Color(1, 1, 1, amount))
+	fade.append(Color(wet, 1, 1, amount))
