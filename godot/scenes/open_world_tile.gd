@@ -46,11 +46,20 @@ func _board_button() -> Button:
 	var want := func() -> void: board_wanted.emit()
 	var out: Button
 	if UiKit.small:
-		out = UiKit.action(Lang.t("Leaderboard"), "chart", want)
+		out = UiKit.button("")
+		var row := UiKit.row(8)
+		row.name = "Row"
+		row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		row.offset_left = 14
+		row.offset_right = -14
+		row.offset_bottom = -5
+		row.add_child(Icon.new("chart", 20.0))
+		row.add_child(UiKit.label(Lang.t("Leaderboard"), 19, Palette.TEXT, 600))
+		out.add_child(row)
 	else:
 		out = UiKit.icon_button("chart", 66.0)
-		out.pressed.connect(want)
 	out.name = "Board"
+	out.pressed.connect(want)
 	return out
 
 
