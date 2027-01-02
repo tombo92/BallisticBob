@@ -3,8 +3,9 @@ extends RefCounted
 ## Glimmers without work: the free ones, and builders, cleaners and carriers
 ## nobody needs right now. They walk to a free meadow near the ship, sit
 ## about in a ring and are bored, until somebody has an idea (world/pranks.gd).
-## As soon as there is work, they are off. Only to be looked at: the
-## simulation does not know where they are.
+## As soon as there is work, they are off. Those who are new come out of a
+## mushroom house (world/newcomers.gd). Only to be looked at: the simulation
+## does not know where they are.
 
 const MOST := 18  ## in sight at most; there are phones out there
 const MOST_CARRIERS := 6
@@ -27,6 +28,7 @@ const SOFT := 9.0  ## how quickly they follow where they should be
 
 var hangouts: Array[Dictionary] = []  ## {tile, up, seats, rest, prank, round}
 var idlers := {}  ## name -> {job, own, hangout, seat, path, along, leaving, size, at, face ...}
+var newcomers: Newcomers
 
 var _village: Settlement
 var _view: PlanetView
@@ -43,6 +45,7 @@ func _init(village: Settlement, view: PlanetView) -> void:
 	_village = village
 	_view = view
 	_eco = view.eco
+	newcomers = Newcomers.new(self, village, view)
 	for name in ["puffball", "board", "broom"]:
 		village.crowd.add_kind(name, Pranks.mesh(name), Materials.shaded("solid"), true, false)
 
@@ -50,7 +53,7 @@ func _init(village: Settlement, view: PlanetView) -> void:
 ## Of `free` villagers so many go for a walk; the others sit about.
 static func walkers(eco: Economy) -> int:
 	@warning_ignore("integer_division")
-	return WALKERS if eco.people == null else mini(4, eco.people.free / 3)
+	return WALKERS if eco.people == null else mini(4, eco.people.free / 4)
 
 
 ## Role -> how many of them have nothing to do right now.
@@ -87,6 +90,7 @@ func show_all(delta: float, at_once: bool, eye: Vector3) -> void:
 
 
 func _call(delta: float, at_once: bool) -> void:
+	newcomers.look(delta, not _started)
 	var now := idle(_eco)
 	@warning_ignore("integer_division")
 	var most := MOST if Stage.quality < 2 else MOST / 2  # a slow phone shows half of them
@@ -101,23 +105,69 @@ func _call(delta: float, at_once: bool) -> void:
 			if wanted.size() < most:
 				wanted[role + str(i)] = role
 	for name: String in idlers:
-		if not wanted.has(name) or idlers[name]["hangout"].is_empty():
-			_send_home(idlers[name])
+		var who: Dictionary = idlers[name]
+		if who["leaving"]:
+			continue
+		if who["until"] > 0.0:
+			if _clock > who["until"] or who["hangout"].is_empty():
+				newcomers.end_stretch(who)
+		elif not wanted.has(name):
+			var to := newcomers.next_call() if who["role"] == "villager" else {}
+			newcomers.send_to_work(who, to, not to.is_empty())
+		elif who["hangout"].is_empty():
+			newcomers.send_to_work(who, {})
+		elif who["hangout"].has("porch") and who["path"].is_empty() and _clock - who["since"] > Newcomers.MOVE_ON:
+			if not _move_on(name, who):
+				who["since"] = _clock
 	for name: String in wanted:
 		if not idlers.has(name):
-			_invite(name, wanted[name], at_once)
+			var house := newcomers.house_for_guest() if wanted[name] == "villager" and not at_once else {}
+			if house.is_empty():
+				_invite(name, wanted[name], at_once)
+			else:
+				step_out(name, wanted[name], house)
+	newcomers.open_doors()
 
 
-func _invite(name: String, role: String, at_once: bool) -> void:
+func _somebody(name: String, role: String, at_once := false) -> Dictionary:
 	var number := int(name)
-	var who := {
+	return {
 		"job": "gardener" if role == "cleaner" else ("villager%d" % (number % 3) if role == "villager" else role),
 		"role": role, "own": number + 20.0 * ["builder", "cleaner", "villager", "carrier"].find(role) + 0.3,
 		"hangout": {}, "seat": -1, "path": PackedVector3Array(), "along": 0.0, "leaving": false,
 		"size": 1.0 if at_once else 0.0, "at": Vector3.ZERO, "face": 0.0, "new": true,
 		"stood": Vector3.INF, "looked": 0.0, "frame": Transform3D.IDENTITY,  # where it was drawn last
+		"wait": 0.0, "since": 0.0, "until": 0.0, "goal": -1,  # see Newcomers
+		"here": Vector3.INF,  # the last place on the way
 	}
-	_seat(name, who)
+
+
+## Somebody comes out of `house`, to be bored beside it if there is room, or
+## else on a meadow. Without `to_stay` the caller says where to go.
+func step_out(name: String, role: String, house: Dictionary, to_stay := true) -> void:
+	var who := _somebody(name, role)
+	who["wait"] = newcomers.queue()
+	who["door"] = newcomers.door(house)
+	who["tile"] = house["flag"]
+	if to_stay:
+		var spot := newcomers.porch(house)
+		if not spot.is_empty():
+			_seat(name, who, [spot])
+		if who["hangout"].is_empty():
+			_seat(name, who, hangouts)
+		if who["hangout"].is_empty():
+			return  # no room
+		if who["hangout"].has("porch"):
+			who["path"] = PackedVector3Array([who["door"], spot["up"]])
+		else:
+			who["path"] = _path(house["flag"], who["hangout"]["tile"], who["hangout"]["up"])
+			who["path"].insert(0, who["door"])
+	idlers[name] = who
+
+
+func _invite(name: String, role: String, at_once: bool) -> void:
+	var who := _somebody(name, role, at_once)
+	_seat(name, who, hangouts)
 	if who["hangout"].is_empty():
 		return  # no room
 	idlers[name] = who
@@ -125,10 +175,11 @@ func _invite(name: String, role: String, at_once: bool) -> void:
 		who["path"] = _path(_eco.capsule()["flag"], who["hangout"]["tile"], who["hangout"]["up"])
 
 
-func _seat(name: String, who: Dictionary) -> void:
+func _seat(name: String, who: Dictionary, spots: Array) -> void:
 	who["stood"] = Vector3.INF
-	for spot in hangouts:
-		for place: int in PLACES:
+	who["since"] = _clock
+	for spot: Dictionary in spots:
+		for place: int in spot.get("places", PLACES):
 			if spot["seats"][place] == "":
 				spot["seats"][place] = name
 				who["hangout"] = spot
@@ -136,16 +187,58 @@ func _seat(name: String, who: Dictionary) -> void:
 				return
 
 
-func _send_home(who: Dictionary) -> void:
-	if who["leaving"]:
-		return
+## `who` gets up and is gone after reaching `goal`, near `tile`.
+func leave(who: Dictionary, tile: int, goal: Vector3) -> void:
 	who["leaving"] = true
-	var from: int = _eco.capsule()["flag"]
+	_set_off(who, tile, goal)
 	if not who["hangout"].is_empty():
-		from = who["hangout"]["tile"]
 		who["hangout"]["seats"][who["seat"]] = ""
-	who["path"] = _path(from, _eco.capsule()["flag"], _eco.sites.spot(_eco.capsule()["flag"]))
+
+
+## The tile from which `who` sets off.
+func tile_of(who: Dictionary) -> int:
+	return who["hangout"].get("tile", who.get("tile", _eco.capsule()["flag"]))
+
+
+func can_walk(from: int, to: int) -> bool:
+	return _reach(to, Newcomers.FAR_WALK).has(from)
+
+
+func now() -> float:
+	return _clock
+
+
+## From where `who` is now, in the seat, on the way or still in the house.
+func _set_off(who: Dictionary, tile: int, goal: Vector3) -> void:
+	var from := tile_of(who)
+	var start: Vector3 = who["here"]
+	if not who["hangout"].is_empty() and who["path"].is_empty():
+		start = _place(who["hangout"], who["at"], 0.0).origin.normalized()
+	elif start != Vector3.INF:
+		var near := _view.nearest_tile(start)
+		if can_walk(near, tile):
+			from = near
+	elif who.has("door"):
+		start = who["door"]
+	var path := _path(from, tile, goal)
+	if start != Vector3.INF:
+		path.insert(0, start)
+	who["path"] = path
 	who["along"] = 0.0
+
+
+## From one ring to a meadow. False if none has room: then nothing changes.
+func _move_on(name: String, who: Dictionary) -> bool:
+	var moved := who.duplicate()
+	moved["hangout"] = {}
+	_seat(name, moved, hangouts)
+	if moved["hangout"].is_empty():
+		return false
+	_set_off(who, moved["hangout"]["tile"], moved["hangout"]["up"])
+	who["hangout"]["seats"][who["seat"]] = ""
+	for key in ["hangout", "seat", "stood", "since"]:
+		who[key] = moved[key]
+	return true
 
 
 # --- Where --------------------------------------------------------------------------
@@ -162,7 +255,7 @@ func _find_places() -> void:
 		return
 	_layout = layout
 	var reached := _reach(_eco.capsule()["flag"])
-	var homeless := []
+	var homeless := newcomers.clear_porches()
 	for spot in hangouts.duplicate():
 		if not _is_free(spot["tile"], reached):
 			homeless.append_array(spot["seats"].filter(func(name: String) -> bool: return name != ""))
@@ -181,13 +274,13 @@ func _find_places() -> void:
 			hangouts.append({"tile": t, "up": _eco.planet.centers[t], "seats": ["", "", "", "", "", ""],
 				"rest": SOONEST * (0.4 + 0.6 * (t % 5) / 5.0), "prank": {}, "round": 0})
 	for name: String in homeless:
-		var who: Dictionary = idlers[name]
-		var old: Dictionary = who["hangout"]
-		who["hangout"] = {}
-		_seat(name, who)
-		if not who["hangout"].is_empty():
-			who["path"] = _path(old["tile"], who["hangout"]["tile"], who["hangout"]["up"])
-			who["along"] = 0.0
+		if not _move_on(name, idlers[name]):
+			idlers[name]["hangout"] = {}
+
+
+## Somebody has a ring beside a house now: who sat too near finds another meadow.
+func make_room() -> void:
+	_layout = []
 
 
 func _is_free(tile: int, reached: Dictionary) -> bool:
@@ -195,7 +288,7 @@ func _is_free(tile: int, reached: Dictionary) -> bool:
 			or (_eco.blight != null and _eco.blight.holds(tile)):
 		return false
 	var middle := _eco.planet.centers[tile]
-	if middle.distance_to(_eco.sites.spot(_eco.capsule()["tile"])) < SHIP_ROOM:
+	if middle.distance_to(_eco.sites.spot(_eco.capsule()["tile"])) < SHIP_ROOM or newcomers.is_near_porch(middle):
 		return false
 	return not Array(_eco.planet.tiles_within(tile, 2)).any(func(t: int) -> bool:
 		var use := _eco.tile_use(t)
@@ -204,10 +297,10 @@ func _is_free(tile: int, reached: Dictionary) -> bool:
 
 ## Tile -> the one before it, for all that can be walked to from `from`
 ## without going through a house.
-func _reach(from: int) -> Dictionary:
+func _reach(from: int, steps := RINGS * 3) -> Dictionary:
 	var before := {from: -1}
 	var ring := [from]
-	for _step in RINGS * 3:
+	for _step in steps:
 		var next := []
 		for t: int in ring:
 			for n in _eco.planet.neighbours[t]:
@@ -220,7 +313,7 @@ func _reach(from: int) -> Dictionary:
 
 ## The way from tile to tile, and at last to `goal`.
 func _path(from: int, to: int, goal: Vector3) -> PackedVector3Array:
-	var before := _reach(to)
+	var before := _reach(to, Newcomers.FAR_WALK)
 	var out := PackedVector3Array()
 	var at: int = from if before.has(from) else -1
 	while at != -1 and at != to:
@@ -314,6 +407,11 @@ func _move(name: String, delta: float, alarm: bool, eye: Vector3) -> void:
 	if path.is_empty():
 		_sit(name, who, delta, alarm, eye)
 		return
+	if who["wait"] > 0.0:
+		who["wait"] -= delta
+		if who["wait"] <= 0.0 and not _is_hidden(path[0], eye):
+			_village.effects.dust(path[0] * _high(path[0]), Settlement.DUST, 3, 0.008, 0.03)
+		return
 	who["along"] += delta * PACE * (HURRY if who["leaving"] or alarm else 1.0)
 	var left: float = who["along"]
 	var at := path[-1]
@@ -330,14 +428,18 @@ func _move(name: String, delta: float, alarm: bool, eye: Vector3) -> void:
 	if there:
 		who["path"] = PackedVector3Array()
 		if who["leaving"]:
+			newcomers.arrived(who)
 			idlers.erase(name)
 			return
 		who["new"] = false
+		who["here"] = at.normalized()
+		who.erase("door")
 		who["at"] = Vector3.ZERO  # from the middle to the seat
 		_sit(name, who, delta, alarm, eye)
 		return
 	who["size"] = minf(1.0, who["size"] + delta * 2.0)
 	var up := at.normalized()
+	who["here"] = up
 	if _is_hidden(up, eye):
 		return
 	# Each keeps a little to its own side, so a group is no single file.
@@ -352,7 +454,7 @@ func _move(name: String, delta: float, alarm: bool, eye: Vector3) -> void:
 func _sit(name: String, who: Dictionary, delta: float, alarm: bool, eye: Vector3) -> void:
 	var spot: Dictionary = who["hangout"]
 	var a := _angle(who["seat"])
-	var want := Pranks.seat(a, WIDE)
+	var want := Pranks.seat(a, spot.get("wide", WIDE))
 	var prank: Dictionary = spot["prank"]
 	var part: int = prank["cast"].find(name) if not prank.is_empty() else -1
 	if part >= 0:

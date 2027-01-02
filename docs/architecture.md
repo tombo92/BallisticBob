@@ -67,6 +67,8 @@ godot/
             folk.gd (natives, suits, arms, tools), bob.gd (Bob and his body),
             idlers.gd (who has no work: free Glimmers, builders, cleaners and
             carriers meet on free meadows) and pranks.gd (what they get up to there),
+            newcomers.gd (who comes out of a mushroom house, is bored beside it
+            or walks to a new job),
             teacher.gd (Bob in the village and his lessons), settlement.gd (keeps it all in step
             with the economy), village.gd (gardens and solar fields),
             sky_planet.gd (a planet seen in the sky) with foe_planet.gd and
@@ -525,6 +527,16 @@ of equal areas around the ship. A tap turns the planet there; on fog it offers a
 patrol (`UnitPanel`, kind "fog"). `scenes/fog_news.gd` tells what was found.
 
 A test that is about fighting calls `lv.eco.sight.lift_all()` first.
+
+## The shadow in the river
+
+`world/river_beast.gd` lets something big swim by in the rivers: after 100 to 200
+seconds of play and then every 5 to 9 minutes, for 6 to 13 seconds, and only on an
+open stretch of river that is in the picture, known, not frozen and has no
+bridge; near the border first, where the mist is thin. If there is none, it waits until the player looks at one. It is for looks only and
+not part of the simulation or of a saved game. The water itself draws it
+(`water.gdshader`, `beast*`): points along its back go to the shader each frame,
+and while it is away one comparison is all it costs. Level 1 has lakes but no river.
 
 ## Looks of border, tar and time
 
