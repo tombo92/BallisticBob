@@ -13,6 +13,7 @@ uniform vec3 deep = vec3(0.02, 0.34, 0.54);
 uniform vec4 beast[9];
 uniform float beast_seen = 0.0;
 uniform float beast_rise = 0.0;
+uniform float beast_size = 1.0;
 varying vec3 at;
 varying vec3 up;
 
@@ -61,7 +62,7 @@ vec2 beast_near(vec3 p) {
 		vec3 along = beast[i + 1].xyz - beast[i].xyz;
 		float h = clamp(dot(p - beast[i].xyz, along) / max(dot(along, along), 1e-8), 0.0, 1.0);
 		float s = (float(i) + h) / 8.0;
-		float out_by = length(p - beast[i].xyz - along * h) - beast_width(s);
+		float out_by = length(p - beast[i].xyz - along * h) - beast_width(s) * beast_size;
 		if (out_by < best.x) {
 			best = vec2(out_by, s);
 		}
@@ -101,13 +102,13 @@ void fragment() {
 	if (beast_seen > 0.0) {
 		vec2 shape = beast_near(at + side * slope.x * 0.02 + ahead * slope.y * 0.02);
 		float wet = smoothstep(0.15, 0.45, UV.x) * beast_seen;
-		dark = (1.0 - smoothstep(-0.012, 0.012, shape.x)) * wet;
-		paint = mix(paint, vec3(0.0, 0.07, 0.15), 0.85 * dark);
+		dark = (1.0 - smoothstep(-0.012, 0.012, shape.x / beast_size)) * wet;
+		paint = mix(paint, vec3(0.0, 0.07, 0.15), 0.95 * dark);
 		net *= 1.0 - dark;
 		// Its back: a wet ridge, and the water that runs off it.
 		float hump = smoothstep(0.35, 0.9, sin(shape.y * 30.0 - 9.0)) * smoothstep(0.28, 0.36, shape.y)
 				* (1.0 - smoothstep(0.7, 0.8, shape.y)) * beast_rise * wet;
-		float ring = 1.0 - smoothstep(0.0, 0.008, abs(shape.x + 0.02));
+		float ring = 1.0 - smoothstep(0.0, 0.008, abs(shape.x / beast_size + 0.02));
 		foam = max(foam, ring * hump * smoothstep(0.3, 0.55, ragged));
 	}
 

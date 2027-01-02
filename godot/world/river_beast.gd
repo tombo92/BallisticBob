@@ -10,17 +10,19 @@ const FIRST := Vector2(100.0, 200.0)  ## seconds of play before it shows for the
 const AGAIN := Vector2(300.0, 540.0)  ## and after each time
 const LOOK_EVERY := 1.0  ## seconds between two looks for a river in the picture
 const JOINTS := 9  ## points along its back, as many as in the shader
+const TILE := 0.176  ## the sizes here fit a river with tiles that far apart, see size_on()
 const LONG := 0.46  ## from nose to tail: as long as four houses side by side
 const SPEED := 0.06  ## how far it swims in a second
+const LASTS := Vector2(6.0, 9.5)  ## seconds it swims at least, and about at most
 const FADE := 1.8  ## seconds to come up out of the dark, and to sink again
-const STRETCH := 5  ## tiles of open river it needs at least
-const REACH := 3  ## tiles it may come from and go to on each side of the middle
+const REACH := 5  ## tiles at most that it comes from and goes to on each side of the middle
 const FACING := 0.35  ## how squarely the player must look down on the middle of its way
 const INSIDE := 0.08  ## and how far inside the picture that lies
 const SWAY := 0.011  ## how far its body swings to each side
 
 var seen := 0.0  ## how clearly it shows, 0..1
 var _view: PlanetView
+var _size := 1.0
 var _rng := RandomNumberGenerator.new()
 var _wait := 0.0
 var _way := PackedVector3Array()  ## where it swims now, empty while it is away
@@ -31,12 +33,22 @@ var _time := 0.0
 func _init(view: PlanetView) -> void:
 	_view = view
 	_wait = _rng.randf_range(FIRST.x, FIRST.y)
+	_size = size_on(view.eco.planet)
+	Materials.shaded("water").set_shader_parameter("beast_size", _size)
 	clear()
 
 
 ## Takes it out of the water, which all levels share.
 static func clear() -> void:
 	Materials.shaded("water").set_shader_parameter("beast_seen", 0.0)
+
+
+## Planets with more tiles have narrower rivers, and a smaller beast in them.
+static func size_on(planet: Planet) -> float:
+	var gaps := 0.0
+	for t: int in planet.river:
+		gaps += planet.centers[t].distance_to(planet.centers[planet.neighbours[t][0]])
+	return gaps / maxi(planet.river.size(), 1) / TILE
 
 
 ## `delta` is 0 while the game is paused: then it waits as well.
@@ -48,7 +60,7 @@ func show_state(delta: float, eye: Vector3, sides: Array[Plane]) -> void:
 			_set_out(find_way(_view.eco, eye, sides, _rng))
 		return
 	_time += delta
-	var lasts := (_far[-1] - LONG) / SPEED
+	var lasts := (_far[-1] - LONG * _size) / (SPEED * _size)
 	seen = smoothstep(0.0, FADE, _time) * (1.0 - smoothstep(lasts - FADE, lasts, _time))
 	if _time >= lasts:
 		_way.clear()
@@ -66,21 +78,36 @@ func is_out() -> bool:
 ## A stretch of open river in the picture, as tiles in a row, or nothing. None
 ## of it lies in the thick fog, under ice or under a bridge.
 static func find_way(eco: Economy, eye: Vector3, sides: Array[Plane], rng: RandomNumberGenerator) -> PackedInt32Array:
-	var middles := []
+	var clear_ones := []  # at the border or inside it, where the mist is thin
+	var misty := []
 	for t: int in eco.planet.river:
 		if _is_open(eco, t) and _is_in_view(eco.planet.centers[t], eye, sides):
-			middles.append(t)
+			(clear_ones if _is_near_home(eco, t) else misty).append(t)
+	var way := _way_through(eco, clear_ones, rng)
+	return way if not way.is_empty() else _way_through(eco, misty, rng)
+
+
+static func _is_near_home(eco: Economy, tile: int) -> bool:
+	if eco.border == null:
+		return true
+	var held := eco.border.tiles()
+	return held.has(tile) or Array(eco.planet.neighbours[tile]).any(func(n: int) -> bool: return held.has(n))
+
+
+static func _way_through(eco: Economy, middles: Array, rng: RandomNumberGenerator) -> PackedInt32Array:
+	var size := size_on(eco.planet)
+	var least := (LONG + LASTS.x * SPEED) * size
+	var enough := (LONG + LASTS.y * SPEED) * size
 	while not middles.is_empty():
-		var middle: int = middles.pop_at(rng.randi_range(0, middles.size() - 1))
-		var way := PackedInt32Array([middle])
-		for _side in 2:
-			for _step in REACH:
-				var next := _onward(eco, way)
-				if next == -1:
-					break
+		var way := PackedInt32Array([middles.pop_at(rng.randi_range(0, middles.size() - 1))])
+		var far := 0.0
+		for _step in REACH * 2:  # one tile on this end, one on the other
+			var next := _onward(eco, way) if far < enough else -1
+			if next != -1:
+				far += eco.planet.centers[next].distance_to(eco.planet.centers[way[-1]])
 				way.append(next)
 			way.reverse()
-		if way.size() >= STRETCH:
+		if far >= least:
 			if rng.randf() < 0.5:
 				way.reverse()
 			return way
@@ -135,15 +162,15 @@ func _set_out(tiles: PackedInt32Array) -> void:
 
 ## Lays its back along the way; `share` of the swim is done.
 func _draw(share: float) -> void:
-	var nose := lerpf(LONG, _far[-1], share)
+	var nose := lerpf(LONG * _size, _far[-1], share)
 	var joints := PackedVector4Array()
 	for i in JOINTS:
 		var back := float(i) / (JOINTS - 1)
-		var far := nose - back * LONG
+		var far := nose - back * LONG * _size
 		var at := _on_way(far)
 		var side := (_on_way(far + 0.02) - _on_way(far - 0.02)).cross(at).normalized()
 		# The swing runs from head to tail and grows on its way.
-		at += side * sin(_time * 2.6 - back * 7.0) * SWAY * (0.25 + back)
+		at += side * sin(_time * 2.6 - back * 7.0) * SWAY * _size * (0.25 + back)
 		at = at.normalized() * Lakes.LEVEL
 		joints.append(Vector4(at.x, at.y, at.z, 0.0))
 	var water := Materials.shaded("water")

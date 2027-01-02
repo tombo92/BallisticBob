@@ -526,9 +526,9 @@ A test that is about fighting calls `lv.eco.sight.lift_all()` first.
 ## The shadow in the river
 
 `world/river_beast.gd` lets something big swim by in the rivers: after 100 to 200
-seconds of play and then every 5 to 9 minutes, for 6 to 11 seconds, and only on an
+seconds of play and then every 5 to 9 minutes, for 6 to 13 seconds, and only on an
 open stretch of river that is in the picture, known, not frozen and has no
-bridge. If there is none, it waits until the player looks at one. It is for looks only and
+bridge; near the border first, where the mist is thin. If there is none, it waits until the player looks at one. It is for looks only and
 not part of the simulation or of a saved game. The water itself draws it
 (`water.gdshader`, `beast*`): points along its back go to the shader each frame,
 and while it is away one comparison is all it costs. Level 1 has lakes but no river.
