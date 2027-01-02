@@ -15,7 +15,8 @@ const FLAT := ["road", "trail", "cobbles", "paving", "water"]
 
 ## Look -> the pictures on it, see world/grain.gd.
 const GRAINED := {
-	"solid": Grain.BUILT, "distant": Grain.BUILT, "plant": Grain.BUILT, "cloud": Grain.BUILT, "leafy": Grain.BUILT,
+	"solid": Grain.BUILT, "peak": Grain.BUILT,
+	"distant": Grain.BUILT, "plant": Grain.BUILT, "cloud": Grain.BUILT, "leafy": Grain.BUILT,
 	"ground": Grain.GROUND, "road": Grain.GROUND, "trail": Grain.GROUND, "cobbles": Grain.GROUND,
 	"paving": Grain.GROUND, "yard": Grain.GROUND,
 }

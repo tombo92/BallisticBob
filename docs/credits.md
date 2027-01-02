@@ -12,7 +12,7 @@ The pictures in godot/assets/puzzles/ are our own as well: rendered from the
 game's own models and shaders.
 
 The surfaces in godot/world/grain/ are our own too, computed by
-godot/tools/textures/make.py from noise and shapes, without photos.
+godot/tools/textures/make.py and clouds.py from noise and shapes, without photos.
 
 Music and sounds are our own: written as notes in godot/tools/music/compose.py
 and computed in godot/scenes/sfx.gd and godot/tools/sounds/make.py, without samples (godot/music/LICENSE.md).

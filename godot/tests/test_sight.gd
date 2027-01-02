@@ -105,6 +105,59 @@ func test_the_fog_gets_thicker_further_out() -> void:
 			check(thick[t] == 1.0, "nothing to be seen in the unknown")
 
 
+func test_the_picture_of_the_fog_covers_the_whole_planet() -> void:
+	var lv := _level()
+	var view := PlanetView.new()
+	view.show_level(lv)
+	tree.root.add_child(view)
+	await tree.process_frame
+	var fog := Fog.new(view)
+	var thick := Fog.thickness(lv.eco.planet, lv.eco.border.tiles(), {}, lv.eco.sight)
+	fog.cover(thick)
+	check(fog._turned == 1.0, "the first fog is there at once")
+	for t in thick.size():
+		var dir := lv.eco.planet.centers[t]
+		var p := Fog.to_square(dir)
+		check(Fog.from_square(roundi(p.x), roundi(p.y)).angle_to(dir) < 0.08, "tile %d is where it belongs" % t)
+		var alone := not Array(lv.eco.planet.neighbours[t]).any(func(n: int) -> bool: return thick[n] != thick[t])
+		if alone:
+			check(absf(fog.shown(dir) - thick[t]) < 0.01, "tile %d is as thick as it should be" % t)
+	# The fog lifts, and in the middle of that it changes once more.
+	var clear := PackedFloat32Array()
+	clear.resize(thick.size())
+	var far := lv.eco.planet.centers[_far(lv)]
+	fog.cover(clear)
+	check(fog.shown(far) > 0.99, "it does not vanish at once")
+	fog._process(1.0)
+	var before := fog.shown(far)
+	check(before > 0.02 and before < 0.5, "it rolls away (%.2f)" % before)
+	clear[0] = 0.5
+	fog.cover(clear)
+	check(absf(fog.shown(far) - before) < 0.01, "and does not jump back")
+	fog._process(10.0)
+	check(fog.shown(far) < 0.01, "until it is gone")
+	fog.free()
+	view.queue_free()
+	await tree.process_frame
+
+
+func test_summits_are_drawn_once_more_above_the_clouds() -> void:
+	var lv := _level(3)
+	var view := PlanetView.new()
+	view.show_level(lv)
+	tree.root.add_child(view)
+	await tree.process_frame
+	var fog := Fog.new(view)
+	fog.cover(Fog.thickness(lv.eco.planet, lv.eco.border.tiles(), {}, lv.eco.sight))
+	check(fog.get_child_count() == 1, "there are summits")
+	var summits := fog.get_child(0) as MeshInstance3D
+	check(summits.mesh.get_surface_count() > 0, "with something to draw")
+	check(summits.material_override.render_priority > fog.material_override.next_pass.render_priority, "over the clouds")
+	fog.free()
+	view.queue_free()
+	await tree.process_frame
+
+
 func test_dots_of_the_way_begin_where_the_fog_ends() -> void:
 	var lv := _level()
 	var way := lv.eco.planet.way(_far(lv), lv.eco.capsule()["tile"])
