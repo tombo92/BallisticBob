@@ -553,6 +553,15 @@ not part of the simulation or of a saved game. The water itself draws it
 (`water.gdshader`, `beast*`): points along its back go to the shader each frame,
 and while it is away one comparison is all it costs. Level 1 has lakes but no river.
 
+## The shadows in the clouds
+
+`world/cloud_flyers.gd` is the same for the sky: one to three winged shadows pass
+through the closed clouds over unknown land, first after 60 to 140 seconds of play,
+then every 4 to 7 minutes, for 5 to 9 seconds. They need a stretch of cloud in the
+picture where nobody knows the land nor what lies next to it. `fog.gdshader` draws them
+(`flyer*`, `flyers_*`) where the ray meets the height they fly at, behind the heads of the
+same clouds. For looks only, and one comparison while they are away.
+
 ## Looks of border, tar and time
 
 `world/fog.gd` with `fog.gdshader` is the fog beyond the border, see "Fog,

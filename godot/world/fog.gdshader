@@ -13,6 +13,12 @@ uniform int steps = 12; // fewer on a slow device, see Stage
 const float DENSE = 30.0;
 const vec3 GLOW = vec3(0.05, 0.13, 0.17);
 const vec3 SUN = vec3(0.443, 0.695, 0.567); // as in stage.gd
+// What flies in the clouds, see world/cloud_flyers.gd: where each is and how
+// big, where it heads and how far its wings are down (-1..1).
+uniform vec4 flyer[3];
+uniform vec4 flyer_way[3];
+uniform float flyers_seen = 0.0;
+const float FLY = 1.2;
 varying vec3 at;
 varying vec3 eye;
 varying vec3 sun;
@@ -26,6 +32,46 @@ void vertex() {
 	mat4 back = inverse(MODEL_MATRIX);
 	eye = (back * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 	sun = normalize((back * vec4(SUN, 0.0)).xyz);
+}
+
+// How much of a flyer covers the point `p`, x ahead of its middle and y to its
+// side, in spans of one wing: wings like a bat's, a long neck, a tail with a fin.
+float flyer_shape(vec2 p, float beat) {
+	float y = abs(p.y) / (0.86 - 0.16 * beat);
+	float soft = 0.075;
+	float front = 0.2 + 0.3 * y - 0.75 * y * y - 0.1 * beat * y;
+	float back = -0.22 - 0.12 * y + 0.13 * abs(sin(y * 9.4)) - 0.12 * beat * y;
+	float wing = smoothstep(-soft, soft, min(front - p.x, p.x - back)) * (1.0 - smoothstep(0.85, 1.05, y));
+	float wide = 0.085 * smoothstep(-1.25, -0.1, p.x) * (1.0 - 0.6 * smoothstep(0.1, 0.35, p.x));
+	wide += 0.05 * (1.0 - smoothstep(0.0, 0.13, abs(p.x - 0.68)));
+	wide += 0.11 * smoothstep(-1.3, -1.12, p.x) * (1.0 - smoothstep(-1.12, -1.02, p.x));
+	float body = (1.0 - smoothstep(-soft, soft, abs(p.y) - wide)) * smoothstep(-1.32, -1.22, p.x)
+			* (1.0 - smoothstep(0.76, 0.84, p.x));
+	return max(wing, body);
+}
+
+// The shadows that the ray from `at` meets, 0..1.
+float flyers_on(vec3 ray, float b, float c, vec3 wind) {
+	float meets = b * b - c + FLY * FLY;
+	if (b >= 0.0 || meets <= 0.0) {
+		return 0.0;
+	}
+	vec3 p = at + ray * (-b - sqrt(meets));
+	float most = 0.0;
+	for (int i = 0; i < 3; i++) {
+		vec3 off = p - flyer[i].xyz;
+		float size = flyer[i].w;
+		if (size > 0.0 && dot(off, off) < size * size * 2.5) {
+			vec3 side = normalize(cross(flyer_way[i].xyz, flyer[i].xyz));
+			most = max(most, flyer_shape(vec2(dot(off, flyer_way[i].xyz), dot(off, side)) / size, flyer_way[i].w));
+		}
+	}
+	if (most <= 0.0) {
+		return 0.0;
+	}
+	// The heads of the clouds pass in front, the same ones as below.
+	float heads = smoothstep(0.38, 0.68, puff(p * 1.15 + wind));
+	return most * (0.8 - 0.62 * heads) * smoothstep(0.75, 0.95, closed(amount_at(normalize(p)))) * flyers_seen;
 }
 
 void fragment() {
@@ -80,6 +126,9 @@ void fragment() {
 		float rest = left * smoothstep(0.35, 0.8, ground);
 		color = mix(color, mix(deep, pale, 0.3), rest / max(cover + rest, 0.001));
 		cover += rest;
+	}
+	if (flyers_seen > 0.0) {
+		color = mix(color, deep * 0.35, flyers_on(ray, b, c, wind));
 	}
 	ALBEDO = color;
 	ALPHA = cover;

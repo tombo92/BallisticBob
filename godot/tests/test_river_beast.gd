@@ -47,7 +47,7 @@ func test_it_keeps_to_clear_air_where_it_can() -> void:
 	var eye := _over_the_river(eco)
 	# One tile at the edge of what the eye can see is all the land there is.
 	var spots: Array = eco.planet.river.keys().filter(func(t: int) -> bool:
-		return RiverBeast._is_open(eco, t) and RiverBeast._is_in_view(eco.planet.centers[t], eye, []))
+		return RiverBeast._is_open(eco, t) and RiverBeast.is_in_view(eco.planet.centers[t], eye, []))
 	spots.sort_custom(func(a: int, b: int) -> bool:
 		return eco.planet.centers[a].dot(eye) < eco.planet.centers[b].dot(eye))
 	eco.border.home_radius = 0

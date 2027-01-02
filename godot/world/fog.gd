@@ -122,6 +122,13 @@ func tint(mist: Color) -> void:
 	_set_look("pale", mist.lerp(Color(1.0, 0.97, 1.0), 0.8))
 
 
+## The shadows in the clouds, see CloudFlyers; `seen` 0 takes them away.
+func show_flyers(spots: PackedVector4Array, ways: PackedVector4Array, seen: float) -> void:
+	_looks[1].set_shader_parameter("flyer", spots)
+	_looks[1].set_shader_parameter("flyer_way", ways)
+	_looks[1].set_shader_parameter("flyers_seen", seen)
+
+
 ## Direction that a dot of the picture stands for; the whole sphere unfolded as
 ## an octahedron.
 static func from_square(x: int, y: int) -> Vector3:
