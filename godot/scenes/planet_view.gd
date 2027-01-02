@@ -16,6 +16,7 @@ var ruins: Ruins  ## null in levels without ruins
 var winter: Winter  ## snow and ice, null where it is warm
 var scouting: Scouting  ## patrols, null where nothing is hidden
 var warfront: Warfront  ## Fizzer camps, squads and cleaners, null where there are none
+var beast: RiverBeast  ## what now and then swims in the rivers, null where there are none
 var level: Level  ## set with show_level(); without it the view runs the M0 demo
 var menu_way := ""  ## the look of the village in the menu, see world/style.gd
 var crashed := false  ## the village stands in the crater of Bob's ship
@@ -70,6 +71,9 @@ func _ready() -> void:
 		add_to_planet(winter)
 	else:
 		Snow.clear()
+	RiverBeast.clear()
+	if not planet.river.is_empty():
+		beast = RiverBeast.new(self)
 	hand = Hand.new(self)
 	add_to_planet(hand)
 	_draw_roads(false)
@@ -115,6 +119,8 @@ func _process(delta: float) -> void:
 		ruins.show_state(delta, turn * eye.position)
 	if winter != null:
 		winter.show_state(delta, turn * eye.position, turn)
+	if beast != null and film_camera == null:
+		beast.show_state(0.0 if paused else delta, turn * eye.position, _sides)
 	if warfront != null:
 		warfront.show_state(delta, sim_part, turn * eye.position, turn * eye.basis)
 
