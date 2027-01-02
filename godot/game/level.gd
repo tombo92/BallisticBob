@@ -55,7 +55,7 @@ var crashed := false  ## Bob's ship lies in its own crater here
 var answer := ""  ## what was answered there
 var briefing: Array = []  ## picture cards of the intro: {icon, text}
 ## Long levels are told in chapters: {title, text, goal, waves, gift}. A
-## chapter's goal may ask for "buildings", goods in the "store" (handed over
+## chapter's goal may ask for "buildings", for one of "either", goods in the "store" (handed over
 ## when it ends), Fizzer "camps" razed and "forts" taken; its waves all have to
 ## be beaten.
 var chapters: Array = []

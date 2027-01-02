@@ -215,6 +215,10 @@ static func problem(code: String) -> String:
 	return Lang.t(PROBLEMS.get(code, code))
 
 
+static func either(types: Array) -> String:
+	return Lang.t(" or ").join(types.map(func(type: String) -> String: return Lang.t(BUILDINGS[type])))
+
+
 static func cost_text(type: String) -> String:
 	var cost: Dictionary = Economy.TYPES[type]["cost"]
 	var parts := []

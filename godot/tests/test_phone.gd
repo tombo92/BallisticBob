@@ -167,6 +167,12 @@ func _check_cards(lv: Level, n: int) -> void:
 		lv.chapter = i
 		cards.show_chapter()
 		await _check_inside("chapter %d of %d" % [i, n])
+		cards.progress = Progress.new()
+		cards.progress.path = "user://test_phone.json"
+		if not cards.novelties().is_empty():
+			cards.show_novelties()
+			await _check_inside("novelties %d of %d" % [i, n])
+	DirAccess.remove_absolute("user://test_phone.json")
 	if not lv.council.is_empty():
 		cards.show_council()
 		await _check_inside("council %d" % n)
@@ -183,7 +189,7 @@ func _check_cards(lv: Level, n: int) -> void:
 
 ## Next step, then "Build": nothing else has to be tapped.
 func test_the_next_step_is_built_with_two_taps() -> void:
-	var lv := await _open(2)
+	var lv := await _open(4)
 	await tree.process_frame
 	var type: String = _ui._next["type"]
 	var before := lv.count_placed(type)
@@ -193,6 +199,16 @@ func test_the_next_step_is_built_with_two_taps() -> void:
 	(_ui.panel.part("build") as Button).pressed.emit()
 	check(lv.count_placed(type) == before + 1, "%s is placed" % type)
 	check(not _ui.panel.visible, "the bar is gone")
+	await _shut()
+
+
+func test_a_step_with_a_choice_opens_the_sheet() -> void:
+	await _open(2)
+	await tree.process_frame
+	_ui._next_step.pressed.emit()
+	await tree.process_frame
+	var tiles: Dictionary = (_ui.panel as PhonePanel)._tiles
+	check(_ui.panel.visible and tiles.has("hunter") and tiles.has("farm"), "lodge and garden are both offered")
 	await _shut()
 
 

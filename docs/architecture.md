@@ -443,6 +443,15 @@ Fighting tests run on single fights in `tests/fixtures/`;
 `tests/chapter_player.gd` plays the real levels and checks they can be won and
 take at least 30 minutes.
 
+## Introducing what is new
+
+Everything a level brings that no level before it had gets one or two sentences
+in `game/novelties.gd`: with the card of its chapter, or on a card of its own
+when it turns up (`scenes/novelty_news.gd`; on a phone always on its own). Each
+is told once per save (`Progress.seen`) and not at all if the player has built
+it already. A new building without an introduction fails `tests/test_novelties.gd`;
+enemies, goods and rules need an entry just the same, but no test can tell.
+
 ## Ground beyond the border
 
 Levels 3 and 5 put what they need outside the first border, so the player has to

@@ -176,8 +176,49 @@ func show_chapter() -> void:
 	var now: Dictionary = level.chapters[level.chapter]
 	var v := _card(Lang.t("Chapter %d of %d: %s") % [level.chapter + 1, level.chapters.size(), Lang.t(now["title"])])
 	_text(v, Lang.t(now["text"]))
+	if not UiKit.small:  # a phone has no room for both: NoveltyNews brings them right after
+		_introduce(v)
 	_text(v, Chapters.summary(level))
 	_buttons(v, [[Lang.t("Continue"), close]])
+
+
+## What the player has not met before, see game/novelties.gd.
+func novelties() -> Array:
+	return Novelties.due(level, progress.seen) if progress != null else []
+
+
+func show_novelties() -> void:
+	var v := _card(Lang.t("New"))
+	_introduce(v)
+	_buttons(v, [[Lang.t("Continue"), close]])
+
+
+## A tile with picture, name and a sentence for each novelty. They count as known from now on.
+func _introduce(v: VBoxContainer) -> void:
+	var news := novelties()
+	if news.is_empty():
+		return
+	var row := UiKit.row(10)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var wide := minf((_wide - 60.0) / news.size(), 360.0)
+	for i in news.size():
+		var tile := PanelContainer.new()
+		tile.name = news[i]["id"]
+		tile.add_theme_stylebox_override("panel", UiKit._surface(Color(Palette.ACCENT, 0.12), 14, 10.0))
+		var cell := UiKit.column(4)
+		var head := UiKit.row(8)
+		head.add_child(Icon.new(news[i]["icon"], 36.0))
+		var title := UiKit.paragraph(news[i]["title"], wide - 64.0, 17, Palette.ACCENT)
+		title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head.add_child(title)
+		cell.add_child(head)
+		cell.add_child(UiKit.paragraph(news[i]["text"], wide - 20.0, 16, Palette.TEXT))
+		tile.add_child(cell)
+		row.add_child(tile)
+		UiKit.arrive(tile, i + 2)
+		progress.seen.append(news[i]["id"])
+	progress.save()
+	v.add_child(row)
 
 
 func show_pause() -> void:
