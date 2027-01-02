@@ -7,7 +7,7 @@ extends Node3D
 
 const PICTURES := 3
 const CROWDED := ["solid", "plant", "leafy", "yard", "halo", "puff", "shield", "glass", "jet", "wave", "streak"]
-const SINGLE := ["solid", "road", "ghost", "beam", "ring", "rising", "fire", "fog"]
+const SINGLE := ["solid", "road", "ghost", "beam", "ring", "rising", "fire", "fog", "mist"]
 
 static var done := false  ## once is enough for all planets
 

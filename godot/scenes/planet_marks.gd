@@ -54,9 +54,6 @@ func _init(globe: Globe) -> void:
 	red.albedo_color = Palette.EYE
 	_path = _dots(dot, red)
 	_fog = Fog.new(view)
-	_fog.material_override = ShaderMaterial.new()
-	_fog.material_override.shader = preload("res://world/fog.gdshader")
-	_fog.material_override.render_priority = 1  # over tar and smoke, under the marks
 	add_child(_fog)
 	_tar = _veil("tar", 0.012, 0)
 	_dusk = _veil("inkland", 0.02, 0)
@@ -142,7 +139,7 @@ func _make_hint() -> void:
 static func _glow(color: Color, values := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://world/ring.gdshader")
-	m.render_priority = 2  # seen through the fog
+	m.render_priority = 3  # seen through the fog
 	m.set_shader_parameter("tint", color)
 	for key in values:
 		m.set_shader_parameter(key, values[key])

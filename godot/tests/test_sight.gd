@@ -105,6 +105,35 @@ func test_the_fog_gets_thicker_further_out() -> void:
 			check(thick[t] == 1.0, "nothing to be seen in the unknown")
 
 
+func test_the_picture_of_the_fog_covers_the_whole_planet() -> void:
+	var lv := _level()
+	var view := PlanetView.new()
+	view.show_level(lv)
+	tree.root.add_child(view)
+	await tree.process_frame
+	var fog := Fog.new(view)
+	var thick := Fog.thickness(lv.eco.planet, lv.eco.border.tiles(), {}, lv.eco.sight)
+	fog.cover(thick)
+	var wrong := 0
+	for y in Fog.SIDE:
+		for x in Fog.SIDE:
+			var dir := Fog.from_square(x, y)
+			var t := view.nearest_tile(dir)
+			# In the middle of a tile the picture says what the tile says.
+			if lv.eco.planet.centers[t].angle_to(dir) < 0.02:
+				wrong += int(absf(fog._bytes[(y * Fog.SIDE + x) * 2 + 1] / 255.0 - thick[t]) > 0.15)
+	check(wrong == 0, "%d places are wrong" % wrong)
+	check(fog._turned == 1.0, "the first fog is there at once")
+	lv.eco.sight.lift_all()
+	fog.cover(Fog.thickness(lv.eco.planet, lv.eco.border.tiles(), {}, lv.eco.sight))
+	check(fog._turned == 0.0, "then it rolls away")
+	fog._process(10.0)
+	check(fog._turned == 1.0, "and is gone")
+	fog.free()
+	view.queue_free()
+	await tree.process_frame
+
+
 func test_dots_of_the_way_begin_where_the_fog_ends() -> void:
 	var lv := _level()
 	var way := lv.eco.planet.way(_far(lv), lv.eco.capsule()["tile"])

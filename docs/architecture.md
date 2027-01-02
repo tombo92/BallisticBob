@@ -515,10 +515,13 @@ there is no other way. Fizzers on the way are fought (`sim/skirmish.gd`). The ne
 step (`game/objective.gd`, kind "scout") asks for a patrol as long as the goal is
 hidden. Neither rule knows chance, both are part of `game/snapshot.gd`.
 
-The fog is one mesh over the whole planet, built once. How thick it is on each
-tile stands in a small picture that the vertex shader reads, so nothing is rebuilt
-when it rolls away. Where it is thin it is a veil; over unknown land it is a closed
-cover above the highest mushrooms. What it hides is not drawn at all
+`world/fog.gd` is one mesh over the whole planet, built once and drawn twice. How
+thick the fog is stands in a small picture of the unfolded sphere
+(`fog.gdshaderinc`) that holds the state before and after the last change, so
+nothing is rebuilt when it rolls away. Over known land `mist.gdshader` lays a thin
+veil. Over unknown land `fog.gdshader` lifts the mesh as a hull and sends each ray
+through the layer in twelve steps, through a block of cloud
+(`world/grain/clouds.png`, made by `tools/textures/clouds.py`). What it hides is not drawn at all
 (`PlanetView.knows`, `Flora.hide_unknown`), only ruins, sleepers and landing rings
 glimmer through.
 
