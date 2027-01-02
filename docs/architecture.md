@@ -67,6 +67,8 @@ godot/
             folk.gd (natives, suits, arms, tools), bob.gd (Bob and his body),
             idlers.gd (who has no work: free Glimmers, builders, cleaners and
             carriers meet on free meadows) and pranks.gd (what they get up to there),
+            newcomers.gd (who comes out of a mushroom house, is bored beside it
+            or walks to a new job),
             teacher.gd (Bob in the village and his lessons), settlement.gd (keeps it all in step
             with the economy), village.gd (gardens and solar fields),
             sky_planet.gd (a planet seen in the sky) with foe_planet.gd and

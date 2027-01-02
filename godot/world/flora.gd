@@ -257,9 +257,10 @@ func _clear_round(tile: int) -> void:
 			return false)
 
 
-## Whether only grass and flowers grow nearer to the middle of `tile` than `room`.
-func is_clear(tile: int, room: float) -> bool:
-	var middle := _eco.planet.centers[tile]
+## Whether only grass and flowers grow nearer to the middle of `tile`, or to
+## `at` on it, than `room`.
+func is_clear(tile: int, room: float, at := Vector3.ZERO) -> bool:
+	var middle := _eco.planet.centers[tile] if at == Vector3.ZERO else at
 	for t in _eco.planet.tiles_within(tile, 1):
 		for plant: Array in _standing.get(t, []):
 			if not plant[0] in NO_SHADOW and (plant[2] as Transform3D).origin.normalized().distance_to(middle) < room:
