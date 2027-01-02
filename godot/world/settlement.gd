@@ -411,6 +411,7 @@ func _parts(b: Dictionary, look: Dictionary, at: Transform3D) -> void:
 	var busy := is_working(b)
 	var spin: float = _clock * (7.0 if busy else 0.6)
 	folk.skilled = true
+	_absent = idlers != null and idlers.newcomers.awaits(b)
 	if not Craft.is_manned(_eco, b):
 		_learner(b, at)
 		busy = false
@@ -500,10 +501,9 @@ func _aim_of(b: Dictionary) -> Vector3:
 
 ## Whoever has just got this job tries it out; a bar shows how far.
 func _learner(b: Dictionary, at: Transform3D) -> void:
-	_absent = true
 	if b["skill"] < 0.0:
+		_absent = true
 		return
-	_absent = false
 	folk.skilled = false
 	crowd.bar(at * Vector3(0, 1.65, 0), b["skill"], 0.06, _screen, Color(1.0, 0.82, 0.35))
 
