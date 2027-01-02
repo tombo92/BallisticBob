@@ -45,8 +45,13 @@ func test_it_keeps_to_clear_air_where_it_can() -> void:
 	eco.sight.lift_all()
 	var rng := RandomNumberGenerator.new()
 	var eye := _over_the_river(eco)
-	var post: int = RiverBeast.find_way(eco, eye, [], rng)[3]
-	eco.border.claim_for_good(post, 0)
+	# One tile at the edge of what the eye can see is all the land there is.
+	var spots: Array = eco.planet.river.keys().filter(func(t: int) -> bool:
+		return RiverBeast._is_open(eco, t) and RiverBeast._is_in_view(eco.planet.centers[t], eye, []))
+	spots.sort_custom(func(a: int, b: int) -> bool:
+		return eco.planet.centers[a].dot(eye) < eco.planet.centers[b].dot(eye))
+	eco.border.home_radius = 0
+	eco.border.claim_for_good(spots[0], 0)
 	for n in 20:
 		rng.seed = n
 		var way := Array(RiverBeast.find_way(eco, eye, [], rng))
