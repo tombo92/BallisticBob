@@ -53,6 +53,14 @@ const SPROUT := 0.12  ## size of a mushroom that has just been planted
 const RISE := 0.02  ## growth from one picture of a young mushroom to the next
 const SHORE := [-0.0125, -0.003]  ## height of the ground where cane and pebbles are
 
+## How a plant swings back that was pushed aside: swings in a second times TAU,
+## for giants and for all others, and how soon it comes to rest.
+const SWING := [7.5, 12.5]
+const CALM := 0.24
+const MOST_LEAN := [0.22, 0.45]  ## radians
+const CAP_LEAN := 1.35  ## a bent stalk tilts its cap further than it leans itself
+
+var changes := 0  ## goes up when plants come or go, see standing()
 var _eco: Economy
 var _ground: PlanetGround
 var _fields := {}  ## kind -> PlantField
@@ -74,6 +82,7 @@ var _sown := {}  ## meadow tile -> the same plants, kept for the next time
 var _wild := {}  ## sown tiles that were woods already when this was built
 var _known_sown := 0
 var _leaving: Array = []  ## [kind, index, transform, age] plants that shrink away
+var _bent := {}  ## "kind index" -> {plant, lean, speed, push} while it sways
 var _sky := Node3D.new()
 var _extras: Array[Node3D] = []
 
@@ -115,6 +124,7 @@ func _process(delta: float) -> void:
 				for plant in _felled[t]:
 					_sprouting.append([plant[0], plant[1], plant[2], 0.0])
 				_standing[t] = _felled[t]
+				changes += 1
 				_felled.erase(t)
 		for t in _standing.keys():
 			if _eco.tile_use(t) != "":
@@ -135,8 +145,10 @@ func _process(delta: float) -> void:
 		var xf: Transform3D = plant[2]
 		xf.basis = xf.basis.scaled(Vector3.ONE * clampf(plant[3], 0.001, 1.0))
 		(_fields[plant[0]] as PlantField).move(plant[1], xf)
+		_bent.erase(_name(plant))
 		if plant[3] >= 1.0:
 			_sprouting.erase(plant)
+	_swing(delta)
 	for kind: String in _fields:
 		(_fields[kind] as PlantField).refresh()
 
@@ -166,6 +178,7 @@ func _raise_young() -> void:
 			if not _standing.has(t):
 				_standing[t] = []
 			_standing[t] = _standing[t] + _young[t]
+			changes += 1
 			_felled.erase(t)
 		else:
 			for plant in _young[t]:
@@ -242,8 +255,9 @@ func clear(tile: int, road := false) -> void:
 	for plant in _standing.get(tile, []):
 		if road and plant[0] in NO_SHADOW and _beside_road(tile, plant[2].origin.normalized()):
 			continue
-		_leaving.append([plant[0], plant[1], plant[2], 0.0])
+		_let_go(plant)
 	_standing.erase(tile)
+	changes += 1
 
 
 ## What stands beside the middle of its tile needs room on the tiles around it too.
@@ -253,11 +267,74 @@ func _clear_round(tile: int) -> void:
 	for t in _eco.planet.neighbours[tile]:
 		if not _standing.has(t):
 			continue
+		changes += 1
 		_standing[t] = (_standing[t] as Array).filter(func(plant: Array) -> bool:
 			if (plant[2] as Transform3D).origin.normalized().distance_to(at) > room:
 				return true
-			_leaving.append([plant[0], plant[1], plant[2], 0.0])
+			_let_go(plant)
 			return false)
+
+
+func _let_go(plant: Array) -> void:
+	_bent.erase(_name(plant))
+	_leaving.append([plant[0], plant[1], plant[2], 0.0])
+
+
+## What stands on `tile`, as [kind, index, transform] each. Only to be read.
+func standing(tile: int) -> Array:
+	return _standing.get(tile, [])
+
+
+## Whether plants of `kind` give way to whoever pushes them.
+static func bends(kind: String) -> bool:
+	return not (kind.begins_with("boulder") or kind in STILL)
+
+
+## Something leans on `plant` of standing(): it gives way along `push`, whose length
+## is the angle. Call this in every picture as long as it does; then the plant swings back.
+func nudge(plant: Array, push: Vector3) -> void:
+	var key := _name(plant)
+	if not _bent.has(key):
+		if push.is_zero_approx():
+			return
+		_bent[key] = {"plant": plant, "lean": Vector3.ZERO, "speed": Vector3.ZERO, "push": Vector3.ZERO}
+	_bent[key]["push"] += push
+
+
+func _swing(delta: float) -> void:
+	for key: String in _bent.keys():
+		var b: Dictionary = _bent[key]
+		var plant: Array = b["plant"]
+		var own := 0 if plant[0].begins_with("giant") else 1
+		var pull: float = SWING[own]
+		var push: Vector3 = (b["push"] as Vector3).limit_length(MOST_LEAN[own])
+		b["push"] = Vector3.ZERO
+		# In small steps, or a slow picture would throw it about.
+		var left := minf(delta, 0.1)
+		while left > 0.0:
+			var step := minf(left, 0.017)
+			left -= step
+			b["speed"] += ((push - b["lean"]) * pull * pull - b["speed"] * 2.0 * CALM * pull) * step
+			b["lean"] += b["speed"] * step
+		var still: bool = push == Vector3.ZERO and b["lean"].length() < 0.003 and b["speed"].length() < 0.02
+		(_fields[plant[0]] as PlantField).move(plant[1], plant[2] if still else leaning(plant[2], b["lean"]))
+		if still:
+			_bent.erase(key)
+
+
+## `at` bent by `lean`, with its foot where it was.
+static func leaning(at: Transform3D, lean: Vector3) -> Transform3D:
+	var angle := lean.length()
+	var axis := at.origin.cross(lean)
+	if angle < 0.0001 or axis.is_zero_approx():
+		return at
+	axis = axis.normalized()
+	var cap := Basis(axis, angle * CAP_LEAN) * at.basis
+	return Transform3D(Basis(cap.x, at.basis.y.rotated(axis, angle), cap.z), at.origin)
+
+
+static func _name(plant: Array) -> String:
+	return "%s %d" % [plant[0], plant[1]]
 
 
 ## Whether only grass and flowers grow nearer to the middle of `tile`, or to
