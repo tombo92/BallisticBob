@@ -69,7 +69,7 @@ func home_place() -> Vector3:
 
 
 func _process(delta: float) -> void:
-	if not active:
+	if not active or resting:
 		return
 	_clock += delta
 	_move(delta)

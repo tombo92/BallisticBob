@@ -8,6 +8,7 @@ extends Node3D
 const SLOW := 1.0 / 50.0  ## a mean frame time above this steps the quality down
 const SETTLE := 1.5  ## seconds after a change that are not measured
 const FRAMES := 80  ## measured frames per verdict
+const WOKEN := 0.25  ## seconds after a calm time that are not measured either
 const PATIENCE := 1.5  ## seconds after which a slow device gets its verdict earlier
 const CRAWL := 1.0 / 22.0  ## a mean frame time above this steps down twice
 const SHARPNESS := [1.0, 0.86, 0.74, 0.6]
@@ -104,6 +105,9 @@ func camera_moved(camera: Camera3D, distance: float) -> void:
 
 func _process(delta: float) -> void:
 	if fixed or hopeless or _tried:
+		return
+	if Pace.calm or get_viewport().disable_3d:
+		_wait = maxf(_wait, WOKEN)
 		return
 	_wait -= delta
 	if _wait > 0.0 or delta > 0.5:  # a tab that slept says nothing about speed

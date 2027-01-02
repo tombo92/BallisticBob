@@ -32,6 +32,7 @@ func _ready() -> void:
 	add_child(Sfx.new())
 	add_child(Music.new())
 	add_child(Sideways.new())
+	add_child(Pace.new(self))
 	var top := CanvasLayer.new()
 	top.layer = 20
 	top.add_child(iris)
@@ -260,6 +261,20 @@ func _learn(type: String) -> void:
 func _freeze(on: bool) -> void:
 	for n: Node in [view, ui]:
 		n.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+
+
+## A puzzle or the map of what the village knows lies over the whole planet. At
+## a building site (WorkScreen in a level) the planet stays in sight.
+func is_covered() -> bool:
+	return workshop != null or map != null
+
+
+## The card that lies over the dimmed planet while its clock stands, or null.
+func pause_card() -> Node:
+	if current_level == null or current_level.result != "" or not ui is GameUI or not view.paused:
+		return null
+	var cards := (ui as GameUI).cards
+	return cards.get_child(0) if cards.is_open() else null
 
 
 func _add_workshop(screen: PuzzleScreen) -> void:
